@@ -5,9 +5,10 @@
 Makes the real-worm demo project in OUT_DIR (4 heads from Sun and Hobert 2021, downloaded once and cached),
 runs the app's home server in this process with its own settings file (your settings and recent projects
 are not touched), drives it in Chromium with a drawn cursor, and writes OUT_DIR/demo.mp4 (1920x1080,
-about a minute and a half, no sound), demo-poster.webp (its first frame) and the raw frames. Waiting is sped
-up 3x; scoring is shown at normal speed. All four are normal animals: every cell is "normal"; the dendrite is
-"yes" where the screen shows it (the L2 heads) and "can't tell" where it does not (the L1 heads).
+about a minute and a quarter, no sound), demo-poster.webp (its first frame) and the raw frames. Waiting and
+images 3 and 4 are sped up 3x; images 1 and 2 are looked at and scored at normal speed. All four are normal
+animals: every cell is "normal"; the dendrite is "yes" where the screen shows it (the L2 heads) and
+"can't tell" where it does not (the L1 heads).
 
 Needs: pip install playwright pillow; python -m playwright install chromium; ffmpeg on PATH.
 The scoring choices follow the demo's criteria; if the scoring form changes, adjust ANSWERS.
@@ -15,6 +16,7 @@ The scoring choices follow the demo's criteria; if the scoring form changes, adj
 import base64
 import json
 import subprocess
+import types
 import sys
 import threading
 import time
@@ -26,7 +28,12 @@ from playwright.sync_api import sync_playwright
 W, H, DSF = 1280, 720, 1.5               # browser window; frames are 1920x1080
 START = (int(1280 * 0.8), int(720 * 0.82))  # cursor's first spot: empty, away from the site's play button
 THEME = "dark"                           # the scoring page is dark too, so the video never flips
-FAST = 3.0                               # speed-up while the app works and for images 2-4
+FAST = 3.0                               # speed-up while the app works and for images 3 and 4
+# The demo's codes come from this seed (for the recording only; the app draws a new random one), so the
+# order is always W0001 L2 head (33 planes, dendrite plain), W0002 L1, W0003 L2, W0004 L1: the two images
+# shown at normal speed are one "yes" and one "can't tell". The planes are checked before scoring.
+DEMO_SEED = 1
+EXPECTED_PLANES = [33, 20, 26, 21]
 ANSWERS = [("usable", "yes"), ("cells_seen", "2"), ("n1_call", "normal"), ("n1_process", "yes"),
            ("n2_call", "normal"), ("n2_process", "yes"), ("confidence", "sure")]
 # The dendrite answer follows what the screen shows: at the fixed brightness range the two L2 heads show it
@@ -68,7 +75,8 @@ READY = "typeof st !== 'undefined' && st.code && st.mip && !st.loading"     # sc
 
 
 def start_home(out):
-    from wormscore import home
+    from wormscore import home, pipeline
+    pipeline.secrets = types.SimpleNamespace(randbits=lambda k: DEMO_SEED)     # fixed codes, see DEMO_SEED
     home.SETTINGS = out / "settings.json"
     app = home.HomeApp(open_windows=False, pick=lambda title: None, opener=lambda url: None)
     srv = home.make_home_server(app)
@@ -172,34 +180,52 @@ def record(out, project):
         page.wait_for_function(READY, timeout=60000)
         move((W * 0.4, H * 0.55))
         wait(700)
+        planes_by_code = page.evaluate("""async () => { const out = [];
+            for (const w of st.worms) out.push((await api('/api/worm/' + w.code)).meta.n_z);
+            return out; }""")
+        if planes_by_code != EXPECTED_PLANES:
+            sys.exit(f"codes in an unexpected order (planes {planes_by_code}, expected {EXPECTED_PLANES}); "
+                     "check DEMO_SEED")
         click("button:text-is('GFP')", pause=600)    # calls are made on the reporter; NeuroPAL only helps find cells
-        click("#bfToggle", pause=900)                 # brightfield shows the animal around the reporter
-        click("button:text-is('Planes')", pause=500)
-        bb = page.locator("#zSlider").bounding_box()
-        y = bb["y"] + bb["height"] / 2
-        move((bb["x"] + bb["width"] * 0.5, y))
-        page.mouse.down()
-        for f in [0.5, 0.35, 0.2, 0.3, 0.45, 0.6, 0.75, 0.6, 0.5]:
-            page.mouse.move(bb["x"] + bb["width"] * f, y, steps=8)
-            wait(140)
-        page.mouse.up()
-        wait(500)
-        click("button:text-is('Projection')", pause=700)
-        # brightfield off again before the calls: over the grey animal a faint, beaded dendrite
-        # disappears, and the recording should not answer "dendrite visible: yes" over an image that hides it
-        click("#bfToggle", pause=900)
-        n = int(page.evaluate(r"() => document.body.innerText.match(/\d+ of (\d+) scored/)[1]"))
-        # Every image at normal speed and in list order, as a scorer works; after the first, the cursor moves
-        # a little quicker. The L1 heads get "can't tell" for the dendrite, so both kinds of call are seen.
+
+        def brightfield(on):
+            if page.locator("#bfToggle").is_checked() != on:
+                click("#bfToggle", pause=700)
+
+        def look(scrub, steps):
+            # brightfield shows the animal around the reporter; it is off again for the calls, since over the
+            # grey animal a faint, beaded dendrite disappears and "dendrite visible" would be judged on less
+            brightfield(True)
+            wait(900)
+            if scrub:
+                click("button:text-is('Planes')", pause=500, steps=steps)
+                bb = page.locator("#zSlider").bounding_box()
+                y = bb["y"] + bb["height"] / 2
+                move((bb["x"] + bb["width"] * 0.5, y), steps=steps)
+                page.mouse.down()
+                for f in [0.5, 0.35, 0.2, 0.3, 0.45, 0.6, 0.75, 0.6, 0.5]:
+                    page.mouse.move(bb["x"] + bb["width"] * f, y, steps=8)
+                    wait(140)
+                page.mouse.up()
+                wait(500)
+                click("button:text-is('Projection')", pause=700, steps=steps)
+            brightfield(False)
+            wait(900)
+
+        n = len(planes_by_code)
+        # W0001 and W0002 at normal speed with a full look (brightfield, planes), so every call can be checked
+        # on screen; W0003 and W0004 sped up, with brightfield shown and the same calls.
         for i in range(n):
-            fast = i > 0
-            steps = 14 if fast else 20
+            fast = i >= 2
+            steps = 12 if fast else 20
+            speed[0] = FAST if fast else 1.0
             page.wait_for_function(READY, timeout=60000)
             wait(300)
+            look(scrub=not fast, steps=steps)
             notes = page.locator("input[name^=flag_]:visible")     # "I have read this" on a warning
             for k in range(notes.count()):
                 click(notes.nth(k), pause=150, steps=steps)
-            planes = int(page.evaluate(r"() => document.body.innerText.match(/all (\d+)/)[1]"))
+            planes = planes_by_code[i]
             for name, value in ANSWERS:
                 if planes not in DENDRITE_SHOWN:
                     if name.endswith("_process"):
