@@ -1,12 +1,13 @@
-"""Record the one-minute screen recording on wormscore.org: a project from Scan data to Unblind.
+"""Record the screen recording on wormscore.org: a project from Scan data to Unblind.
 
     python tools/demo_video.py OUT_DIR
 
 Makes the real-worm demo project in OUT_DIR (4 heads from Sun and Hobert 2021, downloaded once and cached),
 runs the app's home server in this process with its own settings file (your settings and recent projects
-are not touched), drives it in Chromium with a drawn cursor, and writes OUT_DIR/demo.mp4 (1920x1080, about
-a minute, no sound), demo-poster.webp (its first frame) and the raw frames. Waiting and images 2 to 4 are
-sped up 3x. Every answer is "normal" / "yes": all four are normal animals.
+are not touched), drives it in Chromium with a drawn cursor, and writes OUT_DIR/demo.mp4 (1920x1080,
+about a minute and a half, no sound), demo-poster.webp (its first frame) and the raw frames. Waiting is sped
+up 3x; scoring is shown at normal speed. All four are normal animals: every cell is "normal"; the dendrite is
+"yes" where the screen shows it (the L2 heads) and "can't tell" where it does not (the L1 heads).
 
 Needs: pip install playwright pillow; python -m playwright install chromium; ffmpeg on PATH.
 The scoring choices follow the demo's criteria; if the scoring form changes, adjust ANSWERS.
@@ -23,10 +24,15 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from playwright.sync_api import sync_playwright
 
 W, H, DSF = 1280, 720, 1.5               # browser window; frames are 1920x1080
+START = (int(1280 * 0.8), int(720 * 0.82))  # cursor's first spot: empty, away from the site's play button
 THEME = "dark"                           # the scoring page is dark too, so the video never flips
 FAST = 3.0                               # speed-up while the app works and for images 2-4
 ANSWERS = [("usable", "yes"), ("cells_seen", "2"), ("n1_call", "normal"), ("n1_process", "yes"),
            ("n2_call", "normal"), ("n2_process", "yes"), ("confidence", "sure")]
+# The dendrite answer follows what the screen shows: at the fixed brightness range the two L2 heads show it
+# running to the nose, the two L1 heads only their cell bodies. The heads are told apart by their number of
+# planes (L1: 20 and 21, L2: 26 and 33); this script is not a blind scorer, it only acts one out.
+DENDRITE_SHOWN = {26, 33}
 CAPTIONS = {1: "Scan data: find every image and read its metadata",
             2: "Set the scoring criteria, or start from a template",
             3: "Build the blind set: random codes, key sealed",
@@ -56,7 +62,7 @@ CURSOR = """
     setTimeout(() => r.remove(), 500); }, true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
-""".replace("X0", str(W // 2)).replace("Y0", str(H // 2))
+""".replace("X0", str(START[0])).replace("Y0", str(START[1]))
 
 READY = "typeof st !== 'undefined' && st.code && st.mip && !st.loading"     # scoring page has drawn an image
 
@@ -126,6 +132,7 @@ def record(out, project):
 
         page.goto(url)
         page.wait_for_selector("#main:not(:has(.loading))")
+        page.mouse.move(*START)
         wait(500)
         cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": int(W * DSF),
                                           "maxHeight": int(H * DSF), "everyNthFrame": 1})
@@ -178,25 +185,35 @@ def record(out, project):
         page.mouse.up()
         wait(500)
         click("button:text-is('Projection')", pause=700)
+        # brightfield off again before the calls: over the grey animal a faint, beaded dendrite
+        # disappears, and the recording should not answer "dendrite visible: yes" over an image that hides it
+        click("#bfToggle", pause=900)
         n = int(page.evaluate(r"() => document.body.innerText.match(/\d+ of (\d+) scored/)[1]"))
+        # Every image at normal speed and in list order, as a scorer works; after the first, the cursor moves
+        # a little quicker. The L1 heads get "can't tell" for the dendrite, so both kinds of call are seen.
         for i in range(n):
             fast = i > 0
-            steps = 10 if fast else 20
-            if fast:
-                speed[0] = FAST
+            steps = 14 if fast else 20
             page.wait_for_function(READY, timeout=60000)
             wait(300)
             notes = page.locator("input[name^=flag_]:visible")     # "I have read this" on a warning
             for k in range(notes.count()):
                 click(notes.nth(k), pause=150, steps=steps)
+            planes = int(page.evaluate(r"() => document.body.innerText.match(/all (\d+)/)[1]"))
             for name, value in ANSWERS:
-                loc = page.locator(f"input[name={name}][value='{value}']")
+                if planes not in DENDRITE_SHOWN:
+                    if name.endswith("_process"):
+                        value = "can't tell"
+                    elif name == "confidence":
+                        value = "fairly sure"       # the cells are clear, the dendrites are not
+                loc = page.locator(f'input[name={name}][value="{value}"]')
                 if loc.count() and loc.first.is_visible():
                     click(loc.first, pause=150 if fast else 260, steps=steps)
-            old = page.evaluate("st.code")
+            wait(700)                       # a moment to see the calls before saving
             click("button:text-is('Save score')", pause=500, steps=steps)
             if i < n - 1:
                 wait(400)
+                old = page.evaluate("st.code")
                 click("#nextBtn", pause=200, steps=steps)
                 page.wait_for_function("c => st.code !== c", arg=old, timeout=30000)
             wait(900)
@@ -269,7 +286,7 @@ def make_video(out, frames, caps, fps=30, end_hold=3.0):
 
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{cw}x{ch}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow",
-                           "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / "demo.mp4")],
+                           "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / "demo.mp4")],
                           stdin=subprocess.PIPE)
     k, last_key, last = 0, None, None
     total = out_t[-1] + end_hold
@@ -281,7 +298,7 @@ def make_video(out, frames, caps, fps=30, end_hold=3.0):
         if (frames[k][0], cap) != last_key:
             last_key, last = (frames[k][0], cap), compose(frames[k][0], cap)
         if i == int(0.5 * fps):
-            last.resize((1280, 720), Image.LANCZOS).save(out / "demo-poster.webp", quality=82)
+            last.save(out / "demo-poster.webp", quality=85, method=6)    # full size: sharp on high-density screens
         ff.stdin.write(last.tobytes())
     ff.stdin.close()
     if ff.wait():

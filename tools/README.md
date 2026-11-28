@@ -60,7 +60,7 @@ Real images are never committed to this repository; keep sample files and the ca
 
 ## demo_video.py
 
-Records the one-minute screen recording on wormscore.org: the real-worm demo project taken from Scan data
+Records the screen recording on wormscore.org: the real-worm demo project taken from Scan data
 to Unblind, with a drawn cursor and a caption for each step. Re-run it when the screens change.
 
 ```
