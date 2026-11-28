@@ -6,6 +6,7 @@ share of animals with at least one affected neuron, only between genotypes image
 same microscope, because calls made on different microscopes are not interchangeable.
 """
 import math
+import re
 from collections import Counter, defaultdict
 from itertools import combinations
 from statistics import median
@@ -516,3 +517,64 @@ def dim_check_skipped(rows, cfg):
                 ok = False
             skipped += m == m and not ok
     return skipped
+
+
+NOT_ANSWERED = "(not answered)"
+# Built-in questions; their ids start with "_", which the form builder never gives (_new_id: a letter first)
+CONFIDENCE = {"id": "_confidence", "label": "Confidence", "options": ["sure", "fairly sure", "unsure"]}
+
+
+def answered_questions(cfg):
+    """1.26.31: every question asked besides the calls, as (question, kind, asked for, merged.csv column):
+    the count asked for each image, each neuron's side and extra questions, each side's questions, the
+    animal's, and the confidence. kind is "image", "neuron", "side" or "animal"; asked for is "image", the
+    neuron's name, "left" or "right", or "animal"."""
+    sc = cfg["scoring"]
+    out = []
+    count = sc.get("count_question") or {}
+    if count.get("options"):                      # [] (1.14.0): no count is asked
+        out.append(({"id": "_count", "label": count.get("label") or "Cells seen", "options": list(count["options"])},
+                    "image", "image", "score_cells_seen"))
+    side = {"id": "_side", "label": "Side", "options": list(sc.get("sides") or [])}
+    for i, name in enumerate(sc["neurons"], start=1):
+        if sc.get("sides"):
+            out.append((side, "neuron", name, f"score_n{i}_side"))
+        out += [(q, "neuron", name, f"score_n{i}_{q['id']}") for q in sc["neuron_questions"]]
+    out += [(q, "side", s, f"score_{s}_{q['id']}") for q in sc.get("side_questions") or [] for s in ("left", "right")]
+    out += [(q, "animal", "animal", f"score_a_{q['id']}") for q in sc.get("animal_questions") or []]
+    return out + [(CONFIDENCE, "image", "image", "score_confidence")]
+
+
+def _answer_order(answers, listed):
+    """The form's answers in its order, then others (numbers by value: a count's 2 before 10), blank last."""
+    def num(a):
+        m = re.fullmatch(r"(\d{1,6})(\+?)", a)          # a count, "10+" after "10"
+        return (0, int(m.group(1)), m.group(2)) if m else (1, 0, a)
+    rest = sorted((a for a in answers if a not in listed and a != NOT_ANSWERED), key=num)
+    return [a for a in listed if a in answers] + rest + ([NOT_ANSWERED] if NOT_ANSWERED in answers else [])
+
+
+def question_answers(rows, cfg):
+    """1.26.31: how often each answer was given to each question besides the calls, by microscope and
+    genotype. Descriptive only, never tested: until then the answers to questions not named as an outcome
+    were only in merged.csv. One row per microscope, genotype, question, what it was asked for and answer;
+    "(not answered)" is a blank (skipped by the form, or left empty)."""
+    groups = defaultdict(list)
+    for r in rows:
+        groups[(r["system"], r["genotype"])].append(r)
+    out = []
+    for (system, geno), rs in sorted(groups.items()):
+        for q, kind, where, col in answered_questions(cfg):
+            got = Counter((r.get(col) or "").strip() or NOT_ANSWERED for r in rs)
+            for ans in _answer_order(got, q.get("options") or []):
+                out.append({"system": system, "genotype": geno, "question": q.get("label") or q["id"],
+                            "question_id": q["id"], "asked": kind, "asked_for": where, "answer": ans,
+                            "images": got[ans], "of_images": len(rs)})
+    return out
+
+
+def tested_questions(cfg):
+    """The ids of questions that a planned outcome tests (question_outcomes or rank_outcomes)."""
+    un = cfg["unblinding"]
+    return ({q for oc in un["question_outcomes"] for q in oc["questions"]}
+            | {ro["question"] for ro in un.get("rank_outcomes") or []})

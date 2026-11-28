@@ -5,6 +5,20 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.26.31
+
+**Every question you ask is counted and named in the Methods draft.**
+- Unblind writes `question_answers.csv`: how often each answer was given, per microscope and genotype, to
+  every question besides the calls: the count for each image, each neuron's side and extra questions (such
+  as "dendrite to the nose visible?"), each side's and the animal's questions, and the confidence. The
+  summary lists the same counts. Counts only: a question is tested only when the analysis plan names it as
+  an outcome, as before.
+- The draft Methods names each of these questions with its answers, and says which a planned outcome also
+  tested. Before, questions not named as an outcome were only in merged.csv and the draft left them out,
+  though ARRIVE 2.0 asks for every outcome assessed.
+- **Who is affected:** every project, at its next Unblind: a new file, new summary lines and new Methods
+  sentences. No score, existing table or test changes.
+
 ## 1.26.30
 
 **Dark or light is set in Settings; light mode is easier to read.**

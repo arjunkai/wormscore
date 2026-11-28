@@ -464,6 +464,31 @@ def unblind(project, finished=False, anyway=False, log=print):
                          "the background ring had no measurable noise (robust SD 0).")
         if not dims:
             lines.append("  none (no drawn regions with a measured background)")
+    # 1.26.31: every other question's answers, counted by genotype (descriptive, not tested); until then the
+    # answers to questions not named as an outcome were only in merged.csv
+    answers = stats.question_answers(counted, cfg)
+    tested = stats.tested_questions(cfg)
+    lines.append("")
+    lines.append("Answers to the other questions (usable, counted images; counts only, no test; "
+                 "outputs/unblinded/question_answers.csv):")
+    asked_how = {"image": "for each image", "neuron": "for each neuron", "side": "for each side",
+                 "animal": "once per animal"}
+    heads = {}                                  # one heading per question, not per neuron or side
+    for q, kind, _, _ in stats.answered_questions(cfg):
+        heads.setdefault((q["id"], kind), q)
+    for (qid, kind), q in heads.items():
+        lines.append(f"  {q.get('label') or qid} ({asked_how[kind]}"
+                     + ("; also tested as a planned outcome" if kind != "image" and qid in tested else "") + "):")
+        for system, geno in sorted({(a["system"], a["genotype"]) for a in answers}):
+            mine = [a for a in answers if (a["question_id"], a["asked"]) == (qid, kind)
+                    and (a["system"], a["genotype"]) == (system, geno)]
+            parts = []
+            for target in dict.fromkeys(a["asked_for"] for a in mine):
+                said = ", ".join(f"{a['answer']} {a['images']}" for a in mine if a["asked_for"] == target)
+                parts.append(said if kind in ("image", "animal") else f"{target}: {said}")
+            lines.append(f"    {system} | {geno}: " + "; ".join(parts))
+    if not answers:
+        lines.append("  none (no usable counted images)")
     if status.startswith("NO"):
         lines.append("")
         lines.append("WARNING: the analysis plan was not recorded in log.md before scoring began.")
@@ -497,6 +522,7 @@ def unblind(project, finished=False, anyway=False, log=print):
     write_csv(out / "penetrance.csv", pen_rows or [{"note": "no usable counted images"}])
     write_csv(out / "fisher_tests.csv", tests or [{"note": stop_note if not run else "no comparison possible"}])
     write_csv(out / "summary_by_genotype.csv", summary or [{"note": "no usable counted images"}])
+    write_csv(out / "question_answers.csv", answers or [{"note": "no usable counted images"}])
     if un["question_outcomes"]:
         write_csv(out / "question_outcomes.csv", outcome_rows or [{"note": "no usable counted images"}])
         write_csv(out / "question_outcome_tests.csv",
@@ -533,7 +559,8 @@ def unblind(project, finished=False, anyway=False, log=print):
         *([f"{len(after_unblinding)} of them scored or changed after the first unblinding ({earlier}): not blind."]
           if after_unblinding else []),
         "Merged table: outputs/unblinded/merged.csv; summary: outputs/unblinded/summary.txt; "
-        "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv; draft Methods text: methods_text.md",
+        "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv, question_answers.csv; "
+        "draft Methods text: methods_text.md",
     ])
     for line in lines:
         log(line)

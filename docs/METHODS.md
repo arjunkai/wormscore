@@ -904,8 +904,8 @@ The summary also warns in these cases; tests still run:
 
 `outputs/unblinded/merged.csv` holds, for every image, the key (original path, local copy, location in
 file, checksum, genotype, microscope, settings group), the score, and the measurements. The summary
-counts calls per microscope and genotype and lists drawn-region brightness by call within each
-settings group only.
+counts calls per microscope and genotype, lists drawn-region brightness by call within each
+settings group only, and counts the answers to every other question (question_answers.csv, below).
 
 ### The results tables
 
@@ -943,6 +943,24 @@ genotype with `reference_genotype` (or every pair of genotypes if none is set).
   (at each save in Project settings, at Build and at the first score). If it differs at unblinding
   from the one recorded before scoring, no planned test runs. Projects that scored before 1.15.0
   have no such record.
+
+#### question_answers.csv
+
+Every question asked besides the calls, with how often each answer was given, per microscope and
+genotype (since 1.26.31): the count asked for each image, each neuron's side, each neuron's extra
+questions, each side's questions, the ones asked once per animal, and the confidence given for each
+image. Counts only: nothing here is tested. A question becomes a tested outcome only when the analysis
+plan names it (below), so the tests stay the ones planned before scoring.
+
+- One row per microscope, genotype, question, `asked` (`image`, `neuron`, `side` or `animal`),
+  `asked_for` (`image`, the neuron's name, `left` or `right`, or `animal`) and answer, with the number of
+  images and of counted images in the group. The built-in questions have ids that start with `_`
+  (`_count`, `_side`, `_confidence`), which the form builder never gives a question of its own.
+- Answers are listed in the form's order, then any answer the form does not list (numbers by value),
+  then `(not answered)`: the question was skipped by the form (for example for a neuron called missing)
+  or left empty.
+- The summary lists the same counts and says which questions a planned outcome also tests. The draft
+  Methods names each question with its answers and says which were also tested.
 
 #### question_outcomes.csv and question_outcome_tests.csv
 
@@ -1203,7 +1221,8 @@ Folders with coded images cannot be removed.
 ### methods_text.md
 
 A draft Methods paragraph built from the project files: inclusion counts, the date codes were assigned
-(date of `key/seed.txt`), the scoring dates (`scoring/score_history.csv`), the unblinding date,
+(date of `key/seed.txt`), the scoring dates (`scoring/score_history.csv`), the unblinding date, the
+questions asked besides the calls with their answers and whether each was tested (1.26.31),
 measurement parameters and the tests run, plus a table of who knew the genotype at each stage (ARRIVE
 2.0 item 5). From 1.26.24, in a project scanned by 1.26.24 or later, a table gives each settings group's
 imaging parameters as the files record them (microscope, objective, zoom, laser or light and its power,

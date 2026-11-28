@@ -410,6 +410,38 @@ def interim_sentence(project):
     return methods_sentence(project)
 
 
+def questions_sentence(cfg):
+    """1.26.31: everything asked besides the calls (the count for each image, each neuron's side and extra
+    questions, each side's and the animal's questions, the confidence), with the answers offered, and which of
+    them a planned outcome tests; every answer is counted in question_answers.csv. Until then the draft left
+    them out, though ARRIVE 2.0 asks for every outcome assessed."""
+    sc = cfg["scoring"]
+    name = lambda q: '"' + (q.get("label") or q["id"]) + '"'
+    asked = lambda q: f"{name(q)} ({_or(q['options']) if q.get('options') else 'a number'})"
+    said = []
+    neuron = ([f"gave its side ({_or(sc['sides'])})"] if sc.get("sides") else [])         + ([f"answered {_and([asked(q) for q in sc['neuron_questions']])}"] if sc["neuron_questions"] else [])
+    if neuron:
+        said.append(f"For each neuron the scorer also {' and '.join(neuron)}.")
+    for who, qs in (("For each side", sc.get("side_questions") or []), ("Once per animal", sc.get("animal_questions") or [])):
+        if qs:
+            said.append(f"{who} the scorer answered {_and([asked(q) for q in qs])}.")
+    count = sc.get("count_question") or {}
+    conf = f"a confidence ({_or(stats.CONFIDENCE['options'])})"
+    said.append(f"For each image the scorer counted {asked(count)} and gave {conf}." if count.get("options")
+                else f"For each image the scorer gave {conf}.")
+    every = sc["neuron_questions"] + (sc.get("side_questions") or []) + (sc.get("animal_questions") or [])
+    tested = [q for q in every if q["id"] in stats.tested_questions(cfg)]
+    said.append("All of these answers were counted by genotype (question_answers.csv)"
+                + (f"; only {_and(map(name, tested))} {'was' if len(tested) == 1 else 'were'} also tested (see Statistics)."
+                   if tested else " and not tested."))
+    return " ".join(said) + " "
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
 def definitions_sentence(cfg):
     """How the scorer was shown what each answer means, or "" when no answer had its own definition."""
     from .scoreform import definition_counts
@@ -531,7 +563,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
         "brightness measurements, with every image from the same microscope shown at the same fixed "
         f"brightness range. Each neuron was called {calls}; "
-        f"{' or '.join(sc['defect_calls'])} counted as affected. " + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were linked "
+        f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were linked "
         f"back to genotypes on {dt.date.today():%Y-%m-%d}, after {n_scored} image{'s' if n_scored != 1 else ''} "
         f"had been scored."
         # 1.26.4: scores saved after the genotypes were first revealed
