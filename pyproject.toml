@@ -62,3 +62,6 @@ wormscore = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# delete a passed test's temp folder straight away: the whole suite's demo projects filled the
+# Windows CI runner's disk (OSError "requested and 0 written" near the end, 1.26.31)
+tmp_path_retention_policy = "failed"
