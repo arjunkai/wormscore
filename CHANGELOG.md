@@ -301,6 +301,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
   plan setting stops the tests when changed by hand; a plan never recorded reads "NO"; and a plan recorded
   after the first score (real dates, not 2099) is not "set before scoring". P-values are hypergeometric,
   binomial and rearrangement sums written in the tests.
+- Scoring page, in Chromium: Standard and Enhanced are drawn linearly from the ranges in meta.json; each code
+  shows its own pixels; the 10 um scale bar; a field wider than 188 um drawn whole and shrunk; reporter and
+  identity colours added and capped; brightfield at half strength; the 3D view at 0/0 equal to the
+  projection, 5-degree steps to 60, z stretch, blended planes, the identity channel, half size above 1.5
+  million pixels, nothing saved; the brightest plane under the cursor; arrow keys in their documented
+  direction; required answers, skip rules (also after a restored draft), drafts, the four confirmations and
+  drawn coordinates in image pixels. These run in the browsers-and-samples job.
 
 ## 1.26.31
 

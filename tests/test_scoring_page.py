@@ -608,12 +608,14 @@ def test_score_and_outline_are_pressed_buttons_and_the_arrow_keys_still_move_pla
     page.evaluate("setTab('mark')")
     assert buttons.evaluate_all("bs => bs.map(b => b.getAttribute('aria-pressed'))") == ["false", "true"]
     page.evaluate("setTab('score')")
-    if page.evaluate("st.meta.n_z") > 1:
-        page.evaluate("setView('plane')")            # the arrow keys move through planes in the plane view
-        z = page.evaluate("st.z")
-        buttons.first.focus()
-        page.keyboard.press("ArrowRight" if z == 0 else "ArrowLeft")
-        page.wait_for_function(f"st.z !== {z}")
+    # the arrow keys move through planes in the plane view: right and up one plane on, left and down one back
+    # (the demo has 16 planes and opens on the middle one, 16 // 2 = 8, so both ways are open)
+    assert page.evaluate("[st.meta.n_z, st.z]") == [16, 8]
+    page.evaluate("setView('plane')")
+    buttons.first.focus()
+    for key, z in (("ArrowRight", 9), ("ArrowLeft", 8), ("ArrowUp", 9), ("ArrowDown", 8)):
+        page.keyboard.press(key)
+        assert page.evaluate("st.z") == z, key
 
 
 # ------------------------------------------------------------------ the keyboard after a change
