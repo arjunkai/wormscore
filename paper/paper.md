@@ -131,7 +131,7 @@ Hudson's lab at Kennesaw State University, which asked whether *ngn-1* and *hlh-
 specify the BAG sensory neuron. Version 0.14.0 coded, scored and analysed 210 images from a Leica SP8, a
 Zeiss LSM 800 and a widefield microscope (A. Bansal, unpublished research paper dated 3 December 2026).
 The results were recomputed with version 1.26.21, after a new scan of the files and a new build, and
-again after an independent review of version 1.26.31; every count, share and p-value was unchanged.
+again after a review of version 1.26.31; every count, share and p-value was unchanged.
 
 Every number depends on how the image files are read, so the reading was checked independently: the
 values shown by the "Check the reading" command were compared field by field with the vendors' own
