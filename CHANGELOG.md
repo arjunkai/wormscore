@@ -117,6 +117,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a rank outcome that has a cutoff. Run Unblind again to rewrite
   methods_text.md; no number changes.
 
+**The neuron-call kappa gets an interval that resamples images.**
+- With `extra_statistics`, the bootstrap interval for the neuron-call kappa resampled neurons one by one, as
+  if the neurons of an image were independent, which makes it too narrow. The neuron-call row now also has
+  an interval that resamples whole images (`kappa_ci95_low_by_image`, `kappa_ci95_high_by_image`), and the
+  Methods draft says that is the one to report. The old columns are unchanged.
+- **Who is affected:** projects with `reliability.extra_statistics` and hidden repeats or a second scorer.
+  At the next Unblind reliability.csv gets the two columns.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

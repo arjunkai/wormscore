@@ -425,6 +425,32 @@ def kappa_type(weighted, k):
     return "quadratic-weighted" if k > 2 and weighted == "quadratic" else "unweighted"
 
 
+def _interval(boot, draws):
+    """(low, high) of a bootstrap, or ("", "") when kappa was undefined in more than 10% of the draws."""
+    boot = sorted(x for x in boot if x != "")
+    if len(boot) < 0.9 * draws:
+        return "", ""
+    return boot[int(0.025 * (len(boot) - 1))], boot[int(round(0.975 * (len(boot) - 1)))]
+
+
+def image_interval(pairs, groups, categories, weighted=False, draws=2000, seed=0):
+    """Review of 1.26.31: a 95% bootstrap interval for kappa that resamples images (all neuron pairs of an image
+    together), for pairs that come several to an image. groups: the image of each pair. Resampling the neuron
+    pairs one by one treats the neurons of an image as independent, which gives too narrow an interval when
+    they are scored alike."""
+    import random
+    by = {}
+    for p, g in zip(pairs, groups):
+        by.setdefault(g, []).append(p)
+    images = list(by.values())
+    if not images:
+        return "", ""
+    rng = random.Random(seed)
+    m = len(images)
+    return _interval([kappa([p for _ in range(m) for p in images[rng.randrange(m)]], categories, weighted)
+                      for _ in range(draws)], draws)
+
+
 def extra_agreement(pairs, categories, weighted=False, draws=2000, seed=0):
     """Optional statistics that help read kappa when one answer is much more common than the
     others (then kappa can be low even with high agreement; Feinstein & Cicchetti 1990):
@@ -442,21 +468,26 @@ def extra_agreement(pairs, categories, weighted=False, draws=2000, seed=0):
     out["gwet_ac1"] = round((po - pe) / (1 - pe), 3) if pe < 1 else ""
     rng = random.Random(seed)
     boot = [kappa([pairs[rng.randrange(n)] for _ in range(n)], categories, weighted) for _ in range(draws)]
-    boot = sorted(x for x in boot if x != "")
-    if len(boot) >= 0.9 * draws:      # undefined in too many resamples: no interval
-        out["kappa_ci95_low"] = boot[int(0.025 * (len(boot) - 1))]
-        out["kappa_ci95_high"] = boot[int(round(0.975 * (len(boot) - 1)))]
+    out["kappa_ci95_low"], out["kappa_ci95_high"] = _interval(boot, draws)    # none if undefined in over 10%
     return out
 
 
-def agreement_row(measure, pairs, categories, weighted=False, extra=False):
-    pairs = [(a, b) for a, b in pairs if a in categories and b in categories]
+def agreement_row(measure, pairs, categories, weighted=False, extra=False, groups=None):
+    """groups: the image of each pair, for pairs that come several to an image (neuron calls); then the extra
+    statistics also give an interval that resamples images (image_interval)."""
+    keep = [i for i, (a, b) in enumerate(pairs) if a in categories and b in categories]
+    groups = [groups[i] for i in keep] if groups is not None else None
+    pairs = [pairs[i] for i in keep]
     same = sum(a == b for a, b in pairs)
-    return {"measure": measure, "pairs": len(pairs), "same_answer": same,
-            "percent_agreement": round(100 * same / len(pairs), 1) if pairs else "",
-            "kappa": kappa(pairs, categories, weighted),
-            "kappa_type": kappa_type(weighted, len(categories)),
-            **(extra_agreement(pairs, categories, weighted) if extra else {})}
+    row = {"measure": measure, "pairs": len(pairs), "same_answer": same,
+           "percent_agreement": round(100 * same / len(pairs), 1) if pairs else "",
+           "kappa": kappa(pairs, categories, weighted),
+           "kappa_type": kappa_type(weighted, len(categories)),
+           **(extra_agreement(pairs, categories, weighted) if extra else {})}
+    if extra and groups is not None:
+        row["kappa_ci95_low_by_image"], row["kappa_ci95_high_by_image"] = image_interval(pairs, groups, categories,
+                                                                                        weighted)
+    return row
 
 
 def matched_neurons(a, b, cfg):
@@ -491,11 +522,12 @@ def reliability(pairs, cfg):
         d = un["secondary_defect_calls"]
         rows.append(agreement_row("animal affected (secondary)",
                                   [(affected(a, d), affected(b, d)) for a, b in both], ["no", "yes"], extra=ex))
-    calls = []
-    for a, b in both:
+    calls, images = [], []
+    for k, (a, b) in enumerate(both):
         for i, j in zip(range(1, n + 1), matched_neurons(a, b, cfg)):
             calls.append((a.get(f"score_n{i}_call", ""), b.get(f"score_n{j}_call", "")))
-    rows.append(agreement_row("neuron call", calls, sc["calls"], weighted=cw, extra=ex))
+            images.append(k)
+    rows.append(agreement_row("neuron call", calls, sc["calls"], weighted=cw, extra=ex, groups=images))
     if sc["count_question"]["options"]:      # 1.14.0: a form can ask no count per image
         rows.append(agreement_row("cells seen", [(a.get("score_cells_seen"), b.get("score_cells_seen")) for a, b in both],
                                   sc["count_question"]["options"], weighted=True, extra=ex))

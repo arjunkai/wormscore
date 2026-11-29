@@ -578,3 +578,32 @@ def test_the_cutoff_test_is_said_to_be_corrected_apart_from_the_mann_whitney_tes
     assert float(cut["p_bonferroni"]) == pytest.approx(0.05, abs=1e-4)
     assert ("It was Bonferroni-corrected for its own 1 test, separately from the Mann-Whitney test of the same "
             "outcome.") in statistics(out)
+
+
+# ------------------------------------------------------------------ review #14: the neuron-call interval resamples images
+
+def test_the_neuron_call_interval_by_image_matches_one_pair_per_image():
+    from wormscore import stats
+    cats = ["normal", "dim", "missing"]
+    one = ([("normal", "normal")] * 9 + [("dim", "dim")] * 4 + [("dim", "normal")] * 2 + [("missing", "missing")] * 3
+           + [("missing", "dim")] * 2)
+    twice = [p for p in one for _ in range(2)]                 # each image's two neurons scored alike
+    groups = [k for k in range(len(one)) for _ in range(2)]
+    row = stats.agreement_row("neuron call", twice, cats, weighted=True, extra=True, groups=groups)
+    single = stats.extra_agreement(one, cats, weighted=True)
+    # resampling images of identical neuron pairs draws the same kappas as resampling the single pairs
+    assert (row["kappa_ci95_low_by_image"], row["kappa_ci95_high_by_image"]) == \
+        (single["kappa_ci95_low"], single["kappa_ci95_high"])
+    # resampling neurons one by one treats the copies as independent: a narrower interval
+    assert row["kappa_ci95_high"] - row["kappa_ci95_low"] < single["kappa_ci95_high"] - single["kappa_ci95_low"]
+    assert row["kappa"] == stats.kappa(one, cats, True)
+
+
+def test_only_the_neuron_call_row_gets_the_interval_by_image():
+    from wormscore import config as C
+    from wormscore import stats
+    cfg = C.merge(C.DEFAULTS, {"reliability": {"extra_statistics": True}})
+    a = {"score_usable": "yes", "score_n1_call": "normal", "score_n2_call": "dim", "score_cells_seen": "2"}
+    rows = stats.reliability([(a, dict(a)), (a, dict(a, score_n2_call="normal"))], cfg)
+    by = {r["measure"]: r for r in rows}
+    assert "kappa_ci95_low_by_image" in by["neuron call"] and "kappa_ci95_low_by_image" not in by["usable"]

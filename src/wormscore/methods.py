@@ -364,7 +364,9 @@ def reliability_sentences(cfg, n_repeats, reliability):
                                   "no weights for neuron calls, linear weights for cells seen") + "): ")
              + "; ".join(parts) + "."
              + (" Because kappa can be low when most animals get the same answer (Feinstein and Cicchetti 1990), "
-                "95% bootstrap intervals for kappa, PABAK and Gwet's AC1 are also given in reliability.csv."
+                "95% bootstrap intervals for kappa, PABAK and Gwet's AC1 are also given in reliability.csv; for "
+                "neuron calls the interval that resamples images is the one to report, since the one that resamples "
+                "neurons treats the neurons of an image as independent."
                 if cfg["reliability"].get("extra_statistics") else " No confidence interval was computed for kappa.")) if parts
             else "[No repeat was scored together with its original.]"]
     return [blind], stat

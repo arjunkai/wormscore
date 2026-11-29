@@ -1199,7 +1199,12 @@ number.
   percent agreement with it.
 
 **Optional, in `reliability`:** `extra_statistics: true` adds a 95% bootstrap interval for kappa
-(pairs resampled 2,000 times, fixed seed), PABAK and Gwet's AC1 (both from exact agreement).
+(pairs resampled 2,000 times, fixed seed), PABAK and Gwet's AC1 (both from exact agreement). For the
+neuron calls, which come several to an image, the pairs are neurons, so that interval treats the neurons
+of an image as independent and is too narrow when they are scored alike. The neuron-call row therefore
+also has `kappa_ci95_low_by_image` and `kappa_ci95_high_by_image`, which resample images (each with all
+its neurons); report those. The neuron-resampled columns are kept as they were so that results already
+reported do not change (review of 1.26.31).
 `call_weights` sets the kappa weights for neuron calls: `linear` (default, for ordered calls such as
 normal, dim, missing), `quadratic`, or `none` (for calls that are not ordered).
 
