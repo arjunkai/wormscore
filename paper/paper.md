@@ -22,103 +22,105 @@ bibliography: paper.bib
 
 # Summary
 
-Many studies of the worm *Caenorhabditis elegans* compare mutant and normal animals by looking at a
-fluorescent protein in individual, named nerve cells and deciding, animal by animal, whether each cell is
-bright, dim or missing, whether its axon reaches its target, or how much of its dendrite is left. A
-person who knows which animal is which can be swayed by that knowledge. wormscore is a desktop
-application for making these judgements blind and keeping a record of how they were made. It reads the
-microscope's own files, gives every image a random code, and keeps the key that links codes to strains in
-a folder the scoring page never reads. The scorer answers questions fixed before scoring starts, on
-images shown at the same brightness, and can outline cells to have them measured. Afterwards, wormscore
-joins the answers to the strains and writes tables, the share of animals affected in each strain, the
-tests planned in advance and a draft Methods paragraph.
+Many studies of the worm *Caenorhabditis elegans* compare named neurons in wild-type and mutant animals
+by observing a fluorescent reporter and deciding, animal by animal, whether the reporter is bright, dim
+or absent, whether the axon reaches its target, or how much of the dendrite is present. An observer who
+knows the genotypes may be biased by that knowledge. wormscore scores these observations blind and
+records how the scoring was done. It reads microscope files and gives each image a random code; the key that maps codes to genotypes is kept
+in a folder the scoring interface never reads. The scorer answers questions fixed before scoring, on
+images shown at a fixed brightness, and can outline neurons to have them measured. After scoring,
+wormscore maps the scores to genotypes and writes results tables, the proportion of affected animals in
+each genotype, the results of tests planned before scoring and a draft Methods paragraph.
 
-wormscore is written in Python (3.12 or newer) and distributed under the MIT license as Windows and macOS
-apps and a PyPI package. Nothing is uploaded: the scoring page is served from the user's own computer.
+wormscore is written in Python (3.12 or later) and distributed under the MIT license as Windows and macOS
+applications and a PyPI package. Nothing is uploaded: everything runs on the user's own computer.
 
 # Statement of need
 
-Worm cell-fate papers score each identified neuron in every animal; papers from the Hobert lab, for
-example, call each neuron on, dim or off and compare genotypes with Fisher's exact test [@Yemini2021;
-@Reilly2022]. Such calls are open to observer bias. In a text-mining study of life-science papers, about
-14% reported blind data recording, and in 83 matched pairs of evolutionary-biology experiments the
-non-blind ones reported effects about 27% larger [@Holman2015]. The ARRIVE 2.0 guidelines ask who knew
-group allocation at each stage [@PercieduSert2020], and microscopy guidance asks for criteria fixed in
-advance, blind analysis, the same adjustments for every image compared, recorded acquisition settings and
-no saturated pixels [@Jost2019; @Schmied2024; @Waters2009].
+Papers on neuron fate in worms score each named neuron in each animal; the Hobert lab, for example,
+scores each neuron as on, dim or off and compares genotypes using Fisher's exact test [@Yemini2021;
+@Reilly2022]. This scoring is susceptible to observer bias. In a text-mining study of
+7,644 life-science papers, about 15% reported blind data recording, and in 83 matched pairs of
+evolutionary biology experiments the non-blind ones showed effects about 27% larger [@Holman2015]. The
+ARRIVE 2.0 guidelines ask authors to state who knew the group assignment at each stage
+[@PercieduSert2020]. Guidance for fluorescence microscopy asks for criteria fixed in advance, blinding,
+the same adjustments for every image compared, recorded acquisition settings and no saturated pixels
+[@Jost2019; @Schmied2024; @Waters2009].
 
-In practice these requirements are often met by hand: renaming files, keeping a key in a spreadsheet, and
-setting display ranges in a general-purpose viewer. Each step can leak the genotype or lose track of
-which settings a number came from. wormscore is for biologists who score identified neurons in confocal
-or widefield z-stacks (stacks of images through the animal) and want blinding, fixed display, measurement
-and record keeping in one place, without writing code. It is not tied to one neuron, marker or organism.
+In practice this is often done by hand: renaming files, keeping the key in a spreadsheet and setting
+display in a general image viewer. Each step can leak the genotype or lose track of which settings a
+number came from. wormscore lets biologists score named neurons in widefield or confocal z-stacks (series
+of images through an animal) with blinding, fixed display, measurement and record keeping in one
+program, without writing code. It is not tied to one organism, neuron or reporter.
 
 # State of the field
 
-General tools such as Fiji [@Schindelin2012] and napari [@napari] can view and measure these images, but
-have no blinding built in; a napari plugin, napari-allencell-annotator, can shuffle images and hide their
-names [@AllenCellAnnotator]. Fiji's Blind Analysis Tools plugin [@BlindAnalysisTools] and SIAL
-[@Tyrpak2020] copy files under coded names with a key, then record one decision or score per image; SIAL
-can also save Fiji's measurements of drawn regions. Blinder [@Cothren2018] shows images in random order,
-records one score per image and can re-show a share of them to test a scorer's consistency. Tyche
-[@Schippers2024] lets several observers score images blind in a web browser. QuPath [@Bankhead2017] can
-mask image names in a project, and the mask can be turned off at any time [@QuPathProjects]. NeuroPAL ID
-[@Yemini2021] identifies many neurons in NeuroPAL animals and records each neuron's reporter level
-[@NeuroPALInstructions], but describes no blinding. Segmentation tools such as Cellpose [@Stringer2021],
-ilastik [@Berg2019] and CellProfiler [@Stirling2021] outline many cells automatically, and ilastik can
-sort them into trained classes, but they do not name each cell as an identified neuron.
+Fiji [@Schindelin2012] and napari [@napari] can view and measure these images but have no blinding built
+in; a napari plugin, napari-allencell-annotator, can randomize images and hide their names
+[@AllenCellAnnotator]. Fiji's Blind Analysis Tools [@BlindAnalysisTools] and SIAL [@Tyrpak2020] copy
+images under random codes with a key and record one decision or score per image; SIAL can also save
+Fiji's measurements of drawn regions. Blinder [@Cothren2018] presents images in random order, records one
+score per image and can show a subset again to test scorer consistency. Tyche [@Schippers2024] lets
+multiple users score images blind in a web browser. QuPath [@Bankhead2017] can mask image names in a
+project, and the masking can be removed at any time [@QuPathProjects]. NeuroPAL ID [@Yemini2021]
+identifies many named neurons in NeuroPAL animals and records each neuron's reporter level
+[@NeuroPALInstructions] but describes no blinding. Segmentation tools such as CellProfiler
+[@Stirling2021], ilastik [@Berg2019] and Cellpose [@Stringer2021] outline many cells automatically, and
+ilastik can assign them to trained classes, but they do not name each cell as a particular neuron.
 
-None of these records several calls per identified neuron per animal under blinding, fixes the display
-range per microscope across both genotypes, and links every number to its file, series and acquisition
-settings. Extending one of them would not remove these limits: the per-image blinding tools are built
-around one decision per image, and a plugin that blinds a general viewer from the outside leaves the
-original files, their headers and the name mask one step away from the scorer. wormscore is therefore a
-separate application whose scoring page is only ever given coded images. The comparison, with a source
-for each claim about other tools, is in the repository's `docs/COMPARISON.md`.
+None of these tools combines several calls per named neuron per animal under blinding, display settings
+fixed per microscope across all genotypes, and a link from every number to its file, series and
+acquisition settings. Extending one would not overcome these limits: the per-image blinding tools are
+built to record one decision per image, and blinding a general viewer from the outside leaves the original
+files, their headers and the name mask one step away from the scorer. wormscore is therefore a standalone
+application whose scoring interface is only ever given coded images. `docs/COMPARISON.md` compares
+the tools, with a source for each statement.
 
-wormscore also does less: it reads fewer formats than Bio-Formats [@Linkert2010], does not segment cells
-at scale, and has no regression or mixed models.
+wormscore also has limitations: it reads fewer formats than Bio-Formats [@Linkert2010], does not segment
+cells at scale, and has no regression or mixed-model analysis.
 
 # Software design
 
-A project is a plain folder: `config.json` holds the settings, every step appends the parameters it used
-and the software version to `log.md`, results are CSV files, and the `key/` folder holds the random seed
-and the code-to-file key.
+A project is a plain folder: settings are in `config.json`, each step appends the parameters used and the
+wormscore version to `log.md`, output is stored as CSV files, and `key/` holds the random seed and the
+code-to-file key.
 
-**Reading files.** Leica, Zeiss, Olympus, Nikon, OME-TIFF and ImageJ files are read with dedicated
-readers [@liffile; @czifile; @oiffile; @oirfile; @tifffile; @nd2] rather than a converted form, because a
-reporter's brightness depends on detector gain, laser power and averaging, and conversions can lose or
-misreport them (a plain TIFF drops the z-step, and Bio-Formats misreads the first detector's gain in some
-CZI files, [ome/bioformats#4029](https://github.com/ome/bioformats/issues/4029)). Images from one
-microscope with the same settings form a settings group, and brightness is compared only within a group.
-If the reporter channel cannot be identified from the metadata, the image is set aside rather than
-guessed.
+**Image reading.** ImageJ, Leica, Zeiss, Olympus, Nikon and OME-TIFF files are read with dedicated readers
+[@liffile; @czifile; @oiffile; @oirfile; @tifffile; @nd2] rather than a converted format, because a
+reporter's intensity depends on laser power, detector gain and averaging, and conversion can lose or
+misreport them: a plain TIFF loses the z-step, and Bio-Formats reports the wrong gain for the first
+detector in some CZI files ([ome/bioformats#4029](https://github.com/ome/bioformats/issues/4029)). Images from one microscope with
+the same settings form a settings group, and intensity is compared only within a group. If the reporter
+channel cannot be identified from the metadata, the image is set aside rather than guessed.
 
-**Blinding.** The scoring page is served by Python's standard-library HTTP server, listening only on the
-local machine. It never reads `key/` and never sends file names, genotypes or brightness numbers; tests
-check this. It does send each image's size, pixel size, z-step and display range, which can tell
-microscopes and sessions apart, so genotypes imaged on different microscopes are less well blinded. The
-scoring questions and the analysis plan are written to `log.md` before scoring and locked at the first
-saved score, and unblinding refuses to run a planned test whose plan was changed afterwards.
+**Blinding.** Images are served to the scorer by a Python standard-library HTTP server that listens only
+on the local machine. The scoring interface never reads `key/` and never sends file names, genotypes or
+intensity measurements; tests check this. It does send each image's size, pixel size, z-step and display
+settings, which can distinguish microscopes and sessions, so blinding is weaker when genotypes are imaged
+on different microscopes. Scoring questions and the analysis plan are written to `log.md` before scoring
+and locked at the first saved score; unblinding will not run a planned test whose plan was changed
+afterwards.
 
-**Scoring criteria.** Each neuron gets a call and a side, plus yes/no, choice, scale or count questions.
-Templates follow published *C. elegans* scoring of fate reporters [@Reilly2022], axon guidance
-[@Schmitz2007; @Xu2015], neurodegeneration [@Bijwadia2021], dendrite length [@Heiman2009; @Low2019] and
-cell position [@Chng2003]; the value taken per animal and the statistical tests are wormscore's own, and
-each template names its source.
+**Scoring criteria.** Each named neuron gets a call (by default normal, dim or missing) and optionally a
+side, and the user can add yes/no, choice, count or scale questions. Templates follow published
+*C. elegans* scoring of neuron fate [@Reilly2022], axon guidance [@Schmitz2007; @Xu2015],
+neurodegeneration [@Bijwadia2021], dendrite length [@Heiman2009; @Low2019] and cell position [@Chng2003];
+the value taken per animal and the statistical tests are wormscore's own, and each template names its
+source.
 
-**Display and measurement.** Each microscope gets fixed linear display ranges computed once over all
-included images of both genotypes, with no per-image autoscale. Drawn and suggested cells are measured
-with NumPy [@Harris2020] and SciPy [@Virtanen2020]; the numbers are never shown while scoring.
+**Display and measurement.** Each microscope gets fixed linear display settings, computed once over all
+included images of every genotype; there is no per-image autoscale. Drawn and suggested neurons are
+measured with NumPy [@Harris2020] and SciPy [@Virtanen2020]; no measurements are shown during scoring.
 
 **Statistics.** Neurons within an animal are not independent replicates, so each animal gives one value
-[@Lazic2018]. Unblinding computes the share of affected animals and two-sided Fisher's exact tests within
-each microscope, with a Bonferroni correction. Scales and counts are compared with the Mann-Whitney
-statistic, with p-values from rearranging the pooled midranks rather than a normal approximation. An
-optional test of genetic interaction compares a double mutant with the share expected from the single
-mutants under a model chosen before scoring, adapted from @Mani2008. Hidden repeat images measure one
-scorer's consistency and a second scorer can score a coded package on another computer, both reported as
-percent agreement and Cohen's kappa [@Cohen1960], weighted for ordered calls [@Cohen1968].
+[@Lazic2018]. At unblinding, wormscore computes the proportion of affected animals and compares genotypes
+with two-sided Fisher's exact tests within each microscope, with a Bonferroni correction. Scales and counts
+are compared with the Mann-Whitney statistic, with p-values from rearranging the pooled midranks rather
+than a normal approximation. An optional genetic interaction test compares a double mutant with the
+proportion expected from the single mutants under a model chosen before scoring, adapted from @Mani2008.
+Hidden repeat images measure one scorer's consistency, and a second scorer can score a coded package on
+another computer; both are reported as percent agreement and Cohen's kappa [@Cohen1960], weighted for
+ordered calls [@Cohen1968].
 
 # Research impact statement
 
@@ -126,48 +128,45 @@ percent agreement and Cohen's kappa [@Cohen1960], weighted for ordered calls [@C
 posted (bioRxiv), or describe the project so the editors can verify it, and add any other group that uses
 wormscore. -->
 
-wormscore was built for, and used throughout, a blind-scoring study in *C. elegans* in Dr. Martin
-Hudson's lab at Kennesaw State University, which asked whether *ngn-1* and *hlh-16* act redundantly to
-specify the BAG sensory neuron. Version 0.14.0 coded, scored and analysed 210 images from a Leica SP8, a
-Zeiss LSM 800 and a widefield microscope (A. Bansal, unpublished research paper dated 3 December 2026).
-The results were recomputed with version 1.26.21, after a new scan of the files and a new build, and
-again after a review of version 1.26.31; every count, share and p-value was unchanged.
+wormscore was built for and used throughout a blind scoring study in *C. elegans* in the lab of Dr. Martin
+Hudson at Kennesaw State University, which tested whether *ngn-1* and *hlh-16* act redundantly to specify
+the BAG sensory neuron. Version 0.14.0 coded, scored and analyzed 210 images from a Leica SP8, a Zeiss LSM
+800 and a widefield microscope (A. Bansal, unpublished research paper, 3 December 2026). The results were
+recomputed with version 1.26.21 after a new file scan and rebuild, and again after a review of version
+1.26.31; no count, proportion or p-value changed.
 
-Every number depends on how the image files are read, so the reading was checked independently: the
-values shown by the "Check the reading" command were compared field by field with the vendors' own
-software (LAS X, ZEN, NIS-Elements Viewer and OlyVIA) on real files; the reading of files from 33 public
-datasets was compared with what their authors wrote about the acquisition; and a tool in the repository
-compares wormscore's reading of each file with Bio-Formats' and prints every difference. The 1,313
-automated tests run on GitHub for every push, including tests that read real Nikon, Olympus, Leica and
-Zeiss files and drive the scoring page in two browser engines, and tests that pin the statistics to
-worked examples printed in the cited papers. These checks are listed in `docs/METHODS.md`, and the
-published sources in `docs/SOURCES.md`.
+Every number depends on how images are read, so the reading was checked against independent sources:
+values shown by the "Check the reading" command were compared with the vendors' own software (LAS X, ZEN,
+NIS-Elements Viewer and OlyVIA) on real files; for 33 public datasets, wormscore's reading was compared
+with what the authors published about the acquisition; and a tool in the repository compares wormscore's
+reading of each file with Bio-Formats' and prints every difference. The 1,313 automated tests run on
+GitHub for every push, including tests that read real Leica, Zeiss, Olympus and Nikon files, drive the
+scoring interface in two browser engines, and pin the statistics to worked examples printed in the cited
+papers. These checks are listed in `docs/METHODS.md`, and the sources in `docs/SOURCES.md`.
 
-Two demonstration projects are built by one command each: simulated heads with their true genotypes, and
+Two example projects are created with one command each: simulated heads with their true genotypes, and
 four real larval heads with marked BAG neurons from @Sun2021 [@SunData2021]. Each release is archived on
-Zenodo with its own DOI under a concept DOI (10.5281/zenodo.23520610), and `log.md` records which version
-ran each step, so a study can cite the exact version it used.
+Zenodo with its own DOI under a concept DOI (10.5281/zenodo.23520610), and `log.md` records the version
+used at each step, so a study can cite the exact version.
 
 # AI usage disclosure
 
-<!-- TODO(author): rewrite in your own words; keep the models and versions, where Claude was used, and the
-last sentence only if it is true. Add or remove design decisions so that the list is only yours. -->
-
-wormscore was developed with Claude Code (Anthropic) between October and November 2026, using Claude Opus
-5.5 (claude-opus-5-5) and, on 17 and 18 November, Claude Fable 5.2 (claude-fable-5-2). I directed the
-development; Claude wrote the code, tests and documentation to my specifications and drafted this paper,
-which I rewrote. The requirements came from my blind-scoring study of the BAG neurons: the scoring page
-never receives the key, file names or brightness numbers; display ranges are fixed per microscope so that
-dim cells are judged alike in every genotype; each animal gives one value; and planned tests are fixed
-before scoring. Where Claude proposed alternatives, I chose between them. A review of version 1.26.31,
-carried out with Claude, re-checked the code and opened every cited source; I reviewed its findings and
-fixes. I reviewed, edited and validated all AI-assisted outputs and made the core design decisions.
+Claude Code (Anthropic) was used to develop wormscore from October to November 2026, with Claude Opus 5.5
+(claude-opus-5-5) as the main model and Claude Fable 5.2 (claude-fable-5-2) on 17 and 18 November. I
+directed the development. Claude wrote the code, tests and documentation to my specifications and drafted
+this paper, which I rewrote. The requirements came from my blind scoring study of the BAG neurons: the
+scoring interface does not receive the key, file names or intensity measurements; display settings are
+fixed per microscope so that dim cells are scored the same way in every genotype; one value is assigned
+per animal; and the planned analysis is fixed before scoring. Where Claude proposed alternatives, I chose
+between them. A review of version 1.26.31 was carried out by Claude; it rechecked the code and opened all
+cited sources, and I reviewed its findings and the fixes. I reviewed, edited and verified all AI-assisted
+output and made all core design decisions.
 
 # Acknowledgements
 
 <!-- TODO(author): state funding, or write that there was no specific funding. -->
 
-I thank Dr. Martin Hudson (Kennesaw State University), who proposed the BAG project that wormscore was
-built for and provided the strains and the lab's 2022 images.
+I thank Dr. Martin Hudson (Kennesaw State University) for proposing the BAG project for which wormscore
+was developed and for providing the strains and the lab's 2022 images.
 
 # References

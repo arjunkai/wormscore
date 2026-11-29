@@ -73,6 +73,7 @@ back after the division, and not correcting brightness between settings groups.
 | Source | Cited for | Where | Checked | Test |
 |---|---|---|---|---|
 | ARRIVE 2.0, Percie du Sert et al. 2020, PLoS Biol 18:e3000411, [doi:10.1371/journal.pbio.3000411](https://doi.org/10.1371/journal.pbio.3000411) | Saying how each test's assumptions were checked; the primary outcome; the blinding table | Items 6b and 7b (Explanation and Elaboration) | Cited page | |
+| Holman, Head, Lanfear & Jennions 2015, PLoS Biol 13:e1002190, [doi:10.1371/journal.pbio.1002190](https://doi.org/10.1371/journal.pbio.1002190) | Why blinding is needed: of 7,644 text-mined life-science papers, 14.8% were scored as blind (13.4% in a second sample of 12,710); in 83 matched pairs of evolutionary-biology studies, non-blind studies had effects about 27% larger | Results (text mining; matched pairs, Fig 1) | Cited page | |
 | Willroth & Atherton 2024, Adv Methods Pract Psychol Sci 7(1), [doi:10.1177/25152459231213802](https://doi.org/10.1177/25152459231213802) | Listing each change to a pre-registered plan with its reason | Throughout | Full text | |
 | Gibson-Corley, Olivier & Meyerholz 2013, Vet Pathol 50:1007, [doi:10.1177/0300985813485099](https://doi.org/10.1177/0300985813485099) | Scales with many levels are less repeatable; 4 to 5 levels suggested | Throughout | Full text | |
 | Bijwadia, Morton & Meyer 2021, JoVE 62894, [doi:10.3791/62894](https://doi.org/10.3791/62894) | Re-scoring a subset of images to check consistency; the neurodegeneration scale | Throughout | Full text | |

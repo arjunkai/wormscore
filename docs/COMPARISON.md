@@ -25,8 +25,8 @@ version's reading with the new one.
 Worm cell-fate papers score each identified neuron in every animal; papers from the Hobert lab, for
 example, call each neuron on / dim / off and compare genotypes with Fisher's exact test ([Yemini et al. 2021](https://doi.org/10.1016/j.cell.2020.12.012);
 [example](https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1010372)). Such calls
-are judgements, and unblinded judgements are biased. In a text-mining study of life-science papers,
-about 14% reported blind scoring; in 83 matched pairs of evolutionary-biology experiments, the non-blind
+are judgements, and unblinded judgements are biased. In a text-mining study of 7,644 life-science papers,
+about 15% reported blind data recording; in 83 matched pairs of evolutionary-biology experiments, the non-blind
 ones reported effects about 27% larger ([Holman et al. 2015](https://doi.org/10.1371/journal.pbio.1002190)).
 The NeuroPAL paper states that "Mutant analysis studies were not blinded" (Yemini et al. 2021). ARRIVE 2.0 item 5 asks authors to report who knew group allocation at
 each stage, including outcome assessment ([Percie du Sert et al. 2020](https://doi.org/10.1371/journal.pbio.3000411)).
