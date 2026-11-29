@@ -83,6 +83,19 @@ def test_an_update_cut_short_is_shown_as_failed_not_downloading_for_ever(desk_up
     assert u["phase"] == "error" and desk_upd["exits"] == [] and not desk_upd["app"].updating()
 
 
+
+def test_any_error_during_an_update_is_shown_as_failed(desk_upd, monkeypatch):
+    # review of 1.26.31: only UpdateError and OSError were caught; any other error left the box on "downloading"
+    def broken(info, say, progress):
+        raise KeyError("assets")
+    monkeypatch.setattr(U, "install", broken)
+    port = desk_upd["port"]
+    assert call(port, "POST", "/api/update", {"action": "install", "confirmed": True})[0] == 200
+    wait_until(lambda: state(port)["update"]["phase"] != "downloading", timeout=5)
+    u = state(port)["update"]
+    assert u["phase"] == "error" and "assets" in u["message"] and desk_upd["exits"] == []
+
+
 # ------------------------------------------------------------------ steps and updates at the same time
 
 # review of 1.26.31: a step could start while an update downloaded, and the app closed mid-step
