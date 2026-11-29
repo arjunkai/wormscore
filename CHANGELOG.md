@@ -5,6 +5,20 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## Unreleased
+
+Fixes from an independent review of 1.26.31, one item at a time.
+
+**A deleted analysis plan is a changed plan.**
+- An analysis plan recorded before scoring and then deleted from `config.json` (or cleared in the app with a
+  reason) was read as no plan: two-sided tests ran on every pair, unmarked, and a planned interaction test
+  disappeared. Deleting the plan by hand now runs no planned test, like any other hand edit; clearing it in
+  the app with a reason runs the tests on the defaults, marked as exploratory with the reason, like any other
+  change made in the app. A plan cleared before scoring is recorded in `log.md` and still reads as no plan.
+- **Who is affected:** projects whose analysis plan was recorded before scoring and later removed. At the
+  next Unblind their tests are marked or not run, as described. Projects that never set a plan read exactly
+  as before.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

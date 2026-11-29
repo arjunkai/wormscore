@@ -1182,12 +1182,16 @@ settings with the last plan recorded before the first score was saved.
 |---|---|
 | The settings match the plan | Tests run. |
 | The settings differ | No test is run and every test file says why. Descriptive tables are still written. |
+| A plan was recorded before scoring and has since been deleted from `config.json` (every one of those settings back at its default) | The same: the plan differs, so no test is run. Before the review of 1.26.31 a deleted plan was read as no plan, and two-sided tests ran on every pair unmarked. |
 | No plan was recorded before scoring | Tests run but are marked `set_before_scoring = NO`. |
 | The plan was changed in the app after scoring began, with a reason, and `config.json` still holds that plan | Tests run on it and are marked `set_before_scoring = no: changed after scoring began`. The summary and the Methods draft call them exploratory and give the reason (a deviation from the pre-registered plan, reported as such; Willroth & Atherton, 2024). |
 | `config.json` was edited by hand after that | No test is run. |
 
 The app changes the plan after scoring began only once a reason is typed; the reason and the new plan
 are written to `log.md`.
+Clearing the whole plan in the app is such a change: the tests then run on the defaults (two-sided, every
+pair) and are marked as above. A plan cleared before scoring is recorded in `log.md` as `{}`, so it is
+read as no plan; a project that never had a plan records no plan line, as before.
 
 ### The scoring criteria lock
 

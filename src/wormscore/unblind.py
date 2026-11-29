@@ -85,12 +85,15 @@ def rules_differ(cfg, rows):
 
 def plan_status(project, cfg, history):
     """'yes' if the analysis plan matches the one recorded before scoring began, 'changed' if it
-    differs (then no test runs), 'NO (...)' if it was never recorded, '' if no plan is set."""
+    differs (then no test runs), 'NO (...)' if it was never recorded, '' if no plan is set.
+    A plan recorded before scoring and deleted since is 'changed' too (found by review: deleting the keys
+    from config.json, or clearing them in the app, ran two-sided tests on every pair unmarked)."""
     plan = C.analysis_plan(cfg)
-    if not plan:
-        return ""
     first = min((r["saved"] for r in history if r.get("saved")), default="")
     rec = recorded(project, first, PLAN_LOG)
+    if not plan:
+        # "{}": a plan cleared before scoring (interaction_log_lines records that once a plan was recorded)
+        return "changed" if rec not in (None, "{}") else ""
     if rec is not None:
         return "yes" if rec == json.dumps(plan, sort_keys=True) else "changed"
     old = recorded(project, first, INTERACTION_LOG)        # projects prepared with wormscore 0.3 to 0.4

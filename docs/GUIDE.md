@@ -372,7 +372,9 @@ All optional and off unless set. The outcomes come from the scoring criteria; th
 **These settings are the analysis plan.** They are recorded before scoring and locked once scoring
 starts. **Change anyway...** on the locked card asks for a reason. The tests then run on the new
 settings and are marked as not set before scoring, and the summary and the Methods draft call them
-exploratory and give the reason. See [METHODS.md](METHODS.md#8-unblinding).
+exploratory and give the reason. Clearing settings counts as changing them: deleting the plan from
+`config.json` by hand runs no planned test, the same as any other hand edit. See
+[METHODS.md](METHODS.md#8-unblinding).
 
 **Hidden repeats**, also under Analysis, are not part of the plan: they decide the codes, so they can
 change only before scoring (see [Hidden repeats](#hidden-repeats)).

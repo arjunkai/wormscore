@@ -362,7 +362,7 @@ def save(project, body):
         append_log(project, "analysis settings saved in Project settings",
                    ["Saved before the first score; the last settings recorded before the first score are the "
                     "ones unblinding checks.", f"Hidden repeats: {round(100 * C.repeat_fraction(cfg))}% of each "
-                    "genotype's images (used when the blind set is built)."] + interaction_log_lines(cfg))
+                    "genotype's images (used when the blind set is built)."] + interaction_log_lines(cfg, project))
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
             "after_lock": bool(form_changed and was_locked), "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}

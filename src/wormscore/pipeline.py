@@ -442,13 +442,17 @@ INTERACTION_LOG = "Interaction test set before scoring: "     # written by worms
 PLAN_LOG = "Analysis plan set before scoring: "
 
 
-def interaction_log_lines(cfg):
+def interaction_log_lines(cfg, project=None):
     """The analysis plan (tests, definitions, direction, comparisons), recorded so unblinding can
-    check that it was chosen before scoring."""
+    check that it was chosen before scoring. No plan is recorded as "{}" once log.md holds an earlier
+    plan, so a plan cleared before scoring is not read as deleted after it; a project that never had a
+    plan records nothing, as before."""
     from .analysis import ref_log_lines
     plan = C.analysis_plan(cfg)
+    log_path = Path(project) / "log.md" if project else None
+    had = bool(log_path and log_path.is_file() and f"\n- {PLAN_LOG}" in log_path.read_text(encoding="utf-8"))
     # 1.15.0: the reference genotype too, which decides which pairs are tested
-    return ([PLAN_LOG + json.dumps(plan, sort_keys=True)] if plan else []) + ref_log_lines(cfg)
+    return ([PLAN_LOG + json.dumps(plan, sort_keys=True)] if plan or had else []) + ref_log_lines(cfg)
 
 
 def identity_log_lines(cfg):
@@ -1121,7 +1125,7 @@ def _build(project, reassign, add, log, run):
             "Images added after scoring began can be recognised as a later batch by the scorer; if a batch is "
             "one genotype, blinding is weaker for it.",
             f"Display ranges: {json.dumps(ranges)}",
-        ] + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines + interaction_log_lines(cfg)
+        ] + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines + interaction_log_lines(cfg, project)
           + form_log_lines(cfg, project), cfg)
         log(f"Added {len(todo)} images ({by_system(added)}); {len(images)} images in blind/ in total.")
         return ranges
@@ -1152,7 +1156,7 @@ def _build(project, reassign, add, log, run):
         f"Settings groups: {len(letters)} (key/settings_groups.csv).",
         f"Display ranges: {json.dumps(ranges)}",
     ] + browse_log_line(project) + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines
-      + interaction_log_lines(cfg) + form_log_lines(cfg, project), cfg)
+      + interaction_log_lines(cfg, project) + form_log_lines(cfg, project), cfg)
     log(f"{len(images)} images in blind/ ({by_system(per_system)})" + (f" plus {len(repeats)} hidden repeats" if repeats else "")
         + f"; {len(excluded)} excluded.")
     return ranges
