@@ -257,6 +257,15 @@ def import_scores(project, package, log=print):
     cfg = C.load(project)
     if rec["form"] != form_hash(cfg) or info.get("form") != rec["form"]:
         raise SystemExit("The scoring criteria changed since the package was made, so the answers cannot be compared.")
+    # review of 1.26.31: the fingerprint stored in the package was compared, not the package's own criteria, so
+    # criteria edited in the package's config.json passed
+    try:
+        own_form = form_hash(C.load(package))
+    except (SystemExit, Exception):
+        own_form = None
+    if own_form != rec["form"]:
+        raise SystemExit("The scoring criteria in the package differ from the ones it was made with, so its answers "
+                         "cannot be compared.")
     present = sorted(d.name for d in (package / "blind").iterdir() if d.is_dir()) if (package / "blind").is_dir() else []
     if present != sorted(rec["order"]):
         raise SystemExit("The package's images are not the ones it was made with (codes added or removed).")
@@ -352,6 +361,7 @@ def between_scorers(project, rows, cfg):
         saved = sorted(v.get("score_saved", "") for v in second.values() if v.get("score_saved"))
         about.append({"scorer": rec["scorer"], "id": sid, "made": rec["made"], "fraction": rec["fraction"],
                       "n_package": len(rec["originals"]), "n_pairs": len(pairs),
+                      "n_scored": sum(1 for c in rec["originals"] if second.get(c, {}).get("score_saved")),
                       "first": saved[0][:10] if saved else "", "last": saved[-1][:10] if saved else "",
                       "after_unblinding": bool(unblinded and saved and saved[0][:16] > unblinded[0])})
     return agree, differ, about

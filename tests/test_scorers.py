@@ -306,7 +306,7 @@ def test_unblinding_compares_scorers_and_leaves_primary_results_alone(made, tmp_
     assert (d["second_scorer"], d["answer"], d["primary"], d["second"]) == ("Sam K", "Neuron 1 call", "missing", "dim")
     assert "genotype" not in d and "control" not in json.dumps(d) and "mutant" not in json.dumps(d)
     methods = (out / "methods_text.md").read_text(encoding="utf-8")
-    assert "A second scorer (Sam K) scored 4 of the included images (50% of each genotype" in methods
+    assert "A second scorer (Sam K) was given 4 of the included images (50% of each genotype, chosen at random) and scored all of them" in methods
     assert "Results use the first scorer's answers only" in methods
     assert "Agreement between scorers" in (out / "summary.txt").read_text(encoding="utf-8")
 

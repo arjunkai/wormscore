@@ -169,6 +169,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
   tables that it no longer writes and names them in the summary and `log.md`. Other steps' files are kept.
 - **Who is affected:** projects whose settings changed between two unblindings.
 
+**The second scorer's sentence gives the number scored; import checks the package's own criteria.**
+- The Methods draft said the second scorer "scored" as many images as the package held. It now says how
+  many were in the package and how many of them were scored.
+- Import compared the criteria fingerprint stored in the package, not the package's criteria, so criteria
+  edited in the package's config.json were accepted. It now works the fingerprint out from the package's
+  config.json and refuses a package whose criteria differ.
+- **Who is affected:** projects with a second scorer who did not score every packaged image (run Unblind
+  again to rewrite methods_text.md); and any package whose config.json was edited, which import now refuses.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

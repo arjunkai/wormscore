@@ -769,3 +769,40 @@ def test_results_unblinding_no_longer_writes_are_removed(fresh_project):
     assert (out / "autofluorescence.csv").is_file()
     note = "Removed results this unblinding no longer writes: dim_check.csv, interaction_test.csv."
     assert note in (out / "summary.txt").read_text(encoding="utf-8") and note in log(fresh_project)
+
+
+# ------------------------------------------------------------------ review #21: the second scorer's count and criteria
+
+def second_scorer(fresh_project, tmp_path):
+    from wormscore import scorers
+    pkg = tmp_path / "for_sam"
+    scorers.export_package(fresh_project, "Sam K", pkg, fraction=0.5, log=lambda *a: None)
+    return pkg
+
+
+def test_the_draft_gives_the_number_the_second_scorer_scored(fresh_project, tmp_path):
+    from wormscore import scorers
+    from test_scorers import score_package
+    pkg = second_scorer(fresh_project, tmp_path)
+    sid = scorers.scorer_ids(fresh_project)[0]
+    n_package = len(json.loads((fresh_project / "scorers" / sid / scorers.PACKAGE_FILE).read_text())["originals"])
+    assert n_package >= 2
+    score_package(pkg, lambda rows: rows.__delitem__(slice(1, None)))        # only the first image scored
+    scorers.import_scores(fresh_project, pkg, log=lambda *a: None)
+    score_split(fresh_project)
+    text = (unblind(fresh_project, finished=True, **QUIET) / "methods_text.md").read_text(encoding="utf-8")
+    assert (f"A second scorer (Sam K) was given {n_package} of the included images (50% of each genotype, chosen at "
+            "random) and scored 1 of them") in text
+
+
+def test_import_compares_the_packages_own_criteria_not_its_stored_fingerprint(fresh_project, tmp_path):
+    from wormscore import scorers
+    from test_scorers import score_package
+    pkg = second_scorer(fresh_project, tmp_path)
+    score_package(pkg)
+    raw = json.loads((pkg / "config.json").read_text(encoding="utf-8"))
+    from wormscore import config as C
+    raw.setdefault("scoring", {})["calls"] = C.load(pkg)["scoring"]["calls"] + ["faint"]   # fingerprint string kept
+    (pkg / "config.json").write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(SystemExit, match="scoring criteria in the package differ"):
+        scorers.import_scores(fresh_project, pkg, log=lambda *a: None)

@@ -559,14 +559,17 @@ name, the share and the number of images.
 **Import.** When the package comes back, import refuses it unless:
 
 - the package ID was made in this project;
-- the scoring criteria (their answer fields and allowed answers) are unchanged on both sides;
+- the scoring criteria (their answer fields and allowed answers) are unchanged on both sides: the
+  project's, and the package's own `config.json` as it is now (before the review of 1.26.31 only the
+  fingerprint stored in the package was compared, so criteria edited in the package passed);
 - the packaged images and the project's own images match the checksums;
 - no codes were added or removed;
 - every column and answer of `scores.csv` comes from the form;
 - nothing in the package is a link.
 
 Only the scoring files are copied, to `scorers/<id>/scoring/`; the owner's `scoring/` is never
-written.
+written. The Methods draft gives both the package's size and how many of its images the second scorer
+scored (it gave the package's size as the number scored before the review of 1.26.31).
 
 Limits: the owner knows the results if the package is made after unblinding (the images are still
 picked at random, and the Methods text says when the second scorer scored); and the second scorer is

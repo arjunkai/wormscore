@@ -382,8 +382,11 @@ def second_scorer_sentences(second, between):
         parts = "; ".join(f"{r['measure']} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
                           + (f", {'weighted ' if r['kappa_type'] != 'unweighted' else ''}kappa {r['kappa']}"
                              if r["kappa"] != "" else "") + ")" for r in rows)
-        out.append(f"A second scorer ({s['scorer']}) scored {s['n_package']} of the included images "
-                   f"({round(100 * s['fraction'])}% of each genotype, chosen at random) {when}, blind to genotype, "
+        # review of 1.26.31: the package's size was given as the number scored
+        scored = s.get("n_scored", s["n_package"])
+        out.append(f"A second scorer ({s['scorer']}) was given {s['n_package']} of the included images "
+                   f"({round(100 * s['fraction'])}% of each genotype, chosen at random) and scored "
+                   f"{'all of them' if scored == s['n_package'] else f'{scored} of them'} {when}, blind to genotype, "
                    "from a copy of the coded images without the key, in a different random order and without "
                    "seeing the first scorer's answers"
                    + (", after the primary analysis had been unblinded" if s["after_unblinding"] else "")
