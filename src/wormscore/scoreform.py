@@ -359,10 +359,9 @@ PRESETS = {
     },
     "axon": {
         "title": "Axon guidance",
-        "desc": "Call each neuron, then yes/no questions about its axon, phrased around its target, and "
-                "whether it crosses the ventral midline. The animal has an axon defect if any neuron does; "
-                "neurons not seen are not asked. The questions follow both papers; calling the animal affected "
-                "when any neuron is, is wormscore's.",
+        "desc": "Call each neuron, then yes/no questions about its axon: does it reach its target, take a wrong "
+                "path, cross the ventral midline, or branch? Neurons not seen are not asked. Schmitz et al. count "
+                "an animal when more than one commissure fails; wormscore counts it when any neuron has a defect.",
         "source": "Schmitz, Kinge and Hutter 2007, PNAS; Xu et al. 2015, PLoS Genet",
     },
     "degeneration": {
@@ -376,8 +375,8 @@ PRESETS = {
     "dendrite": {
         "title": "Dendrite length",
         "desc": "Each neuron seen or not seen, then its dendrite called full length or short (add a partial "
-                "level if yours often end midway). Both papers count amphids as full-length or short; each "
-                "animal's value being its shortest dendrite, and the Mann-Whitney test, are wormscore's.",
+                "level if yours often end midway). The papers report the share of full-length dendrites; "
+                "wormscore takes each animal's shortest dendrite and uses the Mann-Whitney test.",
         "source": "Heiman and Shaham 2009, Cell; Low et al. 2019, Development",
     },
     "counts": {
