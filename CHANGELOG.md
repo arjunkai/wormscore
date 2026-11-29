@@ -157,6 +157,12 @@ Fixes from an independent review of 1.26.31, one item at a time.
   counts such images and says so, and METHODS.md states the limit. The page itself is unchanged.
 - **Who is affected:** projects with fields wider than the frame. Run Unblind again to add the sentence.
 
+**Two counted images of one animal are named in the Methods draft.**
+- When the scorer counted more than one image at the same stage position, the summary warned but the draft
+  still said "Each animal was one image and the unit of analysis". It now says how many animals counted more
+  than once and asks you to say why, or to count one image per animal.
+- **Who is affected:** projects with such images counted. Run Unblind again to rewrite methods_text.md.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

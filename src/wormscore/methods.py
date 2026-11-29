@@ -644,7 +644,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
               dim_rows=(), dim_skipped=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
-              tests_run=True, plan_status="", rank_tables=(), outcome_tables=(), wild_type=None):
+              tests_run=True, plan_status="", rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0)):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -710,7 +710,13 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes")),
         "",
         "**Statistics.** "
-        "Each animal was one image and the unit of analysis. Penetrance was the share of animals with at "
+        # review of 1.26.31: the summary warned about animals with two counted images; the draft did not
+        + ("Each animal was one image and the unit of analysis. " if not same_animal[0] else
+           f"Each animal was meant to be one image and the unit of analysis, but {same_animal[0]} animal"
+           f"{'s' if same_animal[0] != 1 else ''} had more than one image counted ({same_animal[1]} images at the same "
+           f"stage position in one file), so {'they' if same_animal[0] != 1 else 'it'} counted more than once [say why, "
+           "or count one image per animal]. ")
+        + "Penetrance was the share of animals with at "
         "least one affected neuron. "
         + " ".join(x for x in definition_sentences(cfg) + [fisher_sentence(cfg, tests, tests_run)]
                    + (["No statistical test was run: the analysis plan in config.json differs from the one recorded in "

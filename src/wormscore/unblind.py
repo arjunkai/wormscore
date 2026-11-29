@@ -310,6 +310,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         lines.append(f"Unscored: {', '.join(unscored)}")
     per_field = Counter((r["local_path"], r["same_field_group"]) for r in counted)
     doubles = sum(1 for n in per_field.values() if n > 1)
+    double_images = sum(n for n in per_field.values() if n > 1)
     if doubles:
         lines.append(f"WARNING: {doubles} animals have more than one image counted (same stage position).")
 
@@ -692,6 +693,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
+        same_animal=(doubles, double_images),
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

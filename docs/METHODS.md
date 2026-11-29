@@ -415,7 +415,9 @@ data (in use by another program) is listed as unreadable and the scan goes on.
   listed in `excluded.csv`.
 - **The same animal imaged again.** Images taken at the same stage position in the same file are
   treated as the same animal imaged again. Only one is counted: by default the one with more planes;
-  the scorer can change this while still blind.
+  the scorer can change this while still blind. If the scorer counts more than one, the summary warns
+  and the Methods draft says how many animals counted more than once, instead of "Each animal was one
+  image" (review of 1.26.31: the draft kept that sentence).
 - **No signal is not a reason.** An image is never excluded for having no fluorescent signal: a
   missing cell is a result.
 

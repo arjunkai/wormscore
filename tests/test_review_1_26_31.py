@@ -727,3 +727,28 @@ def test_images_wider_than_the_display_frame_are_counted_in_the_methods_draft(fr
     text = (unblind(fresh_project, finished=True, **QUIET) / "methods_text.md").read_text(encoding="utf-8")
     assert ("Images were drawn at a common scale of 0.2 um per screen pixel in a frame 188 um wide; 1 image wider "
             "than the frame was scaled down to fit it, so it was shown smaller than the others.") in text
+
+
+# ------------------------------------------------------------------ review #19: two images of one animal both counted
+
+def test_two_counted_images_of_one_animal_are_named_in_the_methods_draft(fresh_project):
+    from wormscore.files import write_csv
+    path = fresh_project / "key" / "key.csv"
+    key = read_csv(path)
+    mutants = [r for r in key if r["genotype"] == "mutant"]
+    mutants[1]["local_path"], mutants[1]["same_field_group"] = mutants[0]["local_path"], mutants[0]["same_field_group"]
+    write_csv(path, key)
+    score_split(fresh_project)          # both counted ("count this image: yes")
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert "WARNING: 1 animals have more than one image counted (same stage position)." in \
+        (out / "summary.txt").read_text(encoding="utf-8")
+    text = statistics(out)
+    assert "Each animal was one image and the unit of analysis." not in text
+    assert ("Each animal was meant to be one image and the unit of analysis, but 1 animal had more than one image "
+            "counted (2 images at the same stage position in one file), so it counted more than once [say why, or "
+            "count one image per animal].") in text
+
+
+def test_one_image_per_animal_reads_as_before(fresh_project):
+    score_split(fresh_project)
+    assert "Each animal was one image and the unit of analysis." in statistics(unblind(fresh_project, finished=True, **QUIET))
