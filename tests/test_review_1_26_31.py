@@ -1059,3 +1059,22 @@ def test_an_interim_look_with_a_broken_config_says_why(desk):
     edit_config(desk["project"], lambda c: c.update(identity=[{"preset": "BFP"}] * 5))     # load stops (SystemExit)
     status, body = call(port, "POST", "/api/interim", {})          # the connection used to drop
     assert status == 400 and "1 to 4" in body["error"]
+
+
+# ------------------------------------------------------------------ review #28: when no bootstrap interval is given
+
+def test_no_interval_when_kappa_is_undefined_in_over_a_tenth_of_resamples():
+    from wormscore import config as C
+    from wormscore import methods, stats
+    # 19 pairs "no/no" and 1 "yes/yes": a resample of 20 misses the one "yes" pair with probability
+    # (19/20)^20 = 0.358, and kappa is then undefined (every answer the same), so no interval
+    pairs = [("no", "no")] * 19 + [("yes", "yes")]
+    assert (19 / 20) ** 20 > 0.1
+    got = stats.extra_agreement(pairs, ["no", "yes"])
+    assert (got["kappa_ci95_low"], got["kappa_ci95_high"]) == ("", "")
+    cfg = C.merge(C.DEFAULTS, {"reliability": {"extra_statistics": True}})
+    rel = [{"measure": "usable", "pairs": 20, "same_answer": 20, "percent_agreement": 100.0, "kappa": 1.0,
+            "kappa_type": "unweighted"}]
+    _, (stat,) = methods.reliability_sentences(cfg, 2, rel)
+    assert ("an interval is left blank where kappa was undefined (every answer the same) in more than 10% of the "
+            "2,000 resamples") in stat

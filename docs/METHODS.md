@@ -1291,7 +1291,10 @@ neuron calls, which come several to an image, the pairs are neurons, so that int
 of an image as independent and is too narrow when they are scored alike. The neuron-call row therefore
 also has `kappa_ci95_low_by_image` and `kappa_ci95_high_by_image`, which resample images (each with all
 its neurons); report those. The neuron-resampled columns are kept as they were so that results already
-reported do not change (review of 1.26.31).
+reported do not change (review of 1.26.31). An interval is left blank when kappa is undefined (every
+answer the same) in more than 10% of the 2,000 resamples, as with a rare answer: with 19 "no" pairs and
+one "yes" pair, a resample misses the "yes" pair 36% of the time. The 10% limit is the app's own
+choice; the Methods draft says so.
 `call_weights` sets the kappa weights for neuron calls: `linear` (default, for ordered calls such as
 normal, dim, missing), `quadratic`, or `none` (for calls that are not ordered).
 

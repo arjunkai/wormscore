@@ -234,6 +234,10 @@ Fixes from an independent review of 1.26.31, one item at a time.
   `key/channels_changed.csv`.
 - **Who is affected:** projects rebuilt after a reading changed which channel is the reporter.
 
+**When no kappa interval is given is said.**
+- No bootstrap interval is written when kappa is undefined in more than 10% of resamples; that was not
+  documented. docs/METHODS.md and the Methods draft now say so. Nothing else changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**
