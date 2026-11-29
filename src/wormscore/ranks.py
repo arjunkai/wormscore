@@ -22,7 +22,8 @@ most EXACT_LIMIT rearrangements, otherwise RESAMPLES random ones with a fixed se
 mannwhitneyu is not used, because with ties it falls back to a normal approximation that can give
 p-values about half the correct size on short scales. Effect size: A = U / (n_a n_b), the chance
 that a random genotype_a animal scores worse than a random genotype_b animal (ties count half),
-and Cliff's delta = 2A - 1.
+and Cliff's delta = 2A - 1. For a count, where fewer can be the defect (cells lost), A is the chance of a
+higher count and is named so (prob_a_higher; review of 1.26.31: it was called "scores worse").
 """
 import inspect
 import math
@@ -245,7 +246,7 @@ def _rng_kwargs(func, seed):
 
 def mann_whitney(a, b, alternative="two-sided"):
     """Mann-Whitney U of a vs b (larger = worse) with a permutation p-value on the pooled midranks.
-    alternative "greater": a scores worse than b. Returns a dict with u, a (probability of
+    alternative "greater": a scores worse than b (a count: is higher). Returns a dict with u, a (probability of
     superiority), cliffs_delta, p, method, rearrangements and seed (Monte Carlo only)."""
     import numpy as np
     from scipy.stats import permutation_test, rankdata
@@ -287,12 +288,17 @@ def tests(table, values, ro, reference="", comparisons=(), alternative="two-side
             "outcome": ro["name"], "test": "Mann-Whitney, permutation p", "system": system,
             "genotype_a": ra["genotype"], "genotype_b": rb["genotype"],
             "n_a": len(va), "n_b": len(vb), "median_a": ra["median"], "median_b": rb["median"],
-            "u": mw["u"], "prob_a_worse": mw["a"], "cliffs_delta": mw["cliffs_delta"],
+            "u": mw["u"], prob_column(ra): mw["a"], "cliffs_delta": mw["cliffs_delta"],
             stats.p_column("mann_whitney", alternative): float(f"{mw['p']:.4g}"),
             "p_bonferroni": float(f"{min(1.0, mw['p'] * len(pairs)):.4g}"), "n_tests": len(pairs),
             "p_method": mw["method"], "rearrangements": mw["rearrangements"], "seed": mw["seed"],
             **({"note": mw["note"]} if mw["note"] else {})})
     return out
+
+
+def prob_column(row):
+    """The effect-size column: "prob_a_higher" for a count (higher is not always worse), else "prob_a_worse"."""
+    return "prob_a_higher" if row.get("question_type") == COUNT else "prob_a_worse"
 
 
 def cutoff_tests(table, ro, q, reference="", comparisons=(), alternative="two-sided"):
@@ -374,7 +380,8 @@ def methods_sentences(cfg, rank_tests, run=True):
         sentence += (f"Genotypes were compared with the Mann-Whitney test on one value per animal, with the "
                      f"p-value {how_p}, Bonferroni-corrected for {n} test{'s' if n != 1 else ''}; because a rank "
                      "test was used, normality was not tested. The effect size is the probability that an animal "
-                     "of the first genotype scores worse than one of the second (ties counted half), with "
+                     "of the first genotype " + ("has a higher count than" if q["type"] == COUNT else "scores worse than")
+                     + " one of the second (ties counted half), with "
                      "Cliff's delta = 2 x that probability - 1.")
         if ro.get("cutoff") not in (None, ""):
             sentence += (f" The share of animals at {cutoff_text(q, ro)}, a cutoff set before scoring, was "

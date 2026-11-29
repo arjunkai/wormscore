@@ -1026,6 +1026,11 @@ the Mann-Whitney (Wilcoxon rank-sum) statistic on the animal values.
 **Effect size.** `prob_a_worse` = U / (n_a n_b), the chance that a random genotype_a animal scores
 worse than a random genotype_b animal, ties counted half (Vargha and Delaney's A), and Cliff's delta =
 2A - 1. The test is about that probability, not about medians, which are often equal on short scales.
+For a count the same number is named `prob_a_higher`, the chance of a higher count: fewer can be the
+defect (cells lost), so the summary and the Methods draft say "has the higher count", not "scores worse".
+A one-sided `greater` for a count means the first genotype has higher counts. Before the review of
+1.26.31 a count was reported as "scores worse", so mutants with fewer cells than controls read as
+"scores worse in 0% of animal pairs".
 
 **Cutoff.** An optional `cutoff` (a level after the first for a scale, a number of 1 or more for a
 count), set before scoring, also gives the share of animals at or past it, tested with Fisher's exact

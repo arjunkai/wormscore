@@ -287,3 +287,43 @@ def test_a_comparison_that_could_not_be_made_is_not_described_as_a_test(fresh_pr
     assert "Bonferroni correction for 0 tests" not in text
     assert ("The share of affected animals could not be compared: no planned pair of genotypes had counted "
             "animals to compare (summary.txt).") in text
+
+
+# ------------------------------------------------------------------ review #5: a count is "higher", not "worse"
+
+CELLS_Q = {"id": "cells", "label": "Cells seen", "type": "count", "options": ["0", "1", "2"]}
+
+
+def test_a_count_outcome_reports_higher_counts_not_worse_scores(fresh_project):
+    def change(c):
+        c["scoring"]["animal_questions"] = [dict(CELLS_Q)]
+        c["unblinding"].update(rank_outcomes=[{"name": "cell count", "question": "cells"}],
+                               comparisons=[["mutant", "control"]])
+    edit_config(fresh_project, change)
+    prepare(fresh_project, **QUIET)
+    key = read_csv(fresh_project / "key" / "key.csv")
+    mutant_counts = iter(["0", "1", "0"])
+    write_scores(fresh_project, [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "n1_call": "normal",
+                                  "n2_call": "normal",
+                                  "a_cells": next(mutant_counts) if r["genotype"] == "mutant" else "2"} for r in key])
+    out = unblind(fresh_project, finished=True, **QUIET)
+    (t,) = read_csv(out / "rank_outcome_tests.csv")
+    # by hand: no mutant animal (0, 1, 0) has more cells than any control (2, 2, 2), so U = 0 and A = 0 / 9
+    assert "prob_a_worse" not in t and float(t["prob_a_higher"]) == 0 and float(t["cliffs_delta"]) == -1
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert "scores worse" not in summary
+    assert "mutant (n=3) vs control (n=3): mutant has the higher count in 0% of animal pairs (ties half)" in summary
+    text = statistics(out)
+    assert "scores worse" not in text
+    assert ("The effect size is the probability that an animal of the first genotype has a higher count than one of "
+            "the second (ties counted half)") in text
+
+
+def test_a_scale_outcome_still_reports_worse_scores(fresh_project):
+    edit_config(fresh_project, full_plan)
+    prepare(fresh_project, **QUIET)
+    score_dl(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    mw = next(t for t in read_csv(out / "rank_outcome_tests.csv") if t["test"].startswith("Mann"))
+    assert float(mw["prob_a_worse"]) == 1 and "prob_a_higher" not in mw        # every mutant is short, every control full
+    assert "mutant scores worse in 100% of animal pairs" in (out / "summary.txt").read_text(encoding="utf-8")

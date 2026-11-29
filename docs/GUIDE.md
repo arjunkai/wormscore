@@ -354,7 +354,9 @@ All optional and off unless set. The outcomes come from the scoring criteria; th
 - Scale and count outcomes (`rank_outcomes`, set by the builder): writes `rank_outcomes.csv` (per
   genotype: animals, animals left out and why, median and quartiles, % at each level or the mean, the
   share at the cutoff) and `rank_outcome_tests.csv` (Mann-Whitney with the effect size: the chance a
-  genotype_a animal scores worse than a genotype_b animal, and Cliff's delta).
+  genotype_a animal scores worse than a genotype_b animal, and Cliff's delta). For a count the effect
+  size is the chance of a higher count (`prob_a_higher`), since fewer can be the defect, as when cells
+  are lost.
 - **Genetic interaction** (`interaction`): tests a double mutant against the value two single mutants
   predict. The default model is independent effects (the product model); additive and same pathway
   are the others. A test set up in the app starts with the likelihood-ratio test, which allows for the

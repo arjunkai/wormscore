@@ -499,8 +499,10 @@ def unblind(project, finished=False, anyway=False, log=print):
                          "uneven exclusion can bias the comparison.")
         for x in mw:
             lines.append(f"  Mann-Whitney ({alt}, {x['p_method']} p): {x['system']} | {x['genotype_a']} (n={x['n_a']}) vs "
-                         f"{x['genotype_b']} (n={x['n_b']}): {x['genotype_a']} scores worse in "
-                         f"{round(100 * x['prob_a_worse'])}% of animal pairs (ties half), Cliff's delta "
+                         f"{x['genotype_b']} (n={x['n_b']}): {x['genotype_a']} "
+                         + ("has the higher count" if "prob_a_higher" in x else "scores worse")
+                         + f" in {round(100 * x.get('prob_a_higher', x.get('prob_a_worse')))}% of animal pairs (ties half), "
+                         f"Cliff's delta "
                          f"{x['cliffs_delta']}; {fmt_p(x)}" + (f"  [{x['note']}]" if x.get("note") else ""))
         for x in cut:
             lines.append(f"  Fisher ({alt}), {x['definition']}: {x['system']} | {x['genotype_a']} {x['a_affected']} vs "

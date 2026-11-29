@@ -47,6 +47,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects whose planned tests did not run, or could not be made, at their last
   Unblind. Run Unblind again to rewrite methods_text.md; no number changes.
 
+**A count is reported as higher or lower, not better or worse.**
+- For a count question the effect size was named "scores worse", which only meant "higher": mutants with
+  fewer cells than controls read as "mutant scores worse in 0% of animal pairs". For counts the column is
+  now `prob_a_higher` and the summary and Methods draft say "has the higher count". Scale questions are
+  unchanged.
+- **Who is affected:** projects with a count outcome in `rank_outcomes`. At the next Unblind the column is
+  renamed and the wording changes; the number is the same.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**
