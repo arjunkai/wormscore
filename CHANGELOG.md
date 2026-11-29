@@ -110,6 +110,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with an interaction test. Run Unblind again to rewrite methods_text.md and
   summary.txt; no number changes.
 
+**The cutoff test's correction is described as it is made.**
+- A rank outcome's cutoff test (Fisher's exact) is Bonferroni-corrected over its own pairs, apart from the
+  Mann-Whitney test of the same outcome, while the docs said "Bonferroni within each outcome". The docs and
+  the Methods draft now say so; the correction itself is unchanged.
+- **Who is affected:** projects with a rank outcome that has a cutoff. Run Unblind again to rewrite
+  methods_text.md; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

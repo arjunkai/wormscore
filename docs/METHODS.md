@@ -1042,7 +1042,10 @@ the Mann-Whitney (Wilcoxon rank-sum) statistic on the animal values.
   mutants (0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 6) it gives p = 0.0070, against 0.013 by permutation
   (`tests/test_ranks.py`). GraphPad Prism also reports exact p-values with ties.
 - If every animal has the same value, p = 1.
-- Bonferroni within each outcome.
+- Bonferroni over the planned pairs of each outcome, separately for the Mann-Whitney tests and for the
+  cutoff's Fisher's exact tests (each kind has its own `n_tests`). The cutoff test is a second test of
+  the same outcome and is not corrected together with the Mann-Whitney test; the Methods draft says so.
+  (Before the review of 1.26.31 this line read "Bonferroni within each outcome".)
 - Normality is not tested because a rank test is used (ARRIVE 2.0 item 7b).
 
 **Effect size.** `prob_a_worse` = U / (n_a n_b), the chance that a random genotype_a animal scores

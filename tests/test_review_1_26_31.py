@@ -561,3 +561,20 @@ def test_the_interaction_draft_names_its_assumption_its_correction_and_every_ver
             "2,000 simulated runs with 5% of each single mutant affected and 20 animals per genotype)") in text
     assert stats.wild_type_affected(rows, ia, "wt") == {"A": "2/20"}
     assert stats.wild_type_affected(rows, ia, "a") == {}          # a reference inside the test is not a wild type
+
+
+# ------------------------------------------------------------------ review #13: the cutoff test is corrected on its own
+
+def test_the_cutoff_test_is_said_to_be_corrected_apart_from_the_mann_whitney_test(fresh_project):
+    edit_config(fresh_project, full_plan)
+    prepare(fresh_project, **QUIET)
+    score_dl(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    tests = read_csv(out / "rank_outcome_tests.csv")
+    mw = next(t for t in tests if t["test"].startswith("Mann"))
+    cut = next(t for t in tests if t["test"].startswith("Fisher"))
+    assert (mw["n_tests"], cut["n_tests"]) == ("1", "1")       # one planned pair; each kind corrected on its own
+    # by hand: 3 of 3 mutants short, 0 of 3 controls; one-sided Fisher p = 1 / C(6, 3) = 0.05, times 1 test
+    assert float(cut["p_bonferroni"]) == pytest.approx(0.05, abs=1e-4)
+    assert ("It was Bonferroni-corrected for its own 1 test, separately from the Mann-Whitney test of the same "
+            "outcome.") in statistics(out)

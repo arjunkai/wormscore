@@ -417,6 +417,10 @@ def methods_sentences(cfg, rank_tests, run=True, tables=()):
                          "compared with " + ("Fisher's exact test." if alt == "two-sided" else
                                              "one-sided Fisher's exact test (whether the first genotype is "
                                              f"{'more' if alt == 'greater' else 'less'} often at or past it)."))
+            k = sum(1 for t in rank_tests if t["outcome"] == ro["name"] and t["test"].startswith("Fisher"))
+            if k:       # review of 1.26.31: the docs said "within each outcome"; the two kinds are corrected apart
+                sentence += (f" It was Bonferroni-corrected for its own {k} test{'s' if k != 1 else ''}, separately from "
+                             f"the Mann-Whitney test{'s' if n != 1 else ''} of the same outcome.")
         out.append(sentence)
     return out
 
