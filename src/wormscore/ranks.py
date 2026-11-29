@@ -392,7 +392,9 @@ def methods_sentences(cfg, rank_tests, run=True, tables=()):
                          "genotype with more neurons not assessed is shifted toward the worst level, which can make "
                          "this comparison significant with no real difference [discuss as a limitation]. ")
         mw = [t for t in rank_tests if t["outcome"] == ro["name"] and t["test"].startswith("Mann")]
-        methods_used = sorted({t["p_method"] for t in mw})
+        # review of 1.26.31: a test with every value equal (p = 1) needs no rearrangement, so it does not make the
+        # wording "exact when ..., otherwise random" when every other test was exact
+        methods_used = sorted({t["p_method"] for t in mw} - {"all values equal"}) or ["exact"]
         how_p = ("exact (every rearrangement of the pooled midranks)" if methods_used == ["exact"]
                  else f"from {RESAMPLES:,} random rearrangements of the pooled midranks (seed {SEED})"
                  if methods_used == ["Monte Carlo"] else

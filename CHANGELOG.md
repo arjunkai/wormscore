@@ -270,6 +270,12 @@ Fixes from an independent review of 1.26.31, one item at a time.
   for criteria files) is refused, and a sender that stops halfway is given up after 30 seconds.
 - **Who is affected:** nobody's data; the message shown in that case is now the right one.
 
+**The rank-test p-value is called exact when it was.**
+- When one rank test had every value equal (p = 1, no rearrangement needed) and the others were exact, the
+  draft said the p-values were "exact when there were at most 100,000 rearrangements ..., otherwise from
+  100,000 random rearrangements". It now says "exact".
+- **Who is affected:** projects with such a rank outcome; run Unblind again to rewrite methods_text.md.
+
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
   OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats

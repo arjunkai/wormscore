@@ -402,6 +402,16 @@ def test_rank_p_values_of_both_kinds_state_the_rule():
             "from 100,000 random rearrangements (seed 1404), Bonferroni-corrected for 2 tests;") in text
 
 
+
+def test_a_test_with_every_value_equal_does_not_change_exact_wording():
+    # review of 1.26.31: wt and c all 0 give p = 1 with no rearrangement; wt and b, C(13, 4) = 715 rearrangements, exact.
+    # The draft said "exact when there were at most 100,000 ..., otherwise from 100,000 random rearrangements".
+    tests, text = rank_draft({"wt": [0] * 4, "c": [0] * 4, "b": [0] * 3 + [2] * 6})
+    assert sorted(t["p_method"] for t in tests) == ["all values equal", "exact"]
+    assert ("with the p-value exact (every rearrangement of the pooled midranks), Bonferroni-corrected for 2 tests;"
+            in text)
+
+
 # ------------------------------------------------------------------ flat-field, bleed-through, autofluorescence
 
 def ome(path, chans, names):
