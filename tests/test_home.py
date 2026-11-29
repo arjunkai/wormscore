@@ -1,5 +1,6 @@
 import http.client
 import json
+import sys
 import threading
 import time
 
@@ -384,6 +385,8 @@ PLACE = """() => { const a = document.activeElement;
   return {y: Math.round(a.getBoundingClientRect().top), name: a.closest('label')?.textContent.trim() || a.id, nth: same.indexOf(a)}; }"""
 
 
+@pytest.mark.skipif(sys.platform.startswith("linux"), reason="positions are measured with the Windows and Mac "
+                    "system fonts; Linux runners fall back to wider fonts")
 @pytest.mark.parametrize("engine", ["chromium", "webkit"])
 def test_changing_a_setting_keeps_the_page_where_it_was_and_the_focus_on_the_control(desk, engine):
     # 1.26.26: every change in Project settings and the criteria editor drew the form again, which

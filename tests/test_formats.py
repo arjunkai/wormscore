@@ -7,6 +7,7 @@ repository); they run when WORMSCORE_SAMPLE_TESTS=1 is set. The "samples" job in
 .github/workflows/tests.yml sets it, so they run on GitHub for every push.
 """
 import copy
+import datetime as dt
 import hashlib
 import json
 import os
@@ -201,10 +202,12 @@ def test_olympus_oib_and_oif_samples(tmp_path):
     assert np.array_equal(R.read(img2, 1), stack)
 
 
-def test_leica_lif_sample():
+def test_leica_lif_sample(monkeypatch):
     """Review of 1.26.31: a real Leica file. Sizes, pixel size and z-step agree with Bio-Formats 8.5.0's showinf;
     the planes are the ones bfconvert writes (compared once; the checksums hold that). Bio-Formats splits the
     tile scan into 4 series; wormscore reads the first tile and says so."""
+    # the file holds the time in UTC; wormscore gives it in the time zone of the computer that scans
+    monkeypatch.setattr(R, "LOCAL_ZONE", dt.timezone(dt.timedelta(hours=-5)))
     img, = R.images_in(sample("PR2729.lif"), cfg_with())
     assert (img["format"], img["system"], img["objective"]) == ("Leica LIF", "Leica SIMULATOR", "C PLAN  10.0x0.22 POL")
     assert (img["n_z"], img["n_t"], img["width"], img["height"], img["bits"]) == (3, 2, 64, 64, 8)
@@ -220,11 +223,13 @@ def test_leica_lif_sample():
     assert R.images_in(sample("PR2729.lif"), cfg_with(leica_lut="Red"))[0]["channel_roles"] == ["OTHER", "OTHER"]
 
 
-def test_zeiss_czi_sample():
+def test_zeiss_czi_sample(monkeypatch):
     """Review of 1.26.31: a real Zeiss file. Sizes, pixel size and z-step agree with Bio-Formats 8.5.0; the planes
     are the ones bfconvert writes (channels 0 and 2, plane 5 compared once). Bio-Formats reports 16 bits (the
     storage); the file's own BitCountRange is 12, which wormscore reads. The exposure is the reporter's own
     (TagYFP 40,000,000 ns in the Information block); Bio-Formats' 320 ms is a channel set up but switched off."""
+    # the file holds the time in UTC; wormscore gives it in the time zone of the computer that scans
+    monkeypatch.setattr(R, "LOCAL_ZONE", dt.timezone(dt.timedelta(hours=-5)))
     img, = R.images_in(sample("idr0011.czi"), cfg_with(dye_names=["TagYFP"]))
     assert (img["format"], img["system"], img["objective"]) == ("Zeiss CZI", "Zeiss", "63x/1.4 Oil")
     assert (img["n_z"], img["n_t"], img["width"], img["height"], img["bits"]) == (21, 1, 672, 512, 12)

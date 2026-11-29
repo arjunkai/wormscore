@@ -3,11 +3,15 @@
 Needs Playwright with its browsers (pip install playwright; python -m playwright install chromium webkit).
 Without them these tests are skipped.
 """
+import sys
 import threading
 
 import pytest
 
 from wormscore.server import make_server
+
+LINUX_FONTS = pytest.mark.skipif(sys.platform.startswith("linux"), reason="line counts and positions are measured with "
+                                 "the Windows and Mac system fonts; Linux runners fall back to wider fonts")
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -323,6 +327,7 @@ def test_two_windows_that_save_outlines_one_after_the_other_both_say_so(playwrig
         srv.server_close()
 
 
+@LINUX_FONTS
 def test_the_outline_warnings_keep_to_two_lines_in_a_narrow_window(playwright, fresh_project):
     """Below 1100 px the side panel is 320 px wide; the warning about another window's outlines wrapped to
     three lines there (independent review of 1.26.18). Warnings are at most two lines."""
@@ -428,6 +433,7 @@ def test_two_windows_that_save_a_score_one_after_the_other_both_say_so(playwrigh
         srv.server_close()
 
 
+@LINUX_FONTS
 def test_the_score_warnings_keep_to_two_lines_in_a_narrow_window(playwright, fresh_project):
     """Below 1100 px the side panel is 320 px wide: both score warnings still take at most two lines."""
     try:
@@ -518,6 +524,7 @@ def test_the_score_warnings_show_for_a_usable_image(playwright, fresh_project):
         srv.server_close()
 
 
+@LINUX_FONTS
 def test_a_replaced_score_is_said_when_an_answer_changed_while_it_saved(playwright, fresh_project):
     """A save that replaced another window's score, during which an answer was changed, said only "you
     changed an answer while it saved", and the next save did not mention the replaced score."""
