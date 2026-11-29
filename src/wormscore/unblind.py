@@ -605,6 +605,11 @@ def unblind(project, finished=False, anyway=False, log=print):
             lines.append(f"  {x['second_scorer']} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
                          f"({x['percent_agreement']}%), kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} "
                          f"({x['kappa_type']})")
+    weights = analysis.weights_change(project, cfg, history)
+    if weights and (rel or second):
+        lines.append(f"  WARNING: the kappa weights for neuron calls are {weights[1]}, but log.md recorded {weights[0]} "
+                     "before scoring began (Cohen 1968: weights are set before the data are collected). Set "
+                     "reliability.call_weights back, or say in the Methods why they changed.")
     dims, dim_skipped, dim_unmeasured = [], 0, 0
     if C.dim_cutoff(cfg):
         dims = stats.dim_check(counted, cfg)

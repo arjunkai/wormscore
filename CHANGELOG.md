@@ -384,6 +384,17 @@ Fixes from an independent review of 1.26.31, one item at a time.
   is given without crediting a paper that could not be opened; "HyD and PMT gain are not simple
   multipliers" now cites the Hamamatsu PMT handbook and Leica; the Enhanced display range is listed among
   the app's own choices; the paper says ilastik can sort cells into trained classes.
+- A third pass, from full copies of Cohen 1960, Cohen 1968, Byrt et al. 1993 and Vargha & Delaney 2000: kappa,
+  weighted kappa, PABAK and A are pinned to the worked examples these papers print (tests/test_review_sources.py);
+  all matched, so no number changes. PABAK now credits Byrt et al. for 2 po - 1 (their 2 x 2 case), and the
+  form for more than two answers is named as the app's own; METHODS.md cites Cohen 1960 for kappa and the paper
+  cites Cohen 1960 and 1968. METHODS.md said the Mann-Whitney test "is about" A; Vargha & Delaney show that its
+  null is equal distributions and that, with unequal spread, its error rate for A = 0.5 drifts from 5%, so it now
+  says that.
+- Cohen 1968 says kappa weights are set before the data are collected. `reliability.call_weights` is now
+  recorded in log.md at Build and at the first score; if it differs at Unblind, the summary warns and the
+  Methods draft asks why. The tests still run. **Who is affected:** none until the next Build or first score,
+  which adds the log line; a project already scored has no record, so nothing is said for it.
 - The Methods draft says the additive model's cap at 1 is wormscore's own and cites Wilson 1927 for its
   intervals. **Who is affected:** projects with an additive interaction model or a secondary definition;
   run Unblind again to rewrite methods_text.md. No number changes.

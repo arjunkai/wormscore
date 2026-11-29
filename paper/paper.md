@@ -140,7 +140,7 @@ expected from the two single mutants under a model chosen before scoring; the mo
 for fitness relative to the wild type, are applied to the share of unaffected animals, with the wild type
 taken as unaffected. Hidden repeat
 images measure one scorer's consistency, and a second scorer can score a package of coded images on
-another computer; both are reported as percent agreement and Cohen's kappa. The draft Methods text
+another computer; both are reported as percent agreement and Cohen's kappa [@Cohen1960], weighted for ordered calls [@Cohen1968]. The draft Methods text
 includes a table of who knew the genotype at each stage.
 
 **Testing the reading.** The automated test suite (1,297 tests after an independent review of version

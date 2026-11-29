@@ -75,6 +75,26 @@ def ref_log_lines(cfg):
     return [REF_LOG + ref_record(cfg)]
 
 
+# Review of 1.26.31 (sources): Cohen 1968 (Psychol Bull 70:213, p. 215) says weights "must be set prior to the
+# collection of the data". call_weights is not part of the analysis plan (no test depends on it), so a change after
+# scoring began does not stop the tests; it is recorded before scoring and a later change is reported.
+WEIGHTS_LOG = "Kappa weights for neuron calls set before scoring: "
+
+
+def weights_log_lines(cfg):
+    return [WEIGHTS_LOG + cfg["reliability"].get("call_weights", "linear")]
+
+
+def weights_change(project, cfg, history):
+    """(weights recorded before scoring began, weights now) when they differ, else None (also when never recorded,
+    as in projects built before this record existed)."""
+    from .files import local_time, recorded
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
+    rec = recorded(Path(project), first, WEIGHTS_LOG)
+    now = cfg["reliability"].get("call_weights", "linear")
+    return (rec, now) if rec is not None and rec != now else None
+
+
 def ref_status(project, cfg, history):
     """'changed' if a reference genotype was recorded before scoring and config.json now names
     another, '' otherwise (also for projects that never recorded one)."""

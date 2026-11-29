@@ -716,6 +716,11 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "[State whether the person who imaged the animals knew their genotype.]")
     ref = cfg["unblinding"]["reference_genotype"]
     rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability, project)
+    from . import analysis
+    weights = analysis.weights_change(project, cfg, history) if (reliability or second_scorers) else None
+    if weights:         # review of 1.26.31 (Cohen 1968, p. 215: weights are set before the data are collected)
+        rel_stat = rel_stat + [f"[The kappa weights for neuron calls were changed after scoring began, from {weights[0]} "
+                               f"to {weights[1]}; say why.]"]
     looked = browsed_sentence(project)
     params = imaging_table(project, key_rows)       # not `imaging`: that is the sentence above
     lines = [

@@ -1176,8 +1176,14 @@ the Mann-Whitney (Wilcoxon rank-sum) statistic on the animal values.
 
 **Effect size.** `prob_a_worse` = U / (n_a n_b), the chance that a random genotype_a animal scores
 worse than a random genotype_b animal, ties counted half (the A measure of Vargha and Delaney 2000, J Educ
-Behav Stat 25:101), and Cliff's delta = 2A - 1 (Cliff 1993, Psychol Bull 114:494, eq. 1: delta =
-Pr(x > y) - Pr(x < y)). The test is about that probability, not about medians, which are often equal on short scales.
+Behav Stat 25:101, eqs. 2 and 12), and Cliff's delta = 2A - 1 (Cliff 1993, Psychol Bull 114:494, eq. 1: delta =
+Pr(x > y) - Pr(x < y); Vargha and Delaney eq. 10). The test is sensitive to that probability, not to medians, which
+are often equal on short scales: its null hypothesis is that both genotypes' values have the same distribution, and
+it detects a difference in A (Vargha and Delaney pp. 108-109). It is not a test of A = 0.5 alone: when the spread
+differs between genotypes, most of all with unequal group sizes, its error rate for A = 0.5 can be well off 5%
+(their Tables 3 and 4, standard deviations 1:3: 3.0% to 13.3% at a 5% level for the rank t test, which they call
+"essentially the same as the Mann-Whitney-Wilcoxon test", p. 130). (Review of
+1.26.31; this line said "the test is about that probability".)
 For a count the same number is named `prob_a_higher`, the chance of a higher count: fewer can be the
 defect (cells lost), so the summary and the Methods draft say "has the higher count", not "scores worse".
 A one-sided `greater` for a count means the first genotype has higher counts. Before the review of
@@ -1307,7 +1313,8 @@ used to determine the sample size; wormscore does not set sample sizes, so say h
 ### Scorer consistency
 
 When the project has hidden repeats. `reliability.csv` gives, over the pairs where both the repeat and
-its original were scored, percent agreement and Cohen's kappa for:
+its original were scored, percent agreement and Cohen's kappa (Cohen 1960, Educ Psychol Meas 20:37: (po - pc) /
+(1 - pc)) for:
 
 - usable or not;
 - animal affected (primary, and secondary if set);
@@ -1332,7 +1339,8 @@ number.
 
 **Optional, in `reliability`:** `extra_statistics: true` adds a 95% bootstrap interval for kappa
 (pairs resampled 2,000 times, fixed seed), PABAK, computed as (k x po - 1) / (k - 1) for k possible answers
-(2 po - 1 for two), and Gwet's AC1 (both from exact agreement; AC1 as
+(2 po - 1 for two, as defined by Byrt, Bishop and Carlin 1993, J Clin Epidemiol 46:423, p. 425, for a 2 x 2
+table; for more than two answers, taking chance agreement as 1/k is the app's own extension), and Gwet's AC1 (both from exact agreement; AC1 as
 defined by Gwet 2008, Br J Math Stat Psychol 61:29, eq. 38). For the
 neuron calls, which come several to an image, the pairs are neurons, so that interval treats the neurons
 of an image as independent and is too narrow when they are scored alike. The neuron-call row therefore
@@ -1345,7 +1353,10 @@ choice; the Methods draft says so.
 `call_weights` sets the kappa weights for neuron calls: `linear` (default, for ordered calls such as
 normal, dim, missing), `quadratic`, or `none` (for calls that are not ordered). Weighted kappa lets
 disagreements of different gravity count differently (Cohen 1968, Psychol Bull 70:213); which weights
-to use is the app's own choice, and linear is its default.
+to use is the app's own choice, and linear is its default. Cohen (p. 215) says the weights "must be set prior to the
+collection of the data": Build and the first score record `call_weights` in log.md, and if it differs at Unblind the
+summary warns and the Methods draft asks why (review of 1.26.31). It is not part of the analysis plan, so the tests
+still run.
 
 ### Agreement between scorers
 

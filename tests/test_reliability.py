@@ -111,6 +111,30 @@ def test_unblinding_reports_agreement_and_never_counts_repeats(repeat_project, t
     assert "Scorer consistency: 4 hidden repeats, 4 scored" in (out / "summary.txt").read_text(encoding="utf-8")
 
 
+def test_kappa_weights_changed_after_scoring_began_are_reported(repeat_project, tmp_path):
+    """Review of 1.26.31 (Cohen 1968, p. 215: weights "must be set prior to the collection of the data"): Build
+    records the weights; changing them after scoring began is said in the summary and the Methods draft, and the
+    tests still run (no test depends on them)."""
+    project = tmp_path / "p"
+    shutil.copytree(repeat_project, project)
+    assert "- Kappa weights for neuron calls set before scoring: linear" in \
+        (project / "log.md").read_text(encoding="utf-8")
+    key = read_csv(project / "key" / "key.csv")
+    write_scores(project, scores_for(key))
+    out = unblind(project, finished=True, log=quiet)
+    assert "kappa weights" not in (out / "summary.txt").read_text(encoding="utf-8")
+    assert "kappa weights" not in (out / "methods_text.md").read_text(encoding="utf-8")
+    edit_config(project, lambda c: c["reliability"].update(call_weights="quadratic"))
+    out = unblind(project, finished=True, log=quiet)
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert "WARNING: the kappa weights for neuron calls are quadratic, but log.md recorded linear" in summary
+    assert "NOT RUN" not in summary
+    assert "[The kappa weights for neuron calls were changed after scoring began, from linear to quadratic; " \
+           "say why.]" in (out / "methods_text.md").read_text(encoding="utf-8")
+    rel = {r["measure"]: r for r in read_csv(out / "reliability.csv")}
+    assert rel["neuron call"]["kappa_type"] == "quadratic-weighted"
+
+
 def test_kappa_matches_hand_worked_examples():
     # 2 x 2: 20 yes/yes, 5 yes/no, 10 no/yes, 15 no/no. Observed 0.7, chance 0.5 -> kappa 0.4.
     pairs = [("y", "y")] * 20 + [("y", "n")] * 5 + [("n", "y")] * 10 + [("n", "n")] * 15

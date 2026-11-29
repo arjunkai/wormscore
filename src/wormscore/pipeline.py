@@ -446,12 +446,13 @@ def interaction_log_lines(cfg, project=None):
     check that it was chosen before scoring. No plan is recorded as "{}" once log.md holds an earlier
     plan, so a plan cleared before scoring is not read as deleted after it; a project that never had a
     plan records nothing, as before."""
-    from .analysis import ref_log_lines
+    from .analysis import ref_log_lines, weights_log_lines
     plan = C.analysis_plan(cfg)
     log_path = Path(project) / "log.md" if project else None
     had = bool(log_path and log_path.is_file() and f"\n- {PLAN_LOG}" in log_path.read_text(encoding="utf-8"))
     # 1.15.0: the reference genotype too, which decides which pairs are tested
-    return ([PLAN_LOG + json.dumps(plan, sort_keys=True)] if plan or had else []) + ref_log_lines(cfg)
+    return ([PLAN_LOG + json.dumps(plan, sort_keys=True)] if plan or had else []) + ref_log_lines(cfg) \
+        + weights_log_lines(cfg)
 
 
 def identity_log_lines(cfg):
