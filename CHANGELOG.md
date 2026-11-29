@@ -144,6 +144,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects that ran the gut autofluorescence check. Run it again, or Unblind again, to
   rewrite the paragraph; the flags are unchanged.
 
+**The flat-field sentence says which sessions had dark images.**
+- The draft said dark images "were subtracted" whenever a dark folder was given, also for sessions whose
+  settings had no dark images (those are corrected with an offset of 0). It now gives the number of sessions
+  with dark images subtracted, or says that none matched.
+- **Who is affected:** projects with flat-field correction and a dark folder that did not cover every
+  session. Run Unblind again to rewrite methods_text.md; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

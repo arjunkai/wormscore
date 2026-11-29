@@ -674,3 +674,31 @@ def test_the_autofluorescence_paragraph_says_how_the_channel_and_plane_were_chos
     assert ("in the plane where the region's unfiltered reporter mean is highest and the planes either side of it "
             "(the measurements' sharpest plane uses the median-filtered mean, so the two can differ by a plane)") in text
     assert "(2 of 10 regions; control, 0 of 5; mutant, 2 of 5)" in text
+
+
+# ------------------------------------------------------------------ review #17: dark images, per session
+
+def ff_session(i, dark):
+    return {"index": i, "system": "Zeiss", "settings": f"s{i}", "day": "2026-01-0" + str(i + 1), "images": 3,
+            "width": 64, "height": 64, "brightness": 1000.0, "dark": dark, "dark_level": 100.0 if dark else 0.0,
+            "light_min_pct": 80.0, "light_max_pct": 110.0, "factor": 1.0}
+
+
+@pytest.mark.parametrize("darks, folder, said", [
+    ((True, True), "dark", "dark images taken with the light off were subtracted"),
+    ((True, False), "dark", "dark images taken with the light off were subtracted for 1 of 2 sessions; the "
+                            "other had none at its settings, so its camera offset was taken as zero"),
+    ((False, False), "dark", "dark images were given but matched no session's settings, so the camera offset was "
+                             "taken as zero"),
+    ((False, False), "", "no dark images were taken, so the camera offset was taken as zero"),
+])
+def test_the_flat_field_sentence_says_which_sessions_had_dark_images(tmp_path, darks, folder, said):
+    from wormscore import config as C
+    from wormscore import flatfield as FF
+    d = tmp_path / "outputs" / FF.FOLDER
+    d.mkdir(parents=True)
+    (d / "sessions.json").write_text(json.dumps({"sessions": [ff_session(i, x) for i, x in enumerate(darks)],
+                                                 "reference_images": 6, "dark_folder": folder}), encoding="utf-8")
+    cfg = C.merge(C.DEFAULTS, {FF.KEY: {"across_field": True, "between_sessions": False}})
+    text = FF.methods_sentence(tmp_path, cfg)
+    assert f"(2 sessions, 6 reference images; {said})." in text

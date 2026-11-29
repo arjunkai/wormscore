@@ -739,7 +739,11 @@ are, and an image already scored keeps its session.
 - **factor** (only with "between sessions"): the median slide brightness over that microscope's
   sessions with the same settings, divided by this session's.
 - **dark** (optional): images taken with the light off at the same settings, median over images.
-  Without them the camera offset is taken as 0, and the Methods draft says so.
+  Without them the camera offset is taken as 0, and the Methods draft says so. Dark images are matched
+  to a session by microscope and settings; a session with none at its settings (or of another size) is
+  corrected with an offset of 0. The Methods draft says for how many sessions dark images were
+  subtracted; before the review of 1.26.31 it said they "were subtracted" whenever a dark folder was
+  given.
 
 **Slide images that cannot be used** are left out with the reason: more than 0.1% of pixels at the
 detector maximum, another size than the session's other slide images, or a flat below 20% of its mean

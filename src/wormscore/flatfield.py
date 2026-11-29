@@ -1001,13 +1001,28 @@ def methods_sentence(project, cfg):
     return ("Before scoring, the reporter channel of every image was corrected " + _what(ff) + " using images of a "
             f"uniform fluorescent reference slide taken at the same settings in each imaging session ({len(ses)} "
             f"session{'s' if len(ses) != 1 else ''}, {sm['reference_images']} reference images"
-            + ("; " + ("dark images taken with the light off were subtracted" if sm["dark_folder"]
-                       else "no dark images were taken, so the camera offset was taken as zero")) + "). "
+            + "; " + _dark_phrase(sm, ses) + "). "
             + (f"The reference light across the field ranged down to {min(lows)}% of its mean; " if ff.get("across_field")
                else "")
             + (f"session brightness factors ranged from {min(facs)} to {max(facs)}; " if ff.get("between_sessions") else "")
             + "the scorer saw the corrected planes and all measurements used them; pixels at the detector's "
             "maximum were found before correction and still counted as saturated. " + _later_sentence(project, ses, ff))
+
+
+def _dark_phrase(sm, ses):
+    """Review of 1.26.31: dark images are subtracted only for sessions that had them at their settings; the draft
+    said they "were subtracted" whenever a dark folder was given."""
+    if not sm.get("dark_folder"):
+        return "no dark images were taken, so the camera offset was taken as zero"
+    k, n = sum(1 for s in ses if s.get("dark")), len(ses)
+    if k == n:
+        return "dark images taken with the light off were subtracted"
+    if not k:
+        return "dark images were given but matched no session's settings, so the camera offset was taken as zero"
+    rest = n - k
+    return (f"dark images taken with the light off were subtracted for {k} of {n} sessions; the "
+            + ("other had none at its settings, so its camera offset was" if rest == 1 else
+               f"other {rest} had none at their settings, so their camera offset was") + " taken as zero")
 
 
 def _later_sentence(project, ses, ff):
