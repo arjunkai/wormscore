@@ -35,6 +35,7 @@ WINDOW_GONE_S = 45        # with window tracking: close this long after the last
 # when one of these is taken by a different program.
 HOME_PORT = 47311
 SCORE_PORT = 47312
+UPDATING = "wormscore is updating. Try again when it has restarted."
 HOME_TITLE = "wormscore"         # the home window's title
 SCORE_TITLE = "Scoring"          # scoring windows' titles start with this
 BROWSE_TITLE = "Browse"          # the same window, browsing images (browse.py)
@@ -270,6 +271,8 @@ class Job:
         self.ended = 0.0
         self.outcome = ""
         self.warnings = []           # lines starting "Warning:", shown with the finished step (1.21.2)
+        # review of 1.26.31: why no step may start now (an update under way), checked under the lock
+        self.refuse = lambda: None
 
     def say(self, text):
         for line in str(text).splitlines() or [""]:
@@ -288,6 +291,9 @@ class Job:
         with self.lock:
             if self.running:
                 return False
+            why = self.refuse()
+            if why:
+                raise ValueError(why)
             self.running, self.title, self.project = True, title, str(project)
             self.frac, self.started, self.ended, self.outcome = None, time.time(), 0.0, ""
             self.warnings = []
@@ -673,6 +679,9 @@ class HomeApp:
         self.home_url = ""
         self.upd = {"info": None, "error": None, "checking": False, "dismissed": False,
                     "phase": "", "frac": None, "message": "", "result": None}
+        self.update_starting = False   # an install or Go back is being checked (review of 1.26.31)
+        # review of 1.26.31: a step could start while an update downloaded, and the app then closed mid-step
+        self.job.refuse = lambda: UPDATING if self.updating() else None
         if check_updates:
             self.start_updates()
 
@@ -700,7 +709,7 @@ class HomeApp:
             t.join(10)
 
     def updating(self):
-        return self.upd["phase"] in ("downloading", "restarting")
+        return self.update_starting or self.upd["phase"] in ("downloading", "restarting")
 
     def update_view(self, statuses):
         s = load_settings()
@@ -708,6 +717,7 @@ class HomeApp:
         kind = U.install_kind()
         newer = bool(info and U.is_newer(info["version"]))
         projects = U.unfinished_projects(statuses) if newer else []
+        previous = U.previous_version() if kind in U.ASSETS else None
         return {"kind": kind, "enabled": s["update_check"], "checking": u["checking"], "error": u["error"],
                 "latest": info["version"] if info else None, "newer": newer,
                 "show": newer and not u["dismissed"] and s["skip_version"] != info["version"],
@@ -715,7 +725,9 @@ class HomeApp:
                 "can_install": newer and kind in U.ASSETS and bool(info.get("asset")),
                 "pip_command": U.PIP_COMMAND, "warning": U.warning_text(projects, info["version"]) if newer else "",
                 "phase": u["phase"], "frac": u["frac"], "message": u["message"], "result": u["result"],
-                "previous": U.previous_version() if kind in U.ASSETS else None}
+                "previous": previous,
+                # review of 1.26.31: Go back between Build and Unblind gets the same warning as an update
+                "back_warning": U.warning_text(U.unfinished_projects(statuses), previous, back=True) if previous else ""}
 
     def update_blocked(self):
         if self.job.running:
@@ -745,19 +757,29 @@ class HomeApp:
         elif action == "releases":
             open_in_browser(U.RELEASES_PAGE, "arjunkai/wormscore")
         elif action in ("install", "rollback"):
-            blocked = self.update_blocked()
-            if blocked:
-                raise ValueError(blocked)
             if action == "install":
                 info = self.upd["info"]
                 if not (info and U.is_newer(info["version"])):
                     raise ValueError("No newer version found.")
-                s = load_settings()
-                if U.unfinished_projects([project_status(p) for p in s["recent"]]) and body.get("confirmed") is not True:
-                    raise ValueError("Confirm the update first: a project's Methods would cite two versions.")
             elif not U.previous_version():
                 raise ValueError("There is no previous version to go back to.")
-            self.upd.update(phase="downloading" if action == "install" else "restarting", frac=None, message="")
+            # review of 1.26.31: a double click started two installs (both passed the check during the slow
+            # project check below); the check and the phase are now set together, under the step lock
+            with self.job.lock:
+                blocked = self.update_blocked()
+                if blocked:
+                    raise ValueError(blocked)
+                self.update_starting = True       # updating() from here on
+            try:
+                # review of 1.26.31: Go back between Build and Unblind is confirmed like an update
+                s = load_settings()
+                if U.unfinished_projects([project_status(p) for p in s["recent"]]) and body.get("confirmed") is not True:
+                    raise ValueError("Confirm the update first: a project's Methods would cite two versions."
+                                     if action == "install" else
+                                     "Confirm going back first: a project's Methods would cite two versions.")
+                self.upd.update(phase="downloading" if action == "install" else "restarting", frac=None, message="")
+            finally:
+                self.update_starting = False
             threading.Thread(target=self._run_update, args=(action,), daemon=True).start()
         else:
             return None
@@ -778,11 +800,15 @@ class HomeApp:
                 s["skip_version"] = __version__      # the older copy should not offer this one again
                 save_settings(s)
                 say(f"Going back to wormscore {back}.")
-        except (U.UpdateError, OSError) as exc:
-            self.upd.update(phase="error", message=str(exc))
+        # review of 1.26.31: only UpdateError and OSError were caught; any other error left "downloading" for good
+        except Exception as exc:
+            self.upd.update(phase="error", message=str(exc) or type(exc).__name__)
             return
         self.upd["phase"] = "restarting"
         time.sleep(2)            # lets the page show "Restarting" before the app closes
+        # review of 1.26.31: never close in the middle of a step (none can start during an update)
+        while self.job.running:
+            time.sleep(0.5)
         self.stop_scoring()
         self.exit_app()
 
@@ -1032,10 +1058,14 @@ class HomeApp:
     # Actions that never touch the image libraries: they answer at once, even while numpy and scipy
     # are still loading in the background.
     LIGHT_ROUTES = {"select", "dirty", "forget", "guide", "theme", "show", "settings", "update", "open"}
+    # review of 1.26.31: routes that start a step or a scoring server, refused while an update is under way
+    WORK_ROUTES = {"demo", "run", "second-scorer", "practice", "bleed", "flat-field", "autofluor", "score", "browse"}
 
     def post(self, route, body):
         if route not in self.LIGHT_ROUTES:
             heavy_imports()   # pipeline loads numpy and scipy; one thread at a time, instant once loaded
+        if route in self.WORK_ROUTES and self.updating():
+            raise ValueError(UPDATING)
         if route == "select":
             p = str(body.get("path", ""))
             if not (Path(p) / "config.json").is_file():
@@ -1434,6 +1464,22 @@ def running_home(port):
         return None
 
 
+def wait_for_running_home(port, wait_s=20):
+    """review of 1.26.31: a second start while the first copy was still starting (port bound, not yet
+    answering) started a second copy on another port. While the port takes connections, wait for it."""
+    import socket
+    end = time.time() + wait_s
+    while True:
+        version = running_home(port)
+        if version or time.time() >= end:
+            return version
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        except OSError:
+            return None         # nothing listens there now
+        time.sleep(0.5)
+
+
 def show_home_window(app, url, started):
     """Open the home window, or bring forward one that is already open. A window left open while
     wormscore was not running reconnects by itself (same address) within a few seconds."""
@@ -1483,7 +1529,7 @@ def main(argv=None):
     try:
         srv = make_home_server(app, HOME_PORT)
     except OSError:
-        if running_home(HOME_PORT):
+        if wait_for_running_home(HOME_PORT):
             # wormscore is already running: show its window instead of starting a second copy
             log_event("already running: showing its window")
             if ask_running_copy_to_show():

@@ -289,6 +289,22 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects scanned again by a newer version after coding: the Build card may show lines
   it did not show before. Nothing changes until the rebuild, and scores never change.
 
+**Updating, going back and starting the app are safer.**
+- A download or update check cut short (a dropped connection) showed no error or left the update box on
+  "Downloading" for good; it now says the update did not finish, and no partial file is left.
+- While an update downloads, no step, scoring window, Browse or tool can start ("wormscore is updating"),
+  and the app never closes in the middle of a step. A double click on Update starts one install.
+- Go back between Build and Unblind warns and asks to confirm, as an update does; `wormscore update
+  --rollback` needs `--anyway` then.
+- Starting wormscore again while it is still starting brings the first copy forward (it waits up to 20
+  seconds) instead of opening a second copy on another port, which could build one project twice at once.
+- The classic launcher (`--classic`) no longer wipes the home screen's settings (recent projects, theme,
+  skipped version, window sizes, and the update-check switch, which it turned back on); after Open... another
+  project, 3. Score opens that project, not the previous one; and it closes its scoring window before Build
+  and Unblind.
+- **Who is affected:** nobody's results. Users of the classic launcher should check Settings > Check for
+  updates if they had turned it off.
+
 **Citations checked against their sources.** Each source was opened and read for the sentence that cites it.
 - Gut granules are brightest in blue: that is Coburn et al. 2013 (maximal at 340/430 nm), not Pincus et al.
   2016, which shows the broad spectrum and the overlap with GFP. The autofluorescence paragraph of the

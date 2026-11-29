@@ -27,6 +27,7 @@ class Launcher(tk.Tk):
         self.finished = tk.BooleanVar(value=False)
         self.msgs = queue.Queue()
         self.server = None
+        self.server_project = None   # the project self.server serves
         self.busy = False
         self._build()
         self._status()
@@ -69,15 +70,37 @@ class Launcher(tk.Tk):
     # -------------------------------------------------------------- helpers
     def _last_project(self):
         try:
-            return json.loads(SETTINGS.read_text()).get("project", "")
+            return json.loads(SETTINGS.read_text(encoding="utf-8")).get("project", "")
         except (OSError, ValueError):
             return ""
 
     def _remember(self):
+        # review of 1.26.31: this wrote {"project"} only, wiping the home screen's recent projects, theme,
+        # skipped version, window sizes and the update check; the project is now merged in
         try:
-            SETTINGS.write_text(json.dumps({"project": self.project.get()}))
+            s = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            s = {}
+        if not isinstance(s, dict):
+            s = {}
+        path = str(Path(self.project.get()))
+        key = os.path.normcase(os.path.normpath(path))
+        recent = [q for q in s.get("recent", []) if isinstance(q, str) and q
+                  and os.path.normcase(os.path.normpath(q)) != key]
+        s["project"], s["recent"] = path, ([path] + recent)[:8]
+        try:
+            SETTINGS.write_text(json.dumps(s, indent=1), encoding="utf-8")
         except OSError:
             pass
+
+    def _stop_server(self):
+        """review of 1.26.31: the scoring server is closed before Build and Unblind (as the home screen
+        does) and when another project is chosen, so 3. Score never serves the previous project."""
+        if self.server is not None:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server = None
+            self.say("Scoring app closed. Open it again with 3. Score.")
 
     def say(self, text):
         self.msgs.put(str(text))
@@ -204,6 +227,8 @@ class Launcher(tk.Tk):
                 if answer is None:
                     return
                 reassign = answer
+        if not self.busy:
+            self._stop_server()
         self._run("build blind set", lambda: prepare(p, reassign=reassign, add=add, log=self.say))
 
     def _app(self):
@@ -214,6 +239,8 @@ class Launcher(tk.Tk):
             messagebox.showinfo("wormscore", "A step is still running. Wait until the log says it is done, "
                                 "then open the scoring app.")
             return
+        if self.server is not None and self.server_project != p:
+            self._stop_server()               # another project was chosen since
         if self.server is not None:
             webbrowser.open(self.server_url)
             return
@@ -223,6 +250,7 @@ class Launcher(tk.Tk):
         except SystemExit as exc:
             self.say(f"Stopped: {exc}")
             return
+        self.server_project = p
         self.server_url = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.say(f"Scoring app running at {self.server_url} (keep this window open while scoring)")
@@ -247,6 +275,8 @@ class Launcher(tk.Tk):
                 "Unblind anyway? (Choosing Yes is recorded in log.md.)")
             if not anyway:
                 return
+        if not self.busy:
+            self._stop_server()
         self._run("unblind", lambda: unblind(p, finished=True, anyway=anyway, log=self.say))
 
     def _open_folder(self):

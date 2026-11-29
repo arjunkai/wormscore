@@ -69,7 +69,7 @@ def main(argv=None):
     g = s.add_mutually_exclusive_group()
     g.add_argument("--install", action="store_true", help="download, check and install it when this command ends")
     g.add_argument("--rollback", action="store_true", help="go back to the previous version kept by the last update")
-    s.add_argument("--anyway", action="store_true", help="install even though a project is between build and unblind")
+    s.add_argument("--anyway", action="store_true", help="update or go back even though a project is between build and unblind")
 
     a = p.parse_args(argv)
     try:
@@ -141,6 +141,11 @@ def update_command(a):
     from .home import load_settings, project_status
     try:
         if a.rollback:
+            # review of 1.26.31: Go back between Build and Unblind needs --anyway, as an update does
+            prev = U.previous_version()
+            projects = U.unfinished_projects([project_status(p) for p in load_settings()["recent"]]) if prev else []
+            if projects and not a.anyway:
+                sys.exit(U.warning_text(projects, prev, back=True) + " Add --anyway to go back now.")
             back = U.rollback(relaunch=False)
             print(f"wormscore {back} is put back when this command ends.")
             return

@@ -2047,10 +2047,14 @@ async function openSettings() {
     return render();
   }
   if (pick === "rollback") {
+    // review of 1.26.31: between Build and Unblind, Go back warns and is confirmed as an update is
+    const warn = !!u.back_warning;
+    const text = `wormscore closes and reopens as ${u.previous}. ${st.data.version} is kept, and projects and scores are not changed.`;
     const go = await ask(`Go back to ${u.previous}?`,
-      `wormscore closes and reopens as ${u.previous}. ${st.data.version} is kept, and projects and scores are not changed.`,
-      [{ value: true, label: `Go back to ${u.previous}` }]);
-    if (go) act("/api/update", { action: "rollback" });
+      warn ? h("div", {}, h("p", {}, text),
+        h("div", { class: "ud-warn" }, h("b", {}, "A project is in progress"), h("span", {}, u.back_warning))) : text,
+      [{ value: true, label: warn ? "Go back anyway" : `Go back to ${u.previous}` }]);
+    if (go) act("/api/update", { action: "rollback", confirmed: warn });
   }
 }
 

@@ -529,7 +529,9 @@ Update does four things:
 3. runs the new copy once to confirm its version;
 4. swaps it in after the app closes.
 
-**Going back.** The previous version is kept: **Settings > Go back to ...** swaps it back.
+**Going back.** The previous version is kept: **Settings > Go back to ...** swaps it back. Between
+Build and Unblind it warns as an update does (the Methods would cite two versions) and asks you to
+confirm; `wormscore update --rollback` then needs `--anyway`.
 
 **If the swap cannot be done** (for example a file in the app folder is open in another program),
 nothing is changed. The app and the kept copy stay as they were, and you can try again.

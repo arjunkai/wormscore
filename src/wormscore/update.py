@@ -12,6 +12,7 @@ Updates never touch projects, codes, scores or settings files.
 """
 import errno
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -231,7 +232,8 @@ def check(timeout=5):
     try:
         with urllib.request.urlopen(req, timeout=timeout, **https_kwargs()) as r:
             rel = json.loads(r.read().decode("utf-8"))
-    except (OSError, ValueError) as exc:
+    # review of 1.26.31: an answer cut short raises IncompleteRead (an HTTPException, not an OSError)
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         raise UpdateError(f"Could not reach GitHub: {exc}")
     version = str(rel.get("tag_name", "")).lstrip("v")
     if not parse_version(version):
@@ -293,7 +295,8 @@ def download(asset, dest, progress=lambda done, total: None):
                 h.update(chunk)
                 done += len(chunk)
                 progress(done, total)
-    except OSError as exc:
+    # review of 1.26.31: a download cut short inside a chunk raises IncompleteRead, not an OSError
+    except (OSError, http.client.HTTPException) as exc:
         part.unlink(missing_ok=True)
         raise UpdateError(f"Download failed: {exc}")
     if h.hexdigest() != want.split(":", 1)[1].lower():
@@ -575,7 +578,8 @@ def unfinished_projects(statuses):
     return out
 
 
-def warning_text(projects, new):
+def warning_text(projects, new, back=False):
+    """back: going back to `new` (review of 1.26.31: Go back gets the same warning as an update)."""
     if not projects:
         return ""
     started = [p["name"] for p in projects if p["scoring_started"]]
@@ -586,6 +590,10 @@ def warning_text(projects, new):
     if built:
         parts.append(f"A blind set is built but not unblinded in {', '.join(built)}; log.md recorded "
                      "the wormscore version when it was built.")
-    parts.append(f"Updating to {new} now means your Methods would cite two wormscore versions. "
-                 "Update before you build the blind set or after you unblind.")
+    if back:
+        parts.append(f"Going back to {new} now means your Methods would cite two wormscore versions. "
+                     "Go back before you build the blind set or after you unblind.")
+    else:
+        parts.append(f"Updating to {new} now means your Methods would cite two wormscore versions. "
+                     "Update before you build the blind set or after you unblind.")
     return " ".join(parts)
