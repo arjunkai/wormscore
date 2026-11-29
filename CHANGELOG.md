@@ -5,9 +5,15 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
-## Unreleased
+## 1.26.32
 
-Fixes from an independent review of 1.26.31, one item at a time.
+Fixes from a review of 1.26.31, carried out with Claude, one item at a time. Most add a warning, a record
+or a Methods sentence and change no number. What can change a number in an existing project, and when:
+- a neuron with an answer left on a question its call skips is now "not assessed" there (next Unblind);
+- "10X" falls below the minimum magnification for images coded from now on;
+- flat-field pixels above 65535 count as saturated (next Build);
+- the copy kept under `duplicate_preference` can differ, and six file readings are corrected (next Scan
+  data). Each entry's **Who is affected** note says more.
 
 **A deleted analysis plan is a changed plan.**
 - An analysis plan recorded before scoring and then deleted from `config.json` (or cleared in the app with a
