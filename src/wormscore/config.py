@@ -474,6 +474,9 @@ def check(cfg):
     from . import ranks
     rank_names = ranks.check(cfg, names)
     for q in sc["neuron_questions"]:
+        if q.get("id") in ("call", "side"):          # review of 1.26.31
+            raise SystemExit(f"neuron question {q.get('id')!r}: this id is used for each neuron's own {q['id']} "
+                             f"(saved as n1_{q['id']}); give the question another id.")
         if not isinstance(q.get("required", False), bool):
             raise SystemExit(f"neuron question {q.get('id')!r}: required must be true or false.")
         skip = q.get("skip_when_calls", [])

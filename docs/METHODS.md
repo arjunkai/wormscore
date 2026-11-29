@@ -955,7 +955,10 @@ plan names it (below), so the tests stay the ones planned before scoring.
 - One row per microscope, genotype, question, `asked` (`image`, `neuron`, `side` or `animal`),
   `asked_for` (`image`, the neuron's name, `left` or `right`, or `animal`) and answer, with the number of
   images and of counted images in the group. The built-in questions have ids that start with `_`
-  (`_count`, `_side`, `_confidence`), which the form builder never gives a question of its own.
+  (`_count`, `_side`, `_confidence`), which the form builder never gives a question of its own. Nor does
+  it give a question for each neuron the id `call` or `side`, which are the columns of the neuron's own
+  call and side in scores.csv (`n1_call`, `n1_side`); the settings check refuses either id in
+  `neuron_questions` (review of 1.26.31: a question labelled "Side" shared the side's column).
 - Answers are listed in the form's order, then any answer the form does not list (numbers by value),
   then `(not answered)`: the question was skipped by the form (for example for a neuron called missing)
   or left empty.

@@ -67,6 +67,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a one-sided `alternative`. Run Unblind again to rewrite
   methods_text.md; no number changes.
 
+**A question for each neuron can no longer share the neuron's call or side column.**
+- A per-neuron question labelled "Side" or "Call" got the id `side` or `call`, so its answers were saved in
+  the same column as the neuron's side or call (`n1_side`, `n1_call`). The builder now gives such a question
+  another id (`side_2`, `call_2`), and the settings check refuses a hand-written neuron question with either
+  id.
+- **Who is affected:** none known. A project whose config.json already has such a question is refused at
+  the next Scan data, Build or Unblind with a message naming it; its scores for that column hold whichever
+  answer was saved last and should be checked.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

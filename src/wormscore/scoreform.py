@@ -658,12 +658,17 @@ def _definition(text, image, where):
     return {"text": text, "image": image}
 
 
+# Review of 1.26.31: a neuron's own answers are saved as n<i>_call and n<i>_side, so a question for each neuron
+# with the id "call" or "side" (a question labelled "Side") shared that column with them.
+RESERVED_IDS = ("call", "side")
+
+
 def _new_id(label, taken):
     base = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:24] or "q"
     if not re.match(r"[a-z]", base):
         base = "q_" + base
     qid, n = base, 2
-    while qid in taken:
+    while qid in taken or qid in RESERVED_IDS:
         qid, n = f"{base}_{n}", n + 1
     return qid
 
@@ -681,7 +686,7 @@ def _clean_question(q, i, calls, taken, ids):
     if ask not in ASK:
         raise ValueError(f"{where}: ask it for each neuron, for each side or once per animal.")
     qid = q.get("id") if isinstance(q.get("id"), str) and re.fullmatch(r"[a-z][a-z0-9_]{0,40}", q["id"]) else None
-    if qid is None or qid in ids:
+    if qid is None or qid in ids or qid in RESERVED_IDS:
         qid = _new_id(label, taken | set(ids))
     ids.append(qid)
     count = None
