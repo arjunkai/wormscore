@@ -83,7 +83,7 @@ def _or(items):
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} or {items[-1]}"
 
 
-def outcome_sentences(cfg, outcome_tests):
+def outcome_sentences(cfg, outcome_tests, run=True):
     sc = cfg["scoring"]
     labels = {q["id"]: q.get("label", q["id"])
               for q in sc["neuron_questions"] + (sc.get("side_questions") or []) + (sc.get("animal_questions") or [])}
@@ -92,12 +92,15 @@ def outcome_sentences(cfg, outcome_tests):
         qs = " / ".join(f'"{labels[q]}"' for q in oc["questions"])
         unclear = oc.get("unclear_answers", [])
         n = sum(1 for t in outcome_tests if t["outcome"] == oc["name"])
+        # review of 1.26.31: no test sentence for tests that did not run
+        compared = ("" if not run else " No test could be made for it with the counted animals (summary.txt)." if not n
+                    else f" Groups were compared by the same Fisher's exact tests (Bonferroni for {n} test{'s' if n != 1 else ''}).")
         if stats.is_animal_outcome(cfg, oc):
             out.append(
                 f"For {oc['name']}, asked once per animal, an animal was defective if the answer to {qs} was "
                 f"{_or(oc['defect_answers'])}"
                 + (f"; an answer of {_or(unclear)} left the animal out" if unclear else "")
-                + f". Groups were compared by the same Fisher's exact tests (Bonferroni for {n} test{'s' if n != 1 else ''}).")
+                + "." + compared)
             continue
         if stats.outcome_scope(cfg, oc) == "side":
             out.append(
@@ -106,7 +109,7 @@ def outcome_sentences(cfg, outcome_tests):
                 + (f", and an answer of {_or(unclear)} left out the "
                    f"{'animal' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'side'}" if unclear else "")
                 + ". An animal was defective if either assessed side was; animals with no assessed side were left "
-                f"out. Groups were compared by the same Fisher's exact tests (Bonferroni for {n} test{'s' if n != 1 else ''}).")
+                "out." + compared)
             continue
         out.append(
             f"For {oc['name']}, a neuron was defective if the answer to {qs} was {_or(oc['defect_answers'])}; "
@@ -114,7 +117,7 @@ def outcome_sentences(cfg, outcome_tests):
             + (f", and an answer of {_or(unclear)} left out the "
                f"{'animal' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'neuron'}" if unclear else "")
             + ". An animal was defective if any assessed neuron was; animals with no assessed neuron were left "
-            f"out. Groups were compared by the same Fisher's exact tests (Bonferroni for {n} test{'s' if n != 1 else ''}).")
+            "out." + compared)
     return out
 
 
@@ -125,25 +128,31 @@ def _where(cfg, measure):
     return "only between animals imaged on the same microscope"
 
 
-def interaction_sentence(cfg, interaction_tests):
+def interaction_sentence(cfg, interaction_tests, run=True):
     ia = C.interaction(cfg)
     if not ia:
         return []
+    if not run:          # review of 1.26.31: the draft described this test as run
+        return [f"A genetic interaction test ({ia['model']} model) was planned but not run."]
     alt = cfg["unblinding"]["alternative"]
     what = "share of affected animals" if ia["outcome"] == "calls" else f"share of animals with {ia['outcome']}"
     pre = ("chosen before scoring and recorded in the project log" if interaction_tests
            and all(t.get("set_before_scoring") == "yes" for t in interaction_tests) else "[state when the model was chosen]")
-    out = [f"Genetic interaction was tested with the {ia['model']} model (Mani et al. 2008, PNAS 105:3461), "
+    out = [f"Genetic interaction was {'tested' if interaction_tests else 'to be tested'} with the {ia['model']} model "
+           "(Mani et al. 2008, PNAS 105:3461), "
            f"{pre}. The {what} expected in {ia['double']} was {FORMULAS[ia['model']]}, where P1 and P2 are the "
            f"observed shares in {ia['single_a']} and {ia['single_b']}. "
-           + (f"The model was tested by a {alt} likelihood-ratio test (1 degree of freedom) that fits the three "
+           + ("It could not be tested: the three genotypes did not all have assessed animals"
+              + (" in the data." if ia["outcome"] in cfg["unblinding"]["allow_cross_microscope"]
+                 else " on the same microscope.") if not interaction_tests else
+              f"The model was tested by a {alt} likelihood-ratio test (1 degree of freedom) that fits the three "
               f"genotypes together, so the sampling error of P1 and P2 is taken into account, "
               f"{_where(cfg, ia['outcome'])}."
               if ia.get("test") == "likelihood_ratio" else
               f"The observed share was compared with this value by a {alt} one-sample binomial test, "
               f"{_where(cfg, ia['outcome'])}. The expected value treats P1 and P2 as exact and ignores their "
               "sampling error.")]
-    if ia["expected_direction"]:
+    if ia["expected_direction"] and interaction_tests:
         out.append(f"The hypothesis counted as supported only if the observed share was significantly "
                    f"{ia['expected_direction']} than expected"
                    + (f"; it was {interaction_tests[0]['observed_vs_expected']}"
@@ -152,9 +161,14 @@ def interaction_sentence(cfg, interaction_tests):
     return out
 
 
-def fisher_sentence(cfg, tests):
+def fisher_sentence(cfg, tests, run=True):
     un = cfg["unblinding"]
     n = len([t for t in tests if t.get("definition", "primary") == "primary"])
+    if not run:          # review of 1.26.31: said "compared by ... Fisher's exact test ... for 0 tests"
+        return ""
+    if not n:
+        return ("The share of affected animals could not be compared: no planned pair of genotypes had counted "
+                "animals to compare (summary.txt).")
     who = ("; ".join(f"{a} vs {b}" for a, b in un["comparisons"]) if un["comparisons"] else
            f"each genotype vs {un['reference_genotype']}" if un["reference_genotype"] else "every pair of genotypes")
     return (f"The share of affected animals was compared by {un['alternative']} Fisher's exact test ({who}), "
@@ -336,13 +350,16 @@ def second_scorer_sentences(second, between):
     return out
 
 
-def dim_sentence(cfg, dim_rows, skipped=0):
+def dim_sentence(cfg, dim_rows, skipped=0, set_before=True):
     k = C.dim_cutoff(cfg)
     if not k:
         return []
     below = sum(r["below_cutoff"] for r in dim_rows if r["call"] in cfg["scoring"]["calls"][:-1])
     n = sum(r["neurons_measured"] for r in dim_rows if r["call"] in cfg["scoring"]["calls"][:-1])
-    rule = (f"Before scoring, a measured cutoff was recorded: a drawn region was above background if its "
+    rule = (("Before scoring, a measured cutoff was recorded" if set_before else
+             "A measured cutoff was used [the analysis plan was not recorded before scoring, or changed after it; "
+             "state when this cutoff was set]")
+            + ": a drawn region was above background if its "
             f"background-subtracted mean in the sharpest plane was at least {k} times the background noise "
             "(1.4826 times the median absolute deviation of the ring in that plane). ")
     if not n:
@@ -551,7 +568,8 @@ def genotype_change_phrase(changes, first_unblinding=""):
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
               dim_rows=(), dim_skipped=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
-              form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding=""):
+              form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
+              tests_run=True, plan_status=""):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -612,15 +630,18 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "excluding other regions. Reported values are the background-subtracted mean in the sharpest plane "
         "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
         "compared only between images taken on the same microscope with the same settings."
-        + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped)),
+        + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes")),
         "",
         "**Statistics.** "
         "Each animal was one image and the unit of analysis. Penetrance was the share of animals with at "
         "least one affected neuron. "
-        + " ".join(definition_sentences(cfg) + [fisher_sentence(cfg, tests)]
-                   + outcome_sentences(cfg, outcome_tests) + ranks.methods_sentences(cfg, rank_tests)
-                   + interaction_sentence(cfg, interaction_tests)
-                   + rel_stat + second_scorer_sentences(second_scorers, between))
+        + " ".join(x for x in definition_sentences(cfg) + [fisher_sentence(cfg, tests, tests_run)]
+                   + (["No statistical test was run: the analysis plan in config.json differs from the one recorded in "
+                       "the project log before scoring began, so only descriptive results are reported."]
+                      if plan_status == "changed" else [])
+                   + outcome_sentences(cfg, outcome_tests, tests_run) + ranks.methods_sentences(cfg, rank_tests, tests_run)
+                   + interaction_sentence(cfg, interaction_tests, tests_run)
+                   + rel_stat + second_scorer_sentences(second_scorers, between) if x)
         + (" The analysis plan (definitions, comparisons, test direction, cross-microscope measures and "
            "interaction model) was recorded in the project log before scoring began."
            if C.analysis_plan(cfg) and all(t.get("set_before_scoring") == "yes"

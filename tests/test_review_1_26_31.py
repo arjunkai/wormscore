@@ -230,3 +230,60 @@ def test_an_exclusion_with_no_record_of_when_it_was_added_is_bracketed(fresh_pro
             "whether before or after scoring began]") in text
     (t,) = all_tests(out)
     assert t["late_exclusion"] == "1 image left out by an exclusion rule added at a time not recorded"
+
+
+# ------------------------------------------------------------------ review #4: no Methods sentence for a test not run
+
+def full_plan(c):
+    from test_ranks import SCALE_Q
+    c["scoring"]["neuron_questions"] = [dict(SCALE_Q)]
+    c["unblinding"].update(
+        comparisons=[["mutant", "control"]], alternative="greater", interaction=IA, dim_cutoff_sd=3,
+        question_outcomes=[{"name": "short dendrite", "questions": ["dl"], "defect_answers": ["short"]}],
+        rank_outcomes=[{"name": "dendrite length", "question": "dl", "cutoff": "short"}])
+
+
+def score_dl(project):
+    rows = [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "n1_call": "normal", "n2_call": "normal",
+             "n1_dl": "short" if r["genotype"] == "mutant" else "full", "n2_dl": "full"}
+            for r in read_csv(project / "key" / "key.csv")]
+    write_scores(project, rows)
+
+
+TEST_WORDS = ("Fisher's exact", "Bonferroni", "Mann-Whitney", "Genetic interaction was tested",
+              "The hypothesis counted as supported", "set before scoring, was compared")
+
+
+def statistics(out):
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    return text[text.index("**Statistics.**"):text.index("## Images per genotype")]
+
+
+def test_a_plan_changed_by_hand_leaves_no_test_in_the_methods_draft(fresh_project):
+    edit_config(fresh_project, full_plan)
+    prepare(fresh_project, **QUIET)
+    score_dl(fresh_project)
+    ran = statistics(unblind(fresh_project, finished=True, **QUIET))
+    assert all(w in ran for w in TEST_WORDS[:4])            # the planned tests ran and are described
+    edit_config(fresh_project, lambda c: c["unblinding"].update(alternative="less"))
+    out = unblind(fresh_project, finished=True, **QUIET)
+    text = statistics(out)
+    assert not [w for w in TEST_WORDS if w in text], text
+    assert ("No statistical test was run: the analysis plan in config.json differs from the one recorded in the "
+            "project log before scoring began, so only descriptive results are reported.") in text
+    assert "A genetic interaction test (product model) was planned but not run." in text
+    measurement = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert "Before scoring, a measured cutoff was recorded" not in measurement
+    assert "cutoff 3 set before scoring" not in (out / "summary.txt").read_text(encoding="utf-8")
+
+
+def test_a_comparison_that_could_not_be_made_is_not_described_as_a_test(fresh_project):
+    edit_config(fresh_project, lambda c: c["unblinding"].update(comparisons=[["wild type", "control"]]))
+    prepare(fresh_project, **QUIET)
+    score_split(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert read_csv(out / "fisher_tests.csv")[0]["note"] == "no comparison possible"
+    text = statistics(out)
+    assert "Bonferroni correction for 0 tests" not in text
+    assert ("The share of affected animals could not be compared: no planned pair of genotypes had counted "
+            "animals to compare (summary.txt).") in text

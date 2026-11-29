@@ -38,6 +38,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with an exclusion rule added after the images were coded. At the next
   Unblind the wording changes and the tests may gain the `late_exclusion` column; no number changes.
 
+**The Methods draft describes only the tests that ran.**
+- With the analysis plan changed by hand (no test runs), the draft still said "compared by greater Fisher's
+  exact test ... with Bonferroni correction for 0 tests" and described the interaction, question and rank
+  tests. It now says no statistical test was run and why, names a planned interaction test as planned but
+  not run, and does not call the dim cutoff "recorded before scoring". A planned comparison that could not
+  be made with the counted animals is said so, instead of "Bonferroni correction for 0 tests".
+- **Who is affected:** projects whose planned tests did not run, or could not be made, at their last
+  Unblind. Run Unblind again to rewrite methods_text.md; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

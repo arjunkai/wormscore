@@ -569,7 +569,9 @@ def unblind(project, finished=False, anyway=False, log=print):
         dims = stats.dim_check(counted, cfg)
         lines.append("")
         lines.append(f"Measured check of the calls (outputs/unblinded/dim_check.csv): signal / noise of each drawn "
-                     f"region, cutoff {C.dim_cutoff(cfg)} set before scoring; compare only within a settings group. "
+                     f"region, cutoff {C.dim_cutoff(cfg)}"
+                     + (" set before scoring" if status == "yes" else " (the analysis plan was not recorded before scoring, or changed after it)")
+                     + "; compare only within a settings group. "
                      "Calls are the scorer's and were not changed:")
         for x in dims:
             lines.append(f"  group {x['settings_group']} {x['call'] or '(no call)'}: {x['below_cutoff']} of "
@@ -666,7 +668,8 @@ def unblind(project, finished=False, anyway=False, log=print):
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
         dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
-        after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10]),
+        after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
+        tests_run=run, plan_status=status),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     append_log(project, "unblinded", [

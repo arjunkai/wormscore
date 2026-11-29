@@ -320,7 +320,7 @@ def describe(ro, cfg):
 
 # ------------------------------------------------------------------ Methods text
 
-def methods_sentences(cfg, rank_tests):
+def methods_sentences(cfg, rank_tests, run=True):
     out = []
     for ro in cfg["unblinding"].get("rank_outcomes") or []:
         q, where = questions(cfg)[ro["question"]]
@@ -365,6 +365,12 @@ def methods_sentences(cfg, rank_tests):
                  if methods_used == ["Monte Carlo"] else
                  f"exact when there were at most {EXACT_LIMIT:,} rearrangements of the pooled midranks, otherwise "
                  f"from {RESAMPLES:,} random rearrangements (seed {SEED})")
+        if not run:          # review of 1.26.31: no sentence for tests that did not run
+            out.append(sentence.rstrip())
+            continue
+        if not n:
+            out.append(sentence + "No test could be made for it with the counted animals (summary.txt).")
+            continue
         sentence += (f"Genotypes were compared with the Mann-Whitney test on one value per animal, with the "
                      f"p-value {how_p}, Bonferroni-corrected for {n} test{'s' if n != 1 else ''}; because a rank "
                      "test was used, normality was not tested. The effect size is the probability that an animal "

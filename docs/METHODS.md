@@ -1181,7 +1181,7 @@ settings with the last plan recorded before the first score was saved.
 | At unblinding | What happens |
 |---|---|
 | The settings match the plan | Tests run. |
-| The settings differ | No test is run and every test file says why. Descriptive tables are still written. |
+| The settings differ | No test is run and every test file says why. Descriptive tables are still written. The Methods draft says no test was run and describes none (before the review of 1.26.31 it still described the planned tests, "with Bonferroni correction for 0 tests"); a planned interaction test is named as planned but not run, and a dim cutoff is no longer called "recorded before scoring". |
 | A plan was recorded before scoring and has since been deleted from `config.json` (every one of those settings back at its default) | The same: the plan differs, so no test is run. Before the review of 1.26.31 a deleted plan was read as no plan, and two-sided tests ran on every pair unmarked. |
 | No plan was recorded before scoring | Tests run but are marked `set_before_scoring = NO`. |
 | The plan was changed in the app after scoring began, with a reason, and `config.json` still holds that plan | Tests run on it and are marked `set_before_scoring = no: changed after scoring began`. The summary and the Methods draft call them exploratory and give the reason (a deviation from the pre-registered plan, reported as such; Willroth & Atherton, 2024). |
@@ -1242,7 +1242,8 @@ Folders with coded images cannot be removed.
 A draft Methods paragraph built from the project files: inclusion counts, the date codes were assigned
 (date of `key/seed.txt`), the scoring dates (`scoring/score_history.csv`), the unblinding date, the
 questions asked besides the calls with their answers and whether each was tested (1.26.31),
-measurement parameters and the tests run, plus a table of who knew the genotype at each stage (ARRIVE
+measurement parameters and the tests run (only those that ran: a test that was not run, or could not be
+made with the counted animals, is not described as made), plus a table of who knew the genotype at each stage (ARRIVE
 2.0 item 5). From 1.26.24, in a project scanned by 1.26.24 or later, a table gives each settings group's
 imaging parameters as the files record them (microscope, objective, zoom, laser or light and its power,
 detector and gain, exposure, averaging, scan settings, pixel size, z-step), as journals' reporting
