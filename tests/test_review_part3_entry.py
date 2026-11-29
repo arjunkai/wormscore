@@ -1038,3 +1038,23 @@ def test_a_save_from_another_projects_window_gets_its_answer_when_the_body_comes
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_a_body_larger_than_any_page_sends_is_refused_unread(fresh_project):
+    """Review of 1.26.31: the body is read before the answer, up to 16 MiB; a larger one is refused (413) at once,
+    not held in memory or waited for."""
+    import threading
+    from wormscore.server import make_server
+    srv = make_server(fresh_project, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    head = (f"POST /api/worm/W0001/score HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\n"
+            f"X-Wormscore-Project: {'0' * 16}\r\nContent-Length: {16 * 1024 * 1024 + 1}\r\n\r\n").encode()
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=10) as s:
+            s.sendall(head)                      # no body follows: the answer must not wait for one
+            answer = s.recv(65536)
+        assert answer.split(b"\r\n", 1)[0].split(b" ")[1] == b"413"     # its wording differs between Pythons
+    finally:
+        srv.shutdown()
+        srv.server_close()

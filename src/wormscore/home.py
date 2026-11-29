@@ -1224,7 +1224,6 @@ def make_handler(app):
 
         def do_POST(self):
             try:
-                read_body_first(self)
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass
@@ -1266,6 +1265,9 @@ def make_handler(app):
             if not self.local_request() or self.headers.get("Content-Type", "").split(";")[0] != "application/json" \
                     or (origin and origin.split("://")[-1].rsplit(":", 1)[0] not in LOCAL_HOSTS):
                 return self.send_error(403)
+            # a criteria file of up to 60 MiB arrives as JSON text, which escaping can make longer
+            if not read_body_first(self, limit=160 * 1024 * 1024):
+                return
             app.last_seen = time.time()
             parts = [p for p in self.path.split("/") if p]
             if len(parts) != 2 or parts[0] != "api":

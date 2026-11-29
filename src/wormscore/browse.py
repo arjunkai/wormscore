@@ -430,7 +430,6 @@ def make_handler(b):
 
         def do_POST(self):
             try:
-                read_body_first(self)
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass
@@ -485,6 +484,8 @@ def make_handler(b):
             if not self.local_request() or self.headers.get("Content-Type", "").split(";")[0] != "application/json" \
                     or (origin and origin.split("://")[-1].rsplit(":", 1)[0] not in LOCAL_HOSTS):
                 return self.send_error(403)
+            if not read_body_first(self):
+                return
             if self.other_project() or self.refused():
                 return
             b.last_seen = time.time()

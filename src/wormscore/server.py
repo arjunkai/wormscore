@@ -126,21 +126,31 @@ def check_writable(*paths):
                 raise FileBusy(f"{p.name} is open in another program (Excel?). Close it, then save again.")
 
 
-MAX_BODY = 256 * 1024 * 1024     # bytes; larger bodies are not read (no page of the app sends one)
+BODY_LIMIT = 16 * 1024 * 1024    # bytes: a score or a page of outlines is far smaller
+BODY_TIMEOUT = 30                # seconds to wait for the rest of a request
 
 
-def read_body_first(handler):
-    """Review of 1.26.31: read the whole request body before any answer. The servers answered some requests (another
-    project's window, a refused request) from the headers alone and closed with the body unread; when the body came
-    in a second send, as http.client and a busy browser send it, Windows reset the connection and the page got
-    "lost connection" (WinError 10053) instead of the answer. One request per connection (HTTP/1.0), so the body is
-    kept in memory for post() to read."""
+def read_body_first(handler, limit=BODY_LIMIT):
+    """Review of 1.26.31: read the whole request body before any answer that depends on it. The servers answered
+    some requests (another project's window, an unknown address) from the headers alone and closed with the body
+    unread; when the body came in a second send, as http.client and a busy browser send it, Windows reset the
+    connection and the page got "lost connection" (WinError 10053) instead of the answer. Called after the checks
+    that need only the headers (a local Host, a JSON body, a local origin), so a request from elsewhere is never
+    read. A body over the limit, which no page of the app sends, is refused (413) unread; a sender that stops
+    halfway gives up after BODY_TIMEOUT. One request per connection (HTTP/1.0), so the body is kept in memory for
+    the handler to read. Returns False when the request was refused."""
     import io
     try:
         n = int(handler.headers.get("Content-Length") or 0)
     except ValueError:
-        n = 0
-    handler.rfile = io.BytesIO(handler.rfile.read(n) if 0 < n <= MAX_BODY else b"")
+        n = -1
+    if n < 0 or n > limit:
+        handler.close_connection = True
+        handler.send_error(413)
+        return False
+    handler.connection.settimeout(BODY_TIMEOUT)
+    handler.rfile = io.BytesIO(handler.rfile.read(n) if n else b"")
+    return True
 
 
 HEAVY_LOCK = threading.RLock()
@@ -476,7 +486,6 @@ def make_handler(project):
 
         def do_POST(self):
             try:
-                read_body_first(self)
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass
@@ -559,6 +568,8 @@ def make_handler(project):
             if not self.local_request() or self.headers.get("Content-Type", "").split(";")[0] != "application/json" \
                     or (origin and origin.split("://")[-1].rsplit(":", 1)[0] not in LOCAL_HOSTS):
                 return self.send_error(403)
+            if not read_body_first(self):
+                return
             if self.other_project():
                 return
             if not self.headers.get("X-Wormscore-Project"):

@@ -265,7 +265,9 @@ Fixes from an independent review of 1.26.31, one item at a time.
   request without a project, a refused request) from the headers alone and closed with the body unread.
   When the body came in a second send, as a busy computer sends it, Windows reset the connection and the
   page showed "lost connection" instead of the answer; the same made a test fail under load. The servers now
-  read the whole body first.
+  read the whole body first, once the checks that need only the headers have passed (a request from another
+  site is still refused unread). A body larger than any page sends (16 MiB; 160 MiB on the home screen,
+  for criteria files) is refused, and a sender that stops halfway is given up after 30 seconds.
 - **Who is affected:** nobody's data; the message shown in that case is now the right one.
 
 **Tests from the review.** No change to the app; nobody is affected.
