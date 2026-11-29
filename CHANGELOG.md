@@ -283,6 +283,20 @@ Fixes from an independent review of 1.26.31, one item at a time.
   (Albany NY)".
 - **Who is affected:** projects that ran the autofluorescence check; run it or Unblind again to rewrite the
   paragraph. No number changes.
+- The paper and docs/COMPARISON.md: same display settings are asked for by Schmied et al. 2024, not Jost &
+  Waters 2019; Waters 2009 is cited for exposure, gain, binning and saturation (it does not mention laser
+  power); masking image names is in the QuPath documentation, not Bankhead et al. 2017; NeuroPAL ID's
+  reporter levels are in its software instructions; "commonly" is now "papers from the Hobert lab, for
+  example"; Ch'ng et al. 2003 is cited for cell position only; the templates' categories follow the
+  published studies, the per-animal value and the tests are wormscore's; "the animal is the unit of
+  analysis" is now "neurons within an animal are not independent replicates" (Lazic 2018); ties are exact
+  only up to 100,000 rearrangements; the reader libraries, Fiji's Blind Analysis Tools and a napari plugin
+  that can hide image names are cited; SIAL does save region measurements; Blinder's archive is MIT
+  licensed; the Bio-Formats issues are described as their reports say; the forum threads were read again.
+  paper.bib: the Zenodo data title without "(data)", napari as "napari contributors (2019)", three author
+  lists that would have printed an author named "others", and three missing article numbers. The paper's
+  title now matches CITATION.cff, the study it cites is dated November 2026, and it says that each source
+  was read for its sentence, not only checked against its DOI.
 
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public

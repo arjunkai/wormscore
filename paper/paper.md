@@ -1,5 +1,5 @@
 ---
-title: 'wormscore: blind scoring and fluorescence measurement of identified neurons in confocal stacks'
+title: 'wormscore: blind scoring and fluorescence measurement of neurons in confocal z-stacks'
 tags:
   - Python
   - Caenorhabditis elegans
@@ -39,18 +39,19 @@ uploaded: the scoring page is served from the user's own computer.
 
 # Statement of need
 
-Worm cell-fate papers commonly score each identified neuron in every animal and compare genotypes with
-Fisher's exact test [@Yemini2021; @Reilly2022]. Such calls are open to observer bias. In a
+Worm cell-fate papers score each identified neuron in every animal; papers from the Hobert lab, for
+example, call each neuron on, dim or off and compare genotypes with Fisher's exact test
+[@Yemini2021; @Reilly2022]. Such calls are open to observer bias. In a
 text-mining study of life-science papers, about 14% reported blind data recording, and in 83 matched
 pairs of evolutionary-biology experiments the non-blind ones reported effects about 27% larger
 [@Holman2015]. The ARRIVE 2.0 guidelines ask authors to state who knew group allocation at each stage,
-including outcome assessment [@PercieduSert2020], and microscopy guidance asks for criteria fixed in
-advance, blind analysis, and the same display settings for every image being compared [@Jost2019].
-Quantitative comparisons also depend on knowing the detector and laser settings behind each number
-and on noticing saturated pixels [@Waters2009]. Image-reporting checklists ask for software versions,
-key parameters and the regions measured [@Schmied2024].
+including outcome assessment [@PercieduSert2020]. Microscopy guidance asks for criteria fixed in
+advance and blind analysis [@Jost2019], and image-reporting guidelines ask for the same adjustments
+for every image being compared, and for software versions, key parameters and the regions measured
+[@Schmied2024]. Quantitative comparisons also depend on recording the acquisition settings, such as
+exposure, gain and binning, and on avoiding saturated pixels [@Waters2009].
 
-In practice these requirements are met by hand: renaming files, keeping a key in a spreadsheet, and
+In practice these requirements are often met by hand: renaming files, keeping a key in a spreadsheet, and
 setting display ranges in a general-purpose viewer. Each step can leak the genotype or lose track of
 which settings a number came from. wormscore is for biologists who score identified neurons in
 confocal or widefield z-stacks and want blinding, fixed display, measurement and record keeping in one
@@ -60,15 +61,17 @@ default; mCherry, YFP and others are settings) is chosen from each file's metada
 # State of the field
 
 General tools such as Fiji [@Schindelin2012] and napari [@napari] can view and measure these images,
-but have no blinding built in. Fiji's Blind Analysis Tools plugin and SIAL [@Tyrpak2020] copy files
-under coded names with a key, then record one decision or score per image. Blinder [@Cothren2018]
+but have no blinding built in; a napari plugin, napari-allencell-annotator, can shuffle images and hide
+their names [@AllenCellAnnotator]. Fiji's Blind Analysis Tools plugin [@BlindAnalysisTools] and SIAL
+[@Tyrpak2020] copy files under coded names with a key, then record one decision or score per image;
+SIAL can also save Fiji's measurements of drawn regions. Blinder [@Cothren2018]
 shows images in random order, records one score per image and can re-show a share of them to test a
 scorer's consistency. Tyche [@Schippers2024] lets several observers score images blind in a web
 browser. QuPath [@Bankhead2017] can mask image names in a project, and the mask can be turned off at
-any time. NeuroPAL ID [@Yemini2021] identifies many neurons in NeuroPAL animals and records each
-neuron's reporter level, but describes no blinding. Segmentation tools such as Cellpose
-[@Stringer2021], ilastik [@Berg2019] and CellProfiler [@Stirling2021] measure many cells
-automatically, but do not know which cell is which neuron.
+any time [@QuPathProjects]. NeuroPAL ID [@Yemini2021] identifies many neurons in NeuroPAL animals and
+records each neuron's reporter level [@NeuroPALInstructions], but describes no blinding. Segmentation
+tools such as Cellpose [@Stringer2021], ilastik [@Berg2019] and CellProfiler [@Stirling2021] find and
+outline many cells automatically; they are not built to name each cell as an identified neuron.
 
 None of these records several calls per identified neuron per animal under blinding, fixes the
 display range per microscope across both genotypes, and links every number to its file, series and
@@ -92,9 +95,12 @@ random seed and the code-to-file key.
 
 **Reading files.** Leica `.lif`, Zeiss `.czi`, Olympus `.oib`, `.oif` and `.oir`, OME-TIFF and ImageJ
 hyperstack TIFF files are read with Christoph Gohlke's `liffile`, `czifile`, `oiffile`, `oirfile` and
-`tifffile`, and Nikon `.nd2` files with `nd2`. wormscore reads each format's own metadata rather than a
-converted form, because the brightness of a reporter depends on detector gain, laser power and
-averaging, and these are not always carried through conversion. Images on one microscope with the
+`tifffile` [@liffile; @czifile; @oiffile; @oirfile; @tifffile], and Nikon `.nd2` files with `nd2`
+[@nd2] (an optional extra of the PyPI package, included in the apps). wormscore reads each format's own
+metadata rather than a converted form, because the brightness of a reporter depends on detector gain,
+laser power and averaging, and converted or re-read copies can lose or misreport such values (a plain
+TIFF drops the z-step, for example, and Bio-Formats misreads the first detector's gain in some CZI
+files; these cases are cited in `docs/COMPARISON.md`). Images on one microscope with the
 same settings form a settings group, and brightness is compared only within a group. The reporter
 channel is chosen from excitation line, emission band and dye or channel name; if not exactly one
 channel matches, the image is set aside as unresolved instead of guessed.
@@ -111,10 +117,12 @@ scoring and locked at the first saved score, and unblinding refuses to run a pla
 was changed afterwards.
 
 **Scoring criteria.** Each neuron gets a call and a side, plus yes/no, choice, scale or count
-questions per neuron, per side or per animal. Templates follow published *C. elegans* scoring: fate
-reporters [@Reilly2022], axon guidance [@Schmitz2007; @Xu2015], neurodegeneration [@Bijwadia2021],
-dendrite length [@Heiman2009; @Low2019], and cell counts and position [@Chng2003]. Each template names
-its source in the app and in the rules it writes.
+questions per neuron, per side or per animal. The templates' categories follow published *C. elegans*
+scoring: fate reporters [@Reilly2022], axon guidance [@Schmitz2007; @Xu2015], neurodegeneration
+[@Bijwadia2021], dendrite length [@Heiman2009; @Low2019], and cell position [@Chng2003]. The value
+taken per animal, the cell count and the statistical tests are wormscore's own; the published studies
+analysed their scores in their own ways. Each template names its source in the app and in the rules
+it writes.
 
 **Display and measurement.** Each microscope gets two fixed linear display ranges, computed once over
 all included images of both genotypes, with no per-image autoscale. Regions drawn by the scorer, and
@@ -122,10 +130,11 @@ suggested cells, are measured on median-filtered planes (peak, projection mean, 
 local ring background, a background-subtracted sum over all planes, and saturated pixels) with NumPy
 [@Harris2020] and SciPy [@Virtanen2020]. The numbers are never shown while scoring.
 
-**Statistics.** The animal is the unit of analysis [@Lazic2018]. Unblinding computes penetrance and
-two-sided Fisher's exact tests within each microscope, with a Bonferroni correction. Scales and counts
-are compared with the Mann-Whitney statistic, with p-values from permuting midranks so that ties are
-handled exactly. An optional test of genetic interaction compares a double mutant with the share
+**Statistics.** Neurons within an animal are not independent replicates, so each animal gives one
+value [@Lazic2018]. Unblinding computes penetrance and two-sided Fisher's exact tests within each
+microscope, with a Bonferroni correction. Scales and counts are compared with the Mann-Whitney
+statistic, with p-values from rearranging the pooled midranks: exact up to 100,000 rearrangements, and
+from 100,000 random ones above that, so ties need no normal approximation. An optional test of genetic interaction compares a double mutant with the share
 expected from the two single mutants under a model chosen before scoring; the models of @Mani2008, defined
 for fitness relative to the wild type, are applied to the share of unaffected animals, with the wild type
 taken as unaffected. Hidden repeat
@@ -159,7 +168,7 @@ microscope, scored and then unblinded. That project's results were later recompu
 1.26.21, including a new scan of the files and a new build, and every count, penetrance and p-value
 was unchanged. The study, carried out in Dr. Martin Hudson's lab at Kennesaw State University, asked
 whether *ngn-1* and *hlh-16* act redundantly to specify the BAG sensory neuron and used wormscore 0.14.0
-to code, score and analyse the images (A. Bansal, unpublished research paper, December 2026).
+to code, score and analyse the images (A. Bansal, unpublished research paper, November 2026).
 TODO(author): update the study's publication status if it is posted or published, and cite it.
 
 Each release is archived on Zenodo with its own DOI under a concept DOI that lists all versions
@@ -177,7 +186,9 @@ Claude models, used through Claude Code. Claude wrote much of the code, tests an
 the author's direction, and drafted this paper from the repository's documentation. The author
 decided what the software should do and how, reviewed and edited the code and text, and checked the
 software against the vendors' microscope software, Bio-Formats and real image data as described
-above. Every reference in this paper was checked against its DOI record.
+above. Every reference in this paper was checked against its DOI record. A DOI shows only that a work
+exists, so in an independent review of version 1.26.31 each cited source was also opened and read for
+the sentence that cites it, and the sentences it did not support were reworded.
 
 # Acknowledgements
 
