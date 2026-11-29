@@ -21,6 +21,21 @@ def shading():
     return 1 - 0.4 * r2
 
 
+def shading_flat(offset=0.0):
+    """The flat that offset + 2000 x shading() should give, worked out by hand: the shading is
+    1 - 0.4 (f(y) + f(x)), a sum, so its Gaussian smoothing (sigma 2% of 384 = 7.68 pixels, truncated at
+    4 sigma, edges padded with the edge value) is the sum of two 1-D smoothings; then divided by the mean."""
+    sigma = 0.02 * SIZE
+    r = int(4 * sigma + 0.5)
+    g = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    g /= g.sum()
+    c = np.arange(SIZE) - SIZE / 2
+    f = c ** 2 / (2 * (SIZE / 2) ** 2)
+    sf = np.convolve(np.concatenate([np.full(r, f[0]), f, np.full(r, f[-1])]), g, mode="valid")
+    smooth = offset + 2000 * (1 - 0.4 * (sf[:, None] + sf[None, :]))
+    return smooth / (offset + 2000 * shading()).mean()
+
+
 def slides(folder, level=2000.0, offset=100.0, n=2, saturate=False, seed=0):
     """Reference-slide images at the demo's settings: offset + level x shading, with noise."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -59,7 +74,10 @@ def test_a_reference_image_is_corrected_to_an_even_field(project, tmp_path):
     res = FF.measure(project, slides(tmp_path / "ref"), darks(tmp_path / "dark"), **QUIET)
     (s,) = res["sessions"]
     assert s["images"] == 2 and s["dark"] and s["factor"] == 1.0
-    assert 55 < s["light_min_pct"] < 75 and s["light_max_pct"] > 100
+    # the slide images are saved as whole numbers with noise: within 0.1% of the hand values (70.66 and 115.31)
+    want = shading_flat()
+    assert s["light_min_pct"] == pytest.approx(100 * want.min(), abs=0.1)
+    assert s["light_max_pct"] == pytest.approx(100 * want.max(), abs=0.1)
     cfg = json.loads((project / "config.json").read_text(encoding="utf-8"))
     assert cfg[FF.KEY]["across_field"] and cfg[FF.KEY]["between_sessions"]
     corr = FF.load(project, pipeline.C.load(project))
@@ -67,6 +85,8 @@ def test_a_reference_image_is_corrected_to_an_even_field(project, tmp_path):
     raw = np.clip(100 + 2000 * shading()[None].repeat(3, 0), 0, 65535).astype(np.uint16)
     out = corr.apply(raw, img).astype(float) - 100
     assert out.std() / out.mean() < 0.02          # 40% fall-off before, under 2% after
+    # pixel by pixel: (raw - 100) / flat + 100, within a count and a half (rounding and the noisy slides)
+    assert np.abs(out - (raw - 100.0) / want).max() <= 1.5
     FF.turn_off(project, **QUIET)
     assert json.loads((project / "config.json").read_text(encoding="utf-8")) == before
 
@@ -84,12 +104,19 @@ def test_build_uses_the_corrected_planes_and_records_it(project, tmp_path):
     assert "no dark images, camera offset taken as 0" in log
     text = methods.flat_field_sentence(project, pipeline.C.load(project))
     assert "uniform fluorescent reference slide" in text and "camera offset was taken as zero" in text
+    want = shading_flat(100.0)            # no dark images: the offset of 100 stays in the flat
+    assert ("(1 session, 2 reference images; no dark images were taken, so the camera offset was taken as zero). "
+            "The reference light across the field ranged down to ") in text
+    low = float(text.split("ranged down to ")[1].split("%")[0])
+    assert low == pytest.approx(100 * want.min(), abs=0.1)              # 72.26
+    assert "session brightness factors ranged from 1.0 to 1.0; " in text
     # the corner of a coded plane is brighter than it was recorded (the light there was 60%)
     img = next(i for i in pipeline.load_images(project) if i["local_path"] == key[0]["local_path"])
     rec = pipeline.R.read(img, img["marker_channel"])[0].astype(float)
     got = np.array(Image.open(d / "planes" / "z00.png"))
     plane = got[..., 0].astype(float) * 256 + got[..., 1]
     assert plane[:20, :20].mean() > 1.2 * rec[:20, :20].mean()
+    assert np.abs(plane - rec / want).max() <= 1.5         # raw / flat: no dark image, factor 1
 
 
 def test_saturated_pixels_are_still_counted(project, tmp_path):
@@ -97,12 +124,14 @@ def test_saturated_pixels_are_still_counted(project, tmp_path):
     img = pipeline.load_images(project)[0]
     corr = FF.load(project, pipeline.C.load(project))
     raw = np.full((3, SIZE, SIZE), 1000, np.uint16)
-    raw[1, 5, 5] = 65535
+    c = SIZE // 2                 # the middle, where the flat is above 1: 65535 is corrected below 65535
+    raw[1, c, c] = 65535
     v_raw = raw.copy()
     from wormscore import measure as M
     out = corr.apply(v_raw, img)
+    assert out[1, c, c] < 60000
     mask = np.zeros((SIZE, SIZE), bool)
-    mask[3:8, 3:8] = True
+    mask[c - 2:c + 3, c - 2:c + 3] = True
     filt = M.median_filter_stack(out, 3)
     sat_mask = (raw >= 65535).any(0)
     m = M.measure_region(out, filt, mask, mask, PX_UM, 65535, pipeline.C.load(project), sat_mask)
@@ -170,7 +199,10 @@ def test_an_image_without_usable_slide_images_is_built_as_recorded_with_a_warnin
     FF._save(p, sm, flats, {"across_field": True, "between_sessions": True})     # as if measured so
     said = []
     pipeline.prepare(p, log=said.append)
-    assert any(x.startswith("Warning:") and "used as recorded" in x for x in said)
+    warn = ("Warning: 2 images from OME-TIFF (instrument not named), no date could not be corrected (no slide images "
+            "from this microscope) and are used as recorded, not comparable in brightness with the others. Add that "
+            "session's slide images to correct them.")
+    assert said.count(warn) == 1
     key = read_csv(p / "key" / "key.csv")
     assert all(r["flat_field"].startswith("not corrected") for r in key)
     img = next(i for i in pipeline.load_images(p) if i["local_path"] == key[0]["local_path"])
@@ -178,8 +210,9 @@ def test_an_image_without_usable_slide_images_is_built_as_recorded_with_a_warnin
     got = np.array(Image.open(p / "blind" / key[0]["code"] / "planes" / "z00.png"))
     assert np.array_equal(got[..., 0].astype(np.uint16) * 256 + got[..., 1], rec)
     assert FF.build_note(p) == {"same": 0, "other": 0, "none": 2}
-    assert "used as recorded" in methods.flat_field_sentence(p, pipeline.C.load(p))
-    assert "Warning:" in (p / "log.md").read_text(encoding="utf-8")
+    assert methods.flat_field_sentence(p, pipeline.C.load(p)).endswith(
+        "2 images had no usable slide images and were used as recorded (listed in key.csv, column flat_field). ")
+    assert (p / "log.md").read_text(encoding="utf-8").count(f"- {warn}") == 1
 
 
 def test_starting_again_and_turning_off_wait_for_scoring_but_adding_does_not(tmp_path):

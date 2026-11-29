@@ -167,17 +167,23 @@ def test_an_existing_project_builds_as_1_26_17_did_until_it_scans_again(tmp_path
     """Without a new Scan data the project builds exactly as 1.26.17 built it, also after a rebuild that
     keeps the codes and one with new codes, and its slide images are read the old way as well."""
     p = existing_project(tmp_path)
-    assert fingerprint(p, tmp_path) == BUILT_BY_1_26_17 or not SAME_LIBRARIES
+    if SAME_LIBRARIES:
+        assert fingerprint(p, tmp_path) == BUILT_BY_1_26_17
     key, blind = (p / "key" / "key.csv").read_bytes(), blind_files(p)
     sessions = (p / "outputs" / "flat_field" / "sessions.csv").read_bytes()
     pipeline.prepare(p, **QUIET)                                     # keeping the codes
     assert (p / "key" / "key.csv").read_bytes() == key and blind_files(p) == blind
     assert (p / "outputs" / "flat_field" / "sessions.csv").read_bytes() == sessions
     pipeline.prepare(p, reassign=True, **QUIET)                      # new codes
-    assert fingerprint(p, tmp_path) == BUILT_BY_1_26_17 or not SAME_LIBRARIES
+    if SAME_LIBRARIES:
+        assert fingerprint(p, tmp_path) == BUILT_BY_1_26_17
     assert rescan.scan_changes(p)["lines"] == []
     FF.measure(p, tmp_path / "ref", **QUIET)                         # slide images chosen again: read the old way too
     assert (p / "outputs" / "flat_field" / "sessions.csv").read_bytes() == sessions
+    if not SAME_LIBRARIES:
+        # the rebuilds above were compared with each other; the comparison with 1.26.17's build needs its libraries
+        pytest.skip("not compared with the build by 1.26.17: that needs Windows, Python 3.14, numpy 2.4.4 and "
+                    "scipy 1.18.1 (other builds can round smoothed pixels a count apart)")
 
 
 LINE = ("the flat-field imaging day of 2 coded images is now read from their date (written day first, with AM or PM); "

@@ -1032,6 +1032,33 @@ def _dark_phrase(sm, ses):
                f"other {rest} had none at their settings, so their camera offset was") + " taken as zero")
 
 
+FALLBACK_WORDS = (("nearest day", "the slide images of the nearest imaging day on the same microscope"),
+                  ("slide images of", "the slide images of the one other session on the same microscope"),
+                  ("average of", "the average of the slide images of several sessions on the same microscope"))
+
+
+def _fallback_words(project, n):
+    """Review of 1.26.31: which slide images stood in, from key.csv's flat_field column. The draft said "the nearest
+    session" also for images corrected with the average of several sessions, or with slide images at other settings."""
+    try:
+        with open(Path(project) / "key" / "key.csv", newline="", encoding="utf-8") as fh:
+            hows = [r.get("flat_field", "") for r in csv.DictReader(fh) if not r.get("repeat_of")]
+    except OSError:
+        hows = []
+    kinds = Counter((next((words for start, words in FALLBACK_WORDS if h.startswith(start)), None),
+                     h.endswith(" (other settings)")) for h in hows)
+    kinds.pop((None, False), None), kinds.pop((None, True), None)
+    if not kinds:
+        return "the slide images of another session on the same microscope"
+    parts = []
+    for _, words in FALLBACK_WORDS:
+        for other in (False, True):
+            k = kinds.get((words, other), 0)
+            if k:
+                parts.append(words + (" taken at other settings" if other else "") + (f" ({k})" if len(kinds) > 1 else ""))
+    return (", ".join(parts[:-1]) + " or " + parts[-1]) if len(parts) > 1 else parts[0]
+
+
 def _later_sentence(project, ses, ff):
     """Sessions added after scoring began, and images corrected with another session's slides or not at all."""
     out = ""
@@ -1043,7 +1070,7 @@ def _later_sentence(project, ses, ff):
     if note.get("other"):
         n = note["other"]
         out += (f"{n} image{'s' if n != 1 else ''} from sessions without slide images {'were' if n != 1 else 'was'} "
-                "corrected across the field with the slide images of the nearest session on the same microscope"
+                "corrected across the field with " + _fallback_words(project, n)
                 + (" (their brightness between sessions was not corrected)" if ff.get("between_sessions") else "")
                 + "; the pattern of light across the field changes little unless the microscope is realigned. ")
     if note.get("none"):

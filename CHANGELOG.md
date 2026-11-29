@@ -238,12 +238,26 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - No bootstrap interval is written when kappa is undefined in more than 10% of resamples; that was not
   documented. docs/METHODS.md and the Methods draft now say so. Nothing else changes.
 
+**The Methods draft says which slide images stood in for a session without its own.**
+- Images corrected with the average of several sessions' slide images, or with slide images taken at other
+  settings, were described as corrected "with the slide images of the nearest session on the same
+  microscope". The draft now names what was used, from the `flat_field` column of key.csv. docs/METHODS.md
+  also says that the flat is smoothed by at least 2 pixels and that the 0.1% saturation limit counts every
+  plane.
+- **Who is affected:** projects with flat-field correction where some images had no slide images of their
+  own session. Run Unblind again to rewrite methods_text.md; no number changes.
+
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
   OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats
   8.5.0 and their planes are the ones Bio-Formats writes. The .oir test expected the acquisition time without
   its UTC offset (stale since 1.26.24) and now expects it. A new job in tests.yml runs these tests and the
   scoring-page and home-page tests in Chromium and WebKit on every push; the main job lists what it skips.
+- Flat-field: how the flat is made (a linear ramp and a single bright pixel against the documented Gaussian),
+  the mean over slides and planes, the median dark image, the 0.1% and 20% limits on either side, the
+  formula pixel by pixel with rounding and clipping, the session factor as the median of three sessions, and
+  the numbers in the Build log and Methods sentence are pinned to hand values. The fingerprint comparison
+  reports a skip on other library versions instead of passing silently.
 
 ## 1.26.31
 

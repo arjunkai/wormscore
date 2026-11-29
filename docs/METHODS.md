@@ -796,7 +796,8 @@ are, and an image already scored keeps its session.
     corrected = (raw - dark) / flat x factor + mean(dark)
 
 - **flat:** the session's slide images, each averaged over its planes, then averaged together, less
-  the dark image, smoothed with a Gaussian (sigma 2% of the shorter side) and divided by its mean.
+  the dark image, smoothed with a Gaussian (sigma 2% of the shorter side, at least 2 pixels) and divided
+  by its mean.
 - **factor** (only with "between sessions"): the median slide brightness over that microscope's
   sessions with the same settings, divided by this session's.
 - **dark** (optional): images taken with the light off at the same settings, median over images.
@@ -807,7 +808,7 @@ are, and an image already scored keeps its session.
   given.
 
 **Slide images that cannot be used** are left out with the reason: more than 0.1% of pixels at the
-detector maximum, another size than the session's other slide images, or a flat below 20% of its mean
+detector maximum (counted over every plane of the image), another size than the session's other slide images, or a flat below 20% of its mean
 anywhere (the slide did not fill the field).
 
 **Nothing that can be worked around stops the build.** Each fallback is a warning in the Build log and
@@ -821,8 +822,10 @@ size from the same microscope:
 - among those, the nearest day's if the image has a date; for an image without a date, the average of
   those sessions (or the one session, if there is only one).
 
-Its light across the field is then corrected, its brightness between sessions is not. An image with
-no usable slide images at all is used as recorded. Images with no acquisition date (ImageJ TIFF, Zeiss
+Its light across the field is then corrected, its brightness between sessions is not. The Methods draft
+says which slide images stood in (the nearest day's, the one other session's, or an average of several
+sessions, and whether at other settings); before the review of 1.26.31 it said "the nearest session" for
+all of them. An image with no usable slide images at all is used as recorded. Images with no acquisition date (ImageJ TIFF, Zeiss
 files without AcquisitionDateAndTime, and Leica LIF scanned before 1.26.18 or without time stamps) use the
 microscope's only session directly.
 
