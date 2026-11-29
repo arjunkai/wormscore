@@ -567,6 +567,14 @@ name, the share and the number of images.
 - every column and answer of `scores.csv` comes from the form;
 - nothing in the package is a link.
 
+Scores saved on the scoring page are checked the same way (review of 1.26.31; they were stored as sent):
+every answer must be one the scoring criteria allow (a side may also be "unknown", the page's "side ?"),
+or the save is refused with a message and nothing is written. The answer to a per-neuron question that
+the neuron's call skips is cleared on saving, as the page clears it, and a draft restored on the page
+hides and clears such questions again. At unblinding, such an answer left in older scores is not
+counted: the neuron is "not assessed" for scale and count outcomes, and "(not answered)" in
+`question_answers.csv`.
+
 Only the scoring files are copied, to `scorers/<id>/scoring/`; the owner's `scoring/` is never
 written. The Methods draft gives both the package's size and how many of its images the second scorer
 scored (it gave the package's size as the number scored before the review of 1.26.31).

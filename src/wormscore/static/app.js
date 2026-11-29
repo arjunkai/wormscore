@@ -222,6 +222,8 @@ function applyDraft(draft) {
     if (el.type === "radio" || el.type === "checkbox") el.checked = draft.values[el.name] === el.value;
     else el.value = draft.values[el.name];
   }
+  // review of 1.26.31: a restored call hides and clears the questions it skips, as choosing it does
+  wsForm.syncSkips(f, st.cfg.scoring);
   st.formDirty = true;
   syncUsable();
   fitNotes();

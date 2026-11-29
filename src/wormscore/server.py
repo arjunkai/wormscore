@@ -75,6 +75,42 @@ def unsafe_cell(v):
     return v
 
 
+class ScoreRefused(ValueError):
+    """A score with an answer the scoring criteria do not have (review of 1.26.31: scores were stored unchecked)."""
+
+
+def checked_score(body, cfg):
+    """The score as it will be stored: every answer of the form checked against the answers it allows, and the
+    answer to a per-neuron question that the neuron's call skips cleared, as the page clears it (a page restored
+    from a draft, or an older page, could send one). Raises ScoreRefused."""
+    from .scorers import form_answers
+    from .stats import CONFIDENCE
+    if not isinstance(body, dict):
+        raise ScoreRefused("The score is not filled in.")
+    sc = cfg["scoring"]
+    allowed = form_answers(cfg)
+    if sc.get("sides"):
+        # the page offers "side ?" (unknown) besides the sides set in the criteria
+        allowed |= {f"n{i}_side": set(sc["sides"]) | {"", "unknown"} for i in range(1, len(sc["neurons"]) + 1)}
+    allowed["confidence"] = set(CONFIDENCE["options"]) | {""}
+    for k, ok in allowed.items():
+        v = body.get(k, "")
+        if not isinstance(v, str) or v not in ok:
+            raise ScoreRefused(f"{v!r} for {k} is not an answer the scoring criteria allow. Reload the page.")
+    for k in ("unusable_reason", "notes", "display_preset_when_saved"):
+        if not isinstance(body.get(k, ""), (str, type(None))) or len(body.get(k) or "") > 5000:
+            raise ScoreRefused(f"{k} is not an answer the scoring criteria allow. Reload the page.")
+    flags = body.get("flag_answers", {})
+    if not isinstance(flags, dict) or not all(isinstance(a, str) and isinstance(b, (str, bool)) for a, b in flags.items()):
+        raise ScoreRefused("flag_answers is not an answer the scoring criteria allow. Reload the page.")
+    out = dict(body)
+    for i in range(1, len(sc["neurons"]) + 1):
+        for q in sc["neuron_questions"]:
+            if out.get(f"n{i}_call") in (q.get("skip_when_calls") or []):
+                out[f"n{i}_{q['id']}"] = ""
+    return out
+
+
 class FileBusy(Exception):
     """A results file another program holds open (Excel locks a CSV it shows)."""
 
@@ -263,6 +299,9 @@ class Project:
         return hashlib.sha256(f"{self.id}:{stamp}".encode()).hexdigest()[:12]
 
     def save_score(self, code, body):
+        checked = checked_score(body, self.cfg)      # in place: the caller names the stored score from body
+        body.clear()
+        body.update(checked)
         check_writable(*(self.scoring / n for n in ("scores.json", "scores.csv", "score_history.csv")))
         scores = self.load("scores.json", {})
         if not scores and not self.cfg.get("scorer_package"):
@@ -552,7 +591,10 @@ def make_handler(project):
                     # window loaded the image ("loaded"). "loaded" is not part of the score, so it is not stored.
                     loaded, told = body.pop("loaded", None), {}
                     before = project.score_version(code) if isinstance(loaded, str) else None
-                    saved = project.save_score(code, body)
+                    try:
+                        saved = project.save_score(code, body)
+                    except ScoreRefused as exc:
+                        return self.send_json({"ok": False, "error": str(exc)}, 400)
                     if before is not None:
                         told["version"] = project.score_version(code, body)     # the score just written
                         if before != loaded:

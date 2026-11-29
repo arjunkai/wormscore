@@ -135,14 +135,16 @@ def cutoff_text(q, ro):
 def neuron_answer_state(row, i, q, ro):
     """(value, state) for neuron i: state is "value", "unclear", "not_assessed" or "unanswered"."""
     ans = row.get(f"score_n{i}_{q['id']}", "")
+    call = row.get(f"score_n{i}_call", "")
+    if call in (q.get("skip_when_calls") or []):
+        # review of 1.26.31: checked first, so an answer left from before the call changed is not counted (the
+        # page hides and clears it; the server clears it from then on)
+        return None, "not_assessed"
     if ans in unclear_of(q, ro):
         return None, "unclear"
     v = value_of(q, ro, ans)
     if v is not None:
         return v, "value"
-    call = row.get(f"score_n{i}_call", "")
-    if call in (q.get("skip_when_calls") or []):
-        return None, "not_assessed"
     return None, "unanswered"
 
 

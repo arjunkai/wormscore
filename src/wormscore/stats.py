@@ -639,7 +639,11 @@ def question_answers(rows, cfg):
     out = []
     for (system, geno), rs in sorted(groups.items()):
         for q, kind, where, col in answered_questions(cfg):
-            got = Counter((r.get(col) or "").strip() or NOT_ANSWERED for r in rs)
+            skip = set(q.get("skip_when_calls") or []) if kind == "neuron" else set()
+            call = col.replace("score_n", "").split("_")[0] if skip else ""
+            # review of 1.26.31: an answer to a question the call skips is not counted (left from before)
+            got = Counter(NOT_ANSWERED if skip and r.get(f"score_n{call}_call") in skip
+                          else (r.get(col) or "").strip() or NOT_ANSWERED for r in rs)
             for ans in _answer_order(got, q.get("options") or []):
                 out.append({"system": system, "genotype": geno, "question": q.get("label") or q["id"],
                             "question_id": q["id"], "asked": kind, "asked_for": where, "answer": ans,

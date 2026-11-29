@@ -178,6 +178,17 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a second scorer who did not score every packaged image (run Unblind
   again to rewrite methods_text.md); and any package whose config.json was edited, which import now refuses.
 
+**Scores are checked when saved; an answer to a skipped question is not counted.**
+- The scoring page's saves were stored without checking; a save with an answer the scoring criteria do not
+  have is now refused with a message. The answer to a question the neuron's call skips (for example the
+  dendrite of a neuron called missing) is cleared on saving, and a draft restored after a restart now hides
+  and clears such questions, as choosing the call does.
+- At unblinding, an answer left on a skipped question in older scores is no longer counted in scale and
+  count outcomes (the neuron is "not assessed") or in question_answers.csv.
+- **Who is affected:** projects whose scores hold an answer to a question the neuron's call skips, which a
+  restored draft could leave. At the next Unblind such neurons are "not assessed", which can change a rank
+  outcome's animals, medians and tests; the summary of earlier unblindings counted them.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

@@ -806,3 +806,70 @@ def test_import_compares_the_packages_own_criteria_not_its_stored_fingerprint(fr
     (pkg / "config.json").write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(SystemExit, match="scoring criteria in the package differ"):
         scorers.import_scores(fresh_project, pkg, log=lambda *a: None)
+
+
+# ------------------------------------------------------------------ review #22: scores are checked; skipped answers cleared
+
+def dl_project(project):
+    from test_ranks import SCALE_Q
+    edit_config(project, lambda c: c["scoring"].update(neuron_questions=[dict(SCALE_Q)]))
+
+
+GOOD = {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "n1_call": "normal", "n2_call": "normal",
+        "n1_dl": "full", "n2_dl": "full", "confidence": "sure", "flag_answers": {}}
+
+
+@pytest.mark.parametrize("bad", [{"n1_call": "purple"}, {"n1_dl": "very short"}, {"usable": ["yes"]},
+                                 {"confidence": "certain"}, {"flag_answers": "x"}, {"notes": 5}])
+def test_the_server_refuses_answers_the_form_does_not_have(fresh_project, bad):
+    from test_save_outlines import post, running
+    dl_project(fresh_project)
+    srv, port = running(fresh_project)
+    try:
+        status, data = post(port, "/api/worm/W0001/score", {**GOOD, **bad})
+        assert status == 400 and "not an answer the scoring criteria allow" in json.loads(data)["error"]
+        assert not (fresh_project / "scoring" / "scores.json").exists()
+        assert post(port, "/api/worm/W0001/score", GOOD)[0] == 200
+        assert post(port, "/api/worm/W0001/score", {**GOOD, "n1_side": "unknown"})[0] == 200    # the page's "side ?"
+        assert post(port, "/api/worm/W0001/score", {**GOOD, "n1_side": "top"})[0] == 400
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_the_server_clears_an_answer_to_a_question_the_call_skips(fresh_project):
+    from test_save_outlines import post, running
+    dl_project(fresh_project)
+    srv, port = running(fresh_project)
+    try:
+        assert post(port, "/api/worm/W0001/score", {**GOOD, "n1_call": "missing", "n1_dl": "short"})[0] == 200
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    stored = json.loads((fresh_project / "scoring" / "scores.json").read_text(encoding="utf-8"))["W0001"]
+    assert (stored["n1_call"], stored["n1_dl"], stored["n2_dl"]) == ("missing", "", "full")
+
+
+def test_a_stale_answer_to_a_skipped_question_is_not_counted():
+    from wormscore import config as C
+    from wormscore import ranks, stats
+    from test_ranks import SCALE_Q
+    ro = {"name": "dendrite length", "question": "dl"}
+    cfg = C.merge(C.DEFAULTS, {"scoring": {"neuron_questions": [SCALE_Q]}, "unblinding": {"rank_outcomes": [ro]}})
+    row = {"system": "A", "genotype": "g", "score_n1_call": "missing", "score_n1_dl": "short",
+           "score_n2_call": "normal", "score_n2_dl": "full"}
+    # neuron 1 is missing, so its dendrite was not assessed: worst roll-up leaves the animal out
+    assert ranks.animal_value(row, cfg, ro) == (None, "not_assessed")
+    got = {(a["asked_for"], a["answer"]): a["images"] for a in stats.question_answers([row], cfg)
+           if a["question_id"] == "dl"}
+    first = cfg["scoring"]["neurons"][0]
+    assert got.get((first, "(not answered)")) == 1 and (first, "short") not in got
+
+
+def test_a_restored_draft_hides_and_clears_skipped_questions():
+    from pathlib import Path
+    import wormscore
+    src = (Path(wormscore.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
+    body = src[src.index("function applyDraft(draft) {"):]
+    body = body[:body.index("\n}\n")]
+    assert "wsForm.syncSkips(f, st.cfg.scoring);" in body
