@@ -579,6 +579,24 @@ hides and clears such questions again. At unblinding, such an answer left in old
 counted: the neuron is "not assessed" for scale and count outcomes, and "(not answered)" in
 `question_answers.csv`.
 
+Five smaller points fixed in the review of 1.26.31:
+
+- **Records and the first score.** `log.md` times are to the minute, so a setting saved after the first
+  score in the same minute read as recorded before scoring. The scoring page writes "first score: score
+  form locked" just before the first score; once scores exist, no record after that section counts as
+  set before scoring. Projects scored before that section existed are read by the minute, as before.
+- **"10X".** An objective written with a capital X (as Leica writes it) was never below the minimum
+  magnification. It now is, for images coded from now on; coded images keep their codes, and the Methods
+  draft counts them as before (kept below the minimum).
+- **Regions outlined before the dim cutoff** have no noise measurement. They were reported as "robust SD
+  0"; the summary and the Methods draft now say they were outlined before the cutoff was set.
+- **"After N images had been scored"** in the Methods draft counted hidden repeats as images; it now counts
+  the images and names the repeats apart. The share of repeats it gives is the one the build used (from
+  `log.md`), not the current setting.
+- **summary_by_genotype.csv** counts every usable counted animal, also those with a neuron uncalled that
+  penetrance leaves out; it now has an `animals_with_a_neuron_uncalled` column (only when there are any)
+  and the summary says so.
+
 Only the scoring files are copied, to `scorers/<id>/scoring/`; the owner's `scoring/` is never
 written. The Methods draft gives both the package's size and how many of its images the second scorer
 scored (it gave the package's size as the number scored before the review of 1.26.31).

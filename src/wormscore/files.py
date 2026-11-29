@@ -74,10 +74,18 @@ def recorded(project, first_score, prefix):
     """The settings last written to log.md under this prefix before the first score was saved
     (any time, if nothing is scored), or None if never recorded."""
     log_path = project / "log.md"
-    rec, ts = None, ""
+    rec, ts, locked, after = None, "", False, False
     for line in (log_path.read_text(encoding="utf-8").splitlines() if log_path.exists() else []):
         if line.startswith("## "):
             ts = line[3:19]
-        elif line.startswith("- " + prefix) and (not first_score or ts <= first_score[:16]):
+            # review of 1.26.31: log times are to the minute, so a section written after the first score in the
+            # same minute read as before it. The scoring page writes "first score: score form locked" just before
+            # the first score: once a score is saved, no section after that one is before scoring.
+            after = after or (locked and bool(first_score))
+            locked = locked or line.rstrip().endswith(FIRST_SCORE_TITLE)
+        elif line.startswith("- " + prefix) and not after and (not first_score or ts <= first_score[:16]):
             rec = line[2 + len(prefix):]
     return rec
+
+
+FIRST_SCORE_TITLE = "first score: score form locked"

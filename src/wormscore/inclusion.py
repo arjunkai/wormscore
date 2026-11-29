@@ -18,7 +18,8 @@ def typed(row):
 def below_minimum(objective, cfg):
     """Whether the objective's magnification is below the minimum (an objective with none is not)."""
     # 1.26.5: "63.0x" was read as 0x (the digits before the x), so such images were left out as below the minimum
-    mag = re.search(r"(\d+(?:\.\d+)?)\s*x", objective or "")
+    # review of 1.26.31: "10X" (capital X, as Leica writes it) was never below the minimum
+    mag = re.search(r"(\d+(?:\.\d+)?)\s*x", objective or "", re.I)
     return bool(mag) and float(mag.group(1)) < cfg["inclusion"]["min_objective_magnification"]
 
 

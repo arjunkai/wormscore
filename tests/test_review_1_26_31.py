@@ -892,3 +892,69 @@ def test_browse_opens_after_unblinding_only_while_the_key_is_unchanged(fresh_pro
     key.write_text(key.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     os.utime(out / "summary.txt", ns=(later_ns * 2, later_ns * 2))
     assert browse_state(fresh_project)[0] == "locked"
+
+
+# ------------------------------------------------------------------ review #24: small items
+
+def test_a_record_written_after_the_first_score_lock_in_the_same_minute_is_after_scoring(tmp_path):
+    from wormscore.files import recorded
+    (tmp_path / "log.md").write_text(
+        "\n## 2026-01-01 10:00 prepare\n- Analysis plan set before scoring: {\"a\": 1}\n"
+        "\n## 2026-01-01 10:00 first score: score form locked\n- Analysis plan set before scoring: {\"a\": 2}\n"
+        "\n## 2026-01-01 10:00 analysis settings saved in Project settings\n- Analysis plan set before scoring: {\"a\": 3}\n",
+        encoding="utf-8")
+    # the first score was saved at 10:00:30; the third section, in the same minute, came after the lock
+    assert recorded(tmp_path, "2026-01-01 10:00:30", "Analysis plan set before scoring: ") == '{"a": 2}'
+    # a log without the lock section (scored before it existed) is read by the minute, as before
+    (tmp_path / "log.md").write_text("\n## 2026-01-01 10:00 prepare\n- X: 1\n\n## 2026-01-01 10:01 later\n- X: 2\n",
+                                     encoding="utf-8")
+    assert recorded(tmp_path, "2026-01-01 10:00:30", "X: ") == "1"
+
+
+@pytest.mark.parametrize("objective, below", [("10X", True), ("10x", True), ("HC PL APO 10X/0.40", True),
+                                              ("63X", False), ("Plan-Apochromat 20x/0.8", False), ("", False)])
+def test_the_minimum_magnification_reads_a_capital_x(objective, below):
+    from wormscore import config as C
+    from wormscore.inclusion import below_minimum
+    cfg = C.merge(C.DEFAULTS, {"inclusion": {"min_objective_magnification": 20}})
+    assert below_minimum(objective, cfg) is below
+
+
+def test_regions_outlined_before_the_dim_cutoff_are_not_called_zero_noise():
+    from wormscore import config as C
+    from wormscore import stats
+    cfg = C.merge(C.DEFAULTS, {"unblinding": {"dim_cutoff_sd": 3}})
+    rows = [{"n1_roi_mean_best_minus_bg": "50", "n1_roi_background_sd_best_plane": "",       # before the cutoff
+             "n2_roi_mean_best_minus_bg": "40", "n2_roi_background_sd_best_plane": "0"}]     # a flat ring
+    assert stats.dim_check_skipped(rows, cfg) == 1 and stats.dim_check_unmeasured(rows, cfg) == 1
+
+
+def test_the_draft_counts_scored_images_without_repeats_and_reads_the_build_share(fresh_project):
+    edit_config(fresh_project, lambda c: c.setdefault("reliability", {}).update(repeat_fraction=0.25))
+    prepare(fresh_project, reassign=True, **QUIET)          # new codes, with hidden repeats
+    key = read_csv(fresh_project / "key" / "key.csv")
+    n_rep = sum(1 for r in key if r.get("repeat_of"))
+    assert n_rep == 2                      # 25% of 3 per genotype, at least one each
+    rows = [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "n1_call": "normal", "n2_call": "normal"}
+            for r in key]
+    write_scores(fresh_project, rows)
+    edit_config(fresh_project, lambda c: c.setdefault("reliability", {}).update(repeat_fraction=0.1))    # changed by hand since
+    text = (unblind(fresh_project, finished=True, **QUIET) / "methods_text.md").read_text(encoding="utf-8")
+    assert "after 6 images (and 2 hidden repeats) had been scored." in text
+    assert "(25% of each genotype's images, at least one, chosen at random)" in text
+
+
+def test_summary_by_genotype_counts_animals_with_a_neuron_uncalled(fresh_project):
+    rows = [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "n1_call": "normal",
+             "n2_call": "" if r["genotype"] == "mutant" and r["code"] == min(
+                 x["code"] for x in read_csv(fresh_project / "key" / "key.csv") if x["genotype"] == "mutant") else "normal"}
+            for r in read_csv(fresh_project / "key" / "key.csv")]
+    write_scores(fresh_project, rows)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    by = {r["genotype"]: r for r in read_csv(out / "summary_by_genotype.csv")}
+    assert (by["mutant"]["animals"], by["mutant"]["animals_with_a_neuron_uncalled"]) == ("3", "1")
+    assert by["control"]["animals_with_a_neuron_uncalled"] == "0"
+    pen = {r["genotype"]: r for r in read_csv(out / "penetrance.csv")}
+    assert (pen["mutant"]["animals"], pen["mutant"]["animals_incomplete"]) == ("2", "1")
+    assert "3 animals, 0 with a defect, 1 with a neuron uncalled (left out of penetrance)" in \
+        (out / "summary.txt").read_text(encoding="utf-8")

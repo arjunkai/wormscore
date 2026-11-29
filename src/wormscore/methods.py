@@ -347,12 +347,26 @@ def imaging_table(project, key_rows):
                       "does not read it for that format."]
 
 
-def reliability_sentences(cfg, n_repeats, reliability):
+def built_repeat_fraction(project, cfg):
+    """Review of 1.26.31: the share of hidden repeats the build that made the current codes used, from its log.md
+    line; the current config's share otherwise (it was always read from the config, which a hand edit changes)."""
+    import re
+    log_path = Path(project) / "log.md" if project else None
+    found = re.findall(r"^- Hidden repeats for scorer consistency: .*?\(repeat_fraction ([0-9.]+) of each genotype",
+                       log_path.read_text(encoding="utf-8"), re.M) if log_path and log_path.is_file() else []
+    try:
+        return float(found[-1]) if found else C.repeat_fraction(cfg)
+    except ValueError:
+        return C.repeat_fraction(cfg)
+
+
+def reliability_sentences(cfg, n_repeats, reliability, project=None):
     if not n_repeats:
         return [], []
     blind = (f"To measure scoring consistency, {n_repeats} included image{'s were' if n_repeats != 1 else ' was'} "
              "shown a second time under a new code, mixed among the others "
-             f"({round(100 * C.repeat_fraction(cfg))}% of each genotype's images, at least one, chosen at random); "
+             f"({round(100 * built_repeat_fraction(project, cfg))}% of each genotype's images, at least one, chosen at "
+             "random); "
              "these repeats were not counted in any result. ")
     parts = [f"{r['measure']} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
              + (f", {'weighted ' if r['kappa_type'] != 'unweighted' else ''}kappa {r['kappa']}" if r["kappa"] != "" else "")
@@ -395,7 +409,7 @@ def second_scorer_sentences(second, between):
     return out
 
 
-def dim_sentence(cfg, dim_rows, skipped=0, set_before=True):
+def dim_sentence(cfg, dim_rows, skipped=0, set_before=True, unmeasured=0):
     k = C.dim_cutoff(cfg)
     if not k:
         return []
@@ -414,7 +428,9 @@ def dim_sentence(cfg, dim_rows, skipped=0, set_before=True):
             f"not changed; afterwards, {below} of {n} measured neurons called "
             f"{_or(cfg['scoring']['calls'][:-1])} fell below the cutoff (dim_check.csv, by settings group)."
             + (f" {skipped} outlined region{'s' if skipped != 1 else ''} with no measurable background noise "
-               "could not be checked." if skipped else "")]
+               "could not be checked." if skipped else "")
+            + (f" {unmeasured} region{'s' if unmeasured != 1 else ''} outlined before the cutoff was set "
+               f"{'were' if unmeasured != 1 else 'was'} not checked (the noise was not measured)." if unmeasured else "")]
 
 
 def identity_sentence(cfg):
@@ -645,9 +661,9 @@ def genotype_change_phrase(changes, first_unblinding=""):
 
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
-              dim_rows=(), dim_skipped=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
+              dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
-              tests_run=True, plan_status="", rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0)):
+              tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0)):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -663,7 +679,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         str(b.get("imager_knew_genotype", "")).lower(),
         "[State whether the person who imaged the animals knew their genotype.]")
     ref = cfg["unblinding"]["reference_genotype"]
-    rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability)
+    rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability, project)
     looked = browsed_sentence(project)
     params = imaging_table(project, key_rows)       # not `imaging`: that is the sentence above
     lines = [
@@ -694,7 +710,9 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         # review of 1.26.31: unblinding again wrote that day as the day the codes were linked back
         + (f"first linked back to genotypes on {first_unblinding}; these results were computed again on "
            f"{dt.date.today():%Y-%m-%d}" if first_unblinding else f"linked back to genotypes on {dt.date.today():%Y-%m-%d}")
-        + f", after {n_scored} image{'s' if n_scored != 1 else ''} had been scored."
+        + f", after {n_scored} image{'s' if n_scored != 1 else ''}"
+        + (f" (and {repeats_scored} hidden repeat{'s' if repeats_scored != 1 else ''})" if repeats_scored else "")
+        + " had been scored."
         # 1.26.4: scores saved after the genotypes were first revealed
         + (f" [{after_unblinding[0]} image{'s were' if after_unblinding[0] != 1 else ' was'} scored, or had "
            f"{'their' if after_unblinding[0] != 1 else 'its'} score changed, after the genotypes were first revealed on "
@@ -710,7 +728,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "excluding other regions. Reported values are the background-subtracted mean in the sharpest plane "
         "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
         "compared only between images taken on the same microscope with the same settings."
-        + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes")),
+        + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),
         "",
         "**Statistics.** "
         # review of 1.26.31: the summary warned about animals with two counted images; the draft did not

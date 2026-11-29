@@ -585,12 +585,30 @@ def dim_check_skipped(rows, cfg):
                 m = float(mean)
             except (TypeError, ValueError):
                 continue
+            if str(sd).strip() == "":        # review of 1.26.31: not measured (outlined before the cutoff was set)
+                continue
             try:
                 ok = m == m and float(m / float(sd)) == float(m / float(sd))
             except (TypeError, ValueError, ZeroDivisionError):
                 ok = False
             skipped += m == m and not ok
     return skipped
+
+
+def dim_check_unmeasured(rows, cfg):
+    """Review of 1.26.31: drawn regions with a measured mean but no noise measurement at all, because they were
+    outlined before the dim cutoff was set (the noise is measured only with a cutoff). They were reported as
+    "robust SD 0"."""
+    n = 0
+    for r in rows:
+        for i in range(1, len(cfg["scoring"]["neurons"]) + 1):
+            mean, sd = r.get(f"n{i}_roi_mean_best_minus_bg", ""), r.get(f"n{i}_roi_background_sd_best_plane", "")
+            try:
+                m = float(mean)
+            except (TypeError, ValueError):
+                continue
+            n += m == m and str(sd).strip() == ""
+    return n
 
 
 NOT_ANSWERED = "(not answered)"

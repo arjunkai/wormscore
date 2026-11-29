@@ -196,6 +196,20 @@ Fixes from an independent review of 1.26.31, one item at a time.
   the key is unchanged and no Build or Add new images came after the last unblinding.
 - **Who is affected:** projects unblinded before this version keep the old rule until their next Unblind.
 
+**Smaller fixes from the review.**
+- A setting saved in the same minute as, but after, the first score read as recorded before scoring; the
+  first-score section of `log.md` now marks where scoring began.
+- An objective written "10X" (capital X) was never below the minimum magnification; it now is.
+- Regions outlined before the dim cutoff was set were reported as "robust SD 0"; they are now said to have
+  been outlined before the cutoff.
+- The Methods draft counted hidden repeats in "after N images had been scored" and read the share of repeats
+  from the current settings; it now counts the images, names the repeats apart and gives the build's share.
+- summary_by_genotype.csv and the summary now say how many animals had a neuron uncalled (left out of
+  penetrance but counted there).
+- **Who is affected:** projects with hidden repeats, a dim cutoff set after outlining, animals with a neuron
+  uncalled, or "10X" objectives (at the next build with new codes such images are left out as below the
+  minimum). Run Unblind again to rewrite the summary and the Methods draft; no result changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

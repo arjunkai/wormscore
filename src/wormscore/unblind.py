@@ -333,10 +333,18 @@ def unblind(project, finished=False, anyway=False, log=print):
         calls = [r.get(f"score_n{i}_call", "") for r in rs for i in range(1, len(sc["neurons"]) + 1)]
         defect = sum(1 for r in rs if any(r.get(f"score_n{i}_call") in sc["defect_calls"]
                                           for i in range(1, len(sc["neurons"]) + 1)))
-        lines.append(f"  {system} | {geno}: {len(rs)} animals, {defect} with a defect; neuron calls: {', '.join(f'{k} {v}' for k, v in Counter(calls).items())}")
+        # review of 1.26.31: animals with a neuron uncalled are counted here but left out of penetrance; say so
+        uncalled = sum(1 for r in rs if not all(r.get(f"score_n{i}_call") for i in range(1, len(sc["neurons"]) + 1)))
+        lines.append(f"  {system} | {geno}: {len(rs)} animals, {defect} with a defect"
+                     + (f", {uncalled} with a neuron uncalled (left out of penetrance)" if uncalled else "")
+                     + f"; neuron calls: {', '.join(f'{k} {v}' for k, v in Counter(calls).items())}")
         summary.append({"system": system, "genotype": geno, "animals": len(rs), "animals_with_defect": defect,
+                        "animals_with_a_neuron_uncalled": uncalled,
                         **{f"neuron_calls_{c}": n for c, n in Counter(calls).items()}})
 
+    if not any(s["animals_with_a_neuron_uncalled"] for s in summary):     # the column only when there are any
+        for s in summary:
+            del s["animals_with_a_neuron_uncalled"]
     lines.append("")
     lines.append("Neuron 1 drawn-region mean above background (sharpest plane), by settings group and call;")
     lines.append("compare only within a settings group (same microscope and settings). median [min-max] (n)")
@@ -595,7 +603,7 @@ def unblind(project, finished=False, anyway=False, log=print):
             lines.append(f"  {x['second_scorer']} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
                          f"({x['percent_agreement']}%), kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} "
                          f"({x['kappa_type']})")
-    dims, dim_skipped = [], 0
+    dims, dim_skipped, dim_unmeasured = [], 0, 0
     if C.dim_cutoff(cfg):
         dims = stats.dim_check(counted, cfg)
         lines.append("")
@@ -612,6 +620,11 @@ def unblind(project, finished=False, anyway=False, log=print):
         if dim_skipped:
             lines.append(f"  {dim_skipped} drawn region{'s' if dim_skipped != 1 else ''} could not be checked: "
                          "the background ring had no measurable noise (robust SD 0).")
+        dim_unmeasured = stats.dim_check_unmeasured(counted, cfg)
+        if dim_unmeasured:
+            lines.append(f"  {dim_unmeasured} drawn region{'s were' if dim_unmeasured != 1 else ' was'} outlined before the "
+                         "cutoff was set, so the background noise was not measured; save the outlines again to check "
+                         f"{'them' if dim_unmeasured != 1 else 'it'}.")
         if not dims:
             lines.append("  none (no drawn regions with a measured background)")
     # 1.26.31: every other question's answers, counted by genotype (descriptive, not tested); until then the
@@ -705,12 +718,15 @@ def unblind(project, finished=False, anyway=False, log=print):
         lines.append(f"Removed results this unblinding no longer writes: {', '.join(stale)}.")
     excluded = [r for r in opt(project / "outputs" / "excluded.csv") if r.get("local_path")]
     key_orig = [r for r in key.values() if not r.get("repeat_of")]
+    # review of 1.26.31: "after N images had been scored" counted hidden repeats as images
+    n_orig_scored = sum(1 for c in scores if c in key and not key[c].get("repeat_of"))
     (out / "methods_text.md").write_text(methods.statement(
-        project, cfg, len(key_orig), len(excluded), history, len(scores), tests,
+        project, cfg, len(key_orig), len(excluded), history, n_orig_scored, tests,
+        repeats_scored=sum(1 for c in scores if c in key and key[c].get("repeat_of")),
         outcome_tests=outcome_tests, interaction_tests=itests, rank_tests=rank_tests,
         added=sorted(Counter(f"{d[:4]}-{d[4:6]}-{d[6:8]}" for d in (r.get("added_on") for r in key_orig) if d).items()),
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
-        dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
+        dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
