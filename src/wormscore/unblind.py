@@ -62,6 +62,41 @@ def first_unblinded(project):
     return min(found) if found else ""
 
 
+def genotype_changes(project, earlier):
+    """Genotype changes made in the app after scoring began (key/changes_after_scoring.csv, written by
+    editconfig.folder_changes): ({code: "before -> after (date)"}, [(date, reason, after_first_unblinding,
+    codes)] per change). Found by review: unblinding never read the file, so results used the new genotypes
+    with no trace. Rows written before the review have no reason or unblinding column: the reason is read from
+    the log.md section of that change, and "after the first unblinding" from the dates."""
+    path = Path(project) / "key" / "changes_after_scoring.csv"
+    if not path.is_file():
+        return {}, []
+    sections, reason_now, ts = [], None, ""
+    log_path = Path(project) / "log.md"
+    from .editconfig import FOLDERS_TITLE
+    for line in (log_path.read_text(encoding="utf-8").splitlines() if log_path.is_file() else []):
+        if line.startswith("## "):
+            ts, reason_now = line[3:19], line.rstrip().endswith(FOLDERS_TITLE)
+        elif reason_now and line.startswith("- Reason given: "):
+            sections.append((ts, line[len("- Reason given: "):]))
+    first, events = {}, {}
+    for r in read_csv(path):
+        if r.get("field") != "genotype" or not r.get("code"):
+            continue
+        s = r.get("changed") or ""
+        when = f"{s[:4]}-{s[4:6]}-{s[6:8]} {s[9:11]}:{s[11:13]}" if len(s) >= 13 else ""
+        why = r.get("reason")
+        if why is None:          # written before the review: the first log section at or after the change
+            why = next((w for t, w in sections if t >= when), "")
+        after = r.get("after_first_unblinding")
+        after = after == "yes" if after in ("yes", "no") else bool(earlier and when > earlier)
+        before = first.get(r["code"], (r.get("before", ""),))[0]
+        first[r["code"]] = (before, r.get("after", ""), when[:10])
+        events.setdefault((when[:10], why, after), []).append(r["code"])
+    marks = {c: f"{b} -> {a} ({d})" for c, (b, a, d) in first.items()}
+    return marks, [(d, why, after, codes) for (d, why, after), codes in events.items()]
+
+
 def rules_differ(cfg, rows):
     """(coded images whose genotype in the key is not the one the genotype rules in config.json give now,
     coded images an exclusion rule in config.json now matches). Both are 0 in a project whose rules were
@@ -170,6 +205,13 @@ def unblind(project, finished=False, anyway=False, log=print):
     if after_unblinding:   # 1.26.4; the column only when there are any
         for r in rows:
             r["score_saved_after_unblinding"] = "yes" if r["code"] in after_unblinding else ""
+    geno_marks, geno_events = genotype_changes(project, earlier)
+    originals_now = {r["code"] for r in rows if not r.get("repeat_of")}
+    geno_events = [(d, why, after, [c for c in codes if c in originals_now]) for d, why, after, codes in geno_events]
+    geno_events = [e for e in geno_events if e[3]]
+    if geno_marks and any(c in key for c in geno_marks):   # the column only when there are any
+        for r in rows:
+            r["genotype_changed_after_scoring"] = geno_marks.get(r["code"], "")
     write_csv(out / "merged.csv", rows)
 
     # Hidden repeats are only for the consistency check; they never count as animals.
@@ -189,6 +231,13 @@ def unblind(project, finished=False, anyway=False, log=print):
                      "genotype rules now in config.json than in the key: the rules were changed after Scan data. "
                      "These results use the key. To use the new rules, run Scan data, rebuild keeping the codes, "
                      "and unblind again.")
+    if geno_events:
+        lines.append("WARNING: the genotype rules were changed in the app after scoring began: " + "; ".join(
+            f"{len(codes)} coded image{'s' if len(codes) != 1 else ''} got another genotype on {d} (reason: "
+            f"{why or 'none given'}), {'after' if after else 'before'} the first unblinding"
+            for d, why, after, codes in geno_events)
+            + ". These results use the new genotypes (merged.csv, genotype_changed_after_scoring; each change is "
+            "listed in key/changes_after_scoring.csv).")
     if late_excl:
         lines.append(f"WARNING: {len(late_excl)} coded image(s) left out by exclusion rules added after they were "
                      "coded: " + "; ".join(f"{c} ({why})" for c, why in sorted(late_excl.items())) + ".")
@@ -552,7 +601,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
         dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter(late_excl.values()),
-        after_unblinding=(len(after_unblinding), earlier[:10])),
+        after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     append_log(project, "unblinded", [

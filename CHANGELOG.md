@@ -19,6 +19,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
   next Unblind their tests are marked or not run, as described. Projects that never set a plan read exactly
   as before.
 
+**Genotype rules corrected after scoring are reported.**
+- A genotype rule changed in the app after scoring began was applied to the coded images and listed in
+  `key/changes_after_scoring.csv`, but the results never said so. Unblinding now adds a summary warning, a
+  `genotype_changed_after_scoring` column in merged.csv and a Methods sentence with the number of images,
+  the date, the reason and whether the change came after the first unblinding. Each change now records its
+  reason and whether genotypes had been revealed; older changes take the reason from `log.md`.
+- **Who is affected:** projects whose genotype rules were changed in the app after scoring began. At the
+  next Unblind they get the new warning, column and sentence; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

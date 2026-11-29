@@ -169,6 +169,10 @@ def folder_changes(project, old_raw, raw, reason):
         (project / "key" / "backups").mkdir(exist_ok=True)
         shutil.copy2(key_path, project / "key" / "backups" / f"key-{stamp}.csv")
     changes, lines = [], [f"Reason given: {reason}"]
+    # review of 1.26.31: the reason and whether genotypes had been revealed go with each change, so unblinding
+    # can report them (they used to be in log.md only, and unblinding never read this file)
+    from .unblind import first_unblinded
+    after_unblinding = "yes" if first_unblinded(project) else "no"
     for o, n in pairs:
         name_o, name_n = o.get("name", ""), n.get("name", "")
         base_o, base_n = Path(o.get("path", "")), Path(n.get("path", ""))
@@ -197,7 +201,7 @@ def folder_changes(project, old_raw, raw, reason):
             if g != r.get("genotype"):
                 if is_key:
                     changes.append({"code": r["code"], "field": "genotype", "before": r.get("genotype", ""), "after": g,
-                                    "changed": stamp})
+                                    "changed": stamp, "reason": reason, "after_first_unblinding": after_unblinding})
                     genos += 1
                 r["genotype"] = g
         what = []

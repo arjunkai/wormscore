@@ -108,7 +108,9 @@ to `log.md`:
 
 - A moved or renamed folder is followed by the coded images.
 - A corrected genotype rule is applied to the coded images. Each change is listed in
-  `key/changes_after_scoring.csv`.
+  `key/changes_after_scoring.csv`. Unblinding uses the new genotypes, and the summary, merged.csv and
+  the Methods draft say how many images changed, when, why, and whether it was after you first
+  unblinded.
 - A new exclusion rule leaves matching images out at unblinding. The summary and the Methods draft
   say so. The images keep their codes, so rebuilds and Add new images go on working.
 

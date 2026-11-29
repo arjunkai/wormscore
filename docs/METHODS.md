@@ -1214,7 +1214,13 @@ With a reason typed in the app:
 
 - a moved or renamed folder is followed by `key.csv` and `inventory.csv` (backups in `key/backups/`);
 - a changed genotype rule is applied to the coded images, each change listed in
-  `key/changes_after_scoring.csv` (not in `log.md`, which never names a code's genotype);
+  `key/changes_after_scoring.csv` with the reason and whether the genotypes had already been revealed
+  (not in `log.md`, which never names a code's genotype). Unblinding uses the new genotypes and reports
+  the change: a summary warning, a `genotype_changed_after_scoring` column in merged.csv ("control ->
+  wild type (date)") and a sentence in the Methods draft with the number of images, the date, the reason
+  and whether it was before or after the first unblinding. Before the review of 1.26.31 none of these
+  were written. Changes recorded by earlier versions take their reason from that change's `log.md`
+  section and their timing from the dates;
 - a new exclusion rule leaves matching coded images out at unblinding, and the summary and the Methods
   draft give the number and the reason. From 1.26.27 this holds however the rule was added (in the app
   or in config.json by hand), and the images stay coded: a rebuild that keeps the codes, or Add new

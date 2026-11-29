@@ -520,10 +520,27 @@ def kept_below_minimum(project, cfg, key_rows):
             f"kept {'their codes' if many else 'its code'}")
 
 
+def genotype_change_phrase(changes, first_unblinding=""):
+    """Review of 1.26.31: ". After scoring began, the genotype rules were changed and N images were assigned
+    another genotype on DATE because REASON, before the genotypes were first revealed (...)", one clause per
+    change (unblind.genotype_changes); "" when there was none, so other projects read as before."""
+    if not changes:
+        return ""
+    parts = []
+    for d, why, after, codes in changes:
+        n = len(codes)
+        parts.append(f"{n} image{'s were' if n != 1 else ' was'} assigned another genotype on {d or '[date]'} "
+                     + (f"because {why.rstrip('.')}" if why else "[reason]")
+                     + (f", after the genotypes had first been revealed on {first_unblinding or '[date]'}" if after
+                        else ", before the genotypes were first revealed"))
+    return (". After scoring began, the genotype rules were changed and " + "; ".join(parts)
+            + " (merged.csv, column genotype_changed_after_scoring)")
+
+
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
               dim_rows=(), dim_skipped=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
-              form_changes=(), late_excluded=None, after_unblinding=(0, "")):
+              form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding=""):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -554,6 +571,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                                                   f"{why.rstrip('.') or '[reason]'}" for why, n in sorted(late_excluded.items()))
            + " (by exclusion rules added since)" if late_excluded else "")
         + kept_below_minimum(project, cfg, key_rows)
+        + genotype_change_phrase(genotype_changes, first_unblinding)
         + f". On {coded_date(project)}, "
         f"{who('coded_by', '[name]')} assigned every included image a random code; the key linking codes to "
         "files and genotypes was kept in a separate folder that the scoring software does not read. "

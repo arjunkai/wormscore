@@ -85,3 +85,60 @@ def test_a_project_that_never_had_a_plan_records_none(fresh_project):
     out = unblind(fresh_project, finished=True, **QUIET)
     (t,) = read_csv(out / "fisher_tests.csv")
     assert "set_before_scoring" not in t
+
+
+# ------------------------------------------------------------------ review #2: genotype rules changed after scoring
+
+def rename_control(project, reason):
+    """Change the control rule's genotype in the app after scoring began, with a reason."""
+    body = body_of(project)
+    body["sources"][0]["genotypes"][0]["genotype"] = "wild type"
+    body["folders_reason"] = reason
+    E.save(project, body)
+
+
+def test_a_genotype_rule_changed_after_scoring_is_reported_with_count_date_and_reason(fresh_project):
+    import datetime as dt
+    score_split(fresh_project)
+    n_control = sum(1 for r in read_csv(fresh_project / "key" / "key.csv") if r["genotype"] == "control")
+    assert n_control == 3
+    rename_control(fresh_project, "the control strain was N2, not a mutant background")
+    out = unblind(fresh_project, finished=True, **QUIET)
+    today = f"{dt.date.today():%Y-%m-%d}"
+    merged = read_csv(out / "merged.csv")
+    marked = [r for r in merged if r.get("genotype_changed_after_scoring")]
+    assert len(marked) == 3 and all(r["genotype"] == "wild type" for r in marked)
+    assert {r["genotype_changed_after_scoring"] for r in marked} == {f"control -> wild type ({today})"}
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert (f"WARNING: the genotype rules were changed in the app after scoring began: 3 coded images got another "
+            f"genotype on {today} (reason: the control strain was N2, not a mutant background), before the first "
+            "unblinding.") in summary
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert (f"After scoring began, the genotype rules were changed and 3 images were assigned another genotype on "
+            f"{today} because the control strain was N2, not a mutant background, before the genotypes were first "
+            "revealed (merged.csv, column genotype_changed_after_scoring).") in text
+
+
+def test_a_genotype_rule_changed_after_unblinding_says_so(fresh_project):
+    score_split(fresh_project)
+    first = unblind(fresh_project, finished=True, **QUIET)
+    assert "genotype_changed_after_scoring" not in read_csv(first / "merged.csv")[0]
+    assert "genotype rules were changed" not in (first / "methods_text.md").read_text(encoding="utf-8")
+    rename_control(fresh_project, "renamed for the paper")
+    out = unblind(fresh_project, finished=True, **QUIET)
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert "(reason: renamed for the paper), after the first unblinding" in summary
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert "because renamed for the paper, after the genotypes had first been revealed on " in text
+
+
+def test_old_change_rows_take_the_reason_from_the_log(fresh_project):
+    score_split(fresh_project)
+    rename_control(fresh_project, "typed in an earlier version")
+    path = fresh_project / "key" / "changes_after_scoring.csv"
+    rows = read_csv(path)
+    from wormscore.files import write_csv
+    write_csv(path, [{k: r[k] for k in ("code", "field", "before", "after", "changed")} for r in rows])
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert "(reason: typed in an earlier version), before the first unblinding" in \
+        (out / "summary.txt").read_text(encoding="utf-8")
