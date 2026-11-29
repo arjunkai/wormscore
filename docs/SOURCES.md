@@ -8,7 +8,7 @@ How to read the columns:
 
 - **Cited for**: the claim or computation the source supports.
 - **Where**: the page, section or equation that says it.
-- **Checked**: how the source was checked in the independent review of 1.26.31. *Full text* means the
+- **Checked**: how the source was checked in the review of 1.26.31 (carried out with Claude, an AI model). *Full text* means the
   whole source was read; *cited page* means the page or section named was read; *not yet checked*
   means the claim has not been compared with the source.
 - **Test**: the test that pins the app's computation to a value the source prints or that follows
