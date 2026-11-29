@@ -114,14 +114,17 @@ def test_once_scoring_has_begun_the_card_says_scored_images_would_change_and_the
     assert ch["kinds"] == ["channels"]
     (line,) = rescan.scan_change_lines(project, ch)
     assert line.endswith("Rebuild, keeping the current codes, to use it. It is already scored and would look "
-                         "different. The Build log will name the codes.")
+                         "different. Build will list the codes in key/channels_changed.csv, which the scorer does not see.")
     before = folder_sum(project / "blind" / "W0002")
     said = []
     prepare(project, log=said.append)
     assert folder_sum(project / "blind" / "W0002") != before            # built as now read, as the card said
-    assert "Warning: 1 coded image is built from other channels than before, as Scan data now reads it: W0002. "            "If it was already scored, it looks different now." in said
+    # review of 1.26.31: the number only in the log, which the scorer can read; the codes in key/
+    assert ("Warning: 1 coded image is built from other channels than before, as Scan data now reads it (codes in "
+            "key/channels_changed.csv, kept from the scorer). If it was already scored, it looks different now.") in said
     assert not any("this build changes what was recorded" in x for x in said)
-    assert "W0002" in (project / "log.md").read_text(encoding="utf-8")
+    assert "W0002" not in (project / "log.md").read_text(encoding="utf-8").split("\n## ")[-1]
+    assert [r["code"] for r in read_csv(project / "key" / "channels_changed.csv")] == ["W0002"]
     rescan._scan_changes.clear()
     assert rescan.scan_changes(project)["lines"] == []                   # the record follows the build
 
@@ -166,12 +169,13 @@ def test_a_project_built_before_the_record_compares_the_identity_channel_only(pr
     assert left.endswith("Until every coded image passes again, a rebuild that keeps the codes, and Add new images, "
                          "would stop. If a setting caused this, setting it back lets the build go on.")   # scored: no NEW codes
     assert "of them are already scored and would look different" in line
-    # the Build log names them, record or not (here the identity channel is required, so a rebuild would
+    # the Build log counts them, record or not (here the identity channel is required, so a rebuild would
     # leave these images out instead; the line is checked as the build makes it)
     from wormscore.pipeline import channel_warning
     codes = [r["code"] for r in read_csv(project / "key" / "key.csv")]
     (warn,) = channel_warning(rescan.scan_changes(project), [{"code": c} for c in codes])
-    assert warn.startswith(f"Warning: {len(codes)} coded images are built from other channels than before")         and all(c in warn for c in codes)
+    assert warn.startswith(f"Warning: {len(codes)} coded images are built from other channels than before")
+    assert not any(c in warn for c in codes)          # review of 1.26.31: the number only; the codes go to key/
 
 
 @pytest.fixture

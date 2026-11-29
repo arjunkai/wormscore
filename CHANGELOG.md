@@ -227,6 +227,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
   size, z-step and its microscope's display range, which can tell microscopes and sessions apart: if
   genotypes were imaged separately, blinding is weaker. The paper says so too. Nothing in the app changes.
 
+**The Build log no longer names the codes built from other channels.**
+- When a rebuild keeping the codes built coded images from other channels than before, the Build log
+  (which the scorer can read) listed their codes; a reading changes for one file format, so the list grouped
+  the images of one microscope. The log and the Build card now give the number, and the codes are written to
+  `key/channels_changed.csv`.
+- **Who is affected:** projects rebuilt after a reading changed which channel is the reporter.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

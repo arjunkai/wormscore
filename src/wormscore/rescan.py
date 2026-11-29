@@ -449,7 +449,7 @@ def scan_change_lines(project, changes):
             if np_:
                 step += (" It is" if one else f" {np_} {'are' if np_ != 1 else 'is'}") +                     " in a second scorer's package, which could then no longer be imported."
             if ns or np_:
-                step += " The Build log will name the codes."
+                step += " Build will list the codes in key/channels_changed.csv, which the scorer does not see."
             out.append(f"{line[:1].upper()}{line[1:]}. {step}")
             continue
         if kind not in ("rebuild", "left", "ruled"):

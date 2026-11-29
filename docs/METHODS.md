@@ -583,6 +583,11 @@ Findings of the 1.26.31 test audit, reproduced and fixed:
 
 - A second scorer's `scoring/` folder that is a Windows junction (not a symbolic link to Python) is
   refused like a link.
+- When a rebuild that keeps the codes builds coded images from other channels than before (a newer
+  reading names another channel the reporter), the Build log and the Build card give their number only;
+  the codes are written to `key/channels_changed.csv`. The log named the codes, and `log.md` is open to
+  the scorer: a reading changes for one file format, so those codes are one microscope's images, which
+  can stand for a genotype.
 - A save to the scoring server must name its project (`X-Wormscore-Project`), as every request of a
   loaded scoring page does; a save without it is refused (it used to be accepted).
 - Browse images draws NeuroPAL's extra identity channels in their colours (it drew them white: its

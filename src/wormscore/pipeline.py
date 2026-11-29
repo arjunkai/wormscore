@@ -590,16 +590,26 @@ def encode_images(images, put):
 # no record until its next full build (adding images does not start one: it would cover only the new ones).
 
 
-def channel_warning(ch, todo):
-    """The Build log line naming the coded images this rebuild builds from other channels (rescan.scan_changes'
-    channel lines, with or without a record), among the images it builds."""
+CHANNELS_CHANGED = "channels_changed.csv"
+
+
+def channel_codes(ch, todo):
+    """The coded images this rebuild builds from other channels (rescan.scan_changes' channel lines, with or
+    without a record), among the images it builds."""
     built = {s["code"] for s in todo}
-    codes = sorted({c for cs in (ch.get("channel_codes") or {}).values() for c in cs} & built)
-    if not codes:
+    return sorted({c for cs in (ch.get("channel_codes") or {}).values() for c in cs} & built)
+
+
+def channel_warning(ch, todo):
+    """The Build log line about the coded images this rebuild builds from other channels: their number only.
+    Review of 1.26.31: it named the codes in log.md, which the scorer can read; a reading changes for one file
+    format, so the codes it names are the images of one microscope, which can stand for a genotype. The codes
+    go to key/channels_changed.csv instead."""
+    n = len(channel_codes(ch, todo))
+    if not n:
         return []
-    n = len(codes)
     return [f"Warning: {n} coded image{'s are' if n != 1 else ' is'} built from other channels than before, as Scan data "
-            f"now reads {'them' if n != 1 else 'it'}: {', '.join(codes[:20])}{', ...' if n > 20 else ''}. "
+            f"now reads {'them' if n != 1 else 'it'} (codes in key/{CHANNELS_CHANGED}, kept from the scorer). "
             f"{'Those already scored look' if n != 1 else 'If it was already scored, it looks'} different now."]
 
 
@@ -883,9 +893,15 @@ def _build(project, reassign, add, log, run):
     repeats = [s for s in todo if "_orig" in s]
     todo = [s for s in todo if "_orig" not in s]
     if not reassign and not add and (project / "key" / "key.csv").is_file():   # 1.26.22: those built from other channels
-        for line in channel_warning(scan_changes(project, cfg), todo):
+        changes = scan_changes(project, cfg)
+        for line in channel_warning(changes, todo):
             scan_lines.append(line)
             log(line)
+        moved = channel_codes(changes, todo)
+        if moved:
+            stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+            f = project / "key" / CHANNELS_CHANGED
+            write_csv(f, (read_csv(f) if f.is_file() else []) + [{"code": c, "rebuilt": stamp} for c in moved])
     by_field = {}
     for s in images:
         by_field.setdefault(s["field_group"], []).append(s["code"])
