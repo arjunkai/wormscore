@@ -505,8 +505,12 @@ and the Methods draft (a sentence and a "Before coding" row of the ARRIVE table)
 images viewed.
 
 **From Build blind set until Unblind** it refuses to start, and refuses every request: that is, while
-the project has a key that is newer than its last unblinding (also again after a rebuild or added
-images), and in a second scorer's package.
+the project has a key that is not the one its last unblinding saw (also again after a rebuild or added
+images), and in a second scorer's package. Unblinding records the key's SHA-256 in
+`outputs/unblinded/key_sha256.txt`; browsing opens only while `key.csv` has that checksum and `log.md`
+records no Build or Add new images after the last unblinding. Before the review of 1.26.31 the lock
+compared file modification times, which a copy or a touched file can change. Projects unblinded before
+that keep the time comparison until they are unblinded again.
 
 **After unblinding** it lists the coded images from the key with their saved scores, and the images
 that were left out.

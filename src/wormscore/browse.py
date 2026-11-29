@@ -57,10 +57,42 @@ def browse_state(project):
             return "none", "Run Scan data first."
         return "before", ""
     summary = p / "outputs" / "unblinded" / "summary.txt"
-    # A rebuild or added images after unblinding rewrite the key, which locks browsing again.
+    # A rebuild or added images after unblinding rewrite the key, which locks browsing again. Review of 1.26.31:
+    # unblinding records the key's checksum, which a copy or a touched file does not change; file times are
+    # compared only for projects unblinded before (a copy that changes times could open or close browsing).
+    stamp = p / "outputs" / "unblinded" / KEY_STAMP
+    if stamp.is_file():
+        try:
+            same = stamp.read_text(encoding="utf-8").strip() == key_checksum(key)
+        except OSError:
+            same = False
+        return ("after", "") if same and summary.is_file() and not built_since_unblinding(p) else ("locked", LOCKED_WHY)
     if summary.is_file() and summary.stat().st_mtime_ns >= key.stat().st_mtime_ns:
         return "after", ""
     return "locked", LOCKED_WHY
+
+
+KEY_STAMP = "key_sha256.txt"
+
+
+def built_since_unblinding(project):
+    """Whether log.md records a Build (or Add new images) after its last unblinding: a new blind set, even if
+    the key came out the same. Read in the log's order, which copying a project does not change."""
+    log_path = Path(project) / "log.md"
+    last = ""
+    for line in (log_path.read_text(encoding="utf-8").splitlines() if log_path.is_file() else []):
+        if line.startswith("## "):
+            title = line[20:].strip()
+            if title == "unblinded":
+                last = "unblinded"
+            elif title.startswith("prepare") and last:
+                last = "built"
+    return last == "built"
+
+
+def key_checksum(key):
+    """SHA-256 of key.csv's bytes."""
+    return hashlib.sha256(Path(key).read_bytes()).hexdigest()
 
 
 def browsed_summary(project):

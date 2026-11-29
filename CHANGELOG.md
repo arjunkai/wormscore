@@ -189,6 +189,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
   restored draft could leave. At the next Unblind such neurons are "not assessed", which can change a rank
   outcome's animals, medians and tests; the summary of earlier unblindings counted them.
 
+**Browsing after unblinding follows the key's content, not file times.**
+- Browse images opened after unblinding when the summary's file time was later than the key's, so a copy
+  that changed file times, or a touched summary, could open it during blind scoring of a rebuilt set (or
+  keep it closed after unblinding). Unblinding now records the key's checksum; browsing opens only while
+  the key is unchanged and no Build or Add new images came after the last unblinding.
+- **Who is affected:** projects unblinded before this version keep the old rule until their next Unblind.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

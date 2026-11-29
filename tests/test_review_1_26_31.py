@@ -873,3 +873,22 @@ def test_a_restored_draft_hides_and_clears_skipped_questions():
     body = src[src.index("function applyDraft(draft) {"):]
     body = body[:body.index("\n}\n")]
     assert "wsForm.syncSkips(f, st.cfg.scoring);" in body
+
+
+# ------------------------------------------------------------------ review #23: the Browse lock follows the key's content
+
+def test_browse_opens_after_unblinding_only_while_the_key_is_unchanged(fresh_project):
+    import os
+    from wormscore.browse import browse_state
+    score_split(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert browse_state(fresh_project)[0] == "after"
+    key = fresh_project / "key" / "key.csv"
+    # a copy that gave the key a later time than the summary: the key is the same, so browsing stays open
+    later_ns = (out / "summary.txt").stat().st_mtime_ns + 10 ** 10
+    os.utime(key, ns=(later_ns, later_ns))
+    assert browse_state(fresh_project)[0] == "after"
+    # the key rewritten (a rebuild or added images), then the summary touched: still a new blind set, so locked
+    key.write_text(key.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    os.utime(out / "summary.txt", ns=(later_ns * 2, later_ns * 2))
+    assert browse_state(fresh_project)[0] == "locked"

@@ -269,6 +269,8 @@ def test_images_not_in_the_blind_set_are_recorded_after_unblinding(fresh_project
     key_csv.write_text("".join(lines[:-1]), encoding="utf-8")
     t = (p / "outputs" / "unblinded" / "summary.txt").stat().st_mtime
     os.utime(key_csv, (t - 5, t - 5))
+    # the key unblinding saw (review of 1.26.31: Browse compares the key's checksum, not file times)
+    (p / "outputs" / "unblinded" / B.KEY_STAMP).write_text(B.key_checksum(key_csv), encoding="utf-8")
     assert B.browse_state(p)[0] == "after"
     port = served(p)
     worms = get_json(port, "/api/worms")["worms"]

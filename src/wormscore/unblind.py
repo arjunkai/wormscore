@@ -718,6 +718,8 @@ def unblind(project, finished=False, anyway=False, log=print):
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
+    (out / KEY_STAMP).write_text(key_checksum(project / "key" / "key.csv") + "\n", encoding="utf-8")
     append_log(project, "unblinded", [*([lines[-1]] if stale else []),
         f"{len(scores)} images scored at unblinding"
         + (f" (every coded image; fewer than the planned minimum of {need})" if len(scores) < need and all_scored
