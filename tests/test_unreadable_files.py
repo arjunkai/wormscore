@@ -24,6 +24,7 @@ def test_decimal_magnification_is_read_whole():
     assert include_reason(image(objective="63.0x/1.4 Oil"), cfg) == ""
     assert include_reason(image(objective="HC PL APO CS2 63.0x1.40 OIL"), cfg) == ""
     assert include_reason(image(objective="100.0x/1.4 Oil"), cfg) == ""
+    assert include_reason(image(objective="HC PL APO 40x/1.30 OIL"), cfg) == ""     # exactly the minimum (40x)
     assert "minimum 40x" in include_reason(image(objective="C PLAN  10.0x0.22 POL"), cfg)
     assert "minimum 40x" in include_reason(image(objective="20x/0.8"), cfg)
     assert include_reason(image(objective=""), cfg) == ""

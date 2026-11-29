@@ -9,7 +9,7 @@ from wormscore import config as C
 from wormscore import measure as M
 from wormscore import stats
 from wormscore.demo import make_demo
-from wormscore.pipeline import REPEAT_GAP, inventory, prepare, read_csv
+from wormscore.pipeline import inventory, prepare, read_csv
 from wormscore.server import make_server
 from wormscore.unblind import unblind
 from test_analysis_plan import edit_config
@@ -38,7 +38,7 @@ def test_repeats_are_exact_copies_spaced_apart_and_only_in_the_key(repeat_projec
     reps = [r for r in key if r["repeat_of"]]
     assert len(key) == 24 and len(reps) == 4                       # 20% of 10 per genotype
     assert sorted(r["genotype"] for r in reps) == ["control", "control", "mutant", "mutant"]
-    gap = max(2, round(REPEAT_GAP * len(key)))
+    gap = 4                         # at least 15% of the 24 codes apart: 0.15 x 24 = 3.6, so 4
     blind = repeat_project / "blind"
     for r in reps:
         orig = r["repeat_of"]

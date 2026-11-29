@@ -127,6 +127,9 @@ def test_browsing_before_the_build_shows_genotypes_saves_nothing_and_is_recorded
     # Build blind set: the window is refused from then on, and the build's log entry says what was seen
     prepare(p, log=QUIET)
     assert request(port, "GET", "/api/worms")[0] == 423
+    assert request(port, "GET", f"/api/worm/{first}")[0] == 423
+    assert request(port, "GET", f"/api/worm/{second}")[0] == 423
+    assert request(port, "GET", "/api/config")[0] == 423
     assert request(port, "GET", f"/img/{first}/mip.png")[0] == 423
     assert request(port, "POST", f"/api/worm/{first}/measure", {"rois": rois})[0] == 423
     log = (p / "log.md").read_text(encoding="utf-8")

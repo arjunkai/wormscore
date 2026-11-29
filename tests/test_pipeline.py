@@ -1,5 +1,7 @@
 import csv
+import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -19,13 +21,24 @@ def test_key_traces_every_code_to_its_file(demo_project):
     assert len(key) == 6
     for r in key:
         assert r["original_path"] and r["local_path"] and r["location_in_file"]
-        assert len(r["file_sha256"]) == 64
+        assert r["file_sha256"] == hashlib.sha256(Path(r["local_path"]).read_bytes()).hexdigest()
         assert r["genotype"] in ("control", "mutant")
 
 
+META_KEYS = {"code", "n_z", "width", "height", "pixel_um", "z_step_um", "display_um_per_px", "frame_px",
+             "has_brightfield", "full_range", "enhanced_range", "saturation_value", "flags", "candidates",
+             "same_field_as", "counted_by_default"}
+
+
 def test_blind_folder_reveals_no_genotype_or_file_name(demo_project):
-    for meta_path in (demo_project / "blind").glob("*/meta.json"):
+    metas = sorted((demo_project / "blind").glob("*/meta.json"))
+    assert len(metas) == 6
+    for meta_path in metas:
         text = meta_path.read_text()
+        meta = json.loads(text)
+        assert set(meta) == META_KEYS, meta_path            # the fields the scoring page needs, nothing more
+        assert all(set(c) == {"rank", "y", "x", "r", "best_z_at_stack_edge", "saturated"} for c in meta["candidates"])
+        assert all(set(f) == {"id", "text"} for f in meta["flags"])
         for leak in ("control", "mutant", "demo_", ".ome.tif", "genotype", "path"):
             assert leak not in text, f"{leak!r} found in {meta_path}"
     names = {p.name for p in (demo_project / "blind").rglob("*")}

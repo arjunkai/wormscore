@@ -278,6 +278,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
   scoring dates, images scored, filter size and ring, the number of tests each correction counts (3 against a
   reference, 6 for every pair, 2 planned), exact or random rank p-values, the interaction, repeat and
   second-scorer agreement and kappa, and the flat-field, bleed-through and autofluorescence numbers.
+- Blinding and Build: codes are shuffled (and added images with a new seed) whatever the Pillow version; no
+  route or page file the scorer gets names a genotype, folder or file; meta.json holds an exact list of
+  fields; the scoring app reads nothing from key/; a Browse window left open is refused /api/worm and
+  /api/config after Build; the Enhanced range per microscope and the blind planes are checked against the
+  source pixels; hidden repeats (eligibility, each genotype's share, spacing, none added with new images),
+  the second-scorer package and two more import refusals; time points, z extent and minimum objective at
+  their limits; same stage position as one animal (Leica files written by the test); duplicates, hidden
+  files, Fiji-made names and SHA-256 in the manifest. docs/METHODS.md now says the 15% repeat spacing is
+  rounded to whole codes and that a package too small for it places a repeat without a warning.
 
 ## 1.26.31
 

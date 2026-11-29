@@ -525,8 +525,10 @@ images (at least one per genotype) is chosen at random and coded a second time, 
 rest.
 
 - Each repeat is placed at least 15% of the set away from its original in code order (the order of
-  the scoring list). If a small set cannot fit them that far apart, Build places them as far apart as
-  they fit and warns with the distance reached, which `log.md` records.
+  the scoring list), counted in whole codes: 15% of the number of codes, rounded to the nearest whole
+  number and at least 2 (so 6 codes in a set of 42, 14.3%). The 15% is the app's own choice. If a small
+  set cannot fit them that far apart, Build places them as far apart as they fit and warns with the
+  distance reached, which `log.md` records.
 - Only images that are counted by default and have no other image of the same field are chosen, so a
   repeat shows no "same stage position" note or different default. Its blind files are byte-identical
   copies of the original's apart from the code in `meta.json`.
@@ -547,7 +549,8 @@ person after the blind set is built.
 **What is picked.** A share of each genotype's included images (chosen by the owner from 1 to 100%, at
 least one per genotype) is picked at random with a seed that is not stored, together with the hidden
 repeats of the picked images. They are put in a new random order, with each repeat kept apart from its
-original (the same 15% rule).
+original (the same 15% rule). In a package too small for that, a repeat is placed wherever it fits,
+without a warning.
 
 **What the package holds.** It is an ordinary project folder with only those `blind/` folders and a
 `config.json` holding the scoring criteria, the marker and display settings and the region measurement
