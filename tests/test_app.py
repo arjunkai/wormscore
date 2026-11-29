@@ -126,6 +126,14 @@ def test_unblind_locks_and_traceability(app):
     text = (out / "methods_text.md").read_text(encoding="utf-8")
     assert "[name]" in text and "after 1 image had been scored" in text and "The share of affected animals could not be compared" in text
     assert "—" not in text
+    # no names in config.json: the table and the sentences keep the placeholder; the score was saved today
+    import datetime as dt
+    today = f"{dt.date.today():%Y-%m-%d}"
+    assert "applied without regard to genotype: 6 of 6 images were included. On " in text
+    assert f"[name] scored the coded images on {today}, seeing no file names" in text
+    assert f"Codes were linked back to genotypes on {today}, after 1 image had been scored." in text
+    assert "| Coding | [name] ran the coding step; codes were random (seed kept in the key) |" in text
+    assert "| Scoring (outcome assessment) | Blind: [name] saw coded images only |" in text
 
 
 def test_unsaved_answers_are_kept_as_a_draft_until_saved(app):

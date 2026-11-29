@@ -858,7 +858,10 @@ the setting as it now is and writes a warning with the number of images to the B
 ## 6. Measurements
 
 Before measuring, each plane is median-filtered (3 x 3 pixels by default), so a single hot pixel or a
-one-pixel scan streak cannot become a peak. For each region:
+one-pixel scan streak cannot become a peak. The Methods draft gives the filter size and ring that the last
+Build wrote to `log.md`; if `config.json` says otherwise at Unblind, it adds a note, since outlines saved
+after the change were measured with the new values (before the review of 1.26.31 it gave config.json's
+values). For each region:
 
 | Measure | Definition |
 |---|---|

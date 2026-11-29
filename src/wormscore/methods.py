@@ -347,6 +347,38 @@ def imaging_table(project, key_rows):
                       "does not read it for that format."]
 
 
+MEASURE_KEYS = ("median_filter_px", "background_ring_gap_um", "background_ring_width_um")
+
+
+def built_measurement(project, cfg):
+    """Review of 1.26.31: (the filter size and ring the build that made the current codes used, from the parameters
+    it wrote to log.md; a note when config.json now says otherwise). The draft read them from config.json at
+    Unblind, so a hand edit after scoring was reported as what was done. Outlines saved after such an edit are
+    measured with the new values, so the note asks the user to check."""
+    import json
+    import re
+    mc = cfg["measurement"]
+    now_vals = {k: mc[k] for k in MEASURE_KEYS}
+    log_path = Path(project) / "log.md" if project else None
+    text = log_path.read_text(encoding="utf-8") if log_path and log_path.is_file() else ""
+    built = None
+    for section in text.split("\n## "):
+        title, _, body = section.partition("\n")
+        if not re.fullmatch(r"\S+ \S+ prepare(: images added)?", title.strip()) or "```json\n" not in body:
+            continue
+        try:
+            got = json.loads(body.split("```json\n", 1)[1].split("\n```", 1)[0]).get("measurement", {})
+            built = {k: got[k] for k in MEASURE_KEYS}
+        except (ValueError, KeyError, AttributeError):
+            continue
+    if not built or built == now_vals:
+        return now_vals, ""
+    said = ", ".join(f"{k} {built[k]} -> {now_vals[k]}" for k in MEASURE_KEYS if built[k] != now_vals[k])
+    return built, (f" [The measurement settings in config.json were changed after the last Build ({said}): the values "
+                   "above are the Build's; outlines saved after the change were measured with the new values. Check "
+                   "log.md and say which were used.]")
+
+
 def built_repeat_fraction(project, cfg):
     """Review of 1.26.31: the share of hidden repeats the build that made the current codes used, from its log.md
     line; the current config's share otherwise (it was always read from the config, which a hand edit changes)."""
@@ -671,6 +703,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
+    used_mc, mc_note = built_measurement(project, cfg)
     saved = sorted(r["saved"][:10] for r in history if r.get("saved"))
     span = ("[dates]" if not saved else f"on {saved[0]}" if saved[0] == saved[-1]
             else f"between {saved[0]} and {saved[-1]}")
@@ -723,12 +756,12 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "**Measurement.** "
         + flat_field_sentence(project, cfg)
         + "".join(x + " " for x in identity_sentence(cfg))
-        + f"Each plane was median-filtered ({mc['median_filter_px']} x {mc['median_filter_px']} pixels). For each "
+        + f"Each plane was median-filtered ({used_mc['median_filter_px']} x {used_mc['median_filter_px']} pixels). For each "
         "scored region, background was the median of a ring starting "
-        f"{mc['background_ring_gap_um']} um outside the region and {mc['background_ring_width_um']} um wide, "
+        f"{used_mc['background_ring_gap_um']} um outside the region and {used_mc['background_ring_width_um']} um wide, "
         "excluding other regions. Reported values are the background-subtracted mean in the sharpest plane "
         "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
-        "compared only between images taken on the same microscope with the same settings."
+        "compared only between images taken on the same microscope with the same settings." + mc_note
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),
         "",
         "**Statistics.** "

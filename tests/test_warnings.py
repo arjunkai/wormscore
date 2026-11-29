@@ -94,7 +94,10 @@ def test_an_exclusion_added_after_scoring_is_applied_at_unblinding(fresh_project
     E.save(fresh_project, body)
     out = unblind(fresh_project, finished=True, anyway=True, **QUIET)
     assert "left out by exclusion rules added after they were coded" in (out / "summary.txt").read_text(encoding="utf-8")
-    assert "left out because the animal was damaged" in (out / "methods_text.md").read_text(encoding="utf-8")
+    # one file matches *mutant_01*: 6 coded, 1 left out after coding
+    assert ("6 of 6 images were included. After the images were coded, 1 image was left out because the animal was "
+            "damaged, by an exclusion rule added after coding, before scoring began. On ") in \
+        (out / "methods_text.md").read_text(encoding="utf-8")
     merged = read_csv(out / "merged.csv")
     assert any(r["left_out_after_scoring"] == "the animal was damaged" for r in merged)
 

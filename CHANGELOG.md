@@ -247,6 +247,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with flat-field correction where some images had no slide images of their
   own session. Run Unblind again to rewrite methods_text.md; no number changes.
 
+**The Methods draft gives the measurement settings Build used.**
+- The filter size and background ring in the draft were read from config.json at Unblind, so a hand edit
+  after scoring was reported as what was done. The draft now gives the values the last Build recorded in
+  `log.md`, and adds a note naming any change, because outlines saved after it were measured with the new
+  values.
+- **Who is affected:** projects whose filter size or ring was changed by hand after Build. Run Unblind again
+  to rewrite methods_text.md; no number changes.
+
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
   OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats
@@ -265,6 +273,11 @@ Fixes from an independent review of 1.26.31, one item at a time.
   interval as percentiles and the 10% rule; quartiles; the exact/random switch at 100,000 rearrangements;
   bleed-through through the origin, median over controls and the VIF limit of 10; autofluorescence over three
   planes with a cutoff of 3 SD; the dim check per settings group and at the cutoff.
+- Methods draft: the numbers in each sentence are asserted, on a fixture with four genotypes and images left
+  out: images included and left out (by reason), coded_by, scored_by and the imaging answer, first and last
+  scoring dates, images scored, filter size and ring, the number of tests each correction counts (3 against a
+  reference, 6 for every pair, 2 planned), exact or random rank p-values, the interaction, repeat and
+  second-scorer agreement and kappa, and the flat-field, bleed-through and autofluorescence numbers.
 
 ## 1.26.31
 
