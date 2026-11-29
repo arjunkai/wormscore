@@ -391,6 +391,11 @@ Fixes from an independent review of 1.26.31, one item at a time.
   cites Cohen 1960 and 1968. METHODS.md said the Mann-Whitney test "is about" A; Vargha & Delaney show that its
   null is equal distributions and that, with unequal spread, its error rate for A = 0.5 drifts from 5%, so it now
   says that.
+- The paper follows JOSS's 2026 rules: about 1,600 words (limit 1,750), plainer Summary, a reason for not
+  extending an existing tool, the reading checks and demonstrations moved into the research impact
+  statement, and the AI disclosure in the form JOSS asks for. The bib gives versions, years and Zenodo
+  DOIs for the file readers. CONTRIBUTING.md says how to report a problem and what a change needs.
+  Nobody is affected.
 - docs/SOURCES.md lists every published source the app relies on: what each is cited for, the page or
   equation, how it was checked in the review (full text, cited page, or not yet checked), which choices are
   the app's own, and the test that pins the computation. README and METHODS.md link to it. Nobody is affected.
