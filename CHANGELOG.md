@@ -330,6 +330,8 @@ Fixes from an independent review of 1.26.31, one item at a time.
   of the command line; copying data; 53 settings-check refusals and 26 form-builder refusals with their exact
   messages, starting from settings that pass; 16 criteria-file refusals; "Not now" is the default update
   answer between Build and Unblind.
+- The suite has 1,248 tests (865 before the review); docs/METHODS.md and the paper give the number and say
+  which tests run where and which skip, with the reason.
 
 ## 1.26.31
 

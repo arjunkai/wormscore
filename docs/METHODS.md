@@ -69,8 +69,15 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 786 tests in 1.26.23) runs on GitHub
-  for every change ([tests.yml](../.github/workflows/tests.yml)).
+- **Automated tests.** The test suite (`tests/`, 1,248 tests after the review of 1.26.31; 786 in
+  1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
+  macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
+  in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
+  samples). Where a test cannot run it is listed as skipped, with the reason: four page checks that
+  measure text with the Windows and Mac system fonts skip on Linux, and the two comparisons of built
+  files with those 1.26.17 made run only with the image and numeric library versions that made them.
+  Most numbers the tests check were worked out by hand or with another library, not taken from the
+  app's own output.
 - **The microscope software.** Check the reading was compared field by field with the vendor's software
   on real files, and every value matched:
   - LAS X Office, on a TCS SP8 file (1.26.18); then LAS X Office 1.4.11 on 21 images (1.26.23): 16 from

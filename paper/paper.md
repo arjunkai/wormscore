@@ -133,8 +133,10 @@ images measure one scorer's consistency, and a second scorer can score a package
 another computer; both are reported as percent agreement and Cohen's kappa. The draft Methods text
 includes a table of who knew the genotype at each stage.
 
-**Testing the reading.** The automated test suite (786 tests at version 1.26.23) runs on GitHub for
-every change and builds the Windows and macOS apps. A tool in the repository compares wormscore's
+**Testing the reading.** The automated test suite (1,248 tests after an independent review of version
+1.26.31) runs on GitHub for every push, including tests that read real Nikon, Olympus, Leica and Zeiss
+files and drive the scoring page in two browser engines; the Windows and macOS apps are built for every
+push that changes the app's code or packaging. A tool in the repository compares wormscore's
 reading of each file with Bio-Formats' and prints every difference. The values shown by the "Check the
 reading" command were compared field by field with the vendors' own software (LAS X, ZEN,
 NIS-Elements Viewer and OlyVIA) on real files, and the reading of files from 33 public datasets was
