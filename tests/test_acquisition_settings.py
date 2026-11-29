@@ -258,7 +258,8 @@ def test_a_new_scan_that_changes_settings_groups_warns_and_records_it(built_befo
 
 
 def test_settings_text_that_changes_for_every_image_alike_moves_no_image(tmp_path, monkeypatch):
-    """Both images at the same gain: the text in the key changes, the group does not, so nothing is warned."""
+    """Both images at the same gain: the text in the key changes, the group does not. Review of 1.26.31: it is said
+    (before, nothing was), because the rebuild writes the new settings into key.csv and the Methods draft's table."""
     project = make_demo(tmp_path / "p", n_per_group=1, log=quiet)
     for k, name in enumerate(("demo_control_01.ome.tif", "demo_mutant_01.ome.tif")):
         write_ome(project / "data" / name, gain=2, bits=16, seed=k)
@@ -267,12 +268,16 @@ def test_settings_text_that_changes_for_every_image_alike_moves_no_image(tmp_pat
         inventory(project, log=quiet)
     prepare(project, log=quiet)
     inventory(project, log=quiet)
-    assert scan_changes(project) == {"lines": [], "kinds": [], "letters": {("OME-TIFF (instrument not named)", "gain 2; detector 600 V"): "A"},
+    said = "the recorded settings of 2 coded images in settings group A are read differently (same group)"
+    assert scan_changes(project) == {"lines": [said], "kinds": ["rebuild"],
+                                     "letters": {("OME-TIFF (instrument not named)", "gain 2; detector 600 V"): "A"},
                                      "changed": True, "reworded": None, "channel_codes": {}}
     lines = []
     prepare(project, log=lines.append)
-    assert not any(line.startswith("Warning") for line in lines)
+    (warning,) = [line for line in lines if line.startswith("Warning")]
+    assert said in warning
     assert {r["settings_group"] for r in read_csv(project / "key" / "key.csv")} == {"A"}
+    assert {r["settings"] for r in read_csv(project / "key" / "key.csv")} == {"gain 2; detector 600 V"}
 
 
 def test_a_new_scan_that_changes_the_bit_depth_warns_and_records_it(tmp_path):

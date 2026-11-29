@@ -206,6 +206,20 @@ def scan_changes(project, cfg=None):
         moves = Counter((r["settings_group"], letters[(s["system"], s["settings"])]) for r, s in pairs)
         out["lines"] += [f"{n} coded image{'s' if n != 1 else ''} move{'' if n != 1 else 's'} from settings group {a} to {b}"
                          for (a, b), n in sorted(moves.items()) if a != b]
+        # review of 1.26.31: a new reading of the microscope's name, or of a whole group's settings, keeps the
+        # letters, so no line said it; a rebuild that keeps the codes then wrote the new values into key.csv and
+        # the Methods draft's settings table without a word
+        if out["reworded"] is None:
+            renamed = Counter((r["system"], s["system"]) for r, s in pairs if r["system"] != s["system"])
+            out["lines"] += [f"the microscope of {n} coded image{'s' if n != 1 else ''} is now read as \"{b}\" "
+                             f"(was \"{a}\")" for (a, b), n in sorted(renamed.items())]
+            moved_from = {a for (a, b), n in moves.items() if a != b}      # a move line already says those groups changed
+            resettled = Counter(r["settings_group"] for r, s in pairs if r["system"] == s["system"]
+                                and same_reading(r["system"], r["settings"]) != same_reading(s["system"], s["settings"])
+                                and r["settings_group"] == letters[(s["system"], s["settings"])]
+                                and r["settings_group"] not in moved_from)
+            out["lines"] += [f"the recorded settings of {n} coded image{'s' if n != 1 else ''} in settings group {g} "
+                             "are read differently (same group)" for g, n in sorted(resettled.items())]
     levels = Counter()
     for r, s in pairs:
         meta = project / "blind" / r["code"] / "meta.json"
@@ -219,6 +233,11 @@ def scan_changes(project, cfg=None):
                     if r.get("pixel_um") not in (None, "") and abs(float(r["pixel_um"]) - float(s["pixel_um"] or 0)) > 1e-9)
     out["lines"] += [f"the pixel size of {n} coded image{'s' if n != 1 else ''} changes from {a:g} to {b:g} um"
                      for (a, b), n in sorted(sizes.items())]
+    # review of 1.26.31: the z-step is named in the Methods draft and decides the z extent
+    steps = Counter((float(r["z_step_um"]), float(s["z_step_um"] or 0)) for r, s in pairs
+                    if r.get("z_step_um") not in (None, "") and abs(float(r["z_step_um"]) - float(s["z_step_um"] or 0)) > 1e-9)
+    out["lines"] += [f"the z-step of {n} coded image{'s' if n != 1 else ''} changes from {a:g} to {b:g} um"
+                     for (a, b), n in sorted(steps.items())]
     out["lines"] += [f"the saturation level of {n} coded image{'s' if n != 1 else ''} changes from {a} to {b}"
                      for (a, b), n in sorted(levels.items())]
     # 1.26.18: a Micro-Manager z-stack described only in its companion file is now read whole
@@ -240,6 +259,12 @@ def scan_changes(project, cfg=None):
                                 f"; {low} below the minimum ({cfg['inclusion']['min_objective_magnification']}x) "
                                 f"stay{'s' if low == 1 else ''} in, as {'it was' if low == 1 else 'they were'} coded "
                                 f"before it was read" if low else ""))
+    # review of 1.26.31: an objective read differently (not only newly read) is named in the Methods draft too
+    other = Counter((" ".join(r["objective"].split()), " ".join(s["objective"].split())) for r, s in pairs
+                    if (r.get("objective") or "").strip() and (s.get("objective") or "").strip()
+                    and " ".join(r["objective"].split()) != " ".join(s["objective"].split()))
+    out["lines"] += [f"the objective of {n} coded image{'s' if n != 1 else ''} is now read as {b} (was {a})"
+                     for (a, b), n in sorted(other.items())]
     # 1.26.23: a coded image the inclusion rules now leave out (a newer reading, or a rule changed): a rebuild
     # that keeps the codes stops ("The included images differ from the existing key"), and the card said
     # nothing about it before

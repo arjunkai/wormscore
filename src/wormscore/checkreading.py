@@ -364,7 +364,7 @@ def describe(img, cfg, path):
               _row("Z-step", said(img["z_step_um"], " um") if img["n_z"] > 1 or img["z_step_um"] else "one plane, no z-step"),
               _row("Planes", str(img["n_z"])),
               _row("Image size", f"{img['width']} x {img['height']} pixels"
-                   + (f", {img['n_t']} time points (only the first is used)" if img["n_t"] > 1 else "")),
+                   + _time_points(img["n_t"], cfg)),
               _row("Bit depth", str(img["bits"])),
               "", "Channels, in the file's order" + (" (Leica: named by colour table)" if img["format"] == "Leica LIF" else "")]
     width = max([18] + [len(n) + 2 for n in names if len(n) < 40])
@@ -457,3 +457,14 @@ def text_for(path, series=None, project=None):
         return check_reading(path, series, project)
     except NotRead as exc:
         return str(exc)
+
+
+def _time_points(n_t, cfg):
+    """Review of 1.26.31: a time series was said to be read at its first time point, but Build leaves out an image
+    with more time points than inclusion.max_time_points (1 by default)."""
+    if n_t <= 1:
+        return ""
+    limit = int(((cfg or {}).get("inclusion") or {}).get("max_time_points") or 1)
+    if n_t > limit:
+        return f", {n_t} time points (Build leaves it out: the project allows {limit})"
+    return f", {n_t} time points (only the first is used)"

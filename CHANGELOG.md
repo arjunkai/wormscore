@@ -276,6 +276,19 @@ Fixes from an independent review of 1.26.31, one item at a time.
   100,000 random rearrangements". It now says "exact".
 - **Who is affected:** projects with such a rank outcome; run Unblind again to rewrite methods_text.md.
 
+**Scan data again says every change a rebuild would write.**
+- After a newer reading, a rebuild that keeps the codes wrote new values into key.csv and the Methods draft
+  without a word when coded images kept their settings group: settings read differently for a whole group
+  (a newly read gain, for example), a microscope read under another name, a new z-step, or an objective read
+  differently. The Build card, the Build log and `log.md` now say each, as they did for group moves and pixel
+  sizes.
+- Check the reading said a time series was read at its first time point; with the default
+  `max_time_points` of 1 Build leaves it out, and Check the reading now says so.
+- Exporting criteria refuses a file that importing would refuse (over 60 MiB with its reference images, or
+  over 100 images), instead of writing it.
+- **Who is affected:** projects scanned again by a newer version after coding: the Build card may show lines
+  it did not show before. Nothing changes until the rebuild, and scores never change.
+
 **Citations checked against their sources.** Each source was opened and read for the sentence that cites it.
 - Gut granules are brightest in blue: that is Coburn et al. 2013 (maximal at 340/430 nm), not Pincus et al.
   2016, which shows the broad spectrum and the overlap with GFP. The autofluorescence paragraph of the

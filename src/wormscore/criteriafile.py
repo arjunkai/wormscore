@@ -77,8 +77,15 @@ def export(project, model, name, version="", citation=""):
            "citation": citation, "exported": f"{dt.datetime.now():%Y-%m-%d %H:%M}",
            "wormscore": __version__, "sha256": checksum(m, project), "criteria": m, "images": images}
     slug = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()[:50] or "criteria"
-    return f"{slug}{'-v' + re.sub(r'[^A-Za-z0-9.]+', '-', version) if version else ''}{SUFFIX}", \
-        json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+    text = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+    # review of 1.26.31: export wrote files that import then refused (too large, or too many images)
+    if len(images) > MAX_IMAGES:
+        raise ValueError(f"These criteria have {len(images)} reference images; a criteria file can hold {MAX_IMAGES}. "
+                         "Remove some first.")
+    if len(text) > MAX_FILE_BYTES:
+        raise ValueError(f"With their reference images these criteria would make a file of {len(text) // 2**20} MiB; "
+                         f"a criteria file can be at most {MAX_FILE_BYTES // 2**20} MiB. Use smaller or fewer images.")
+    return f"{slug}{'-v' + re.sub(r'[^A-Za-z0-9.]+', '-', version) if version else ''}{SUFFIX}", text
 
 
 def write_export(project, folder, model, name, version="", citation=""):

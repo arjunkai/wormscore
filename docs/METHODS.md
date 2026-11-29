@@ -1494,7 +1494,10 @@ what an existing project shows.
   camera files were read as 16-bit. A project built earlier keeps its settings groups and saturation
   level until it runs Scan data again. If the new scan would change them for images that already have
   a code, the Build card says what would change, and the rebuild that applies it records the same in
-  `log.md` (for example "4 coded images move from settings group A to B"). Scores never change.
+  `log.md` (for example "4 coded images move from settings group A to B"). Scores never change. From
+  the review of 1.26.31 it also says when coded images keep their group but their recorded settings,
+  microscope name, z-step or objective are read differently (all of which the Methods draft reports);
+  before, only group moves, pixel size, planes, saturation and a newly read objective were said.
 - **Before 1.26.11,** laser power and detector voltage were not read for Nikon A1 and AX confocals.
 - **Before 1.26.12,** an OME-TIFF value given on the instrument's detector or light source, not on the
   channel, was not read.
