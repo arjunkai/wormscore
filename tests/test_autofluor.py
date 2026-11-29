@@ -67,6 +67,11 @@ def test_a_cell_bright_in_the_unlabelled_channel_is_flagged(project):
     assert again.count(AF.METHODS_HEAD) == 1
     para = lambda t: t.split(AF.METHODS_HEAD)[1].split("\n\n")[0]
     assert para(again) == para(text)
+    # review of 1.26.31: "brightest in blue" is Coburn et al.'s finding (gut granules, maximal at 340/430 nm);
+    # Pincus et al. show the spectrum is broad and overlaps GFP
+    assert para(text).startswith(" Gut granules fluoresce across the spectrum (Pincus et al. 2016, Aging (Albany NY) "
+                                 "8:889), brightest with a DAPI-type filter set (Coburn et al. 2013, PLoS Biol "
+                                 "11:e1001613), while the reporter does not.")
 
 
 def test_the_home_page_offers_it_after_unblinding(project):

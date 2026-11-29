@@ -276,6 +276,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
   100,000 random rearrangements". It now says "exact".
 - **Who is affected:** projects with such a rank outcome; run Unblind again to rewrite methods_text.md.
 
+**Citations checked against their sources.** Each source was opened and read for the sentence that cites it.
+- Gut granules are brightest in blue: that is Coburn et al. 2013 (maximal at 340/430 nm), not Pincus et al.
+  2016, which shows the broad spectrum and the overlap with GFP. The autofluorescence paragraph of the
+  Methods draft, docs/METHODS.md and the help text now cite each for its own claim; "Aging" reads "Aging
+  (Albany NY)".
+- **Who is affected:** projects that ran the autofluorescence check; run it or Unblind again to rewrite the
+  paragraph. No number changes.
+
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
   OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats

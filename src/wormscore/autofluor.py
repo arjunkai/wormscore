@@ -2,8 +2,8 @@
 (meant to be one that carries no label; the app cannot know, so the Methods draft asks the author to confirm).
 
 C. elegans gut granules (lysosome-related organelles) fluoresce across the spectrum: brightest in blue
-(a DAPI-type filter set), and also in green, where they overlap GFP (Pincus et al. 2016, Aging 8:889;
-Coburn et al. 2013, PLoS Biol 11:e1001613). A GFP-labelled neuron is bright in the reporter channel only.
+(a DAPI-type filter set; Coburn et al. 2013, PLoS Biol 11:e1001613), and also in green, where they overlap GFP
+(Pincus et al. 2016, Aging (Albany NY) 8:889). A GFP-labelled neuron is bright in the reporter channel only.
 So in images that also recorded a channel with no label (role "other": for example blue), a scored region
 that is bright there too may be a gut granule rather than the cell.
 
@@ -198,9 +198,9 @@ def methods_sentence(project):
     if not s:
         return ""
     per = "; ".join(f"{g}, {v['flagged']} of {v['regions']}" for g, v in s["by_genotype"].items())
-    return (f"{METHODS_HEAD} Gut granules fluoresce across the spectrum, brightest with a DAPI-type "
-            "filter set (Pincus et al. 2016, Aging 8:889; Coburn et al. 2013, PLoS Biol 11:e1001613), "
-            "while the reporter does not. Each scored "
+    # review of 1.26.31: "brightest in blue" is Coburn's finding; Pincus shows the spectrum and the overlap with GFP
+    return (f"{METHODS_HEAD} Gut granules fluoresce across the spectrum (Pincus et al. 2016, Aging (Albany NY) 8:889), brightest "
+            "with a DAPI-type filter set (Coburn et al. 2013, PLoS Biol 11:e1001613), while the reporter does not. Each scored "
             # review of 1.26.31: any channel the project does not use is checked (a blue one first, by name), so the
             # draft cannot know it is unlabelled; and the plane is chosen from the unfiltered reporter mean
             f"region was therefore also measured in the {s['channel']} channel, which wormscore does not use as the "

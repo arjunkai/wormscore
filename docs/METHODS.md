@@ -749,8 +749,9 @@ identity channels label the same cells, so a slope against one alone also picks 
 ### Gut autofluorescence check
 
 Optional, after unblinding. C. elegans gut granules fluoresce across the spectrum, brightest with a
-DAPI-type filter set and also in green, where they overlap GFP (Pincus et al. 2016, Aging 8:889;
-Coburn et al. 2013, PLoS Biol 11:e1001613).
+DAPI-type filter set (Coburn et al. 2013, PLoS Biol 11:e1001613), and also in green, where they overlap GFP
+(Pincus et al. 2016, Aging (Albany NY) 8:889). Before the review of 1.26.31 Pincus et al. was cited for "brightest in blue" too; that is
+Coburn et al.'s finding.
 
 It applies to images that recorded a channel the project does not use as the reporter, an identity
 channel or brightfield (a channel named DAPI, Hoechst, blue, BFP, CFP, 405 or UV is preferred). It is
