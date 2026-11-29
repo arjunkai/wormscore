@@ -109,7 +109,9 @@ def outcome_sentences(cfg, outcome_tests, run=True, tables=()):
             out.append(
                 f"For {oc['name']}, asked once per animal, an animal was defective if the answer to {qs} was "
                 f"{_or(oc['defect_answers'])}"
-                + (f"; an answer of {_or(unclear)} left the animal out" if unclear else "")
+                + (f"; an answer of {_or(unclear)} left the animal out"
+                   + (" unless another of these questions had a defect answer" if len(oc["questions"]) > 1 else "")
+                   if unclear else "")
                 + "." + compared)
             continue
         if stats.outcome_scope(cfg, oc) == "side":
@@ -117,7 +119,7 @@ def outcome_sentences(cfg, outcome_tests, run=True, tables=()):
                 f"For {oc['name']}, asked for the left and the right side of each animal, a side was defective if "
                 f"the answer to {qs} was {_or(oc['defect_answers'])}"
                 + (f", and an answer of {_or(unclear)} left out the "
-                   f"{'animal' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'side'}" if unclear else "")
+                   f"{'animal unless another side was defective' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'side'}" if unclear else "")
                 + ". An animal was defective if either assessed side was; animals with no assessed side were left "
                 "out." + compared)
             continue
@@ -125,7 +127,7 @@ def outcome_sentences(cfg, outcome_tests, run=True, tables=()):
             f"For {oc['name']}, a neuron was defective if the answer to {qs} was {_or(oc['defect_answers'])}; "
             f"neurons called {_or(oc.get('not_visible_calls', ['missing']))} were not assessed"
             + (f", and an answer of {_or(unclear)} left out the "
-               f"{'animal' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'neuron'}" if unclear else "")
+               f"{'animal unless another neuron was defective' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'neuron'}" if unclear else "")
             + ". An animal was defective if any assessed neuron was; animals with no assessed neuron were left "
             "out." + compared)
     return out

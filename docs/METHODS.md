@@ -976,7 +976,10 @@ example `can't tell`).
 - A neuron whose call is in `not_visible_calls` (default `missing`) is not assessed, because its
   processes cannot be judged.
 - An unclear answer leaves out that neuron (`"unclear": "exclude_neuron"`, the default) or the whole
-  animal (`"exclude_animal"`).
+  animal (`"exclude_animal"`), except that under either rule an animal with another neuron defective is
+  counted defective: no answer for the unclear neuron could change that. (The same holds for sides, and
+  for an animal outcome of several questions when another answer is a defect.) Before the review of
+  1.26.31 this page and the Methods draft said `exclude_animal` always left the animal out.
 - An animal is defective if any assessed neuron is defective. Animals with no assessed neuron are
   left out and counted in their own columns, as are animals with a question left unanswered.
 - **Limit: the share depends on how many neurons were assessed.** An animal with one neuron assessed

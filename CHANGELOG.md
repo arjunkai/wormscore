@@ -94,6 +94,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a question outcome where some neuron was not assessed. At the next
   Unblind they get the new column and sentences; no number changes.
 
+**`exclude_animal` is described as it is applied.**
+- The docs and the Methods draft said an unclear answer under `"unclear": "exclude_animal"` left the animal
+  out; the code counts the animal defective when another neuron (or side) is defective, and leaves it out
+  only otherwise. The text now says so. The rule, and every number, is unchanged.
+- **Who is affected:** projects with a question outcome using `exclude_animal`. Run Unblind again to
+  rewrite methods_text.md.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

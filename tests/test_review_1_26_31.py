@@ -493,3 +493,37 @@ def test_unequal_neurons_assessed_are_counted_and_warned(fresh_project):
     assert ("2 of 6 animals had a neuron not assessed (control 0 of 3, mutant 2 of 3). An animal with fewer neurons "
             "assessed has fewer chances to be counted defective, so this share depends on how many neurons were "
             "assessed") in statistics(out)
+
+
+# ------------------------------------------------------------------ review #11: exclude_animal, as the code applies it
+
+@pytest.mark.parametrize("scope", ["neuron", "side"])
+def test_exclude_animal_is_described_as_applied(scope):
+    from wormscore import config as C
+    from wormscore import methods, stats
+    q = {"id": "dl", "label": "Dendrite", "options": ["full", "short", "can't tell"]}
+    oc = {"name": "short", "questions": ["dl"], "defect_answers": ["short"], "unclear_answers": ["can't tell"],
+          "unclear": "exclude_animal"}
+    key = "neuron_questions" if scope == "neuron" else "side_questions"
+    cfg = C.merge(C.DEFAULTS, {"scoring": {key: [q]}, "unblinding": {"question_outcomes": [oc]}})
+    if scope == "neuron":
+        row = {"score_n1_call": "normal", "score_n1_dl": "can't tell", "score_n2_call": "normal", "score_n2_dl": "short"}
+        clean = dict(row, score_n2_dl="full")
+    else:
+        row = {"score_left_dl": "can't tell", "score_right_dl": "short"}
+        clean = dict(row, score_right_dl="full")
+    # what the code does: another defective neuron (side) counts the animal; otherwise it is left out
+    assert stats.outcome_state(row, cfg, oc) == "defect" and stats.outcome_state(clean, cfg, oc) == "unclear"
+    (s,) = methods.outcome_sentences(cfg, [])
+    assert f"an answer of can't tell left out the animal unless another {scope} was defective" in s
+
+
+def test_an_animal_outcome_of_two_questions_says_a_defect_answer_wins():
+    from wormscore import config as C
+    from wormscore import methods, stats
+    qs = [{"id": i, "label": i, "options": ["yes", "no", "can't tell"]} for i in ("a1", "a2")]
+    oc = {"name": "x", "questions": ["a1", "a2"], "defect_answers": ["no"], "unclear_answers": ["can't tell"]}
+    cfg = C.merge(C.DEFAULTS, {"scoring": {"animal_questions": qs}, "unblinding": {"question_outcomes": [oc]}})
+    assert stats.outcome_state({"score_a_a1": "can't tell", "score_a_a2": "no"}, cfg, oc) == "defect"
+    (s,) = methods.outcome_sentences(cfg, [])
+    assert "left the animal out unless another of these questions had a defect answer" in s
