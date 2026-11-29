@@ -1225,6 +1225,15 @@ With a reason typed in the app:
   draft give the number and the reason. From 1.26.27 this holds however the rule was added (in the app
   or in config.json by hand), and the images stay coded: a rebuild that keeps the codes, or Add new
   images, keeps them in the blind set with a warning instead of stopping.
+- when such a rule was added is read from `log.md`, which records the exclusion rules at the first score,
+  at each folder change made in the app and at each unblinding (review of 1.26.31). The Methods draft says
+  whether the rule was added before scoring began, after it, or after the genotypes were first revealed
+  (then "so not blind to genotype"), and puts a bracket for the author where `log.md` does not record it
+  (a rule written by hand in a project scored before this record existed). When any rule was added after
+  scoring began or at a time not recorded, the draft says the inclusion rules were set "before the images
+  were coded" instead of "before scoring", and every test row gets a `late_exclusion` column naming the
+  number of images and the latest timing. Before, the draft read as if every rule had been set before
+  scoring, even for a rule added after unblinding.
 
 Folders with coded images cannot be removed.
 

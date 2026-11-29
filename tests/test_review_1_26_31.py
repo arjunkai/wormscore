@@ -142,3 +142,91 @@ def test_old_change_rows_take_the_reason_from_the_log(fresh_project):
     out = unblind(fresh_project, finished=True, **QUIET)
     assert "(reason: typed in an earlier version), before the first unblinding" in \
         (out / "summary.txt").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ review #3: when a late exclusion rule was added
+
+DAMAGED = {"match": "*mutant_01*", "reason": "the animal was damaged"}
+
+
+def exclude_in_app(project, reason="found on re-reading the notes"):
+    body = body_of(project)
+    body["sources"][0]["exclude"] = [DAMAGED]
+    body["folders_reason"] = reason
+    E.save(project, body)
+
+
+def lock_first_score(project):
+    """What the scoring page writes to log.md just before the first score is saved."""
+    from wormscore import config as C
+    from wormscore.scoreform import record_first_score
+    record_first_score(project, C.load(project))
+
+
+def all_tests(out):
+    return read_csv(out / "fisher_tests.csv")
+
+
+def at(monkeypatch, when):
+    """Write the next log.md sections at this time."""
+    from wormscore import files
+    monkeypatch.setattr(files, "now", lambda: when)
+
+
+def test_an_exclusion_added_after_the_first_unblinding_is_dated_and_marks_the_tests(fresh_project, monkeypatch):
+    at(monkeypatch, "2026-01-01 10:00")
+    lock_first_score(fresh_project)
+    score_split(fresh_project, saved="2026-01-01 10:05:00")
+    at(monkeypatch, "2026-01-02 09:00")
+    first = unblind(fresh_project, finished=True, **QUIET)
+    assert "late_exclusion" not in all_tests(first)[0]
+    at(monkeypatch, "2026-01-03 09:00")
+    exclude_in_app(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert "Inclusion rules were set before scoring" not in text
+    assert "Inclusion rules were set before the images were coded and applied without regard to genotype: 6 of 6" in text
+    assert ("After the images were coded, 1 image was left out because the animal was damaged, by an exclusion rule "
+            "added after the genotypes were first revealed on 2026-01-02, so not blind to genotype.") in text
+    (t,) = all_tests(out)
+    assert t["late_exclusion"] == "1 image left out by an exclusion rule added after the first unblinding"
+    assert "(added after the first unblinding)" in (out / "summary.txt").read_text(encoding="utf-8")
+
+
+def test_an_exclusion_added_after_scoring_began_but_before_unblinding(fresh_project, monkeypatch):
+    at(monkeypatch, "2026-01-01 10:00")
+    lock_first_score(fresh_project)
+    score_split(fresh_project, saved="2026-01-01 10:05:00")
+    at(monkeypatch, "2026-01-01 11:00")
+    exclude_in_app(fresh_project)
+    at(monkeypatch, "2026-01-02 09:00")
+    out = unblind(fresh_project, finished=True, **QUIET)
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert ("1 image was left out because the animal was damaged, by an exclusion rule added after scoring began, "
+            "before the genotypes were first revealed.") in text
+    assert "Inclusion rules were set before the images were coded" in text
+    (t,) = all_tests(out)
+    assert t["late_exclusion"] == "1 image left out by an exclusion rule added after scoring began"
+
+
+def test_an_exclusion_added_by_hand_before_scoring_reads_as_set_before_scoring(fresh_project):
+    edit_config(fresh_project, lambda c: c["sources"][0].update(exclude=[DAMAGED]))
+    lock_first_score(fresh_project)
+    score_split(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert "Inclusion rules were set before scoring and applied without regard to genotype: 6 of 6" in text
+    assert ("1 image was left out because the animal was damaged, by an exclusion rule added after coding, "
+            "before scoring began") in text
+    assert "late_exclusion" not in all_tests(out)[0]
+
+
+def test_an_exclusion_with_no_record_of_when_it_was_added_is_bracketed(fresh_project):
+    score_split(fresh_project)
+    edit_config(fresh_project, lambda c: c["sources"][0].update(exclude=[DAMAGED]))
+    out = unblind(fresh_project, finished=True, **QUIET)
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert ("1 image was left out because the animal was damaged, by an exclusion rule added after coding [state "
+            "whether before or after scoring began]") in text
+    (t,) = all_tests(out)
+    assert t["late_exclusion"] == "1 image left out by an exclusion rule added at a time not recorded"

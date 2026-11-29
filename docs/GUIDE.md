@@ -112,7 +112,8 @@ to `log.md`:
   the Methods draft say how many images changed, when, why, and whether it was after you first
   unblinded.
 - A new exclusion rule leaves matching images out at unblinding. The summary and the Methods draft
-  say so. The images keep their codes, so rebuilds and Add new images go on working.
+  say so, and say whether the rule was added after scoring began or after you first unblinded; the tests
+  are then marked (`late_exclusion`). The images keep their codes, so rebuilds and Add new images go on working.
 
 ### 4. Score
 

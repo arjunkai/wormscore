@@ -520,6 +520,17 @@ def kept_below_minimum(project, cfg, key_rows):
             f"kept {'their codes' if many else 'its code'}")
 
 
+def late_when_phrase(when, first_unblinding=""):
+    """Review of 1.26.31: when an exclusion rule that left out coded images was added (unblind.rule_added)."""
+    revealed = "the genotypes were first revealed" + (f" on {first_unblinding}" if first_unblinding else "")
+    return {("before", "before"): "after coding, before scoring began",
+            ("after", "before"): "after scoring began, before the genotypes were first revealed",
+            ("after", "after"): f"after {revealed}, so not blind to genotype",
+            ("?", "before"): "after coding [state whether before or after scoring began]",
+            ("after", "?"): f"after scoring began [state whether before or after {revealed}]",
+            }.get(tuple(when), f"after coding [state whether before or after scoring began and {revealed}]")
+
+
 def genotype_change_phrase(changes, first_unblinding=""):
     """Review of 1.26.31: ". After scoring began, the genotype rules were changed and N images were assigned
     another genotype on DATE because REASON, before the genotypes were first revealed (...)", one clause per
@@ -564,12 +575,14 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "",
         "**Blinded scoring.** "
         f"{imaging} " + "".join(x + " " for x in looked[:1]) + f"Images were then coded and scored blind with {software_phrase(project)} "
-        "(https://github.com/arjunkai/wormscore). Inclusion rules were set before scoring and applied "
-        f"without regard to genotype: {n_included} of {n_included + n_excluded} images were included"
+        "(https://github.com/arjunkai/wormscore). Inclusion rules were set before "
+        + ("scoring" if all(w == ("before", "before") for _, w in (late_excluded or {})) else "the images were coded")
+        + f" and applied without regard to genotype: {n_included} of {n_included + n_excluded} images were included"
         + (" (the reason for each exclusion is listed in excluded.csv)" if n_excluded else "")
-        + (". After the images were coded, " + "; ".join(f"{n} image{'s were' if n != 1 else ' was'} left out because "
-                                                  f"{why.rstrip('.') or '[reason]'}" for why, n in sorted(late_excluded.items()))
-           + " (by exclusion rules added since)" if late_excluded else "")
+        + (". After the images were coded, " + "; ".join(
+            f"{n} image{'s were' if n != 1 else ' was'} left out because {why.rstrip('.') or '[reason]'}, by an "
+            f"exclusion rule added {late_when_phrase(when, first_unblinding)}"
+            for (why, when), n in sorted(late_excluded.items())) if late_excluded else "")
         + kept_below_minimum(project, cfg, key_rows)
         + genotype_change_phrase(genotype_changes, first_unblinding)
         + f". On {coded_date(project)}, "

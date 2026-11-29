@@ -350,7 +350,7 @@ def save(project, body):
     if was_locked and folders_reason(body):
         lines = folder_changes(project, old_raw, raw, folders_reason(body))
         if lines:
-            append_log(project, FOLDERS_TITLE, lines)
+            append_log(project, FOLDERS_TITLE, lines + [C.EXCLUDE_LOG + C.exclude_record(cfg)])
     if marker_lines:
         markers.record_change(project, marker_lines,
                               markers.unlock_reason(body["markers"]) if scoring_started(project) else "")

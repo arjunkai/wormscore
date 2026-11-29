@@ -292,7 +292,8 @@ def record_first_score(project, cfg):
     from .files import append_log
     from .pipeline import interaction_log_lines
     # 1.15.0: the analysis settings too, so a change made after Build is the one that counts
-    append_log(project, "first score: score form locked", form_log_lines(cfg, project) + interaction_log_lines(cfg, project))
+    append_log(project, "first score: score form locked", form_log_lines(cfg, project) + interaction_log_lines(cfg, project)
+               + [C.EXCLUDE_LOG + C.exclude_record(cfg)])
 
 
 def _logged_parameters(project, first_score):

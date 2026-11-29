@@ -381,6 +381,18 @@ def exclude_rule_for(cfg, source_name, rel_path):
     return None
 
 
+# Review of 1.26.31: the exclusion rules as log.md records them at the first score, each in-app folder change and
+# each unblinding, so unblinding can say when a rule that left out coded images was added.
+EXCLUDE_LOG = "Exclusion rules in config.json: "
+
+
+def exclude_record(cfg):
+    """{folder name: [match, ...]} of the exclusion rules, as a JSON string."""
+    import json
+    return json.dumps({s.get("name"): sorted(r["match"] for r in s["exclude"])
+                       for s in cfg["sources"] if s.get("exclude")}, sort_keys=True)
+
+
 INTERACTION_MODELS = ("product", "additive", "min")
 INTERACTION_TESTS = ("binomial", "likelihood_ratio")
 

@@ -24,7 +24,7 @@ def stack_shapes(rows):
     return shapes
 
 
-def excluded_after_scoring(project, cfg, rows):
+def excluded_after_scoring(project, cfg, rows, rules=False):
     """{code: reason} for coded images matching an exclusion rule: rules added after the image was coded
     (Build keeps such images coded). 1.21.2 applied them only in projects whose image folders were changed
     in the app after scoring began; a rule written into config.json by hand was counted with a warning.
@@ -48,8 +48,65 @@ def excluded_after_scoring(project, cfg, rows):
                 continue
         rule = C.exclude_rule_for(cfg, r["source"], rel)
         if rule:
-            out[r["code"]] = rule.get("reason", "")
+            out[r["code"]] = (r["source"], rule) if rules else rule.get("reason", "")
     return out
+
+
+def _exclude_records(project):
+    """[(section time, section title, {folder: [match]})] of every exclusion-rule record in log.md."""
+    log_path = Path(project) / "log.md"
+    out, ts, title = [], "", ""
+    for line in (log_path.read_text(encoding="utf-8").splitlines() if log_path.is_file() else []):
+        if line.startswith("## "):
+            ts, title = line[3:19], line[20:].strip()
+        elif line.startswith("- " + C.EXCLUDE_LOG):
+            try:
+                out.append((ts, title, json.loads(line[2 + len(C.EXCLUDE_LOG):])))
+            except ValueError:
+                pass
+    return out
+
+
+def rule_added(project, history, source, match, earlier):
+    """When an exclusion rule matching coded images was added, from log.md's records (review of 1.26.31):
+    (relative to the first score, relative to the first unblinding), each "before", "after" or "?" (not
+    recorded). Unblinding records the rules each time, the scoring page at the first score, the app at each
+    folder change; a rule written by hand shows in the next record."""
+    recs = _exclude_records(project)
+    has = lambda rec: match in rec[2].get(source, [])
+    first = min((r["saved"] for r in history if r.get("saved")), default="")[:16]
+
+    def at(when, title):
+        upto = [r for r in recs if r[0] <= when]
+        if upto and has(upto[-1]):
+            return "before"
+        if upto and upto[-1][1].startswith(title):     # recorded at that moment, without the rule
+            return "after"
+        return "?"
+    scoring = at(first, "first score") if first else "before"
+    unblinding = at(earlier, "unblinded") if earlier else "before"
+    if unblinding == "after":
+        scoring = "after"
+    elif scoring == "before":
+        unblinding = "before"
+    return scoring, unblinding
+
+
+LATE_WHEN = {("before", "before"): "before scoring began", ("after", "before"): "after scoring began",
+             ("after", "after"): "after the first unblinding"}
+
+
+def late_mark(timings):
+    """The test files' late_exclusion value: images left out by rules added after scoring began, or at a time
+    not recorded ("" when every such rule was added before scoring)."""
+    late = [t for t in timings if t != ("before", "before")]
+    if not late:
+        return ""
+    worst = ("after", "after") if ("after", "after") in late else ("after", "before") if ("after", "before") in late \
+        else late[0]
+    n = len(late)
+    return (f"{n} image{'s' if n != 1 else ''} left out by {'an exclusion rule' if n == 1 else 'exclusion rules'} added "
+            + LATE_WHEN.get(worst, "at a time not recorded"))
 
 
 def first_unblinded(project):
@@ -198,7 +255,11 @@ def unblind(project, finished=False, anyway=False, log=print):
             row[f"auto1_{f}"] = auto[code].get("1", {}).get(f, "")
         rows.append(row)
     out = project / "outputs" / "unblinded"
-    late_excl = excluded_after_scoring(project, cfg, [r for r in rows if not r.get("repeat_of")])        # 1.21.2
+    late_rules = excluded_after_scoring(project, cfg, [r for r in rows if not r.get("repeat_of")], rules=True)  # 1.21.2
+    late_excl = {c: rule.get("reason", "") for c, (_, rule) in late_rules.items()}
+    history = opt(project / "scoring" / "score_history.csv")
+    late_when = {c: rule_added(project, history, src, rule["match"], earlier) for c, (src, rule) in late_rules.items()}
+    late_note = late_mark(list(late_when.values()))
     if late_excl:          # the column only when there are any, so other projects' merged.csv stays as before
         for r in rows:
             r["left_out_after_scoring"] = late_excl.get(r["code"]) or late_excl.get(r.get("repeat_of"), "")
@@ -240,7 +301,10 @@ def unblind(project, finished=False, anyway=False, log=print):
             "listed in key/changes_after_scoring.csv).")
     if late_excl:
         lines.append(f"WARNING: {len(late_excl)} coded image(s) left out by exclusion rules added after they were "
-                     "coded: " + "; ".join(f"{c} ({why})" for c, why in sorted(late_excl.items())) + ".")
+                     "coded: " + "; ".join(f"{c} ({why}) (added {LATE_WHEN.get(late_when[c], 'at a time not recorded')})"
+                                           for c, why in sorted(late_excl.items())) + "."
+                     + (" Rules added after scoring began were not set in advance; the tests are marked (late_exclusion)."
+                        if late_note else ""))
     unscored = [r["code"] for r in rows if not r.get("score_saved")]
     if unscored:
         lines.append(f"Unscored: {', '.join(unscored)}")
@@ -282,7 +346,6 @@ def unblind(project, finished=False, anyway=False, log=print):
     un = cfg["unblinding"]
     ref, alt, cross = un["reference_genotype"], un["alternative"], set(un["allow_cross_microscope"])
     comps = [tuple(c) for c in un["comparisons"]]
-    history = opt(project / "scoring" / "score_history.csv")
     status = plan_status(project, cfg, history)
     if analysis.ref_status(project, cfg, history) == "changed":      # 1.15.0
         status = "changed"
@@ -311,6 +374,8 @@ def unblind(project, finished=False, anyway=False, log=print):
                 t["sources_a"], t["sources_b"] = sources(t[a], t["system"]), sources(t[b], t["system"])
             if status:
                 t["set_before_scoring"] = status
+            if late_note:
+                t["late_exclusion"] = late_note
             if fstatus.startswith("NO"):
                 t["form_recorded_before_scoring"] = "NO"
             if primary:
@@ -600,7 +665,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         added=sorted(Counter(f"{d[:4]}-{d[4:6]}-{d[6:8]}" for d in (r.get("added_on") for r in key_orig) if d).items()),
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
         dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
-        form_changes=form_changes, late_excluded=Counter(late_excl.values()),
+        form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -610,6 +675,7 @@ def unblind(project, finished=False, anyway=False, log=print):
            else " (below the planned minimum; override used)" if len(scores) < need else ""),
         *([f"{len(after_unblinding)} of them scored or changed after the first unblinding ({earlier}): not blind."]
           if after_unblinding else []),
+        C.EXCLUDE_LOG + C.exclude_record(cfg),
         "Merged table: outputs/unblinded/merged.csv; summary: outputs/unblinded/summary.txt; "
         "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv, question_answers.csv; "
         "draft Methods text: methods_text.md",

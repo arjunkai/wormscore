@@ -28,6 +28,16 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects whose genotype rules were changed in the app after scoring began. At the
   next Unblind they get the new warning, column and sentence; no number changes.
 
+**Exclusion rules added after scoring say when.**
+- The Methods draft said "Inclusion rules were set before scoring and applied without regard to genotype"
+  even when a rule that left out coded images was added after scoring began, or after unblinding. `log.md`
+  now records the exclusion rules at the first score, at each folder change and at each unblinding, and the
+  draft, the summary and a new `late_exclusion` column on every test say whether such a rule came before
+  scoring, after scoring began, or after the first unblinding ("so not blind to genotype"). Where no record
+  says, the draft leaves a bracket for you to fill in.
+- **Who is affected:** projects with an exclusion rule added after the images were coded. At the next
+  Unblind the wording changes and the tests may gain the `late_exclusion` column; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**
