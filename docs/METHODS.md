@@ -1326,6 +1326,14 @@ With a reason typed in the app:
 
 Folders with coded images cannot be removed.
 
+### Results files no longer written
+
+Each unblinding rewrites `outputs/unblinded/`. A results file an earlier unblinding wrote and this one does
+not (for example `interaction_test.csv` after the interaction test was removed from the plan) is removed,
+and the summary and `log.md` name it. Before the review of 1.26.31 such files stayed and looked current.
+Only unblinding's own tables are removed; files written by other steps there (the autofluorescence check)
+are kept.
+
 ### methods_text.md
 
 A draft Methods paragraph built from the project files: inclusion counts, the date codes were assigned

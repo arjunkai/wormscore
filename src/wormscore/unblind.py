@@ -16,6 +16,14 @@ from .files import append_log, read_csv, recorded, write_csv  # noqa: F401  (rec
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 
 
+# The results files unblinding writes besides merged.csv, summary.txt and methods_text.md (other steps, such as
+# the autofluorescence check, write their own files here too and are left alone).
+UNBLIND_FILES = ("per_neuron.csv", "penetrance.csv", "fisher_tests.csv", "summary_by_genotype.csv",
+                 "question_answers.csv", "question_outcomes.csv", "question_outcome_tests.csv", "rank_outcomes.csv",
+                 "rank_outcome_tests.csv", "interaction_test.csv", "reliability.csv", "between_scorers.csv",
+                 "scorer_disagreements.csv", "dim_check.csv")
+
+
 def stack_shapes(rows):
     """Count of each (planes x z-step) per settings group. A sum over planes depends on both."""
     shapes = defaultdict(Counter)
@@ -660,28 +668,41 @@ def unblind(project, finished=False, anyway=False, log=print):
         lines.append("")
         lines += [f"* {name}: {note}" for name, note in sorted(notes.items())]
 
-    write_csv(out / "per_neuron.csv", stats.per_neuron_rows(counted, cfg) or [{"note": "no usable counted images"}])
-    write_csv(out / "penetrance.csv", pen_rows or [{"note": "no usable counted images"}])
-    write_csv(out / "fisher_tests.csv", tests or [{"note": stop_note if not run else "no comparison possible"}])
-    write_csv(out / "summary_by_genotype.csv", summary or [{"note": "no usable counted images"}])
-    write_csv(out / "question_answers.csv", answers or [{"note": "no usable counted images"}])
+    # review of 1.26.31: a results file an earlier unblinding wrote and this one does not (an interaction test or
+    # outcome since removed) used to stay, looking current. Only unblinding's own files are removed.
+    written = set()
+
+    def put(path, rows):
+        write_csv(path, rows)
+        written.add(path.name)
+    put(out / "per_neuron.csv", stats.per_neuron_rows(counted, cfg) or [{"note": "no usable counted images"}])
+    put(out / "penetrance.csv", pen_rows or [{"note": "no usable counted images"}])
+    put(out / "fisher_tests.csv", tests or [{"note": stop_note if not run else "no comparison possible"}])
+    put(out / "summary_by_genotype.csv", summary or [{"note": "no usable counted images"}])
+    put(out / "question_answers.csv", answers or [{"note": "no usable counted images"}])
     if un["question_outcomes"]:
-        write_csv(out / "question_outcomes.csv", outcome_rows or [{"note": "no usable counted images"}])
-        write_csv(out / "question_outcome_tests.csv",
+        put(out / "question_outcomes.csv", outcome_rows or [{"note": "no usable counted images"}])
+        put(out / "question_outcome_tests.csv",
                   outcome_tests or [{"note": stop_note if not run else "no comparison possible"}])
     if un.get("rank_outcomes"):
-        write_csv(out / "rank_outcomes.csv", rank_rows or [{"note": "no usable counted images"}])
-        write_csv(out / "rank_outcome_tests.csv",
+        put(out / "rank_outcomes.csv", rank_rows or [{"note": "no usable counted images"}])
+        put(out / "rank_outcome_tests.csv",
                   rank_tests or [{"note": stop_note if not run else "no comparison possible"}])
     if ia:
-        write_csv(out / "interaction_test.csv", itests or [{"note": inote}])
+        put(out / "interaction_test.csv", itests or [{"note": inote}])
     if pairs:
-        write_csv(out / "reliability.csv", rel)
+        put(out / "reliability.csv", rel)
     if second:
-        write_csv(out / "between_scorers.csv", between or [{"note": "no image scored by both"}])
-        write_csv(out / "scorer_disagreements.csv", differ or [{"note": "no disagreements"}])
+        put(out / "between_scorers.csv", between or [{"note": "no image scored by both"}])
+        put(out / "scorer_disagreements.csv", differ or [{"note": "no disagreements"}])
     if C.dim_cutoff(cfg):
-        write_csv(out / "dim_check.csv", dims or [{"note": "no drawn regions with a measured background"}])
+        put(out / "dim_check.csv", dims or [{"note": "no drawn regions with a measured background"}])
+    stale = sorted(n for n in UNBLIND_FILES if n not in written and (out / n).is_file())
+    for n in stale:
+        (out / n).unlink()
+    if stale:
+        lines.append("")
+        lines.append(f"Removed results this unblinding no longer writes: {', '.join(stale)}.")
     excluded = [r for r in opt(project / "outputs" / "excluded.csv") if r.get("local_path")]
     key_orig = [r for r in key.values() if not r.get("repeat_of")]
     (out / "methods_text.md").write_text(methods.statement(
@@ -697,7 +718,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    append_log(project, "unblinded", [
+    append_log(project, "unblinded", [*([lines[-1]] if stale else []),
         f"{len(scores)} images scored at unblinding"
         + (f" (every coded image; fewer than the planned minimum of {need})" if len(scores) < need and all_scored
            else " (below the planned minimum; override used)" if len(scores) < need else ""),

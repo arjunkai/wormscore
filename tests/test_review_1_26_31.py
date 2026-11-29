@@ -752,3 +752,20 @@ def test_two_counted_images_of_one_animal_are_named_in_the_methods_draft(fresh_p
 def test_one_image_per_animal_reads_as_before(fresh_project):
     score_split(fresh_project)
     assert "Each animal was one image and the unit of analysis." in statistics(unblind(fresh_project, finished=True, **QUIET))
+
+
+# ------------------------------------------------------------------ review #20: results no longer written are removed
+
+def test_results_unblinding_no_longer_writes_are_removed(fresh_project):
+    edit_config(fresh_project, lambda c: c["unblinding"].update(interaction=IA, dim_cutoff_sd=3))
+    prepare(fresh_project, **QUIET)
+    score_split(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert (out / "interaction_test.csv").is_file() and (out / "dim_check.csv").is_file()
+    (out / "autofluorescence.csv").write_text("code\n", encoding="utf-8")      # another step's file: kept
+    edit_config(fresh_project, lambda c: [c["unblinding"].pop(k) for k in ("interaction", "dim_cutoff_sd")])
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert not (out / "interaction_test.csv").exists() and not (out / "dim_check.csv").exists()
+    assert (out / "autofluorescence.csv").is_file()
+    note = "Removed results this unblinding no longer writes: dim_check.csv, interaction_test.csv."
+    assert note in (out / "summary.txt").read_text(encoding="utf-8") and note in log(fresh_project)

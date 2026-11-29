@@ -163,6 +163,12 @@ Fixes from an independent review of 1.26.31, one item at a time.
   than once and asks you to say why, or to count one image per animal.
 - **Who is affected:** projects with such images counted. Run Unblind again to rewrite methods_text.md.
 
+**Unblinding removes the results files it no longer writes.**
+- A table an earlier unblinding wrote (for example `interaction_test.csv`, `dim_check.csv` or
+  `question_outcomes.csv`) stayed after its setting was removed, looking current. Unblind now removes its own
+  tables that it no longer writes and names them in the summary and `log.md`. Other steps' files are kept.
+- **Who is affected:** projects whose settings changed between two unblindings.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**
