@@ -26,7 +26,8 @@ jobs:
   # WebKit, and the readers are run on real Nikon, Olympus, Leica and Zeiss files (public OME samples,
   # downloaded once per change of the list and checked by SHA-256).
   browsers-and-samples:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 has no browsers for Ubuntu 26.04 (ubuntu-latest since late 2026)
+    runs-on: ubuntu-24.04
     env:
       WORMSCORE_SAMPLE_TESTS: "1"
       WORMSCORE_SAMPLE_DIR: ${{ github.workspace }}/.samples
