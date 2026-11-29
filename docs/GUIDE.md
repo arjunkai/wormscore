@@ -481,7 +481,8 @@ wormscore reports the bleed-through as a percentage and records it in `log.md` a
 
 ### Gut autofluorescence check
 
-After unblinding, for images that also recorded a channel with no label, such as blue. Gut granules
+After unblinding, for images that also recorded a channel the project does not use, such as blue. It
+should carry no label: the app cannot tell, so the Methods draft asks you to confirm it. Gut granules
 glow in every channel; the reporter does not.
 
 **Check outlines** on the card measures each outline in the unlabelled channel and flags those that

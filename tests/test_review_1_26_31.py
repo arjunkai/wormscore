@@ -655,3 +655,22 @@ def test_the_slope_reports_the_labelled_signal_and_settings_are_compared():
     assert bleed.settings_status({"system": "Leica", "settings": "HyD gain 120"}, known) == "different"
     assert bleed.settings_status({"system": "Leica", "settings": ""}, known) == "not recorded"
     assert bleed.settings_status({"system": "Leica", "settings": "x"}, None) == "not recorded"
+
+
+# ------------------------------------------------------------------ review #16: the autofluorescence paragraph
+
+def test_the_autofluorescence_paragraph_says_how_the_channel_and_plane_were_chosen(tmp_path):
+    from wormscore import autofluor
+    d = tmp_path / "outputs" / "unblinded"
+    d.mkdir(parents=True)
+    (d / autofluor.SUMMARY).write_text(json.dumps({
+        "channel": "CFP", "regions": 10, "flagged": 2, "cutoff_sd": 3.0,
+        "by_genotype": {"control": {"regions": 5, "flagged": 0}, "mutant": {"regions": 5, "flagged": 2}},
+        "skipped": {}, "checked": "2026-01-01 10:00"}), encoding="utf-8")
+    text = autofluor.methods_sentence(tmp_path)
+    assert "which carries no label" not in text
+    assert ("the CFP channel, which wormscore does not use as the reporter, an identity channel or brightfield "
+            "[confirm that it carries no label in these animals]") in text
+    assert ("in the plane where the region's unfiltered reporter mean is highest and the planes either side of it "
+            "(the measurements' sharpest plane uses the median-filtered mean, so the two can differ by a plane)") in text
+    assert "(2 of 10 regions; control, 0 of 5; mutant, 2 of 5)" in text

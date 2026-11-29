@@ -681,13 +681,18 @@ Optional, after unblinding. C. elegans gut granules fluoresce across the spectru
 DAPI-type filter set and also in green, where they overlap GFP (Pincus et al. 2016, Aging 8:889;
 Coburn et al. 2013, PLoS Biol 11:e1001613).
 
-It applies to images that recorded a channel with no label (a channel named DAPI, Hoechst, blue, BFP,
-CFP, 405 or UV is preferred). Each counted image's saved outlines (or, without outlines, its first
-suggested cell) are measured in that channel:
+It applies to images that recorded a channel the project does not use as the reporter, an identity
+channel or brightfield (a channel named DAPI, Hoechst, blue, BFP, CFP, 405 or UV is preferred). It is
+meant for a channel with no label, but wormscore cannot know that a channel carries none (a BFP or CFP
+channel may be labelled), so the Methods draft asks the author to confirm it; before the review of
+1.26.31 it said the channel "carries no label". Each counted image's saved outlines (or, without
+outlines, its first suggested cell) are measured in that channel:
 
 - without filtering, so the noise is not shrunk;
-- in the reporter's sharpest plane for the region and the planes either side (to allow for a depth
-  shift between colours, which is not measured);
+- in the plane where the region's unfiltered reporter mean is highest and the planes either side (to
+  allow for a depth shift between colours, which is not measured). The measurements in section 6 pick
+  their sharpest plane from the median-filtered mean, so the two can differ by a plane; the Methods
+  draft says so;
 - as signal to noise = (mean in the region - median of the background ring) / robust SD of the ring
   (1.4826 x median absolute deviation), the ring as in section 6;
 - keeping the highest of the three planes.

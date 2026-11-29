@@ -1,4 +1,5 @@
-"""Gut autofluorescence check (1.22.0), after unblinding, for images with a channel that carries no label.
+"""Gut autofluorescence check (1.22.0), after unblinding, for images with a channel the project does not use
+(meant to be one that carries no label; the app cannot know, so the Methods draft asks the author to confirm).
 
 C. elegans gut granules (lysosome-related organelles) fluoresce across the spectrum: brightest in blue
 (a DAPI-type filter set), and also in green, where they overlap GFP (Pincus et al. 2016, Aging 8:889;
@@ -7,8 +8,9 @@ So in images that also recorded a channel with no label (role "other": for examp
 that is bright there too may be a gut granule rather than the cell.
 
 For each counted image: each outline the scorer saved (or, without outlines, the first suggested cell) is
-measured in that channel, in the reporter's sharpest plane for the region and the planes either side of
-it (to allow for a small depth shift between colours). Signal to noise = (unfiltered mean in the
+measured in that channel, in the plane where the region's unfiltered reporter mean is highest (measure.py
+picks its sharpest plane from the median-filtered mean, so the two can differ by a plane) and the planes
+either side of it (to allow for a small depth shift between colours). Signal to noise = (unfiltered mean in the
 region - median of the background ring) / robust SD of the ring (1.4826 x median absolute deviation),
 the ring as for every measurement. A region at or above CUTOFF_SD is flagged "possibly gut
 autofluorescence". Flags are reported, never used to change a call or leave an image out.
@@ -199,9 +201,13 @@ def methods_sentence(project):
     return (f"{METHODS_HEAD} Gut granules fluoresce across the spectrum, brightest with a DAPI-type "
             "filter set (Pincus et al. 2016, Aging 8:889; Coburn et al. 2013, PLoS Biol 11:e1001613), "
             "while the reporter does not. Each scored "
-            f"region was therefore also measured in the {s['channel']} channel, which carries no label, in the "
-            "reporter's sharpest plane for the region and the planes either side of it, without filtering: the "
-            "background-subtracted mean divided by the robust SD of the background ring. Regions at or above "
+            # review of 1.26.31: any channel the project does not use is checked (a blue one first, by name), so the
+            # draft cannot know it is unlabelled; and the plane is chosen from the unfiltered reporter mean
+            f"region was therefore also measured in the {s['channel']} channel, which wormscore does not use as the "
+            "reporter, an identity channel or brightfield [confirm that it carries no label in these animals], in "
+            "the plane where the region's unfiltered reporter mean is highest and the planes either side of it (the "
+            "measurements' sharpest plane uses the median-filtered mean, so the two can differ by a plane), without "
+            "filtering: the background-subtracted mean divided by the robust SD of the background ring. Regions at or above "
             f"{s['cutoff_sd']} were flagged as possibly gut autofluorescence ({s['flagged']} of {s['regions']} "
             f"regions; {per}). Flags were reported, not used to change calls or leave images out.")
 

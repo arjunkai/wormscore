@@ -136,6 +136,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
   signal level; the measured percentages are unchanged. Until then the draft asks the author whether the
   controls were taken at the project's settings.
 
+**The autofluorescence paragraph says how its channel and plane were chosen.**
+- The draft said the checked channel "carries no label"; the check uses any channel the project does not use
+  (a blue one first), which may be labelled. It now names the channel as unused by the project and asks you
+  to confirm it carries no label. It also says the plane is where the region's unfiltered reporter mean is
+  highest, which can differ by a plane from the measurements' sharpest plane (median-filtered).
+- **Who is affected:** projects that ran the gut autofluorescence check. Run it again, or Unblind again, to
+  rewrite the paragraph; the flags are unchanged.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

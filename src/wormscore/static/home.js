@@ -783,7 +783,7 @@ function autofluorCard(p, busy) {
         h("div", { class: "s-title" }, "Gut autofluorescence check", wsHelp(h, "autofluor", "the gut autofluorescence check"),
           h("span", { class: "chip wait" }, "Optional")),
         h("div", { class: "s-desc" }, `Gut granules glow in every channel; the reporter does not. Each outline is also measured `
-          + `in the ${af.channel} channel, which has no label.`)),
+          + `in the ${af.channel} channel, which the project does not use. It should carry no label.`)),
       h("div", { class: "x-act" },
         h("button", { class: "btn", "data-k": "af-check", disabled: busy,
           onclick: () => { st.log = []; st.since = 0; st.showLog = false; act("/api/autofluor", {}); } }, r ? "Check again" : "Check outlines"))),
