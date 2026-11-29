@@ -238,6 +238,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - No bootstrap interval is written when kappa is undefined in more than 10% of resamples; that was not
   documented. docs/METHODS.md and the Methods draft now say so. Nothing else changes.
 
+**Tests from the review.** No change to the app; nobody is affected.
+- The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
+  OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats
+  8.5.0 and their planes are the ones Bio-Formats writes. The .oir test expected the acquisition time without
+  its UTC offset (stale since 1.26.24) and now expects it. A new job in tests.yml runs these tests and the
+  scoring-page and home-page tests in Chromium and WebKit on every push; the main job lists what it skips.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

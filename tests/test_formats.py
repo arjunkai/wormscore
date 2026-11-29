@@ -1,8 +1,10 @@
-"""Nikon .nd2, Olympus .oib/.oif, one Olympus .oir sample, and ImageJ hyperstack TIFF.
+"""Nikon .nd2, Olympus .oib/.oif, one Olympus .oir sample, Leica .lif and Zeiss .czi samples, and ImageJ
+hyperstack TIFF.
 
-The ImageJ tests write their own small files. The Nikon and Olympus tests use public sample files
-from the OME sample image collection (CC BY 4.0, downloaded once and checked by SHA-256, never stored
-in this repository); they run when WORMSCORE_SAMPLE_TESTS=1 is set.
+The ImageJ tests write their own small files. The vendor-file tests use public sample files from the OME
+sample image collection (CC BY 4.0, downloaded once and checked by SHA-256, never stored in this
+repository); they run when WORMSCORE_SAMPLE_TESTS=1 is set. The "samples" job in
+.github/workflows/tests.yml sets it, so they run on GitHub for every push.
 """
 import copy
 import hashlib
@@ -30,6 +32,13 @@ SAMPLES = {
     # image.sc topic 105684, Zenodo record 14417737 (CC BY 4.0): FV4000, FITC and TRITC, 8 time points
     "sequence.oir": (f"{OME}/Olympus-OIR/imagesc-105684/1202-interval_10sec_sequence_frame.oir",
                      "3796258be91390c370388fcbccb77cd14f0ed90fc5b53c055aa577c843ce0b1c"),
+    # Bio-Formats pull request 2729, (c) Michael Goelzer (CC BY 4.0): a Leica tile scan, 2 channels, 3 planes,
+    # 2 time points, 4 tiles; 0.2 MB
+    "PR2729.lif": (f"{OME}/Leica-LIF/michael/PR2729_frameOrderCombinedScanTypes.lif",
+                   "17994bb1bdf93dd1a34a19ed53e5a3d7f672470a8057e2998e25d2474437a052"),
+    # IDR idr0011 subset, (c) Ledesma-Fernandez et al. (CC BY 4.0): Zeiss, TagYFP, mRFP1.2 and DIC, 21 planes; 42 MB
+    "idr0011.czi": (f"{OME}/Zeiss-CZI/idr0011/Plate1-Blue-A_TS-Stinger/Plate1-Blue-A-02-Scene-1-P2-E1-01.czi",
+                    "494936fa5a8c2e53b73672980986e2c44f3779e9b709ebfd406ffda723336376"),
 }
 
 
@@ -167,7 +176,8 @@ def test_olympus_oir_sample():
     assert (img["format"], img["system"], img["objective"]) == ("Olympus OIR", "Olympus FV4000", "10x/0.4 (UPLXAPO10X)")
     assert (img["n_z"], img["n_t"], img["width"], img["height"], img["pixel_um"], img["bits"]) == (1, 8, 512, 512, 2.4859, 16)
     assert img["channel_names"] == ["CH2 FITC", "CH3 TRITC"] and img["channel_roles"] == ["MARKER", "OTHER"]
-    assert img["settings"] == "488nm@0.1%" and img["acquired"] == "2024-12-02 10:04:24" and img["flags"] == []
+    # the file's time carries its offset from UTC, and wormscore keeps it (1.26.24)
+    assert img["settings"] == "488nm@0.1%" and img["acquired"] == "2024-12-02 10:04:24 (UTC+08:00)" and img["flags"] == []
     sums = [hashlib.sha256(R.read(img, c).tobytes()).hexdigest()[:16] for c in (0, 1)]       # first time point
     assert sums == ["e5f28fd881414dc0", "db98a804b6e3454b"]
     assert R.read(img, 0).shape == (1, 512, 512) and R.read(img, 0).dtype == np.uint16
@@ -189,3 +199,42 @@ def test_olympus_oib_and_oif_samples(tmp_path):
     img2, = R.images_in(oif, cfg)
     assert {k: v for k, v in img2.items() if k != "_reader"} == {k: v for k, v in img.items() if k != "_reader"}
     assert np.array_equal(R.read(img2, 1), stack)
+
+
+def test_leica_lif_sample():
+    """Review of 1.26.31: a real Leica file. Sizes, pixel size and z-step agree with Bio-Formats 8.5.0's showinf;
+    the planes are the ones bfconvert writes (compared once; the checksums hold that). Bio-Formats splits the
+    tile scan into 4 series; wormscore reads the first tile and says so."""
+    img, = R.images_in(sample("PR2729.lif"), cfg_with())
+    assert (img["format"], img["system"], img["objective"]) == ("Leica LIF", "Leica SIMULATOR", "C PLAN  10.0x0.22 POL")
+    assert (img["n_z"], img["n_t"], img["width"], img["height"], img["bits"]) == (3, 2, 64, 64, 8)
+    assert (img["pixel_um"], img["z_step_um"], img["zoom"]) == (3.9683, 6.228, "4")
+    assert (img["stage_x"], img["stage_y"]) == (180.0, 280.0)
+    assert img["acquired"] == "2017-01-30 02:56:07 -05:00"
+    assert img["channel_names"] == ["Green", "Red"] and img["channel_roles"] == ["OTHER", "OTHER"]
+    assert img["flags"] == ["tile scan (4 tiles): only the first is read"]
+    stacks = [R.read(img, c) for c in (0, 1)]
+    assert stacks[0].shape == (3, 64, 64) and stacks[0].dtype == np.uint8
+    assert [hashlib.sha256(s.tobytes()).hexdigest()[:16] for s in stacks] == ["36323b8d8d191067", "d522d955b0539c4b"]
+    # the simulator records no laser, so neither channel is taken for the reporter, whatever its colour table
+    assert R.images_in(sample("PR2729.lif"), cfg_with(leica_lut="Red"))[0]["channel_roles"] == ["OTHER", "OTHER"]
+
+
+def test_zeiss_czi_sample():
+    """Review of 1.26.31: a real Zeiss file. Sizes, pixel size and z-step agree with Bio-Formats 8.5.0; the planes
+    are the ones bfconvert writes (channels 0 and 2, plane 5 compared once). Bio-Formats reports 16 bits (the
+    storage); the file's own BitCountRange is 12, which wormscore reads. The exposure is the reporter's own
+    (TagYFP 40,000,000 ns in the Information block); Bio-Formats' 320 ms is a channel set up but switched off."""
+    img, = R.images_in(sample("idr0011.czi"), cfg_with(dye_names=["TagYFP"]))
+    assert (img["format"], img["system"], img["objective"]) == ("Zeiss CZI", "Zeiss", "63x/1.4 Oil")
+    assert (img["n_z"], img["n_t"], img["width"], img["height"], img["bits"]) == (21, 1, 672, 512, 12)
+    assert (img["pixel_um"], img["z_step_um"]) == (0.2048, 0.35)
+    assert img["channel_names"] == ["TagYFP", "mRFP1.2", "TL DIC"] and img["channel_roles"] == ["MARKER", "OTHER", "BF"]
+    assert img["settings"] == "light 40.00 %; exposure 40 ms" and img["flags"] == []
+    assert img["acquired"] == "2013-12-10 11:38:44 -05:00"
+    reporter, dic = R.read(img, 0), R.read(img, 2)
+    assert reporter.shape == (21, 512, 672) and reporter.dtype == np.uint16
+    assert (int(reporter.min()), int(reporter.max())) == (61, 1267)
+    assert [hashlib.sha256(s.tobytes()).hexdigest()[:16] for s in (reporter, dic)] == ["4e71e2a67c4959d9", "d947f8f54f1d55e5"]
+    # with the default GFP markers no channel is taken for the reporter: never guessed
+    assert R.images_in(sample("idr0011.czi"), cfg_with())[0]["channel_roles"] == ["OTHER", "OTHER", "BF"]
