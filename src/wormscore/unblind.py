@@ -524,7 +524,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         if not run:
             lines.append("  " + stop_note)
 
-    ia, itests, inote = C.interaction(cfg), [], ""
+    ia, itests, inote, wild_type = C.interaction(cfg), [], "", {}
     if ia:
         pooled = ia["outcome"] in cross
         lines.append("")
@@ -549,6 +549,12 @@ def unblind(project, finished=False, anyway=False, log=print):
                 if ia["expected_direction"]:
                     lines.append(f"  The hypothesis was stated in advance as: observed double {ia['expected_direction']} "
                                  f"than expected. Result: {t['hypothesis']}.")
+            wild_type = stats.wild_type_affected(by_outcome[ia["outcome"]], ia, ref)
+            if wild_type:
+                lines.append(f"  WARNING: the reference genotype {ref} has affected animals ("
+                             + ", ".join(f"{s}: {k}" for s, k in sorted(wild_type.items()))
+                             + "). The models assume the wild type is never affected (Mani et al.'s are relative to the "
+                             "wild type), so the expected values are not theirs; discuss it.")
             if not itests:
                 inote = ("none (need all three genotypes with assessed animals "
                          + ("in the data" if pooled else "on the same microscope") + ")")
@@ -685,7 +691,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
-        tests_run=run, plan_status=status, rank_tables=rank_rows,
+        tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

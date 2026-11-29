@@ -1078,6 +1078,14 @@ al. 2008, PNAS 105:3461, applied to the share of unaffected animals):
 | `additive` | P1 + P2 (at most 1) |
 | `min` | the larger of P1 and P2 |
 
+**The wild type.** Mani et al. define the models for fitness relative to the wild type. wormscore applies
+them to the share of unaffected animals (1 - P) and takes the wild type as never affected: there is no
+wild-type term. If the wild type has affected animals (penetrance P0 above 0), the product value
+relative to the wild type would be 1 - (1 - P1)(1 - P2) / (1 - P0), which the test does not use. When
+the reference genotype is not one of the three tested and has affected animals on a microscope, the
+summary warns and the Methods draft says so in brackets; the draft always states the assumption (review
+of 1.26.31).
+
 A double above the expected share is consistent with the genes acting redundantly; this is a
 statistical statement, not proof of mechanism. The model is part of the analysis plan that `prepare`
 records and unblinding checks (below), so nobody can try all three models after seeing results.
@@ -1098,7 +1106,15 @@ share is the model's function of P1 and P2, fitted with them by maximum likeliho
 ratio G is compared with chi-square on 1 degree of freedom (for a one-sided alternative, the signed
 square root of G with the normal distribution). It allows for the singles' sampling error and was
 significant in 20 of the same 300 runs (7%). The table then has `likelihood_ratio_g` and
-`p_likelihood_ratio_*`.
+`p_likelihood_ratio_*`. It is a large-sample approximation and is also anti-conservative when few animals
+are affected: with both single mutants 5% affected, 20 animals per genotype and the product model true,
+it gave p < 0.05 in 9% of 2,000 simulated runs (5.7% at 20% affected and 30 animals;
+`tools/review_simulations.py interaction`). The Methods draft says so.
+
+**What the draft reports.** Both tests run on each microscope that has all three genotypes and are
+Bonferroni-corrected over those microscopes; the draft gives that number of tests and, when a direction
+was stated in advance, the result on every microscope. Before the review of 1.26.31 it gave neither the
+correction nor any microscope's result but the first.
 
 ### Optional analysis settings
 

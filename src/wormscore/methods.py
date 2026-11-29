@@ -140,7 +140,9 @@ def _where(cfg, measure):
     return "only between animals imaged on the same microscope"
 
 
-def interaction_sentence(cfg, interaction_tests, run=True):
+def interaction_sentence(cfg, interaction_tests, run=True, wild_type=None):
+    """wild_type: {microscope: "k/n"} where the reference genotype, outside the three tested, had affected
+    animals (stats.wild_type_affected)."""
     ia = C.interaction(cfg)
     if not ia:
         return []
@@ -150,26 +152,38 @@ def interaction_sentence(cfg, interaction_tests, run=True):
     what = "share of affected animals" if ia["outcome"] == "calls" else f"share of animals with {ia['outcome']}"
     pre = ("chosen before scoring and recorded in the project log" if interaction_tests
            and all(t.get("set_before_scoring") == "yes" for t in interaction_tests) else "[state when the model was chosen]")
+    n = len(interaction_tests)
+    above = ("the observed share is above the expected one", "the observed share is below the expected one")
+    # review of 1.26.31: Mani's models are relative to the wild type; here the wild type is taken as unaffected
+    ref = cfg["unblinding"]["reference_genotype"]
+    wt = ("Mani et al. define the models for fitness relative to the wild type; here they were applied to the share "
+          "of unaffected animals (1 - P), taking the wild type as never affected"
+          + (f" [{ref}: " + ", ".join(f"{k} affected on {s}" for s, k in sorted(wild_type.items()))
+             + ", so the expected value there is not Mani et al.'s; discuss]" if wild_type else "") + ". ")
+    corrected = (f", Bonferroni-corrected for {n} test{'s' if n != 1 else ''} (one per microscope)" if n > 1 else "")
     out = [f"Genetic interaction was {'tested' if interaction_tests else 'to be tested'} with the {ia['model']} model "
            "(Mani et al. 2008, PNAS 105:3461), "
            f"{pre}. The {what} expected in {ia['double']} was {FORMULAS[ia['model']]}, where P1 and P2 are the "
-           f"observed shares in {ia['single_a']} and {ia['single_b']}. "
+           f"observed shares in {ia['single_a']} and {ia['single_b']}. " + wt
            + ("It could not be tested: the three genotypes did not all have assessed animals"
               + (" in the data." if ia["outcome"] in cfg["unblinding"]["allow_cross_microscope"]
                  else " on the same microscope.") if not interaction_tests else
-              f"The model was tested by a {one_sided(alt, 'the observed share is above the expected one', 'the observed share is below the expected one', before=' likelihood-ratio test')}, with 1 degree of freedom, that fits the three "
-              f"genotypes together, so the sampling error of P1 and P2 is taken into account, "
-              f"{_where(cfg, ia['outcome'])}."
+              f"The model was tested by a {one_sided(alt, *above, before=' likelihood-ratio test')}, with 1 degree of "
+              "freedom, that fits the three genotypes together, so the sampling error of P1 and P2 is taken into "
+              f"account, {_where(cfg, ia['outcome'])}{corrected}. The test is a large-sample approximation: with few "
+              "affected animals it rejects a true model more often than 5% (9% of 2,000 simulated runs with 5% of "
+              "each single mutant affected and 20 animals per genotype)."
               if ia.get("test") == "likelihood_ratio" else
-              f"The observed share was compared with this value by a {one_sided(alt, 'the observed share is above the expected one', 'the observed share is below the expected one', before=' one-sample binomial test')}, "
-              f"{_where(cfg, ia['outcome'])}. The expected value treats P1 and P2 as exact and ignores their "
+              f"The observed share was compared with this value by a {one_sided(alt, *above, before=' one-sample binomial test')}, "
+              f"{_where(cfg, ia['outcome'])}{corrected}. The expected value treats P1 and P2 as exact and ignores their "
               "sampling error.")]
     if ia["expected_direction"] and interaction_tests:
+        # review of 1.26.31: every microscope's result, not only the first
+        many = len({t["system"] for t in interaction_tests}) > 1
+        said = [t["observed_vs_expected"] + (f" on {t['system']}" if many else "")
+                + (f" ({t['hypothesis']})" if t.get("hypothesis") else "") for t in interaction_tests]
         out.append(f"The hypothesis counted as supported only if the observed share was significantly "
-                   f"{ia['expected_direction']} than expected"
-                   + (f"; it was {interaction_tests[0]['observed_vs_expected']}"
-                      + (f" ({interaction_tests[0]['hypothesis']})" if interaction_tests[0].get("hypothesis") else "")
-                      if interaction_tests else "") + ".")
+                   f"{ia['expected_direction']} than expected; it was {_and(said)}.")
     return out
 
 
@@ -595,7 +609,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
               dim_rows=(), dim_skipped=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
-              tests_run=True, plan_status="", rank_tables=(), outcome_tables=()):
+              tests_run=True, plan_status="", rank_tables=(), outcome_tables=(), wild_type=None):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -668,7 +682,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                        "the project log before scoring began, so only descriptive results are reported."]
                       if plan_status == "changed" else [])
                    + outcome_sentences(cfg, outcome_tests, tests_run, outcome_tables) + ranks.methods_sentences(cfg, rank_tests, tests_run, rank_tables)
-                   + interaction_sentence(cfg, interaction_tests, tests_run)
+                   + interaction_sentence(cfg, interaction_tests, tests_run, wild_type)
                    + rel_stat + second_scorer_sentences(second_scorers, between) if x)
         + (" The analysis plan (definitions, comparisons, test direction, cross-microscope measures and "
            "interaction model) was recorded in the project log before scoring began."

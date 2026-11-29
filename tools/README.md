@@ -2,6 +2,13 @@
 
 Helpers for checking wormscore. They are not part of the app or of the test suite.
 
+## review_simulations.py
+
+Reruns the two simulations whose results the Methods draft and docs/METHODS.md quote as limits: the
+"worst" roll-up with neurons unseen, and the likelihood-ratio interaction test with few affected animals.
+`python tools/review_simulations.py worst` or `... interaction`; each takes a few minutes and prints the
+share of runs with p < 0.05 (seeds and settings are in the script).
+
 ## bioformats_referee.py
 
 Compares what wormscore reads from microscope files with what [Bio-Formats](https://www.openmicroscopy.org/bio-formats/)

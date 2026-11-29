@@ -124,7 +124,9 @@ local ring background, a background-subtracted sum over all planes, and saturate
 two-sided Fisher's exact tests within each microscope, with a Bonferroni correction. Scales and counts
 are compared with the Mann-Whitney statistic, with p-values from permuting midranks so that ties are
 handled exactly. An optional test of genetic interaction compares a double mutant with the share
-expected from the two single mutants under a model chosen before scoring [@Mani2008]. Hidden repeat
+expected from the two single mutants under a model chosen before scoring; the models of @Mani2008, defined
+for fitness relative to the wild type, are applied to the share of unaffected animals, with the wild type
+taken as unaffected. Hidden repeat
 images measure one scorer's consistency, and a second scorer can score a package of coded images on
 another computer; both are reported as percent agreement and Cohen's kappa. The draft Methods text
 includes a table of who knew the genotype at each stage.

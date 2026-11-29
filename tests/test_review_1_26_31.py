@@ -527,3 +527,37 @@ def test_an_animal_outcome_of_two_questions_says_a_defect_answer_wins():
     assert stats.outcome_state({"score_a_a1": "can't tell", "score_a_a2": "no"}, cfg, oc) == "defect"
     (s,) = methods.outcome_sentences(cfg, [])
     assert "left the animal out unless another of these questions had a defect answer" in s
+
+
+# ------------------------------------------------------------------ review #12: the interaction test's limits
+
+IA3 = {"single_a": "a", "single_b": "b", "double": "ab", "expected_direction": "higher", "test": "likelihood_ratio"}
+
+
+def pen(system, genotype, k, n):
+    return {"system": system, "genotype": genotype, "animals": n, "animals_any_affected": k}
+
+
+def test_the_interaction_draft_names_its_assumption_its_correction_and_every_verdict():
+    from wormscore import config as C
+    from wormscore import methods, stats
+    from wormscore.unblind import verdict
+    cfg = C.merge(C.DEFAULTS, {"unblinding": {"interaction": IA3, "reference_genotype": "wt"}})
+    ia = C.interaction(cfg)
+    rows = [pen(s, g, k, 20) for s in ("A", "B") for g, k in (("a", 4), ("b", 6), ("ab", 19), ("wt", 2 if s == "A" else 0))]
+    tests = stats.interaction_tests(rows, ia)
+    for t in tests:
+        t["set_before_scoring"], t["hypothesis"] = "yes", verdict(t, ia)
+    assert [t["n_tests"] for t in tests] == [2, 2]
+    # product model by hand: 1 - 0.8 x 0.7 = 0.44 expected, 19/20 observed: higher on both microscopes
+    assert [t["expected_double_pct"] for t in tests] == [44.0, 44.0]
+    text = " ".join(methods.interaction_sentence(cfg, tests, wild_type={"A": "2/20"}))
+    assert ("Mani et al. define the models for fitness relative to the wild type; here they were applied to the share "
+            "of unaffected animals (1 - P), taking the wild type as never affected [wt: 2/20 affected on A, so the "
+            "expected value there is not Mani et al.'s; discuss].") in text
+    assert "Bonferroni-corrected for 2 tests" in text
+    assert ("it was higher on A (supported) and higher on B (supported)") in text
+    assert ("a large-sample approximation: with few affected animals it rejects a true model more often than 5% (9% of "
+            "2,000 simulated runs with 5% of each single mutant affected and 20 animals per genotype)") in text
+    assert stats.wild_type_affected(rows, ia, "wt") == {"A": "2/20"}
+    assert stats.wild_type_affected(rows, ia, "a") == {}          # a reference inside the test is not a wild type

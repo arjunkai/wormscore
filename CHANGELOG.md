@@ -101,6 +101,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a question outcome using `exclude_animal`. Run Unblind again to
   rewrite methods_text.md.
 
+**The interaction test states its limits and every result.**
+- The draft now says that Mani et al.'s models are relative to the wild type and that wormscore takes the
+  wild type as never affected; when the reference genotype has affected animals, the summary warns and the
+  draft says the expected value is not Mani et al.'s. It also gives the Bonferroni count, the result on every
+  microscope (not only the first), and, for the likelihood-ratio test, that it rejects a true model too often
+  when few animals are affected (9% of simulated runs at 5% penetrance and 20 animals per genotype).
+- **Who is affected:** projects with an interaction test. Run Unblind again to rewrite methods_text.md and
+  summary.txt; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

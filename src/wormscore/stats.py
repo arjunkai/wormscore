@@ -341,6 +341,16 @@ def likelihood_ratio_interaction(ka, na, kb, nb, kd, nd, model, alternative="two
     return g, float(norm.sf(z) if alternative == "greater" else norm.cdf(z))
 
 
+def wild_type_affected(pen, ia, reference):
+    """{microscope: "k/n"} where the reference genotype, when it is not one of the three genotypes tested, has
+    affected animals. Mani et al.'s models are relative to the wild type and the test takes it as unaffected,
+    so a wild type with affected animals makes the expected value differ from theirs (review of 1.26.31)."""
+    if not ia or not reference or reference in (ia["single_a"], ia["single_b"], ia["double"]):
+        return {}
+    return {r["system"]: f"{r['animals_any_affected']}/{r['animals']}" for r in pen
+            if r["genotype"] == reference and r["animals"] and r["animals_any_affected"]}
+
+
 def interaction_tests(pen, ia, alternative="two-sided"):
     """Test of the observed double-mutant penetrance against the value the chosen model expects
     from the two singles, within each "system" (microscope, or all microscopes for a pooled table)
