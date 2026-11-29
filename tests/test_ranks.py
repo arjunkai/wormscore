@@ -71,8 +71,9 @@ def test_mann_whitney_controls_all_zero():
     """The case in the research notes: the normal approximation gives about half the permutation p."""
     ctrl, mut = [0] * 12, [0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 6]
     mw = ranks.mann_whitney(mut, ctrl)
-    assert mw["method"] == "Monte Carlo" and mw["seed"] == ranks.SEED and mw["rearrangements"] == ranks.RESAMPLES
-    assert mw["p"] == pytest.approx(0.013, abs=0.003)
+    # 24 choose 12 = 2,704,156 rearrangements, over the 100,000 counted one by one: 100,000 random ones, seed 1404
+    assert mw["method"] == "Monte Carlo" and mw["seed"] == 1404 and mw["rearrangements"] == 100_000
+    assert mw["p"] == pytest.approx(0.01373, abs=0.0011)     # exact p (every rearrangement counted), 3 standard errors
     assert mw["p"] > mannwhitneyu(mut, ctrl, method="asymptotic").pvalue
     assert ranks.mann_whitney(mut, ctrl) == mw          # fixed seed: the same p every run
 

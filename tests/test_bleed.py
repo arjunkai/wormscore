@@ -87,10 +87,10 @@ def test_the_joint_fit_separates_channels_with_different_patterns():
     a, b, c = (100 + cells() + rng.normal(0, 3, shape) for _ in range(3))
     tgt = 100 + rng.normal(0, 2, shape) + 0.02 * (a - np.median(a)) + 0.005 * (b - np.median(b)) + 0.05 * (c - np.median(c))
     got, n, vif = B.joint([a, b, c], tgt)
-    assert got == pytest.approx([2.0, 0.5, 5.0], abs=0.15) and vif < B.VIF_MAX and n > 100
+    assert got == pytest.approx([2.0, 0.5, 5.0], abs=0.15) and vif < 10 and n > 100
     # the same cells in two channels: their light cannot be told apart
     got, n, vif = B.joint([a, 2 * a - 100 + rng.normal(0, 1, shape)], tgt)
-    assert got is None and vif > B.VIF_MAX
+    assert got is None and vif > 10
 
 
 def test_several_identity_channels_are_also_fitted_together(project, tmp_path):
@@ -127,7 +127,7 @@ def test_channels_sharing_an_offset_are_not_separable_through_the_origin():
     rng = np.random.default_rng(5)
     c = rng.uniform(1000, 1200, 5000)                   # bright pixels: every column mostly the same offset
     X = np.stack([c + rng.normal(0, 5, c.size), c + rng.normal(0, 5, c.size)], axis=1)
-    assert B.uncentred_vif(X) > B.VIF_MAX
+    assert B.uncentred_vif(X) > 10
     assert B.uncentred_vif(np.stack([c, np.zeros_like(c)], axis=1)) == float("inf")
     assert B.uncentred_vif(np.stack([rng.normal(0, 1, 5000), rng.normal(0, 1, 5000)], axis=1)) < 1.1
 

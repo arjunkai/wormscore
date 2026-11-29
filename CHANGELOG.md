@@ -258,6 +258,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
   formula pixel by pixel with rounding and clipping, the session factor as the median of three sessions, and
   the numbers in the Build log and Methods sentence are pinned to hand values. The fingerprint comparison
   reports a skip on other library versions instead of passing silently.
+- Measurements: every number of a region (sharpest-plane mean and its background, peak after the 3x3
+  filter, integrated value, each plane's own background in the sum, the ring 2 um out and 4 um wide that
+  leaves out other regions, 1.4826 x MAD noise, saturation, stack-edge flag, scan-line rule) and the
+  suggested-cell defaults are pinned to hand values. Agreement: AC1, the three kappa weightings, the kappa
+  interval as percentiles and the 10% rule; quartiles; the exact/random switch at 100,000 rearrangements;
+  bleed-through through the origin, median over controls and the VIF limit of 10; autofluorescence over three
+  planes with a cutoff of 3 SD; the dim check per settings group and at the cutoff.
 
 ## 1.26.31
 

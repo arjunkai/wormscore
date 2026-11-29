@@ -71,11 +71,16 @@ def test_kappa_weights_and_extra_statistics():
     pairs = [("normal", "normal")] * 6 + [("normal", "dim"), ("dim", "missing"), ("missing", "missing"), ("dim", "dim")]
     lin, quad, none = (stats.kappa(pairs, cats, w) for w in ("linear", "quadratic", "none"))
     assert lin == stats.kappa(pairs, cats, True) and none == stats.kappa(pairs, cats, False)
-    assert quad > lin > none
+    # By hand (n = 10, first scorer 7/2/1, second 6/2/2 normal/dim/missing):
+    #   none: observed 0.8, chance (42 + 4 + 2) / 100 = 0.48 -> 0.32 / 0.52 = 0.615
+    #   linear (one step 0.5): observed 0.9, chance 0.64 -> 0.26 / 0.36 = 0.722
+    #   quadratic (one step 1 - (1/2)^2 = 0.75): observed 0.95, chance 0.72 -> 0.23 / 0.28 = 0.821
+    assert (none, lin, quad) == (0.615, 0.722, 0.821)
     row = stats.agreement_row("neuron call", pairs, cats, weighted="quadratic", extra=True)
     assert row["kappa_type"] == "quadratic-weighted"
     assert row["pabak"] == pytest.approx(round((3 * 0.8 - 1) / 2, 3))
     assert row["kappa_ci95_low"] <= row["kappa"] <= row["kappa_ci95_high"]
+    assert row["kappa_ci95_low"] < row["kappa_ci95_high"]
     assert row == stats.agreement_row("neuron call", pairs, cats, weighted="quadratic", extra=True)  # fixed seed
     plain = stats.agreement_row("neuron call", pairs, cats, weighted=True)
     assert set(plain) == {"measure", "pairs", "same_answer", "percent_agreement", "kappa", "kappa_type"}
@@ -85,7 +90,9 @@ def test_high_agreement_low_kappa_case_shows_in_ac1():
     # 18 of 20 agree, but nearly every answer is "no": kappa is low, AC1 and PABAK are not.
     pairs = [("no", "no")] * 18 + [("no", "yes"), ("yes", "no")]
     row = stats.agreement_row("animal affected", pairs, ["no", "yes"], extra=True)
-    assert row["kappa"] < 0 and row["gwet_ac1"] > 0.85 and row["pabak"] == pytest.approx(0.8)
+    # AC1: observed 0.9; shares 0.95 and 0.05, chance 2 x 0.95 x 0.05 / (2 - 1) = 0.095;
+    # (0.9 - 0.095) / (1 - 0.095) = 0.8895. Kappa: chance 0.95^2 + 0.05^2 = 0.905, (0.9 - 0.905) / 0.095 = -0.053
+    assert row["kappa"] == -0.053 and row["gwet_ac1"] == 0.89 and row["pabak"] == pytest.approx(0.8)
 
 
 def test_dim_check_counts_regions_with_no_measurable_noise():
