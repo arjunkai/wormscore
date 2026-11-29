@@ -705,7 +705,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
     used_mc, mc_note = built_measurement(project, cfg)
-    saved = sorted(r["saved"][:10] for r in history if r.get("saved"))
+    from .files import local_time
+    saved = sorted(local_time(r["saved"])[:10] for r in history if r.get("saved"))
     span = ("[dates]" if not saved else f"on {saved[0]}" if saved[0] == saved[-1]
             else f"between {saved[0]} and {saved[-1]}")
     calls = sc["calls"][:-1] and f"{', '.join(sc['calls'][:-1])} or {sc['calls'][-1]}" or sc["calls"][0]

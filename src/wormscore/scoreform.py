@@ -324,7 +324,8 @@ def form_status(project, cfg, history):
     """'yes' if the form matches the one recorded before scoring began, 'changed' if it differs
     (then no test runs), 'NO (...)' if it was never recorded (old projects; tests still run)."""
     from .files import recorded
-    first = min((r["saved"] for r in history if r.get("saved")), default="")
+    from .files import local_time
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
     rec = recorded(Path(project), first, FORM_LOG)
     if rec is not None:
         try:

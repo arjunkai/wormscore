@@ -1092,3 +1092,29 @@ def test_the_draft_says_the_additive_cap_is_wormscores_and_cites_wilson(fresh_pr
     text = (unblind(fresh_project, finished=True, **QUIET) / "methods_text.md").read_text(encoding="utf-8")
     assert "was P1 + P2 (capped at 1, a cap of wormscore's own), where P1 and P2 are the" in text
     assert "it was reported with 95% Wilson score intervals (Wilson 1927) within each microscope only" in text
+
+
+def test_scores_with_iso_times_before_unblinding_are_not_marked_as_after(fresh_project):
+    """Review of 1.26.31 (found on a real project): a scores file repaired outside the app held ISO times
+    ("...T13:23:15-04:00", "...T20:30:45Z"). Compared as text with log.md's "YYYY-MM-DD HH:MM", every score of
+    the unblinding day read as saved after it, and a UTC time was hours off."""
+    import datetime as dt
+    prepare(fresh_project, **QUIET)
+    before = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=3)
+    key = read_csv(fresh_project / "key" / "key.csv")
+    rows = [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "n1_call": "normal", "n2_call": "normal",
+             "saved": (before.strftime("%Y-%m-%dT%H:%M:%SZ") if i % 2 else
+                       before.astimezone().isoformat(timespec="seconds"))} for i, r in enumerate(key)]
+    import csv
+    from wormscore import config as C
+    from wormscore.server import score_fields
+    (fresh_project / "scoring").mkdir(exist_ok=True)
+    for name in ("scores.csv", "score_history.csv"):        # each row keeps its own time
+        with open(fresh_project / "scoring" / name, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=score_fields(C.load(fresh_project)), extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows)
+    unblind(fresh_project, finished=True, **QUIET)
+    out = unblind(fresh_project, finished=True, **QUIET)          # a second run compares with the first unblinding
+    assert "after this project was first unblinded" not in (out / "summary.txt").read_text(encoding="utf-8")
+    assert "score_saved_after_unblinding" not in read_csv(out / "merged.csv")[0]

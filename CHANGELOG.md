@@ -331,6 +331,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
   coded images came from a multi-position OME-TIFF set should scan again and check which channel and pixel
   size each image now has: its earlier results may have used another position's metadata.
 
+**Score times written another way are read as local time.**
+- A scores file edited or repaired outside the app can hold ISO times ("2026-10-31T13:23:15-04:00",
+  "...T20:30:45Z", or UTC without a zone). They were compared as text with `log.md`'s times, so every score of
+  the unblinding day read as saved after it (the summary warned that they were not blind), and the "recorded
+  before the first score" checks could be off by hours. Such times are now converted to this computer's local
+  time before they are compared. Found when the owner's own project was unblinded again.
+- **Who is affected:** projects whose scores file holds such times; run Unblind again. No number changes.
+
 **Citations checked against their sources.** Each source was opened and read for the sentence that cites it.
 - Gut granules are brightest in blue: that is Coburn et al. 2013 (maximal at 340/430 nm), not Pincus et al.
   2016, which shows the broad spectrum and the overlap with GFP. The autofluorescence paragraph of the

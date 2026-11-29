@@ -14,6 +14,25 @@ def now():
     return dt.datetime.now().strftime("%Y-%m-%d %H:%M")
 
 
+def local_time(saved):
+    """A score's saved time as the app writes it: "YYYY-MM-DD HH:MM:SS" on this computer's clock, like the times
+    in log.md. Review of 1.26.31: a scores file edited or repaired outside the app can hold ISO times
+    ("2026-10-31T13:23:15-04:00", "...T20:30:45Z"); compared as text with log.md's "2026-10-31 16:39", every
+    such time on that day read as later (a "T" sorts after a space), and a time in UTC was hours off. Such
+    times are turned into local time here; anything unreadable is returned as it was."""
+    import re
+    s = str(saved or "").strip()
+    if "T" not in s and not s.endswith("Z") and not re.search(r"\d[+-]\d\d:?\d\d$", s):
+        return s
+    try:
+        t = dt.datetime.fromisoformat(s[:-1] + "+00:00" if s.endswith("Z") else s)
+    except ValueError:
+        return s
+    if t.tzinfo is not None:
+        t = t.astimezone().replace(tzinfo=None)
+    return t.strftime("%Y-%m-%d %H:%M:%S")
+
+
 def write_csv(path, rows, fields=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = fields or list(dict.fromkeys(k for r in rows for k in r))

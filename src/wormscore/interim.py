@@ -40,8 +40,9 @@ def _coded(project):
 
 
 def _time(s):
+    from .files import local_time
     try:
-        return dt.datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+        return dt.datetime.strptime(local_time(s), "%Y-%m-%d %H:%M:%S")
     except (TypeError, ValueError):
         return None
 

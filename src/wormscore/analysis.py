@@ -79,7 +79,8 @@ def ref_status(project, cfg, history):
     """'changed' if a reference genotype was recorded before scoring and config.json now names
     another, '' otherwise (also for projects that never recorded one)."""
     from .files import recorded
-    first = min((r["saved"] for r in history if r.get("saved")), default="")
+    from .files import local_time
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
     rec = recorded(Path(project), first, REF_LOG)
     return "changed" if rec is not None and rec != ref_record(cfg) else ""
 

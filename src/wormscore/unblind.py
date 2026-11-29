@@ -12,7 +12,7 @@ from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import append_log, read_csv, recorded, write_csv  # noqa: F401  (recorded re-exported)
+from .files import append_log, local_time, read_csv, recorded, write_csv  # noqa: F401  (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 
 
@@ -82,7 +82,7 @@ def rule_added(project, history, source, match, earlier):
     folder change; a rule written by hand shows in the next record."""
     recs = _exclude_records(project)
     has = lambda rec: match in rec[2].get(source, [])
-    first = min((r["saved"] for r in history if r.get("saved")), default="")[:16]
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")[:16]
 
     def at(when, title):
         upto = [r for r in recs if r[0] <= when]
@@ -189,7 +189,7 @@ def plan_status(project, cfg, history):
     A plan recorded before scoring and deleted since is 'changed' too (found by review: deleting the keys
     from config.json, or clearing them in the app, ran two-sided tests on every pair unmarked)."""
     plan = C.analysis_plan(cfg)
-    first = min((r["saved"] for r in history if r.get("saved")), default="")
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
     rec = recorded(project, first, PLAN_LOG)
     if not plan:
         # "{}": a plan cleared before scoring (interaction_log_lines records that once a plan was recorded)
@@ -242,7 +242,7 @@ def unblind(project, finished=False, anyway=False, log=print):
                          "comparing calls to numbers. Use --anyway to override (recorded in the log).")
     # 1.26.4: scores saved or changed after the genotypes were first revealed were not blind
     earlier = first_unblinded(project)
-    after_unblinding = sorted(c for c, s in scores.items() if c in key and earlier and (s.get("saved") or "")[:16] > earlier)
+    after_unblinding = sorted(c for c, s in scores.items() if c in key and earlier and local_time(s.get("saved"))[:16] > earlier)
     rois = defaultdict(dict)
     for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
