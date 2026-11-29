@@ -992,6 +992,17 @@ function formSection(info) {
   const check = (checked, label, set, attrs = {}) => h("label", { class: "sf-check" },
     h("input", { type: "checkbox", checked: !!checked, disabled: off, ...attrs, onchange: e => { set(e.target.checked); drawAll(); } }), label);
   const outcomes = () => [...new Set(m.questions.map(q => q.outcome).filter(Boolean))];
+  // review of 1.26.31: a skip rule belongs to its call (the object), not to its text. Renaming every rule that named
+  // a call's old text moved another call's rule while a new call was typed through its name ("missing (unsure)").
+  const skips = new WeakMap();
+  const skipsOf = q => {
+    if (!skips.has(q)) skips.set(q, new Set(m.calls.filter(c => (q.skip_when || []).includes(c.text))));
+    return skips.get(q);
+  };
+  const syncSkips = () => {
+    for (const q of m.questions) q.skip_when = [...new Set(m.calls.filter(c => skipsOf(q).has(c)).map(c => c.text))];
+  };
+  m.questions.forEach(skipsOf);
 
   // One answer's definition and optional reference image, under the answer. get() is {text, image};
   // put(patch) changes it. The image is copied into the project's criteria/ folder when it is added.
@@ -1081,8 +1092,8 @@ function formSection(info) {
     h("div", { class: "f-help" }, "Tick the calls that count as a defect. The last call means the neuron was not seen."),
     m.calls.flatMap((c, j) => [h("div", { class: "sf-row" },
       text(c.text, v => {
-        for (const q of m.questions) q.skip_when = q.skip_when.map(s => s === c.text ? v : s);
         c.text = v;
+        syncSkips();
       }, { "aria-label": `Call ${j + 1}`, onchange: drawAllSoon }),
       h("label", { class: "sf-check tight" }, h("input", { type: "checkbox", checked: c.defect, disabled: off,
         onchange: e => { c.defect = e.target.checked; drawAll(); } }), "defect"),
@@ -1143,7 +1154,7 @@ function formSection(info) {
         ...row("Asked", radioRow(j, "Ask", "asked", ASK_NAMES, q.ask || "neuron",
           v => {
             q.ask = v;
-            if (v !== "neuron") q.skip_when = [];      // only a neuron has a call to skip on
+            if (v !== "neuron") { q.skip_when = []; skipsOf(q).clear(); }      // only a neuron has a call to skip on
             if (v === "animal") q.rollup = "";
             else if (ranked && !q.rollup) q.rollup = ROLLUPS[q.type][0];
           })),
@@ -1162,8 +1173,8 @@ function formSection(info) {
           q.type === "count" ? countInputs(q, j) : null,
           check(!!q.cant_tell, `Add a “can't tell” answer (that ${perAnimal ? "animal" : perSide ? "side" : "neuron"} is left out of the results)`,
             v => { q.cant_tell = v ? "can't tell" : ""; })),
-        ...(perAnimal || perSide ? [] : row("Skip when", h("div", { class: "sf-opts" }, m.calls.map(c => check(q.skip_when.includes(c.text), `call is ${c.text || "(call)"}`,
-          v => { q.skip_when = m.calls.map(x => x.text).filter(x => x === c.text ? v : q.skip_when.includes(x)); }))))),
+        ...(perAnimal || perSide ? [] : row("Skip when", h("div", { class: "sf-opts" }, m.calls.map(c => check(skipsOf(q).has(c), `call is ${c.text || "(call)"}`,
+          v => { if (v) skipsOf(q).add(c); else skipsOf(q).delete(c); syncSkips(); }))))),
         ...row("", check(q.required, "Required (Save waits until it is answered)", v => { q.required = v; })),
         h("div", { class: "sf-split", role: "presentation" }, "Analysis"),
         ...row("", check(!!q.outcome, "Test this question at unblinding", v => {
@@ -1218,6 +1229,7 @@ function formSection(info) {
         m.questions.push({ id: null, label: "", type: "yesno", ask,
           options: [], count: null, cant_tell: "can't tell", defect: ["no"], required: true, defs: {},
           skip_when: last && ask === "neuron" ? [last] : [], outcome: "", rollup: "", cutoff: "" });
+        skips.set(m.questions.at(-1), new Set(last && ask === "neuron" ? [m.calls.at(-1)] : []));
         drawAll();
         $$(".sf-q").at(-1)?.querySelector("input")?.focus();
       } }, "Add question"));
@@ -1360,6 +1372,7 @@ function formSection(info) {
     if (soon) { clearTimeout(soon); soon = 0; cycle++; }
     drawing = true;
     try {
+      syncSkips();      // review of 1.26.31: a removed or moved call takes its skip rules with it
       const back = keepPlace(edit);
       // same order as the scorer's panel (and the preview): what is asked once per image, then each
       // neuron, then the extra questions; the primary outcome picks from those, so it comes last
@@ -1755,7 +1768,14 @@ async function openProjectSettings(section) {
     if (what === "config") act("/api/open", { what: "config" });
     render();
   };
+  // review of 1.26.31: one save at a time; a double click on Save posted the settings twice and logged them twice
+  let saving = false;
   const save = async () => {
+    if (saving) return false;
+    saving = true;
+    try { return await saveNow(); } finally { saving = false; }
+  };
+  const saveNow = async () => {
     let r;
     // A new share of hidden repeats changes the codes: with a blind set built, it is saved only with a rebuild.
     const rebuild = !criteria && model.analysis.repeat_fraction !== an.repeat_fraction

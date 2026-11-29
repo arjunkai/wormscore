@@ -302,6 +302,10 @@ def form_change(project, old_raw, raw, form, reason=""):
         raise ValueError(f"{why} The criteria were not changed; only the other settings can be saved.")
     if S.unsupported(old_cfg):
         raise ValueError("These criteria use settings the builder cannot show. Change them in config.json.")
+    # review of 1.26.31: the ids saved answers use are reserved here too, not only through the page's model, so a
+    # form saved another way (an imported criteria file) never gives a new question a removed question's id
+    sent = form.get("reserved_ids") if isinstance(form, dict) and isinstance(form.get("reserved_ids"), list) else []
+    form = {**form, "reserved_ids": sorted(set(S.answer_ids(project)) | {x for x in sent if isinstance(x, str)})}
     return S.apply(raw, form), True
 
 

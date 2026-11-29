@@ -620,11 +620,59 @@ def current(project):
     cfg = _cfg_from_raw(_raw(project))
     why = unsupported(cfg)
     why_locked = locked(project)
-    return {"model": to_model_cfg(cfg), "locked": why_locked, "readonly": why,
+    model = to_model_cfg(cfg)
+    # review of 1.26.31: ids that saved answers use; the page sends them back with the form, so a new
+    # question never takes the id of one removed after scoring began
+    used = answer_ids(project)
+    if used:
+        model["reserved_ids"] = used
+    return {"model": model, "locked": why_locked, "readonly": why,
             "can_unlock": bool(why_locked) and not packages_exist(project),
             "presets": [{"id": k, **v} for k, v in PRESETS.items()],
             "warn_questions": WARN_QUESTIONS, "max_questions": MAX_QUESTIONS, "max_levels": MAX_LEVELS,
             "warn_levels": WARN_LEVELS, "project_name": cfg.get("project_name") or ""}
+
+
+ANSWER_COLUMN = re.compile(r"(?:n\d+|a|left|right)_([a-z][a-z0-9_]{0,40})")
+
+
+def answer_ids(project):
+    """review of 1.26.31: the question ids that saved scores use (scoring/scores.json keys and the
+    scores.csv header: n<i>_<id>, left_<id>, right_<id>, a_<id>), sorted."""
+    import csv
+    ids, scoring = set(), Path(project) / "scoring"
+    try:
+        scores = json.loads((scoring / "scores.json").read_text(encoding="utf-8"))
+        keys = {k for s in scores.values() if isinstance(s, dict) for k in s} if isinstance(scores, dict) else set()
+    except (OSError, ValueError):
+        keys = set()
+    try:
+        with open(scoring / "scores.csv", newline="", encoding="utf-8") as fh:
+            keys |= set(next(csv.reader(fh), []))
+    except (OSError, ValueError, csv.Error):
+        pass
+    for k in keys:
+        hit = ANSWER_COLUMN.fullmatch(k) if isinstance(k, str) else None
+        if hit and hit.group(1) not in RESERVED_IDS:
+            ids.add(hit.group(1))
+    return sorted(ids)
+
+
+def _spaced(v):
+    """review of 1.26.31: text with its spaces collapsed as _text does, so a skip call, a definition's
+    answer, a defect or a cutoff typed with extra spaces matches its cleaned call or answer."""
+    return " ".join(v.split()) if isinstance(v, str) else v
+
+
+def _whole(v):
+    """review of 1.26.31: a whole number, or ValueError (int() cut 5.5 to 5)."""
+    if isinstance(v, bool):
+        raise ValueError(v)
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    if isinstance(v, int) or (isinstance(v, str) and re.fullmatch(r"\s*-?\d+\s*", v)):
+        return int(v)
+    raise ValueError(v)
 
 
 def _text(v, what, required=True, limit=MAX_TEXT):
@@ -698,7 +746,7 @@ def _clean_question(q, i, calls, taken, ids):
     elif typ == "count":
         spec = q.get("count") if isinstance(q.get("count"), dict) else {}
         try:
-            lo, hi = int(spec.get("min")), int(spec.get("max"))
+            lo, hi = _whole(spec.get("min")), _whole(spec.get("max"))     # review of 1.26.31: 5.5 is refused, not cut to 5
         except (TypeError, ValueError):
             raise ValueError(f"{where}: give the lowest and highest count as whole numbers.")
         if lo < 0 or hi <= lo:
@@ -714,6 +762,10 @@ def _clean_question(q, i, calls, taken, ids):
         if typ == "scale" and len(opts) > MAX_LEVELS:
             raise ValueError(f"{where}: at most {MAX_LEVELS} levels.")
     raw_defs = q.get("defs") if isinstance(q.get("defs"), dict) and typ in ("choice", "scale") else {}
+    # review of 1.26.31: a definition is keyed by the answer as typed; the answer's spaces are collapsed, so its key's are too
+    # (a key already spelled as the cleaned answer wins)
+    raw_defs = {**{_spaced(k): v for k, v in raw_defs.items() if _spaced(k) != k},
+                **{k: v for k, v in raw_defs.items() if _spaced(k) == k}}
     defs = {}
     for a in opts:
         d = raw_defs.get(a)
@@ -726,6 +778,7 @@ def _clean_question(q, i, calls, taken, ids):
         raise ValueError(f"{where}: the can't tell answer is also one of the answers.")
     ranked = typ in RANKED
     dfx = [] if ranked else (q.get("defect") or [])
+    dfx = [_spaced(d) for d in dfx] if isinstance(dfx, list) else dfx     # review of 1.26.31: spaced as the answers are
     if not isinstance(dfx, list) or any(d not in opts for d in dfx):
         raise ValueError(f"{where}: a defect answer is not one of its answers.")
     outcome = _text(q.get("outcome") or "", f"{where}: the outcome name", required=False, limit=60)
@@ -734,6 +787,7 @@ def _clean_question(q, i, calls, taken, ids):
     if outcome.lower() == "calls":
         raise ValueError(f"{where}: the outcome cannot be called \"calls\".")
     skip = (q.get("skip_when") or []) if ask == "neuron" else []
+    skip = [_spaced(s) for s in skip] if isinstance(skip, list) else skip     # review of 1.26.31: spaced as the calls are
     if not isinstance(skip, list) or any(s not in calls for s in skip):
         raise ValueError(f"{where}: a skip call is not one of the calls.")
     if not isinstance(q.get("required", False), bool):
@@ -745,7 +799,7 @@ def _clean_question(q, i, calls, taken, ids):
         if rollup not in ranks.ROLLUPS[typ]:
             raise ValueError(f"{where}: pick how the {'sides' if ask == 'side' else 'neurons'} make one value per animal.")
     if ranked and outcome and q.get("cutoff") not in (None, ""):
-        cutoff = str(q["cutoff"])
+        cutoff = _spaced(str(q["cutoff"]))     # review of 1.26.31: spaced as the levels are
         if typ == "scale" and (cutoff not in opts or cutoff == opts[0]):
             raise ValueError(f"{where}: the cutoff must be one of the levels after the first.")
         if typ == "count" and (not cutoff.isdigit() or int(cutoff) < 1):
@@ -757,10 +811,14 @@ def _clean_question(q, i, calls, taken, ids):
             "defs": defs}
 
 
-def clean(model):
-    """The builder's answers, checked. Returns a cleaned model with ids filled in."""
+def clean(model, reserved=()):
+    """The builder's answers, checked. Returns a cleaned model with ids filled in. A new question takes
+    no id in reserved, nor in model["reserved_ids"] (review of 1.26.31: ids of questions removed after
+    scoring began, whose saved answers would otherwise be read as answers to the new question)."""
     if not isinstance(model, dict):
         raise ValueError("No scoring criteria were sent.")
+    sent = model.get("reserved_ids") if isinstance(model.get("reserved_ids"), list) else []
+    reserved = {r for r in [*reserved, *sent] if isinstance(r, str)}
     neurons = _texts(model.get("neurons"), "Neuron", 1)
     if len(neurons) > 8:
         raise ValueError("At most 8 neurons per image.")
@@ -783,7 +841,7 @@ def clean(model):
         n = sum(1 for q in qs if isinstance(q, dict) and (q.get("ask") or "neuron") == kind)
         if n > MAX_QUESTIONS:
             raise ValueError(f"At most {MAX_QUESTIONS} questions {ASK[kind]}.")
-    taken, ids = set(), []
+    taken, ids = set(reserved), []
     for q in qs:
         if isinstance(q, dict) and isinstance(q.get("id"), str) and re.fullmatch(r"[a-z][a-z0-9_]{0,40}", q["id"]):
             taken.add(q["id"])
@@ -859,12 +917,12 @@ def apply(raw, model):
     """The new raw config.json with the form from the builder. Keys the builder does not manage are
     kept; a key is only written when it differs from the default or was already in config.json, so
     saving an unchanged default form leaves config.json as it was."""
-    m = clean(model)
     out = copy.deepcopy(raw)
     old_cfg = _cfg_from_raw(raw)
     d_sc = C.DEFAULTS["scoring"]
     old_q = {q["id"]: q for q in old_cfg["scoring"]["neuron_questions"] + (old_cfg["scoring"].get("side_questions") or [])
              + (old_cfg["scoring"].get("animal_questions") or [])}
+    m = clean(model, old_q)     # review of 1.26.31: a new question takes no id of the current config.json
     calls = [c["text"] for c in m["calls"]]
     new_sc = {
         "neurons": m["neurons"],

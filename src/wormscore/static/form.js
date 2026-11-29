@@ -19,9 +19,10 @@ const wsForm = (() => {
     if (q.options.length <= MAX_BUTTONS)
       return h("div", { class: "nq", "data-q": q.id, role: "radiogroup", "aria-labelledby": `${name}_t` },
         text, h("div", { class: "nq-opts" }, radios(h, name, q.options, q.definitions)));
+    // review of 1.26.31: each option has its value, so an answer with two spaces is sent as spelled, not collapsed
     return h("label", { class: "nq", "data-q": q.id }, text,
       h("select", { name, ...(q.type === "scale" ? { title: "Levels from best (top) to worst (bottom)" } : {}) },
-        h("option", { value: "" }, "choose"), q.options.map(o => h("option", { title: q.definitions?.[o]?.text || null }, o))));
+        h("option", { value: "" }, "choose"), q.options.map(o => h("option", { value: o, title: q.definitions?.[o]?.text || null }, o))));
   };
 
   const neurons = (h, sc) => sc.neurons.map((name, i) => {
@@ -31,7 +32,7 @@ const wsForm = (() => {
       h("div", { class: "calls" }, radios(h, `n${n}_call`, sc.calls, sc.call_definitions)),
       // the side sits on the neuron's title line, so it costs no row of its own
       sc.sides.length ? h("select", { name: `n${n}_side`, class: "side", "aria-label": `${name}: side` },
-        h("option", { value: "unknown" }, "side ?"), sc.sides.map(s => h("option", {}, s))) : null,
+        h("option", { value: "unknown" }, "side ?"), sc.sides.map(s => h("option", { value: s }, s))) : null,
       sc.neuron_questions.map(q => question(h, `n${n}_${q.id}`, q)));
   });
 
@@ -49,7 +50,7 @@ const wsForm = (() => {
           ? h("div", { class: "nq-row", role: "radiogroup", "aria-labelledby": `${tid} ${sid}` },
             tag, h("div", { class: "nq-opts" }, radios(h, name, q.options, q.definitions)))
           : h("label", { class: "nq-row" }, tag, h("select", { name, "aria-labelledby": `${tid} ${sid}` },
-            h("option", { value: "" }, "choose"), q.options.map(o => h("option", { title: q.definitions?.[o]?.text || null }, o))));
+            h("option", { value: "" }, "choose"), q.options.map(o => h("option", { value: o, title: q.definitions?.[o]?.text || null }, o))));
       }));
   };
   const sides = (h, sc) => (sc.side_questions || []).length

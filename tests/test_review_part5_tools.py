@@ -134,3 +134,30 @@ def test_an_exported_criteria_file_can_be_imported(fresh_project, tmp_path, monk
     other.mkdir()
     (other / "config.json").write_text(json.dumps(C.template("Other")), encoding="utf-8")
     F.load(other, text)                          # the file wormscore wrote must read back
+
+
+def test_a_form_saved_without_the_page_still_never_reuses_a_removed_questions_id(fresh_project):
+    """Review of 1.26.31: the ids saved answers use were reserved only through the model the page sends back, so a
+    form saved another way (an imported criteria file, a request) could give a new question the id of a question
+    removed after scoring began, and its old answers would be read as the new question's."""
+    import json as _json
+    from wormscore import editconfig as E
+    from wormscore import scoreform as S
+    from wormscore.server import Project
+    p = fresh_project
+    raw = _json.loads((p / "config.json").read_text(encoding="utf-8"))
+    raw["scoring"]["neuron_questions"] = [{"id": "dendrite_reaches_the_nos", "label": "Dendrite reaches the nose tip?",
+                                           "options": ["yes", "no"]}]
+    (p / "config.json").write_text(_json.dumps(raw), encoding="utf-8")
+    Project(p).save_score("W0001", {"usable": "yes", "cells_seen": "1", "n1_call": "normal", "n2_call": "normal",
+                                    "confidence": "sure", "n1_dendrite_reaches_the_nos": "yes",
+                                    "n2_dendrite_reaches_the_nos": "no"})
+    # the question removed and another added, the form posted without "reserved_ids"
+    model = S.to_model_cfg(S._cfg_from_raw(raw))
+    model["questions"] = [{**model["questions"][0], "id": "", "label": "Dendrite reaches the nose, then branches?"}]
+    model.pop("reserved_ids", None)
+    removed = {**raw, "scoring": {**raw["scoring"], "neuron_questions": []}}
+    out, changed = E.form_change(p, raw, removed, model, reason="the question was replaced")
+    assert changed
+    (q,) = out["scoring"]["neuron_questions"]
+    assert q["label"] == "Dendrite reaches the nose, then branches?" and q["id"] != "dendrite_reaches_the_nos"

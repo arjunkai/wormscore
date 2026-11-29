@@ -305,6 +305,20 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** nobody's results. Users of the classic launcher should check Settings > Check for
   updates if they had turned it off.
 
+**The scoring page and the criteria builder save what was chosen.**
+- A save that finished after the next image had opened marked that image as saved and moved it to Outline
+  cells, and the next save then warned of "another window". The page now keeps each save with its own image;
+  if it fails, the message names the image it was for.
+- An answer, side or unusable reason containing two spaces in a row was sent with one space, and the server
+  refused the answer; lists now send the text as written.
+- In the criteria builder, typing a new call could move another call's "skip when" tick; a call or answer
+  typed with an extra space lost its skip rule or definition; a count limit of 5.5 was saved as 5 (now
+  refused); a double click on Save saved and logged twice; and a new question could take the id of a
+  question removed after scoring began, so its old answers were read as the new question's (ids used by saved
+  answers are now reserved, however the form is saved).
+- **Who is affected:** projects whose criteria were edited in the builder in these ways; check the criteria
+  if a skip rule or definition looks wrong. No saved score changes.
+
 **Citations checked against their sources.** Each source was opened and read for the sentence that cites it.
 - Gut granules are brightest in blue: that is Coburn et al. 2013 (maximal at 340/430 nm), not Pincus et al.
   2016, which shows the broad spectrum and the overlap with GFP. The autofluorescence paragraph of the

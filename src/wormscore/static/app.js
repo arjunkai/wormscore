@@ -301,7 +301,8 @@ function buildForm() {
   $("#projectName").textContent = st.cfg.project_name;
   if (browsing()) setupBrowse();
   $("#rules").replaceChildren(...sc.rules.map(r => h("li", {}, r)));
-  $("#reasonSelect").append(...sc.unusable_reasons.map(r => h("option", {}, r)));
+  // review of 1.26.31: each option has its value, so a reason with two spaces is sent as spelled
+  $("#reasonSelect").append(...sc.unusable_reasons.map(r => h("option", { value: r }, r)));
   $("#countLabel").textContent = sc.count_question.label;
   $("#countOptions").replaceChildren(...radios("cells_seen", sc.count_question.options));
 
@@ -524,7 +525,8 @@ async function openWorm(code) {
   // draft (never a score) and come back when this image is opened again.
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
-  if (st.formDirty) {
+  // review of 1.26.31: no draft while this image's score saves; the draft would land after the score
+  if (st.formDirty && !st.saving) {
     saveDraft();
     const w = st.worms.find(x => x.code === st.code);
     if (w) w.draft = true;
@@ -1440,10 +1442,17 @@ $("#scoreForm").addEventListener("submit", async e => {
     : (st.meta.counted_by_default ? "yes" : "no");
   const body = { ...v, flag_answers, count_this_image: count, display_preset_when_saved: st.range };
   const rev = st.formRev;
+  const code = st.code;
   st.saving = true;
   try {
-    const r = await api(`/api/worm/${st.code}/score`, { ...body, ...(st.scoreV ? { loaded: st.scoreV } : {}) });
+    const r = await api(`/api/worm/${code}/score`, { ...body, ...(st.scoreV ? { loaded: st.scoreV } : {}) });
     st.saving = false;
+    if (st.code !== code) {
+      // review of 1.26.31: another image opened while this one saved; its score, version, message and tab stay its own
+      st.saveAndNext = false;
+      await loadList();
+      return;
+    }
     st.score = { ...body, saved: r.saved };
     if (r.version) Object.assign(st, { scoreV: r.version, scoreElsewhere: null });
     if (st.formRev === rev) {
@@ -1480,6 +1489,8 @@ $("#scoreForm").addEventListener("submit", async e => {
   } catch (err) {
     st.saving = false;
     st.saveAndNext = false;
+    // review of 1.26.31: a failed save of an image no longer on screen names that image
+    if (st.code !== code) return saveMessage(`${code} not saved: ${err.message}`, true);
     saveMessage(err.message === LOST
       ? "Not saved: lost connection to wormscore. Your answers stay here; open wormscore again and click Save once this window reconnects."
       : `Not saved: ${err.message}`, true);
