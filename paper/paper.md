@@ -169,7 +169,7 @@ microscope, scored and then unblinded. That project's results were later recompu
 1.26.21, including a new scan of the files and a new build, and every count, penetrance and p-value
 was unchanged. The study, carried out in Dr. Martin Hudson's lab at Kennesaw State University, asked
 whether *ngn-1* and *hlh-16* act redundantly to specify the BAG sensory neuron and used wormscore 0.14.0
-to code, score and analyse the images (A. Bansal, unpublished research paper, November 2026).
+to code, score and analyse the images (A. Bansal, unpublished research paper dated 3 December 2026).
 TODO(author): update the study's publication status if it is posted or published, and cite it.
 
 Each release is archived on Zenodo with its own DOI under a concept DOI that lists all versions

@@ -358,7 +358,8 @@ Fixes from an independent review of 1.26.31, one item at a time.
   licensed; the Bio-Formats issues are described as their reports say; the forum threads were read again.
   paper.bib: the Zenodo data title without "(data)", napari as "napari contributors (2019)", three author
   lists that would have printed an author named "others", and three missing article numbers. The paper's
-  title now matches CITATION.cff, the study it cites is dated November 2026, and it says that each source
+  title now matches CITATION.cff, the study it cites is given its own date (3 December 2026; the paper's
+  own date is still the owner's to set), and it says that each source
   was read for its sentence, not only checked against its DOI.
 - docs/METHODS.md and the code: the uncentred-VIF limit of 10 is the app's own (Kutner's 10 is for the
   centred VIF; Belsley calls such cut-offs ad hoc); the UCSF flat-field note now has its title and address,
