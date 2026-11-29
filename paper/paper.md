@@ -101,7 +101,9 @@ channel matches, the image is set aside as unresolved instead of guessed.
 
 **Blinding.** The scoring page is served by Python's standard-library HTTP server, listening only on
 the local machine, to a browser window (an embedded WebView2 window on Windows). The server sends coded
-images, their plane count, pixel size and z-step, and the scoring questions. It never reads `key/`
+images, their size, plane count, pixel size and z-step, their microscope's display range, and the
+scoring questions; these can tell microscopes and imaging settings apart, so genotypes imaged on
+different microscopes or in separate sessions are less well blinded. It never reads `key/`
 and never sends file names, genotypes or brightness numbers; tests check this. Images can be browsed
 with names before the blind set is built; each image viewed is recorded, and browsing is locked from
 the build until unblinding. The scoring questions and the analysis plan are written to `log.md` before

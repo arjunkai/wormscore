@@ -1419,6 +1419,13 @@ Check every sentence before use.
   the identity channel can still land on gut granules.
 - **Files you open.** XML metadata is parsed with Python's standard library, which does not fetch
   external entities; only open files you trust.
+- **What the scoring page receives can tell microscopes and sessions apart.** With each coded image the
+  page gets its size in pixels, number of planes, pixel size, z-step, its microscope's display range
+  (one per microscope, so images from one microscope share it), the detector's saturation value and the
+  image's flags. None of these names a genotype, but a scorer can tell images from different microscopes,
+  objectives, zooms or stack settings apart. If genotypes were imaged on separate microscopes, or in
+  separate sessions with different settings, a scorer could group images by genotype from these alone,
+  which weakens blinding: image the genotypes in the same sessions, mixed, and state it if they were not.
 
 ## Projects made with earlier versions
 

@@ -222,6 +222,11 @@ Fixes from an independent review of 1.26.31, one item at a time.
   of one image in several places and a `duplicate_preference` list (at the next Scan data the copy kept can
   differ). Nothing else changes.
 
+**A limit of blinding is stated.**
+- docs/METHODS.md section 9 now says that the scoring page receives each image's size, plane count, pixel
+  size, z-step and its microscope's display range, which can tell microscopes and sessions apart: if
+  genotypes were imaged separately, blinding is weaker. The paper says so too. Nothing in the app changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**
