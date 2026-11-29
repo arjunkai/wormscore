@@ -255,6 +255,11 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects whose filter size or ring was changed by hand after Build. Run Unblind again
   to rewrite methods_text.md; no number changes.
 
+**The summary names an outcome from a once-per-animal question as such.**
+- summary.txt said a question outcome built from a question asked once per animal came "from the
+  per-neuron questions". It now says "from the question asked once per animal".
+- **Who is affected:** projects with such an outcome; run Unblind again to rewrite summary.txt.
+
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
   OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats
@@ -287,6 +292,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
   their limits; same stage position as one animal (Leica files written by the test); duplicates, hidden
   files, Fiji-made names and SHA-256 in the manifest. docs/METHODS.md now says the 15% repeat spacing is
   rounded to whole codes and that a package too small for it places a repeat without a warning.
+- Who is counted and which tests run, on a fixture of 34 images in four genotypes of unequal size on two
+  microscopes, with dates: an unusable image, one not counted and one left out by a late rule are out of
+  every table; reference against each genotype versus every pair versus planned pairs, one-sided both ways;
+  Bonferroni with up to 12 tests and its cap; question, rank, cutoff and interaction tests on the same pairs;
+  pooling over microscopes; the interaction on a question outcome and its verdicts; the warnings for stack
+  shapes, uneven shares left out and two images of one animal (Leica files at one stage position); every
+  plan setting stops the tests when changed by hand; a plan never recorded reads "NO"; and a plan recorded
+  after the first score (real dates, not 2099) is not "set before scoring". P-values are hypergeometric,
+  binomial and rearrangement sums written in the tests.
 
 ## 1.26.31
 

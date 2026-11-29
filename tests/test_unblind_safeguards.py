@@ -91,12 +91,17 @@ def test_genotype_rules_changed_after_scan_are_pointed_out(fresh_project):
     out = unblind(fresh_project, finished=True, log=quiet)
     summary = (out / "summary.txt").read_text(encoding="utf-8")
     assert "WARNING: 1 coded image has another genotype under the genotype rules now in config.json" in summary
+    # the results use the key: mutant_01 is still one of 3 mutants (all dim), and no "het" group appears
+    pen = {r["genotype"]: (r["animals_any_affected"], r["animals"]) for r in read_csv(out / "penetrance.csv")}
+    assert pen == {"control": ("0", "3"), "mutant": ("3", "3")}
     edit_config(fresh_project, lambda c: c["sources"][0].update(exclude=[{"match": "*control_02*", "reason": "test"}]))
     out = unblind(fresh_project, finished=True, log=quiet)
     # 1.26.27: left out and listed (it was counted, with a warning, unless the folders were changed in the app)
     summary = (out / "summary.txt").read_text(encoding="utf-8")
     assert "WARNING: 1 coded image(s) left out by exclusion rules added after they were coded: " in summary
     assert "(test)" in summary and "matches an exclusion rule now" not in summary
+    pen = {r["genotype"]: (r["animals_any_affected"], r["animals"]) for r in read_csv(out / "penetrance.csv")}
+    assert pen == {"control": ("0", "2"), "mutant": ("3", "3")}          # control_02 left out
 
 
 def test_a_misspelled_genotype_in_the_analysis_settings_is_named(fresh_project):

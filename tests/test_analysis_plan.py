@@ -122,8 +122,10 @@ def test_analysis_plan_is_locked_once_scoring_starts(fresh_project):
     (t,) = read_csv(out / "fisher_tests.csv")
     assert t["set_before_scoring"] == "yes" and t["sources_a"] == "simulated*"
     (i,) = read_csv(out / "interaction_test.csv")
-    assert i["hypothesis"] in ("supported", "not supported (not significant)",
-                               "not supported: significant in the other direction")
+    # control 0/3 and mutant 3/3 affected: product 1 - (1 - 0)(1 - 1) = 100% expected, 3/3 observed, equal;
+    # the binomial p is 1, so the stated "higher" is not supported (not significant)
+    assert (i["expected_double_pct"], i["double_affected"], i["observed_vs_expected"]) == ("100.0", "3/3", "equal")
+    assert i["hypothesis"] == "not supported (not significant)"
     summary = (out / "summary.txt").read_text(encoding="utf-8")
     assert "* simulated: collected by others" in summary
 

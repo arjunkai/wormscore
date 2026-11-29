@@ -138,6 +138,11 @@ def test_unblind_runs_only_the_interaction_set_before_scoring(fresh_project):
     (t,) = read_csv(out / "interaction_test.csv")
     assert t["model"] == "product" and t["set_before_scoring"] == "yes"
     assert {r["outcome"] for r in read_csv(out / "question_outcomes.csv")} == {"dendrite defect"}
+    # neuron 2's dendrite is "no" in every animal, so every animal has the defect: 3 of 3 in each genotype
+    assert {(r["genotype"], r["animals_any_affected"], r["animals"]) for r in read_csv(out / "question_outcomes.csv")} \
+        == {("control", "3", "3"), ("mutant", "3", "3")}
+    (q,) = read_csv(out / "question_outcome_tests.csv")          # two genotypes, no reference: one pair, p = 1
+    assert (q["a_affected"], q["b_affected"], q["p_fisher_two_sided"], q["n_tests"]) == ("3/3", "3/3", "1.0", "1")
     assert "product model" in (out / "methods_text.md").read_text(encoding="utf-8")
 
     # Switching models after scoring began is refused: the planned test is not replaced.

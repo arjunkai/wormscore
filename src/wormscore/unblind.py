@@ -466,7 +466,9 @@ def unblind(project, finished=False, anyway=False, log=print):
             if run else []
         outcome_tests += oc_tests
         lines.append("")
-        source = "the questions for each side" if stats.outcome_scope(cfg, oc) == "side" else "the per-neuron questions"
+        # review of 1.26.31: an outcome from a question asked once per animal read "from the per-neuron questions"
+        source = {"side": "the questions for each side", "animal": "the question asked once per animal"}.get(
+            stats.outcome_scope(cfg, oc), "the per-neuron questions")
         lines.append(f"{oc['name']} (from {source}; outputs/unblinded/question_outcomes.csv)"
                      + (": tests POOL genotypes over microscopes (allowed in config); a test is marked when "
                         "its genotypes come from different microscopes:" if t_test is not t else ":"))
