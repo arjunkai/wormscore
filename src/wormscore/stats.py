@@ -248,12 +248,33 @@ def outcome_state(row, cfg, oc):
     return animal_state(states, oc.get("unclear", "exclude_neuron"))
 
 
+UNASSESSED_COLUMN = "animals_with_neuron_not_assessed"
+
+
+def partly_assessed(row, cfg, oc):
+    """Review of 1.26.31: whether a neuron (or side) of this animal was not assessed: not visible, or unclear
+    (left out under exclude_neuron). An animal is defective if any assessed neuron is, so one with fewer
+    neurons assessed has fewer chances to be: 30% defective neurons give 51% of animals with both seen and
+    39% with each neuron unseen 40% of the time. Always False for questions asked once per animal."""
+    scope = outcome_scope(cfg, oc)
+    if scope == "animal":
+        return False
+    if scope == "side":
+        from .ranks import SIDES
+        states = [side_state(row, s, oc) for s in SIDES]
+    else:
+        states = [neuron_state(row, i, oc) for i in range(1, len(cfg["scoring"]["neurons"]) + 1)]
+    return any(s in ("not_visible", "unclear") for s in states)
+
+
 def outcome_table(rows, cfg, oc, pool=False):
     """Same layout as penetrance(): per microscope and genotype, animals assessed and defective,
     plus the animals left out and why. pool: one row per genotype over all microscopes."""
-    groups = defaultdict(list)
+    groups, partly = defaultdict(list), defaultdict(int)
     for r in rows:
-        groups[group_key(r, pool)].append(outcome_state(r, cfg, oc))
+        state = outcome_state(r, cfg, oc)
+        groups[group_key(r, pool)].append(state)
+        partly[group_key(r, pool)] += state in ("defect", "normal") and partly_assessed(r, cfg, oc)
     table = []
     for (system, geno), animals in sorted(groups.items()):
         n = animals.count("defect") + animals.count("normal")
@@ -263,8 +284,19 @@ def outcome_table(rows, cfg, oc, pool=False):
                       "left_out_no_visible_neuron": animals.count("not_visible"),
                       "left_out_unclear": animals.count("unclear"),
                       "animals_incomplete": animals.count("incomplete"),
+                      UNASSESSED_COLUMN: partly[(system, geno)],
                       **({"microscopes": microscopes(rows, geno)} if pool else {})})
+    if not any(r[UNASSESSED_COLUMN] for r in table):      # the column only when some animal had one
+        for r in table:
+            del r[UNASSESSED_COLUMN]
     return table
+
+
+def unassessed_parts(table):
+    """'control 0 of 3, mutant 2 of 3' (per microscope when there are several), from an outcome table."""
+    systems = {r["system"] for r in table}
+    return ", ".join((f"{r['system']} | " if len(systems) > 1 else "") + f"{r['genotype']} {r[UNASSESSED_COLUMN]} of "
+                     f"{r['animals']}" for r in table if r["animals"])
 
 
 # ------------------------------------------------------------- genetic interaction

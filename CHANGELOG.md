@@ -86,6 +86,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a scale outcome rolled up as "worst" in which an animal was kept this
   way. At the next Unblind they get the new column, warning and Methods sentence.
 
+**Question outcomes say how many animals had a neuron not assessed.**
+- An animal is defective if any assessed neuron is, so penetrance depends on how many neurons were
+  assessed: 30% defective neurons give 51% penetrance with both neurons seen and 39% with 40% unseen. The
+  rule is unchanged; `question_outcomes.csv` now counts the animals with a neuron not assessed, the summary
+  warns when that share differs by more than 20 points between groups, and the Methods draft states it.
+- **Who is affected:** projects with a question outcome where some neuron was not assessed. At the next
+  Unblind they get the new column and sentences; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

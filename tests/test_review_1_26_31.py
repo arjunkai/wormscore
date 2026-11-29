@@ -440,3 +440,56 @@ def test_the_worst_roll_up_adds_no_column_when_every_neuron_was_assessed(fresh_p
     out = unblind(fresh_project, finished=True, **QUIET)
     assert "kept_at_worst_with_neuron_unassessed" not in read_csv(out / "rank_outcomes.csv")[0]
     assert "kept this way" not in statistics(out)
+
+
+# ------------------------------------------------------------------ review #10: penetrance depends on neurons assessed
+
+def test_penetrance_from_two_neurons_and_from_one_differs_as_by_hand():
+    # by hand: 30% of neurons defective. Both neurons seen: 1 - 0.7^2 = 51%. With each neuron unseen 40% of the
+    # time: (0.36 x 0.51 + 0.48 x 0.30) / 0.84 = 39.0% of assessed animals.
+    from wormscore import config as C
+    from wormscore import stats
+    from test_ranks import SCALE_Q
+    oc = {"name": "short", "questions": ["dl"], "defect_answers": ["short"]}
+    cfg = C.merge(C.DEFAULTS, {"scoring": {"neuron_questions": [SCALE_Q]}, "unblinding": {"question_outcomes": [oc]}})
+    import random
+    rng = random.Random(1)
+    rows = []
+    for g, unseen in (("seen", 0.0), ("unseen", 0.4)):
+        for _ in range(20000):
+            n = [("missing", "") if rng.random() < unseen else ("normal", "short" if rng.random() < 0.3 else "full")
+                 for _ in range(2)]
+            rows.append({"system": "A", "genotype": g, "score_n1_call": n[0][0], "score_n1_dl": n[0][1],
+                         "score_n2_call": n[1][0], "score_n2_dl": n[1][1]})
+    t = {r["genotype"]: r for r in stats.outcome_table(rows, cfg, oc)}
+    assert abs(t["seen"]["penetrance_pct"] - 51.0) < 1.5 and abs(t["unseen"]["penetrance_pct"] - 39.0) < 1.5
+    assert t["seen"]["animals_with_neuron_not_assessed"] == 0 and t["unseen"]["animals_with_neuron_not_assessed"] > 0
+
+
+def test_unequal_neurons_assessed_are_counted_and_warned(fresh_project):
+    from test_ranks import SCALE_Q
+
+    def change(c):
+        c["scoring"]["neuron_questions"] = [dict(SCALE_Q)]
+        c["unblinding"]["question_outcomes"] = [{"name": "short dendrite", "questions": ["dl"],
+                                                 "defect_answers": ["short"]}]
+    edit_config(fresh_project, change)
+    prepare(fresh_project, **QUIET)
+    mutants = iter([("missing", "", "normal", "short"), ("missing", "", "normal", "full"),
+                    ("normal", "full", "normal", "full")])
+    rows = []
+    for r in read_csv(fresh_project / "key" / "key.csv"):
+        c1, d1, c2, d2 = next(mutants) if r["genotype"] == "mutant" else ("normal", "full", "normal", "full")
+        rows.append({"code": r["code"], "usable": "yes", "count_this_image": "yes",
+                     "n1_call": c1, "n1_dl": d1, "n2_call": c2, "n2_dl": d2})
+    write_scores(fresh_project, rows)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    t = {r["genotype"]: r for r in read_csv(out / "question_outcomes.csv")}
+    assert (t["mutant"]["animals"], t["mutant"]["animals_with_neuron_not_assessed"]) == ("3", "2")
+    assert t["control"]["animals_with_neuron_not_assessed"] == "0"
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert ("WARNING: the share of animals with a neuron not assessed differs by more than 20 points between groups "
+            "(control 0 of 3, mutant 2 of 3)") in summary
+    assert ("2 of 6 animals had a neuron not assessed (control 0 of 3, mutant 2 of 3). An animal with fewer neurons "
+            "assessed has fewer chances to be counted defective, so this share depends on how many neurons were "
+            "assessed") in statistics(out)

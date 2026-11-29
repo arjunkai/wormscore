@@ -979,6 +979,13 @@ example `can't tell`).
   animal (`"exclude_animal"`).
 - An animal is defective if any assessed neuron is defective. Animals with no assessed neuron are
   left out and counted in their own columns, as are animals with a question left unanswered.
+- **Limit: the share depends on how many neurons were assessed.** An animal with one neuron assessed
+  has one chance to be defective, one with two has two. With 30% of neurons defective, 51% of animals
+  are defective when both neurons are seen (1 - 0.7^2) and 39.0% of the assessed animals when each
+  neuron is unseen 40% of the time ((0.36 x 0.51 + 0.48 x 0.30) / 0.84). When some animal had a neuron
+  (or side) not assessed, `question_outcomes.csv` has an `animals_with_neuron_not_assessed` column, the
+  summary warns when that share differs by more than 20 points between groups, and the Methods draft
+  gives the numbers and the limitation (review of 1.26.31; the rule is unchanged).
 - `per_neuron.csv` gets one column per outcome with each neuron's state.
 - An outcome may instead combine questions asked once per animal (not mixed with neuron questions):
   the animal is defective if any answer is a defect.

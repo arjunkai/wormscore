@@ -458,6 +458,12 @@ def unblind(project, finished=False, anyway=False, log=print):
                          f"({p['penetrance_pct']}%); left out: {p['left_out_no_visible_neuron']} no visible "
                          f"neuron, {p['left_out_unclear']} unclear, {p['animals_incomplete']} incomplete"
                          + (f"; microscopes {p['microscopes']}" if "microscopes" in p else ""))
+        shares = [p[stats.UNASSESSED_COLUMN] / p["animals"] for p in t_test if p["animals"] and stats.UNASSESSED_COLUMN in p]
+        if shares and max(shares) - min(shares) > 0.2:
+            lines.append("  WARNING: the share of animals with a neuron not assessed differs by more than 20 points between "
+                         f"groups ({stats.unassessed_parts(t_test)}). An animal with fewer neurons assessed has fewer "
+                         "chances to be counted defective, so the groups' penetrance is not comparable as it stands; "
+                         "report it as a limitation.")
         for x in oc_tests:
             lines.append(f"  Fisher ({alt}): {x['system']} | {x['genotype_a']} {x['a_affected']} vs "
                          f"{x['genotype_b']} {x['b_affected']}: {fmt_p(x)}"
@@ -679,7 +685,8 @@ def unblind(project, finished=False, anyway=False, log=print):
         dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
-        tests_run=run, plan_status=status, rank_tables=rank_rows),
+        tests_run=run, plan_status=status, rank_tables=rank_rows,
+        outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     append_log(project, "unblinded", [

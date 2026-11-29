@@ -83,7 +83,7 @@ def _or(items):
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} or {items[-1]}"
 
 
-def outcome_sentences(cfg, outcome_tests, run=True):
+def outcome_sentences(cfg, outcome_tests, run=True, tables=()):
     sc = cfg["scoring"]
     labels = {q["id"]: q.get("label", q["id"])
               for q in sc["neuron_questions"] + (sc.get("side_questions") or []) + (sc.get("animal_questions") or [])}
@@ -93,8 +93,18 @@ def outcome_sentences(cfg, outcome_tests, run=True):
         unclear = oc.get("unclear_answers", [])
         n = sum(1 for t in outcome_tests if t["outcome"] == oc["name"])
         # review of 1.26.31: no test sentence for tests that did not run
+        mine = [r for r in tables if r.get("outcome") == oc["name"] and stats.UNASSESSED_COLUMN in r]
+        if mine:        # review of 1.26.31: penetrance depends on how many neurons were assessed
+            k, n_all = sum(r[stats.UNASSESSED_COLUMN] for r in mine), sum(r["animals"] for r in mine)
+            unit = "side" if stats.outcome_scope(cfg, oc) == "side" else "neuron"
+            compared_limit = (f" {k} of {n_all} animals had a {unit} not assessed ({stats.unassessed_parts(mine)}). An "
+                              f"animal with fewer {unit}s assessed has fewer chances to be counted defective, so this "
+                              f"share depends on how many {unit}s were assessed [discuss as a limitation].")
+        else:
+            compared_limit = ""
         compared = ("" if not run else " No test could be made for it with the counted animals (summary.txt)." if not n
                     else f" Groups were compared by the same Fisher's exact tests (Bonferroni for {n} test{'s' if n != 1 else ''}).")
+        compared = compared_limit + compared
         if stats.is_animal_outcome(cfg, oc):
             out.append(
                 f"For {oc['name']}, asked once per animal, an animal was defective if the answer to {qs} was "
@@ -583,7 +593,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
               dim_rows=(), dim_skipped=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
-              tests_run=True, plan_status="", rank_tables=()):
+              tests_run=True, plan_status="", rank_tables=(), outcome_tables=()):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -655,7 +665,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                    + (["No statistical test was run: the analysis plan in config.json differs from the one recorded in "
                        "the project log before scoring began, so only descriptive results are reported."]
                       if plan_status == "changed" else [])
-                   + outcome_sentences(cfg, outcome_tests, tests_run) + ranks.methods_sentences(cfg, rank_tests, tests_run, rank_tables)
+                   + outcome_sentences(cfg, outcome_tests, tests_run, outcome_tables) + ranks.methods_sentences(cfg, rank_tests, tests_run, rank_tables)
                    + interaction_sentence(cfg, interaction_tests, tests_run)
                    + rel_stat + second_scorer_sentences(second_scorers, between) if x)
         + (" The analysis plan (definitions, comparisons, test direction, cross-microscope measures and "
