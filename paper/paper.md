@@ -71,7 +71,8 @@ browser. QuPath [@Bankhead2017] can mask image names in a project, and the mask 
 any time [@QuPathProjects]. NeuroPAL ID [@Yemini2021] identifies many neurons in NeuroPAL animals and
 records each neuron's reporter level [@NeuroPALInstructions], but describes no blinding. Segmentation
 tools such as Cellpose [@Stringer2021], ilastik [@Berg2019] and CellProfiler [@Stirling2021] find and
-outline many cells automatically; they are not built to name each cell as an identified neuron.
+outline many cells automatically, and ilastik can sort them into classes the user trains; they are not
+built to name each cell as an identified neuron.
 
 None of these records several calls per identified neuron per animal under blinding, fixes the
 display range per microscope across both genotypes, and links every number to its file, series and

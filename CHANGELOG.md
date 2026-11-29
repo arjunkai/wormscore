@@ -370,6 +370,11 @@ Fixes from an independent review of 1.26.31, one item at a time.
   binning) says what each source does and does not state; a list of the numbers chosen by the app itself
   is in section 6; and Jost & Waters (bleed-through as a slope on single-label controls) and Bijwadia et
   al. (re-scoring a subset) are cited where they apply.
+- A second pass, opening paywalled sources through free copies: Cliff 1993 is cited for Cliff's delta, Gwet 2008
+  for AC1, and Cohen 1968 for weighted kappa (the choice of linear weights is the app's own); PABAK's formula
+  is given without crediting a paper that could not be opened; "HyD and PMT gain are not simple
+  multipliers" now cites the Hamamatsu PMT handbook and Leica; the Enhanced display range is listed among
+  the app's own choices; the paper says ilastik can sort cells into trained classes.
 - The Methods draft says the additive model's cap at 1 is wormscore's own and cites Wilson 1927 for its
   intervals. **Who is affected:** projects with an additive interaction model or a secondary definition;
   run Unblind again to rewrite methods_text.md. No number changes.

@@ -901,7 +901,8 @@ values). For each region:
 **Numbers chosen by the app.** These are wormscore's own choices, not taken from a published method: the
 3 x 3 median filter; the background ring, 2 um out and 4 um wide; the robust SD as 1.4826 x the median
 absolute deviation (the factor that makes it equal the SD for normally distributed noise); the suggestion
-rules and their numbers; the autofluorescence cutoff of 3 robust SDs (this is not the Rose criterion,
+rules and their numbers; the Enhanced display range (median over images of each image's median to
+median of its 99.9th percentile); the autofluorescence cutoff of 3 robust SDs (this is not the Rose criterion,
 which is 5); the 15% spacing of hidden repeats; the 20-point warning on uneven shares left out; and the
 flat-field limits (0.1% saturated pixels, a flat below 20% of its mean, smoothing with sigma 2% of the
 shorter side). The dim cutoff is set by the user.
@@ -1175,8 +1176,8 @@ the Mann-Whitney (Wilcoxon rank-sum) statistic on the animal values.
 
 **Effect size.** `prob_a_worse` = U / (n_a n_b), the chance that a random genotype_a animal scores
 worse than a random genotype_b animal, ties counted half (the A measure of Vargha and Delaney 2000, J Educ
-Behav Stat 25:101), and Cliff's delta = 2A - 1 (Cliff 1996, Ordinal Methods for Behavioral Data Analysis,
-p. 124: delta = P(a > b) - P(a < b)). The test is about that probability, not about medians, which are often equal on short scales.
+Behav Stat 25:101), and Cliff's delta = 2A - 1 (Cliff 1993, Psychol Bull 114:494, eq. 1: delta =
+Pr(x > y) - Pr(x < y)). The test is about that probability, not about medians, which are often equal on short scales.
 For a count the same number is named `prob_a_higher`, the chance of a higher count: fewer can be the
 defect (cells lost), so the summary and the Methods draft say "has the higher count", not "scores worse".
 A one-sided `greater` for a count means the first genotype has higher counts. Before the review of
@@ -1330,7 +1331,9 @@ number.
   percent agreement with it.
 
 **Optional, in `reliability`:** `extra_statistics: true` adds a 95% bootstrap interval for kappa
-(pairs resampled 2,000 times, fixed seed), PABAK and Gwet's AC1 (both from exact agreement). For the
+(pairs resampled 2,000 times, fixed seed), PABAK, computed as (k x po - 1) / (k - 1) for k possible answers
+(2 po - 1 for two), and Gwet's AC1 (both from exact agreement; AC1 as
+defined by Gwet 2008, Br J Math Stat Psychol 61:29, eq. 38). For the
 neuron calls, which come several to an image, the pairs are neurons, so that interval treats the neurons
 of an image as independent and is too narrow when they are scored alike. The neuron-call row therefore
 also has `kappa_ci95_low_by_image` and `kappa_ci95_high_by_image`, which resample images (each with all
@@ -1340,7 +1343,9 @@ answer the same) in more than 10% of the 2,000 resamples, as with a rare answer:
 one "yes" pair, a resample misses the "yes" pair 36% of the time. The 10% limit is the app's own
 choice; the Methods draft says so.
 `call_weights` sets the kappa weights for neuron calls: `linear` (default, for ordered calls such as
-normal, dim, missing), `quadratic`, or `none` (for calls that are not ordered).
+normal, dim, missing), `quadratic`, or `none` (for calls that are not ordered). Weighted kappa lets
+disagreements of different gravity count differently (Cohen 1968, Psychol Bull 70:213); which weights
+to use is the app's own choice, and linear is its default.
 
 ### Agreement between scorers
 
@@ -1455,8 +1460,11 @@ Check every sentence before use.
 ## 9. Limits to state
 
 - **Brightness** depends on detector gain, laser power and the microscope. Numbers are comparable only
-  within a settings group (same microscope and settings). HyD and PMT gain are not simple multipliers,
-  so no correction between settings is attempted.
+  within a settings group (same microscope and settings). HyD and PMT gain are not simple multipliers
+  (a PMT's gain rises as a high power of its voltage: Hamamatsu, Photomultiplier Tubes handbook, 4th ed.,
+  section 4.2.2; a HyD's gain is a percentage setting, not a voltage), and the grey values "do not indicate
+  absolute brightness values" (Leica Science Lab, "From Light to Mind: sensors and measuring techniques in
+  confocal microscopy"), so no correction between settings is attempted.
 - **Calls** are human judgements made on fixed display ranges; the software records but does not make
   them.
 - **Filter size and background ring** are not taken from a published protocol; they are settings and
