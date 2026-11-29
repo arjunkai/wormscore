@@ -27,7 +27,8 @@ from pathlib import Path
 from . import __version__
 from . import config as C
 from .files import append_log, read_csv
-from .server import LOCAL_HOSTS, STATIC, STATIC_FILES, LocalServer, heavy_imports, measure_regions, saturated_mask
+from .server import (LOCAL_HOSTS, STATIC, STATIC_FILES, LocalServer, heavy_imports, measure_regions, read_body_first,
+                     saturated_mask)
 
 ITEM = re.compile(r"^[WF]\d{4,6}$")        # W = a code (after unblinding), F = a scanned image
 BROWSED = "browsed_images.csv"
@@ -429,6 +430,7 @@ def make_handler(b):
 
         def do_POST(self):
             try:
+                read_body_first(self)
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass

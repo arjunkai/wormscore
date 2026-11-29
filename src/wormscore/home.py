@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import __version__
 from . import update as U
-from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports
+from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports, read_body_first
 
 SETTINGS = Path.home() / ".wormscore.json"
 HOME_FILES = {"home.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "home.css": "text/css; charset=utf-8",
@@ -1224,6 +1224,7 @@ def make_handler(app):
 
         def do_POST(self):
             try:
+                read_body_first(self)
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass

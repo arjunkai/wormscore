@@ -260,6 +260,14 @@ Fixes from an independent review of 1.26.31, one item at a time.
   per-neuron questions". It now says "from the question asked once per animal".
 - **Who is affected:** projects with such an outcome; run Unblind again to rewrite summary.txt.
 
+**A refused save no longer reads as a lost connection.**
+- The scoring, home and Browse servers answered some requests (a save from another project's window, a
+  request without a project, a refused request) from the headers alone and closed with the body unread.
+  When the body came in a second send, as a busy computer sends it, Windows reset the connection and the
+  page showed "lost connection" instead of the answer; the same made a test fail under load. The servers now
+  read the whole body first.
+- **Who is affected:** nobody's data; the message shown in that case is now the right one.
+
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public
   OME samples, CC BY 4.0, checked by SHA-256). Their sizes, pixel sizes and z-steps agree with Bio-Formats
@@ -308,6 +316,12 @@ Fixes from an independent review of 1.26.31, one item at a time.
   million pixels, nothing saved; the brightest plane under the cursor; arrow keys in their documented
   direction; required answers, skip rules (also after a restored draft), drafts, the four confirmations and
   drawn coordinates in image pixels. These run in the browsers-and-samples job.
+- Entry points: the version is the same in the package, pyproject.toml and CITATION.cff; Unblind from the home
+  screen uses the override only when asked; the interim look, practice set, bleed-through, flat-field,
+  autofluorescence, demo, open-project, theme, update check, go back and second-scorer routes; every command
+  of the command line; copying data; 53 settings-check refusals and 26 form-builder refusals with their exact
+  messages, starting from settings that pass; 16 criteria-file refusals; "Not now" is the default update
+  answer between Build and Unblind.
 
 ## 1.26.31
 

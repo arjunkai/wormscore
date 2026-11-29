@@ -126,6 +126,23 @@ def check_writable(*paths):
                 raise FileBusy(f"{p.name} is open in another program (Excel?). Close it, then save again.")
 
 
+MAX_BODY = 256 * 1024 * 1024     # bytes; larger bodies are not read (no page of the app sends one)
+
+
+def read_body_first(handler):
+    """Review of 1.26.31: read the whole request body before any answer. The servers answered some requests (another
+    project's window, a refused request) from the headers alone and closed with the body unread; when the body came
+    in a second send, as http.client and a busy browser send it, Windows reset the connection and the page got
+    "lost connection" (WinError 10053) instead of the answer. One request per connection (HTTP/1.0), so the body is
+    kept in memory for post() to read."""
+    import io
+    try:
+        n = int(handler.headers.get("Content-Length") or 0)
+    except ValueError:
+        n = 0
+    handler.rfile = io.BytesIO(handler.rfile.read(n) if 0 < n <= MAX_BODY else b"")
+
+
 HEAVY_LOCK = threading.RLock()
 
 
@@ -459,6 +476,7 @@ def make_handler(project):
 
         def do_POST(self):
             try:
+                read_body_first(self)
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass
