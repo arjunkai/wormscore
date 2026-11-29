@@ -585,7 +585,13 @@ fixed ranges per microscope, the same for every image from that microscope:
   which images are in the set; images added later to an existing key keep their microscope's range.
 
 Images are drawn at a common physical scale (`display_um_per_px`) so microscope zoom does not change
-apparent cell size.
+apparent cell size, in a frame `frame_px` screen pixels wide (940 x 0.20 um = 188 um by default) that
+fills the window at 1x. **Limit:** an image wider than the frame (or taller than the frame's height in
+the window) makes the canvas larger, and the page shrinks it to fit the window, so that image is shown
+smaller than the others: a 1024-pixel field at 0.6 um per pixel (614 um) appears about a third of the
+common scale. The Methods draft counts the coded images wider than the frame and says so (review of
+1.26.31; height depends on the window, so it is not counted). Raise `frame_px` before Build if the
+fields are wider.
 
 Brightfield (middle plane, contrast-stretched per image) can be overlaid; it is never measured.
 

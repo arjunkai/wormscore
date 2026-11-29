@@ -151,6 +151,12 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with flat-field correction and a dark folder that did not cover every
   session. Run Unblind again to rewrite methods_text.md; no number changes.
 
+**Images wider than the display frame are counted.**
+- The scoring page draws every image at a common scale in a frame 188 um wide by default, but shrinks an
+  image wider than that to fit the window, so it is shown smaller than the others. The Methods draft now
+  counts such images and says so, and METHODS.md states the limit. The page itself is unchanged.
+- **Who is affected:** projects with fields wider than the frame. Run Unblind again to add the sentence.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

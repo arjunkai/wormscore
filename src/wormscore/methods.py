@@ -563,6 +563,39 @@ def browsed_sentence(project):
             f"| Before coding | {imgs} viewed with file names and genotypes visible (outputs/{BROWSED}) |"]
 
 
+def wider_than_frame(project, cfg, key_rows):
+    """Review of 1.26.31: the coded images wider than the scoring page's frame (frame_px x display_um_per_px,
+    188 um by default). The page shrinks such an image to fit the window, so it is not shown at the common
+    scale. From inventory.csv (width and pixel size); 0 without one."""
+    from .files import read_csv
+    inv_path = Path(project) / "outputs" / "inventory.csv"
+    if not inv_path.is_file():
+        return 0
+    frame = cfg["display"]["frame_px"] * cfg["display"]["display_um_per_px"]
+    inv = {(r.get("local_path"), r.get("location_in_file")): r for r in read_csv(inv_path)}
+    n = 0
+    for r in key_rows:
+        if r.get("repeat_of"):
+            continue
+        i = inv.get((r.get("local_path"), r.get("location_in_file")), {})
+        try:
+            n += float(i.get("width") or 0) * float(i.get("pixel_um") or r.get("pixel_um") or 0) > frame * 1.0001
+        except ValueError:
+            continue
+    return n
+
+
+def frame_sentence(project, cfg, key_rows):
+    n = wider_than_frame(project, cfg, key_rows)
+    if not n:
+        return ""
+    d = cfg["display"]
+    return (f"Images were drawn at a common scale of {d['display_um_per_px']:g} um per screen pixel in a frame "
+            f"{d['frame_px'] * d['display_um_per_px']:g} um wide; {n} image{'s' if n != 1 else ''} wider than the frame "
+            f"{'were' if n != 1 else 'was'} scaled down to fit it, so {'they were' if n != 1 else 'it was'} shown smaller "
+            "than the others. ")
+
+
 def kept_below_minimum(project, cfg, key_rows):
     """1.26.23: ". N coded images have an objective below the minimum magnification ... " when a build kept
     them (inclusion.include_reason: the minimum applies when images are coded; a TCS SP5 file's objective was
@@ -653,7 +686,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + "".join(rel_blind)
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
         "brightness measurements, with every image from the same microscope shown at the same fixed "
-        f"brightness range. Each neuron was called {calls}; "
+        f"brightness range. " + frame_sentence(project, cfg, key_rows) + f"Each neuron was called {calls}; "
         f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
         # review of 1.26.31: unblinding again wrote that day as the day the codes were linked back
         + (f"first linked back to genotypes on {first_unblinding}; these results were computed again on "

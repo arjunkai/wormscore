@@ -702,3 +702,28 @@ def test_the_flat_field_sentence_says_which_sessions_had_dark_images(tmp_path, d
     cfg = C.merge(C.DEFAULTS, {FF.KEY: {"across_field": True, "between_sessions": False}})
     text = FF.methods_sentence(tmp_path, cfg)
     assert f"(2 sessions, 6 reference images; {said})." in text
+
+
+# ------------------------------------------------------------------ review #18: images wider than the display frame
+
+def test_images_wider_than_the_display_frame_are_counted_in_the_methods_draft(fresh_project):
+    from wormscore import methods
+    from wormscore import config as C
+    from wormscore.files import write_csv
+    inv_path = fresh_project / "outputs" / "inventory.csv"
+    inv = read_csv(inv_path)
+    key = read_csv(fresh_project / "key" / "key.csv")
+    cfg = C.load(fresh_project)
+    frame_um = cfg["display"]["frame_px"] * cfg["display"]["display_um_per_px"]      # 940 x 0.20 = 188 um
+    assert frame_um == pytest.approx(188)
+    assert methods.wider_than_frame(fresh_project, cfg, key) == 0
+    first = (key[0]["local_path"], key[0]["location_in_file"])
+    for r in inv:          # one image 1024 px x 0.6 um = 614 um wide
+        if (r["local_path"], r["location_in_file"]) == first:
+            r["width"], r["pixel_um"] = "1024", "0.6"
+    write_csv(inv_path, inv)
+    assert methods.wider_than_frame(fresh_project, cfg, key) == 1
+    score_split(fresh_project)
+    text = (unblind(fresh_project, finished=True, **QUIET) / "methods_text.md").read_text(encoding="utf-8")
+    assert ("Images were drawn at a common scale of 0.2 um per screen pixel in a frame 188 um wide; 1 image wider "
+            "than the frame was scaled down to fit it, so it was shown smaller than the others.") in text
