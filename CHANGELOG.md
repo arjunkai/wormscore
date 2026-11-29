@@ -210,6 +210,18 @@ Fixes from an independent review of 1.26.31, one item at a time.
   uncalled, or "10X" objectives (at the next build with new codes such images are left out as below the
   minimum). Run Unblind again to rewrite the summary and the Methods draft; no result changes.
 
+**Six findings of the test audit, reproduced and fixed.**
+- A second scorer's package whose `scoring` folder is a Windows junction is refused, as a link was.
+- The scoring server refuses a save that does not name its project, as every request of a loaded page does.
+- Browse images shows NeuroPAL's extra identity channels in their colours instead of white.
+- Scan data and Build choose the same copy of a duplicated image under `duplicate_preference`.
+- Flat-field corrected values above 65535 are counted as saturated (they are clipped to fit the coded image).
+- A settings error during an interim look shows a message instead of "lost connection".
+- **Who is affected:** projects with flat-field correction whose 16-bit images held bright pixels that the
+  correction raised above 65535 (at the next build those pixels count as saturated); projects with copies
+  of one image in several places and a `duplicate_preference` list (at the next Scan data the copy kept can
+  differ). Nothing else changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

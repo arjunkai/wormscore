@@ -459,6 +459,8 @@ def make_handler(b):
                                        "marker": cfg["marker"]["label"], "marker_color": C.marker_color(cfg),
                                        "identity": ({"label": cfg["identity"]["label"], "color": C.identity_color(cfg)}
                                                     if cfg.get("identity") else None),
+                                       # review of 1.26.31: without it the page drew every extra channel white
+                                       **C.identity_extra_page(cfg),
                                        "scoring": cfg["scoring"], "min_scored": 0})
             if parts == ["api", "worms"]:
                 return self.send_json({"worms": [b.summary(it) for it in b.items.values()]})

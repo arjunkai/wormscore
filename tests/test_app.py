@@ -19,10 +19,20 @@ def app(fresh_project):
     srv.server_close()
 
 
+def project_id(port):
+    """The ID the page sends with every request (from /api/config), as the scoring page does."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+    conn.request("GET", "/api/config")
+    pid = json.loads(conn.getresponse().read())["project_id"]
+    conn.close()
+    return pid
+
+
 def request(port, method, path, body=None, headers=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+    sent = {"X-Wormscore-Project": project_id(port)} if method == "POST" else {}
     conn.request(method, path, body=json.dumps(body) if body is not None else None,
-                 headers={"Content-Type": "application/json", **(headers or {})})
+                 headers={"Content-Type": "application/json", **sent, **(headers or {})})
     res = conn.getresponse()
     data = res.read()
     conn.close()

@@ -277,7 +277,8 @@ def import_scores(project, package, log=print):
     src = package / "scoring"
     if not (src / "scores.csv").is_file():
         raise SystemExit("The package has no scores yet (scoring/scores.csv is missing).")
-    if (src.is_symlink() or not src.is_dir() or (src / "scores.csv").is_symlink()
+    junction = lambda p: getattr(p, "is_junction", lambda: False)()     # review of 1.26.31: not a symlink to Python
+    if (src.is_symlink() or junction(src) or not src.is_dir() or (src / "scores.csv").is_symlink()
             or not (src / "scores.csv").is_file()):
         raise SystemExit("The package's scoring folder is not a plain folder with scores.csv in it.")
     rows = read_scores(src / "scores.csv")

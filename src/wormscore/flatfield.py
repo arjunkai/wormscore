@@ -836,15 +836,22 @@ class Correction:
     def apply(self, raw, img):
         """The corrected reporter stack (uint16, clipped to 0 to 65535), or raw if no slide images fit.
         Saturation is found on the raw stack by the caller (saturated.png)."""
+        return self.apply_with_clipped(raw, img)[0]
+
+    def apply_with_clipped(self, raw, img):
+        """(the corrected stack, (y, x) pixels above 65535 in any plane, which the coded image cannot hold).
+        Review of 1.26.31: such pixels were clipped and not counted as saturated; Build adds them to
+        saturated.png, so measurements count them like pixels at the detector's maximum."""
         import numpy as np
         ses = self.resolve(img)
         if ses is None:
-            return raw
+            return raw, np.zeros(raw.shape[1:], bool)
         flat = self.arrays[f"flat_{ses['index']}"] if self.ff.get("across_field") else 1.0
         dark = self._dark(ses)
         factor = ses["factor"] if self.ff.get("between_sessions") and ses["how"] == SAME else 1.0
         out = (raw.astype(np.float64) - dark) / flat * factor + ses["dark_level"]
-        return np.clip(np.rint(out), 0, 65535).astype(np.uint16)
+        out = np.rint(out)
+        return np.clip(out, 0, 65535).astype(np.uint16), (out > 65535).any(0)
 
     def _dark(self, ses):
         """The dark image of a session (an average stands in with its first session's)."""

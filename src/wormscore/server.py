@@ -499,9 +499,7 @@ def make_handler(project):
                                        "identity": ({"label": project.cfg["identity"]["label"],
                                                      "color": C.identity_color(project.cfg)}
                                                     if project.cfg.get("identity") else None),
-                                       **({"identity_extra": [{"label": x["label"], "color": list(x.get("color") or [1, 1, 1])}
-                                                              for x in project.cfg["identity_extra"]]}
-                                          if project.cfg.get("identity_extra") else {}),
+                                       **C.identity_extra_page(project.cfg),
                                        "scoring": sc,
                                        "min_scored": project.cfg["unblinding"]["min_scored_worms"]})
             if parts == ["api", "worms"]:
@@ -545,6 +543,10 @@ def make_handler(project):
                 return self.send_error(403)
             if self.other_project():
                 return
+            if not self.headers.get("X-Wormscore-Project"):
+                # review of 1.26.31: a save that names no project was accepted; every page request names its
+                # project once the page has loaded, so a request without one is not this project's page
+                return self.send_json({"ok": False, "error": "other project"}, 409)
             project.last_seen = time.time()
             parts = [p for p in self.path.split("/") if p]
             if len(parts) != 4 or parts[:2] != ["api", "worm"] or not CODE.match(parts[2]) \

@@ -426,6 +426,23 @@ def analysis_plan(cfg):
     return plan if used else {}
 
 
+def duplicate_rank(cfg, rel_path):
+    """How to choose among copies of one image: the copy whose path (inside its folder) contains the earliest
+    duplicate_preference text, then the shortest path. Review of 1.26.31: Scan data took any matching text
+    and Build the earliest, so they could keep different copies."""
+    prefs = cfg["duplicate_preference"]
+    first = next((i for i, t in enumerate(prefs) if t in rel_path), len(prefs))
+    return first, len(rel_path), rel_path
+
+
+def identity_extra_page(cfg):
+    """The extra identity channels' labels and colours, as the scoring and Browse pages read them ({} without)."""
+    if not cfg.get("identity_extra"):
+        return {}
+    return {"identity_extra": [{"label": x["label"], "color": list(x.get("color") or [1, 1, 1])}
+                               for x in cfg["identity_extra"]]}
+
+
 def dim_cutoff(cfg):
     return cfg["unblinding"]["dim_cutoff_sd"] or 0
 

@@ -579,6 +579,21 @@ hides and clears such questions again. At unblinding, such an answer left in old
 counted: the neuron is "not assessed" for scale and count outcomes, and "(not answered)" in
 `question_answers.csv`.
 
+Findings of the 1.26.31 test audit, reproduced and fixed:
+
+- A second scorer's `scoring/` folder that is a Windows junction (not a symbolic link to Python) is
+  refused like a link.
+- A save to the scoring server must name its project (`X-Wormscore-Project`), as every request of a
+  loaded scoring page does; a save without it is refused (it used to be accepted).
+- Browse images draws NeuroPAL's extra identity channels in their colours (it drew them white: its
+  settings did not include them).
+- `duplicate_preference` picks the same copy at Scan data and at Build: the copy whose path contains the
+  earliest listed text, then the shortest path (Scan data took any listed text).
+- With flat-field correction, a corrected value above 65535 (what a coded image can hold) is clipped as
+  before, and is now also counted as saturated.
+- A settings error during an interim look (or any home-page request) is reported instead of dropping
+  the connection.
+
 Five smaller points fixed in the review of 1.26.31:
 
 - **Records and the first score.** `log.md` times are to the minute, so a setting saved after the first

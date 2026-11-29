@@ -11,6 +11,7 @@ from wormscore.unblind import unblind
 from test_analysis_settings import body_of, full, log
 from test_results_options import edit_config, write_scores
 from test_warnings import first_score_now, later
+from test_home import desk  # noqa: F401  (the home server, for review #25)
 
 QUIET = {"log": lambda *a: None}
 
@@ -958,3 +959,103 @@ def test_summary_by_genotype_counts_animals_with_a_neuron_uncalled(fresh_project
     assert (pen["mutant"]["animals"], pen["mutant"]["animals_incomplete"]) == ("2", "1")
     assert "3 animals, 0 with a defect, 1 with a neuron uncalled (left out of penetrance)" in \
         (out / "summary.txt").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ review #25: audit findings, reproduced
+
+def test_a_junction_as_a_packages_scoring_folder_is_refused(fresh_project, tmp_path):
+    import os
+    import shutil
+    import subprocess
+    from wormscore import scorers
+    from test_scorers import score_package
+    if os.name != "nt":
+        pytest.skip("junctions are a Windows feature")
+    pkg = second_scorer(fresh_project, tmp_path)
+    score_package(pkg)
+    elsewhere = tmp_path / "elsewhere"
+    shutil.move(str(pkg / "scoring"), str(elsewhere))
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(pkg / "scoring"), str(elsewhere)], check=True, capture_output=True)
+    assert not (pkg / "scoring").is_symlink() and (pkg / "scoring").is_dir()
+    with pytest.raises(SystemExit, match="not a plain folder"):
+        scorers.import_scores(fresh_project, pkg, log=lambda *a: None)
+
+
+def test_a_save_that_names_no_project_is_refused(fresh_project):
+    import http.client
+    from test_save_outlines import running
+    srv, port = running(fresh_project)
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        conn.request("POST", "/api/worm/W0001/score", body=json.dumps({"usable": "no", "unusable_reason": "x"}),
+                     headers={"Content-Type": "application/json"})
+        assert conn.getresponse().status == 409
+        conn.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert not (fresh_project / "scoring" / "scores.json").exists()
+
+
+def test_browse_gives_the_extra_identity_channels_their_colours(tmp_path):
+    import threading
+    from wormscore import browse as B
+    from wormscore.demo import make_demo
+    from wormscore.pipeline import inventory
+    from test_save_outlines import get
+    p = tmp_path / "p"
+    make_demo(p, n_per_group=1, identity=True, **QUIET)
+    edit_config(p, lambda c: c.update(identity=[{"preset": "mCherry"}, {"preset": "BFP"}]))
+    inventory(p, **QUIET)
+    assert B.browse_state(p)[0] == "before"
+    srv = B.make_server(p, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        cfg = get(srv.server_address[1], "/api/config")[1]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    from wormscore import config as C
+    colour = C.load(p)["identity_extra"][0]["color"]
+    assert colour != [1, 1, 1]
+    assert cfg["identity_extra"] == [{"label": "BFP", "color": list(colour)}]     # the page drew them white without
+
+
+def test_scan_and_build_keep_the_same_copy_of_a_duplicate():
+    from wormscore import config as C
+    from wormscore.pipeline import drop_identical
+    cfg = C.merge(C.DEFAULTS, {"duplicate_preference": ["raw", "final"]})
+    paths = ["final/x.lif", "raw/sub/longer/x.lif", "o/x.lif"]
+    # Scan data's choice among byte-identical files (readers.inventory_files): the same rule
+    import inspect
+    from wormscore import readers
+    assert "C.duplicate_rank(cfg, r[\"relative_path\"])" in inspect.getsource(readers)
+    assert min(paths, key=lambda p: C.duplicate_rank(cfg, p)) == "raw/sub/longer/x.lif"       # earliest text first
+    images = [{"pixel_sha256": "same", "relative_path": p, "local_path": "D:/data/" + p, "location_in_file": "",
+               "system": "s", "genotype": "g", "original_path": p} for p in paths]
+    kept, copies = drop_identical(images, cfg)
+    assert [k["relative_path"] for k in kept] == ["raw/sub/longer/x.lif"] and len(copies) == 2
+    none = C.merge(C.DEFAULTS, {})
+    assert min(paths, key=lambda p: C.duplicate_rank(none, p)) == "o/x.lif"     # no text: the shortest path
+
+
+def test_flat_field_values_above_the_png_range_are_counted_as_saturated():
+    import numpy as np
+    from wormscore import flatfield as FF
+    c = FF.Correction.__new__(FF.Correction)
+    c.ff = {"across_field": True, "between_sessions": False}
+    c.arrays = {"flat_0": np.full((2, 2), 0.5, np.float32), "dark_0": np.zeros((2, 2), np.float32)}
+    c.resolve = lambda img: {"index": 0, "factor": 1.0, "how": FF.SAME, "dark_level": 0.0}
+    raw = np.array([[[40000, 100], [100, 30000]]], np.uint16)          # / 0.5: 80000 (clipped), 200, 200, 60000
+    out, clipped = c.apply_with_clipped(raw, {})
+    assert out.tolist() == [[[65535, 200], [200, 60000]]]
+    assert clipped.tolist() == [[True, False], [False, False]]
+
+
+def test_an_interim_look_with_a_broken_config_says_why(desk):
+    from test_home import call
+    port = desk["port"]
+    assert call(port, "POST", "/api/select", {"path": str(desk["project"])})[0] == 200
+    edit_config(desk["project"], lambda c: c.update(identity=[{"preset": "BFP"}] * 5))     # load stops (SystemExit)
+    status, body = call(port, "POST", "/api/interim", {})          # the connection used to drop
+    assert status == 400 and "1 to 4" in body["error"]

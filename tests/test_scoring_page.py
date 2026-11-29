@@ -537,7 +537,8 @@ def test_a_replaced_score_is_said_when_an_answer_changed_while_it_saved(playwrig
         import urllib.request as _ur
         _ur.urlopen(_ur.Request(f"http://127.0.0.1:{srv.server_address[1]}/api/worm/{code}/score",      # another window saves first
                                 data=_json.dumps({"usable": "no", "unusable_reason": "x", "flag_answers": {}}).encode(),
-                                headers={"Content-Type": "application/json"}), timeout=30).read()
+                                headers={"Content-Type": "application/json",       # as a window of this project
+                                         "X-Wormscore-Project": page.evaluate("st.projectId")}), timeout=30).read()
         page.evaluate(ANSWER_UNUSABLE, 0)
         held = []
         page.route("**/score", lambda route: held.append(route))

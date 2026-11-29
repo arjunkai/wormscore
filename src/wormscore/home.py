@@ -1219,7 +1219,7 @@ def make_handler(app):
                 self.get()
             except (ConnectionError, BrokenPipeError):
                 pass
-            except Exception as exc:
+            except (Exception, SystemExit) as exc:
                 self.failed(exc)
 
         def do_POST(self):
@@ -1227,7 +1227,7 @@ def make_handler(app):
                 self.post()
             except (ConnectionError, BrokenPipeError):
                 pass
-            except Exception as exc:
+            except (Exception, SystemExit) as exc:
                 self.failed(exc)
 
         def get(self):
@@ -1275,7 +1275,9 @@ def make_handler(app):
                 return self.send_error(400)
             try:
                 result = app.post(parts[1], body if isinstance(body, dict) else {})
-            except ValueError as exc:
+            except (ValueError, SystemExit) as exc:
+                # review of 1.26.31: a settings check stops with SystemExit, which is not an Exception; the request
+                # thread then ended without an answer and the page saw a dropped connection
                 return self.send_json({"ok": False, "error": str(exc)}, 400)
             if result is None:
                 return self.send_error(404)

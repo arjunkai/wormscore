@@ -201,8 +201,7 @@ def drop_identical(images, cfg):
     """The same image saved inside two files (identical pixels) is kept once: the copy whose path
     contains the first matching duplicate_preference text, otherwise the shortest path."""
     def rank(s):
-        pref = next((i for i, t in enumerate(cfg["duplicate_preference"]) if t in s["local_path"]), 99)
-        return pref, len(s["local_path"]), s["local_path"], s["location_in_file"]
+        return C.duplicate_rank(cfg, s.get("relative_path") or s["local_path"]) + (s["local_path"], s["location_in_file"])
     groups = {}
     for s in images:
         groups.setdefault(s.get("pixel_sha256") or id(s), []).append(s)
@@ -489,7 +488,8 @@ def read_for_viewer(s, cfg, corr=None):
     if corr is not None:
         # pixels at the detector's maximum, found before correction (corrected values can be above or below it)
         sat_mask = (raw >= saturation_for(s, cfg)).any(0)
-        raw = corr.apply(raw, s)
+        raw, clipped = corr.apply_with_clipped(raw, s)
+        sat_mask |= clipped           # above what the coded image can hold: counted as saturated too
     filt = M.median_filter_stack(raw, mc["median_filter_px"])
     mip = raw.max(0)
     bf = M.brightfield_plane(R.read(s, s["bf_channel"]), cfg) if s["bf_channel"] is not None else None

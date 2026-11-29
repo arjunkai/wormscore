@@ -2190,8 +2190,7 @@ def scan(cfg, log=print, progress=None):
         for group in by_hash.values():
             if len(group) < 2:
                 continue
-            keep = min(group, key=lambda r: (not any(t in r["relative_path"] for t in prefs),
-                                             len(r["relative_path"]), r["relative_path"]))
+            keep = min(group, key=lambda r: C.duplicate_rank(cfg, r["relative_path"]))
             for r in group:
                 if r is not keep:
                     r["role"] = "duplicate (byte-identical copy of another file)"
