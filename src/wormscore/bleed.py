@@ -34,6 +34,11 @@ KINDS = {
 RESULTS = "bleed_through.json"
 LOG_TITLE = "bleed-through check"
 MAX_PIXELS = 4_000_000       # a sample of the signal pixels is enough for a slope, and keeps it quick
+# Review of 1.26.31: below this median signal (grey levels above background, in the labelled channel's signal
+# pixels) the slope is unreliable: the median background of few discrete counts, and the noise in the labelled
+# channel, bias it. In simulated photon-count images with a true 2%, signals peaking at 20 and 100 counts read
+# 5.4% and 2.7%, at 1,000 counts 1.9% (tools/review_simulations.py bleed). The limit of 100 is the app's own.
+LOW_SIGNAL = 100
 VIF_MAX = 10.0               # the usual limit for collinear predictors (Kutner et al. 2005, Applied Linear Statistical Models)
 
 
@@ -54,8 +59,10 @@ def control_files(folder, cfg):
     return source, sorted(p for p in Path(folder).rglob("*") if p.is_file() and usable(p))
 
 
-def slope(src, tgt):
-    """(bleed-through %, signal pixels used) for one image: (z, y, x) arrays of the same shape."""
+def slope(src, tgt, level=False):
+    """(bleed-through %, signal pixels used) for one image: (z, y, x) arrays of the same shape. level: also the
+    median of the labelled channel above its background over those pixels. "Saturated" here means at either
+    channel's highest value in this image (saturated, or the brightest pixels of an image with none)."""
     import numpy as np
     src = src.astype(np.float64, copy=False)
     tgt = tgt.astype(np.float64, copy=False)
@@ -63,16 +70,36 @@ def slope(src, tgt):
     bs, bt = np.median(src), np.median(tgt)
     top = np.percentile(src, 99.9)
     if top <= bs:
-        return None, 0
+        return (None, 0, None) if level else (None, 0)
     mask = (src > bs + 0.5 * (top - bs)) & ~sat
     n = int(mask.sum())
     if n < 20:
-        return None, n
+        return (None, n, None) if level else (None, n)
     x, y = src[mask] - bs, tgt[mask] - bt
+    signal = float(np.median(x))
     if x.size > MAX_PIXELS:
         idx = np.random.default_rng(0).choice(x.size, MAX_PIXELS, replace=False)
         x, y = x[idx], y[idx]
-    return float(100 * (x * y).sum() / (x * x).sum()), n
+    pct = float(100 * (x * y).sum() / (x * x).sum())
+    return (pct, n, signal) if level else (pct, n)
+
+
+def project_settings(project):
+    """{(microscope, settings text)} of the project's scanned images (outputs/inventory.csv), or None before a
+    scan. Settings groups are made from these two (review of 1.26.31: the Methods draft said the controls were
+    taken at the same settings, and nothing checked it)."""
+    from .files import read_csv
+    inv = Path(project) / "outputs" / "inventory.csv"
+    if not inv.is_file():
+        return None
+    return {(r.get("system", ""), r.get("settings", "")) for r in read_csv(inv) if r.get("settings")}
+
+
+def settings_status(img, known):
+    """'same', 'different' or 'not recorded' for one control image against the project's settings."""
+    if known is None or not img.get("settings") or not known:
+        return "not recorded"
+    return "same" if (img.get("system", ""), img["settings"]) in known else "different"
 
 
 def joint(sources, tgt):
@@ -152,6 +179,7 @@ def measure(project, folder, kind, log=print):
     src_name, tgt_name = _names(cfg, kind)
     source, files = control_files(folder, cfg)
     rows, skipped = [], []
+    known = project_settings(project)
     jroles = _joint_roles(cfg) if kind == "identity-only" else []
     jvals, jlost = [[] for _ in jroles], {"not_separable": 0, "missing": 0, "too_little": 0}
     for path in files:
@@ -171,11 +199,13 @@ def measure(project, folder, kind, log=print):
             if si is None or ti is None:
                 skipped.append(f"{where}: the {src_name} or {tgt_name} channel could not be identified from metadata")
                 continue
-            pct, n = slope(R.read(img, si), R.read(img, ti))
+            pct, n, signal = slope(R.read(img, si), R.read(img, ti), level=True)
             if pct is None:
                 skipped.append(f"{where}: too little {src_name} signal to measure")
                 continue
-            row = {"image": where, "bleed_through_pct": round(pct, 2), "signal_pixels": n}
+            row = {"image": where, "bleed_through_pct": round(pct, 2), "signal_pixels": n,
+                   "median_signal_above_background": round(signal, 1),
+                   "settings_as_project": settings_status(img, known)}
             if jroles:
                 idx = [R.pick(roles, r) for r, _ in jroles]
                 if any(i is None for i in idx):
@@ -199,7 +229,10 @@ def measure(project, folder, kind, log=print):
     med = float(np.median(vals))
     res = {"kind": kind, "from": src_name, "into": tgt_name, "folder": folder.name, "images": len(rows),
            "median_pct": round(med, 2), "min_pct": vals[0], "max_pct": vals[-1], "skipped": len(skipped),
-           "measured": f"{dt.datetime.now():%Y-%m-%d %H:%M}"}
+           "measured": f"{dt.datetime.now():%Y-%m-%d %H:%M}",
+           "settings_check": {s: sum(1 for r in rows if r["settings_as_project"] == s)
+                              for s in ("same", "different", "not recorded")},
+           "median_signal": round(float(np.median([r["median_signal_above_background"] for r in rows])), 1)}
     if jroles:
         res["joint"] = {"images": len(jvals[0]), **jlost, "channels": [
             {"from": label, "median_pct": round(float(np.median(v)), 2), "min_pct": round(min(v), 2),
@@ -248,6 +281,29 @@ def results(project):
     return {k: v for k, v in got.items() if k in KINDS and isinstance(v, dict)}
 
 
+def settings_phrase(got):
+    """Review of 1.26.31: whether the controls were taken at the project's settings, as their files record it."""
+    checks = [r.get("settings_check") for r in got.values()]
+    if any(c is None for c in checks):          # measured before the check existed
+        return " [state whether they were taken at the project's settings]"
+    same, diff, unknown = (sum(c[k] for c in checks) for k in ("same", "different", "not recorded"))
+    if diff:
+        return (f" [{diff} of {same + diff + unknown} control images were recorded at settings that match none of the "
+                "project's images; state why]")
+    if unknown:
+        return " [the files do not record their settings; state whether they were taken at the project's settings]"
+    return " taken at the same settings as the project's images (the settings each file records match)"
+
+
+def low_signal_phrase(got):
+    low = [r for r in got.values() if r.get("median_signal") is not None and r["median_signal"] < LOW_SIGNAL]
+    if not low:
+        return ""
+    return ("[The labelled channel's signal was low (median " + ", ".join(f"{r['median_signal']:g}" for r in low)
+            + " grey levels above background), where this slope is unreliable: in simulated photon-count images with "
+            "a true bleed-through of 2%, signals peaking at 20 and 100 counts read 5.4% and 2.7%; discuss.] ")
+
+
 def methods_sentence(project):
     """For the Methods draft, or "" if no check was made (the Methods then read as before)."""
     got = results(project)
@@ -256,9 +312,10 @@ def methods_sentence(project):
     parts = [f"{r['from']} into the {r['into']} channel was {r['median_pct']}% of the {r['from']} signal "
              f"(median of {r['images']} {r['kind']} control image{'s' if r['images'] != 1 else ''}, range "
              f"{r['min_pct']} to {r['max_pct']}%)" for r in (got[k] for k in KINDS if k in got)]
-    text = ("Bleed-through was measured on single-label control images taken at the same settings, as the "
-            "least-squares slope of the other channel against the labelled channel over pixels with signal "
-            "(saturated pixels left out): " + "; ".join(parts) + ". ")
+    text = ("Bleed-through was measured on single-label control images" + settings_phrase(got) + ", as the "
+            "least-squares slope through the origin of the other channel against the labelled channel over pixels "
+            "with signal (pixels at either channel's highest value in the image left out: saturated pixels, or the "
+            "brightest of an image with none): " + "; ".join(parts) + ". " + low_signal_phrase(got))
     j = got.get("identity-only", {}).get("joint")
     if j and j["channels"]:
         text += (f"Because the identity channels label the same cells, the {got['identity-only']['into']} channel of the same "

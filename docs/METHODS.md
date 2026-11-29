@@ -628,13 +628,15 @@ the line of sight.
 
 Optional, for projects with an identity channel. Light from one marker recorded in the other channel
 cannot be told apart from real signal in two-marker images, so it is measured on single-label controls
-imaged at the same settings (Bolte and Cordelieres 2006, J Microsc 224:213).
+imaged at the project's settings (Bolte and Cordelieres 2006, J Microsc 224:213).
 
 For each control image, over every plane:
 
 1. The background of each channel is its median.
 2. Pixels with signal are those in the labelled channel above background plus half the range to its
-   99.9th percentile. Pixels saturated in either channel are left out.
+   99.9th percentile. Pixels at either channel's highest value in that image are left out: saturated
+   pixels when the image has any, otherwise its brightest few (the image's own maximum is used, not the
+   detector's saturation value).
 3. The bleed-through is the least-squares slope, through the origin, of the other channel above its
    background against the labelled channel above its background, as a percentage.
 
@@ -642,6 +644,21 @@ The project's value is the median over control images (`outputs/bleed_through_id
 `..._reporter-only.csv`). Identity-only controls give the share of identity light added to the
 measured reporter; reporter-only controls give the share of reporter light in the identity channel.
 Values are reported, never subtracted.
+
+**What is checked, and the limits** (review of 1.26.31):
+
+- **Settings.** Each control image's microscope and settings text (as Scan data reads them) are compared
+  with those of the project's scanned images (`outputs/inventory.csv`), which is what makes a settings
+  group. The CSV says `same`, `different` or `not recorded` for each image. The Methods draft says the
+  controls were taken at the same settings only when every one matches; otherwise it gives the number
+  that do not, or says the files do not record their settings, in brackets. Before, it always said
+  "taken at the same settings", unchecked. A result measured before this check asks the author to say.
+- **Low signal.** At low signal the slope is biased: the median background of few discrete counts and
+  the noise in the labelled channel both pull it. In simulated photon-count images with a true 2%,
+  signals peaking at 5, 20, 100 and 1,000 counts read 9.0%, 5.4%, 2.7% and 1.9%
+  (`tools/review_simulations.py bleed`). The median signal of the labelled channel above background is
+  recorded per image; when the median over images is below 100 grey levels (the app's own limit), the
+  Methods draft says so in brackets.
 
 **With several identity channels** (NeuroPAL), identity-only controls are also fitted jointly. All the
 identity channels label the same cells, so a slope against one alone also picks up the others' light.

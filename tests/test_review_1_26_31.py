@@ -607,3 +607,51 @@ def test_only_the_neuron_call_row_gets_the_interval_by_image():
     rows = stats.reliability([(a, dict(a)), (a, dict(a, score_n2_call="normal"))], cfg)
     by = {r["measure"]: r for r in rows}
     assert "kappa_ci95_low_by_image" in by["neuron call"] and "kappa_ci95_low_by_image" not in by["usable"]
+
+
+# ------------------------------------------------------------------ review #15: bleed-through controls and their limits
+
+def write_bleed(project, **kinds):
+    (project / "outputs").mkdir(parents=True, exist_ok=True)
+    base = {"from": "mCherry", "into": "GFP", "folder": "c", "images": 4, "median_pct": 2.0, "min_pct": 1.0,
+            "max_pct": 3.0, "skipped": 0, "measured": "2026-01-01 10:00"}
+    (project / "outputs" / "bleed_through.json").write_text(
+        json.dumps({k: dict(base, kind=k, **v) for k, v in kinds.items()}), encoding="utf-8")
+
+
+@pytest.mark.parametrize("check, signal, said", [
+    (None, None, "control images [state whether they were taken at the project's settings], as the"),
+    ({"same": 4, "different": 0, "not recorded": 0}, 500.0,
+     "control images taken at the same settings as the project's images (the settings each file records match), as"),
+    ({"same": 3, "different": 1, "not recorded": 0}, 500.0,
+     "control images [1 of 4 control images were recorded at settings that match none of the project's images; "
+     "state why], as"),
+    ({"same": 0, "different": 0, "not recorded": 4}, 40.0,
+     "[The labelled channel's signal was low (median 40 grey levels above background), where this slope is "
+     "unreliable"),
+])
+def test_the_bleed_through_sentence_says_what_was_checked(tmp_path, check, signal, said):
+    from wormscore import bleed
+    extra = {} if check is None else {"settings_check": check, "median_signal": signal}
+    write_bleed(tmp_path, **{"identity-only": extra})
+    text = bleed.methods_sentence(tmp_path)
+    assert said in text
+    assert "taken at the same settings, as" not in text
+    assert "(pixels at either channel's highest value in the image left out: saturated pixels, or the brightest" in text
+    assert ("signal was low" in text) == (signal is not None and signal < 100)
+
+
+def test_the_slope_reports_the_labelled_signal_and_settings_are_compared():
+    import numpy as np
+    from wormscore import bleed
+    src = np.full((1, 40, 40), 10.0)
+    src[0, :10, :10] = 60.0                 # 100 signal pixels, 50 above the background of 10
+    src[0, 0, 0] = 61.0                     # the image's highest value: left out
+    tgt = 5.0 + 0.04 * (src - 10.0)         # 4% bleed-through
+    pct, n, signal = bleed.slope(src, tgt, level=True)
+    assert (round(pct, 6), n, signal) == (4.0, 99, 50.0)
+    known = {("Leica", "HyD gain 100")}
+    assert bleed.settings_status({"system": "Leica", "settings": "HyD gain 100"}, known) == "same"
+    assert bleed.settings_status({"system": "Leica", "settings": "HyD gain 120"}, known) == "different"
+    assert bleed.settings_status({"system": "Leica", "settings": ""}, known) == "not recorded"
+    assert bleed.settings_status({"system": "Leica", "settings": "x"}, None) == "not recorded"

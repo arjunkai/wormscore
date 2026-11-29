@@ -125,6 +125,17 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with `reliability.extra_statistics` and hidden repeats or a second scorer.
   At the next Unblind reliability.csv gets the two columns.
 
+**The bleed-through sentence says what was checked.**
+- The draft said the single-label controls were "taken at the same settings"; nothing checked it. Each
+  control's recorded settings are now compared with the project's images, and the draft says so only when
+  all match, or gives the number that do not, or asks the author when the files do not record settings.
+- "Saturated pixels left out" meant pixels at the image's own highest value; the draft and docs now say so.
+- At low signal (for example photon counting with few counts) the slope is biased; the draft now says so in
+  brackets when the labelled channel's median signal is below 100 grey levels.
+- **Who is affected:** projects with a bleed-through check. Measure again to record the settings check and
+  signal level; the measured percentages are unchanged. Until then the draft asks the author whether the
+  controls were taken at the project's settings.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**
