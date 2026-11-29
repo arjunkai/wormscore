@@ -704,7 +704,7 @@ the line of sight.
 
 Optional, for projects with an identity channel. Light from one marker recorded in the other channel
 cannot be told apart from real signal in two-marker images, so it is measured on single-label controls
-imaged at the project's settings (Bolte and Cordelieres 2006, J Microsc 224:213). Jost and Waters (2019,
+imaged at the project's settings (Bolte and Cordelieres 2006, J Microsc 224:213, p. 218). Jost and Waters (2019,
 J Cell Biol 218:1452) estimate the bleed-through as the slope of a regression on a single-labelled control
 imaged with the same settings; that the slope here goes through the origin is the app's own choice.
 

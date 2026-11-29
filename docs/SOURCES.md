@@ -52,7 +52,7 @@ kappa is undefined in more than 10% of resamples.
 | Source | Cited for | Where | Checked | Test |
 |---|---|---|---|---|
 | Jost & Waters 2019, J Cell Biol 218:1452, [doi:10.1083/jcb.201812109](https://doi.org/10.1083/jcb.201812109) | Bleed-through as the slope of a regression on single-labelled controls imaged with the same settings; finding and measuring a reporter cell that is dim or missing | Throughout | Full text | |
-| Bolte & Cordelières 2006, J Microsc 224:213, [doi:10.1111/j.1365-2818.2006.01706.x](https://doi.org/10.1111/j.1365-2818.2006.01706.x) | Measuring bleed-through on single-label controls | | Not yet checked (the publisher refuses automated access and there is no PubMed Central copy); Jost & Waters 2019, above, says the same | |
+| Bolte & Cordelières 2006, J Microsc 224:213, [doi:10.1111/j.1365-2818.2006.01706.x](https://doi.org/10.1111/j.1365-2818.2006.01706.x) | Measuring bleed-through on single-label controls imaged as the double-labelled samples are ("it is always important to have single labelled controls for each fluorochrome used"; the bleed-through factor is found "under the same imaging conditions used for the multilabelled samples") | pp. 217-218 | Full text | |
 | Belsley 1991, *Conditioning Diagnostics* | The uncentred variance inflation factor from X'X scaled to a unit diagonal; that cut-offs are ad hoc | pp. 28-29 | Cited page | `test_bleed.py` |
 | Kutner et al. 2005, *Applied Linear Statistical Models* | A largest VIF above 10 as a common sign of collinearity (for the centred VIF) | p. 409 | Cited page | |
 | Coburn et al. 2013, PLoS Biol 11:e1001613, [doi:10.1371/journal.pbio.1001613](https://doi.org/10.1371/journal.pbio.1001613) | Gut granules fluoresce brightest with a DAPI-type filter set | Throughout | Full text | `test_autofluor.py` |
@@ -88,13 +88,13 @@ Where a question or rule is not in the source, the template's rules say it is wo
 | Source | Template, and what the source supports | Checked |
 |---|---|---|
 | Reilly et al. 2022, PLoS Genet, [doi:10.1371/journal.pgen.1010372](https://doi.org/10.1371/journal.pgen.1010372) | Fate reporter | Full text |
-| Xu et al. 2015, PLoS Genet 11:e1005185, [doi:10.1371/journal.pgen.1005185](https://doi.org/10.1371/journal.pgen.1005185); Schmitz, Kinge & Hutter 2007, PNAS 104:834, [doi:10.1073/pnas.0510527104](https://doi.org/10.1073/pnas.0510527104) | Axon guidance. Xu et al. score the HSN axon as failing to reach the ventral cord, or reaching it by an abnormal path (Materials and Methods, "Analysis of phenotypes"); Schmitz et al. screened for ventral cord and commissure defects. Neither scores midline crossing or extra branches: those two questions are wormscore's | Xu: full text. Schmitz: abstract only (no full text could be opened) |
+| Schmitz, Kinge & Hutter 2007, PNAS 104:834, [doi:10.1073/pnas.0510527104](https://doi.org/10.1073/pnas.0510527104); Xu et al. 2015, PLoS Genet 11:e1005185, [doi:10.1371/journal.pgen.1005185](https://doi.org/10.1371/journal.pgen.1005185) | Axon guidance. Schmitz et al. score commissures that fail to reach the dorsal cord or extend laterally, ventral cord midline crossing and abnormal branching (Results; Fig. 2; Table 2), counting an animal when more than one commissure fails (Table 3). Xu et al. score the HSN axon as failing to reach the ventral cord, or reaching it by an abnormal path (Materials and Methods, "Analysis of phenotypes"). Calling the animal affected when any neuron is, is wormscore's | Full text |
 | Bijwadia, Morton & Meyer 2021, JoVE 62894, [doi:10.3791/62894](https://doi.org/10.3791/62894) | Neurodegeneration (the scale was developed in BY200; their analysis was per dendrite with a chi-squared test) | Full text |
 | Heiman & Shaham 2009, Cell 137:344, [doi:10.1016/j.cell.2009.01.057](https://doi.org/10.1016/j.cell.2009.01.057); Low et al. 2019, Development 146:dev171124, [doi:10.1242/dev.171124](https://doi.org/10.1242/dev.171124) | Dendrite length. Both count amphids as full-length or short (Heiman & Shaham: "% of amphids with full-length dendrites"; a normal dendrite reaches "the tip of the nose"). Taking each animal's shortest dendrite is wormscore's | Full text (Heiman & Shaham: PubMed Central author manuscript) |
 | Ch'ng et al. 2003, Genetics 164:1355, [doi:10.1093/genetics/164.4.1355](https://doi.org/10.1093/genetics/164.4.1355) | Counts and position | Full text |
 
 wormscore's own choices here: "dim, judged against wild type at the same settings" in the Fate reporter
-template, the midline-crossing and extra-branch questions in the Axon guidance template, each animal's
+template, calling the animal affected when any neuron is in the Axon guidance template, each animal's
 shortest dendrite in the Dendrite length template, and the cell count in the Counts and position template.
 
 ## Other references

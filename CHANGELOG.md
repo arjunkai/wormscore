@@ -394,14 +394,15 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - docs/SOURCES.md lists every published source the app relies on: what each is cited for, the page or
   equation, how it was checked in the review (full text, cited page, or not yet checked), which choices are
   the app's own, and the test that pins the computation. README and METHODS.md link to it. Nobody is affected.
-- Six citations not checked before were checked. McHugh 2012 says kappa below 0.60 is inadequate (its own
-  scale, Table 3). Xu et al. 2015 score the HSN axon as failing to reach the ventral cord or reaching it by
-  an abnormal path, and Schmitz et al. 2007 (abstract only) screened for ventral cord and commissure
-  defects: neither scores midline crossing or extra branches, so the Axon guidance template now says those
-  two questions are wormscore's. Heiman & Shaham 2009 and Low et al. 2019 count amphids as full-length or
-  short; the Dendrite length template now says taking each animal's shortest dendrite is wormscore's.
-  Bolte & Cordelieres 2006 could not be opened. **Who is affected:** projects started from those two
-  templates from now on get the new rule text; existing projects keep theirs. No number changes.
+- Six citations not checked before were checked against their full texts. McHugh 2012 says kappa below
+  0.60 is inadequate (its own scale, Table 3). Bolte & Cordelieres 2006 ask for single-labelled controls
+  imaged as the double-labelled samples are (pp. 217-218). Schmitz et al. 2007 score commissures failing to
+  reach their target, midline crossing and abnormal branching, and Xu et al. 2015 an HSN axon failing to
+  reach the ventral cord: the Axon guidance template now says which paper each question follows and that
+  calling the animal affected when any neuron is, is wormscore's. Heiman & Shaham 2009 and Low et al. 2019
+  count amphids as full-length or short; the Dendrite length template now says taking each animal's
+  shortest dendrite is wormscore's. **Who is affected:** projects started from those two templates from now
+  on get the new rule text; existing projects keep theirs. No number changes.
 - Cohen 1968 says kappa weights are set before the data are collected. `reliability.call_weights` is now
   recorded in log.md at Build and at the first score; if it differs at Unblind, the summary warns and the
   Methods draft asks why. The tests still run. **Who is affected:** none until the next Build or first score,

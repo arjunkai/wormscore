@@ -361,9 +361,9 @@ PRESETS = {
         "title": "Axon guidance",
         "desc": "Call each neuron, then yes/no questions about its axon, phrased around its target, and "
                 "whether it crosses the ventral midline. The animal has an axon defect if any neuron does; "
-                "neurons not seen are not asked. Reaching the target and a wrong path follow Xu et al. 2015; the "
-                "midline and branch questions are wormscore's.",
-        "source": "Xu et al. 2015, PLoS Genet; Schmitz, Kinge and Hutter 2007, PNAS",
+                "neurons not seen are not asked. The questions follow both papers; calling the animal affected "
+                "when any neuron is, is wormscore's.",
+        "source": "Schmitz, Kinge and Hutter 2007, PNAS; Xu et al. 2015, PLoS Genet",
     },
     "degeneration": {
         "title": "Neurodegeneration",
@@ -411,12 +411,14 @@ def preset_model(name):
                       "Ventral cord: the axon's normal target; change it to this neuron's target.",
                       "Midline crossing counts only for an axon that normally stays on its own side.",
                       "Score each neuron separately. The animal is the unit for statistics.",
-                      # review of 1.26.31: Xu et al. score the HSN axon as failing to reach the ventral cord, or
-                      # (one allele) as reaching it by an abnormal path; Schmitz et al. screened for ventral cord and
-                      # commissure defects (abstract; full text not checked). Neither scores midline crossing or branches.
-                      "Fails to reach the ventral cord and wrong path after Xu et al. 2015, PLoS Genet (HSN axon); "
-                      "Schmitz, Kinge and Hutter 2007, PNAS screened for ventral cord and commissure defects. "
-                      "Midline crossing and extra branch are wormscore's questions."]
+                      # review of 1.26.31, checked against the full texts: Schmitz et al. score commissures that fail
+                      # to reach the dorsal cord or extend laterally, ventral cord midline crossing and abnormal
+                      # branching, counting an animal when more than one commissure fails (Table 3); Xu et al. score
+                      # the HSN axon failing to reach the ventral cord, or reaching it by an abnormal path.
+                      "Questions after Schmitz, Kinge and Hutter 2007, PNAS (commissures failing to reach their "
+                      "target or growing laterally, midline crossing, abnormal branching) and Xu et al. 2015, PLoS "
+                      "Genet (HSN axon failing to reach the ventral cord). Calling the animal affected when any "
+                      "neuron is, is wormscore's."]
         m["calls"] = seen
         # Every question is worded so that "yes" is the defect: questions combined in one outcome
         # share one list of defect answers.
