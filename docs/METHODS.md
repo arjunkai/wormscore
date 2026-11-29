@@ -1488,6 +1488,29 @@ matters when you interpret a project it built, or when you run Scan data again. 
 [changelog](../CHANGELOG.md) has the full list, with a "Who is affected" note wherever a change can alter
 what an existing project shows.
 
+**Readings changed by the review of 1.26.31 (from 1.26.32)**
+
+These apply to a project when it runs Scan data with 1.26.32 or later; until then it reads as it was
+scanned, and slide and control images are read at the level its own images were.
+
+- In an OME-TIFF set (a Micro-Manager companion file, or a Bio-Formats export split over several files),
+  each file is matched to the OME image that names its planes. Before, the images were matched by
+  position, so a file of the second position (or a set with an earlier file missing) was read with the
+  first image's channels, pixel size, date and plane count.
+- A Nikon `.nd2` date that reads both ways (06/03/2009) is read day first when only that reading agrees,
+  within a day, with the absolute time the file stores for its first frame; otherwise it is read as before.
+- A Leica line scan (one line over time, or an xz scan) is listed with the flag "a line scan, not an image"
+  and never coded; a file of only line scans is refused, as `.oir` line scans have been since 1.26.28.
+- An OME-TIFF whose metadata lists more channels than its pixels hold along the channel axis (FLIM files
+  with ModuloAlongC) is left UNRESOLVED with a flag; before, a channel past the first could read another
+  channel's pixels or fail.
+- An OME-TIFF in the 2008-09 schema or older gets its acquisition date from `Image/CreationDate`.
+- An ImageJ TIFF whose calibration is not in micrometres gets no z-step (it was read as micrometres in any
+  unit); the pixel size was already refused.
+
+The Build card says what a rebuild would change for coded images (channels, pixel size, z-step, planes,
+images that no longer pass the inclusion rules, imaging days).
+
 **Settings and bit depth**
 
 - **Before 1.26.7,** gain and laser power were not read for Zeiss, Nikon and OME-TIFF, and Zeiss

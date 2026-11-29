@@ -237,11 +237,33 @@ def as_1_26_27():
         _BEFORE_1_26_28.reset(token)
 
 
+# review of 1.26.31: the reader fixes of that review (an OME-TIFF file read with its own OME Image, a Nikon date
+# written day first given its day from the frames' own clock, a Leica line scan and an OME-TIFF whose channels are
+# split by another axis not given a reporter, the 2008-09 OME schema's date, an ImageJ z spacing only in
+# micrometres). A project scanned by 1.26.28 to 1.26.31 reads its slide and control images as then until it scans
+# again, so slide images keep the day and settings its images were scanned with.
+_BEFORE_1_26_32 = ContextVar("read_as_1_26_31", default=False)
+
+
+def _before_1_26_32():
+    return _before_1_26_28() or _BEFORE_1_26_32.get()
+
+
+@contextmanager
+def as_1_26_31():
+    """Read files as 1.26.28 to 1.26.31 did: without the reader fixes of the review of 1.26.31."""
+    token = _BEFORE_1_26_32.set(True)
+    try:
+        yield
+    finally:
+        _BEFORE_1_26_32.reset(token)
+
+
 def reading_as(version):
     """The reading for images read again for a project whose inventory was written by that version (the
     scanned_with column): "" for an inventory from before 1.26.20 (as_before), a version before 1.26.21
     (as_1_26_20), before 1.26.23 (as_1_26_22), before 1.26.24 (as_1_26_23), before 1.26.25 (as_1_26_24),
-    before 1.26.27 (as_1_26_26), 1.26.27 (as_1_26_27), or the current reading."""
+    before 1.26.27 (as_1_26_26), 1.26.27 (as_1_26_27), 1.26.28 to 1.26.31 (as_1_26_31), or the current reading."""
     import contextlib
     if version is None:
         return contextlib.nullcontext()
@@ -258,7 +280,9 @@ def reading_as(version):
         return as_1_26_24()
     if parts < (1, 26, 27):
         return as_1_26_26()
-    return as_1_26_27() if parts < (1, 26, 28) else contextlib.nullcontext()
+    if parts < (1, 26, 28):
+        return as_1_26_27()
+    return as_1_26_31() if parts < (1, 26, 32) else contextlib.nullcontext()
 
 
 def _dyes(m):
@@ -788,6 +812,9 @@ def _leica_record(elem, tag, field, name):
                  if r.get(field) == name and (r.get("Variant") or "").strip()), "")
 
 
+LINE_SCAN = "a line scan, not an image"
+
+
 def leica_images(path, cfg):
     lf = _lif(path)
     system = next((a.get("SystemTypeName") for a in lf.xml_element.iter("Attachment") if a.get("SystemTypeName")), "")
@@ -835,6 +862,13 @@ def leica_images(path, cfg):
         else:
             roles = ["UNRESOLVED"] * im["channels"]
             flags.append(f"{len(chans)} detectors for {im['channels']} channels")
+        if not _before_1_26_32() and im["y"] <= 1:
+            # review of 1.26.31: a line scan (x by time, DimID 1 and 4, or x by z, DimID 1 and 3: no y) was listed
+            # as an image one pixel high with its reporter found, so it could be coded and shown to the scorer;
+            # read() gives no (z, y, x) stack. It is listed with the reason and no channel roles, so it is never
+            # coded or used as a slide or control image; a file with nothing else is refused, as an Olympus
+            # line scan is since 1.26.28. The series keeps its number (the other series' identity in the key).
+            roles, flags = ["UNRESOLVED"] * im["channels"], [LINE_SCAN]
         mi = pick(roles, "MARKER")
         g = at[mi] if mi is not None else {}
         sx, sz = im["scale_x"], im["scale_z"]
@@ -872,6 +906,8 @@ def leica_images(path, cfg):
             "stage_y": float(st["StagePosY"]) * 1e6 if "StagePosY" in st else None,
             "flags": flags, "_reader": ("lif", str(path), i),
         })
+    if out and not _before_1_26_32() and all(img["flags"] == [LINE_SCAN] for img in out):
+        raise ValueError(LINE_SCAN)
     return out
 
 
@@ -1069,6 +1105,7 @@ def _ome_settings(chan, md=None):
 # them (checked in the Bio-Formats history) names what is read here as those two do. No other development
 # name is taken: a schema that was not checked is not guessed.
 OME_SCHEMA = re.compile(r"http://www\.openmicroscopy\.org/Schemas/OME/(?:\d{4}-\d{2}|2016-DEV0)")
+OLD_SCHEMA = "{wormscore}schema"       # the older schema a file was written to, set on its root by _ome_root
 MICROMETRES = {"\u00b5m": 1, "\u03bcm": 1, "um": 1, "micron": 1, "nm": 1e-3, "pm": 1e-6, "\u00c5": 1e-4, "mm": 1e3, "cm": 1e4, "m": 1e6}
 
 
@@ -1078,6 +1115,7 @@ def _ome_root(md):
     metadata"."""
     old = OME_SCHEMA.match(md.tag[1:]) if md.tag.startswith("{") else None
     if old and old.group(0) != OME_NS["o"]:
+        md.set(OLD_SCHEMA, old.group(0).rsplit("/", 1)[1])     # review of 1.26.31: for the 2008-09 date (ome_images)
         for el in md.iter():
             if el.tag.startswith("{" + old.group(0) + "}"):
                 el.tag = "{" + OME_NS["o"] + "}" + el.tag.split("}", 1)[1]
@@ -1146,6 +1184,50 @@ def _ome_um(px, axis, flags):
     return value if MICROMETRES[unit] == 1 else round(value * MICROMETRES[unit], 6)
 
 
+def _first_page(series):
+    """(file name in lower case, page number) of a tifffile series' first plane that is there, or None."""
+    page = next((p for p in series.pages if p is not None), None)
+    if page is None or not isinstance(page.index, int):
+        return None
+    return Path(page.parent.filename).name.lower(), page.index
+
+
+def _ome_image_index(images, i, first, name, own_uuid, companion_used):
+    """review of 1.26.31: the OME Image that tifffile's series i of this file holds. It was taken by position
+    (images[i], or images[0]), but tifffile leaves out an Image whose planes are in a file of the set that is
+    missing (a Bio-Formats multi-position export copied in part: series 0 was Image:1 and got Image:0's
+    channels), and a TIFF of a companion set (set.companion.ome with set_t0_p0, set_t0_p1) is a plain series 0,
+    so every TIFF got the companion's first Image (another reporter, pixel size and date, and a z-stack read
+    as one plane). The Image is now the one whose TiffData names the file and page of the series' first plane
+    (by UUID FileName, by the file's own UUID, or, in a file's own OME-XML, no UUID: this file), as
+    Bio-Formats places planes. Only when no Image names it is the series taken by position, as before."""
+    fallback = i if i < len(images) else 0
+    if first is None:
+        return fallback
+    owner = []
+    for j, img in enumerate(images):
+        for td in img.iterfind("o:Pixels/o:TiffData", OME_NS):
+            uuid = td.find("o:UUID", OME_NS)
+            if uuid is None:
+                where = None if companion_used else name.lower()
+            elif own_uuid and (uuid.text or "").strip() == own_uuid:
+                where = name.lower()
+            else:
+                where = Path(uuid.get("FileName") or "").name.lower() or None
+            try:
+                ifd = int(td.get("IFD", "0"))
+                count = td.get("PlaneCount") or td.get("NumPlanes") or ("1" if td.get("IFD") is not None else None)
+                count = int(count) if count is not None else None
+            except ValueError:
+                continue
+            if where == first[0] and ifd <= first[1] and (count is None or first[1] < ifd + count):
+                owner.append(j)
+                break
+    if not owner:
+        return fallback
+    return fallback if fallback in owner else owner[0]
+
+
 def ome_images(path, cfg):
     with tifffile.TiffFile(str(path)) as f:
         series = [(s.axes, s.shape, s.dtype) for s in f.series]
@@ -1164,7 +1246,9 @@ def ome_images(path, cfg):
                 if any(o + n > size for o, n in zip(page.dataoffsets, page.databytecounts)):
                     cut.add(k)
                     break
+        firsts = [_first_page(s) for s in f.series]
     md = _ome_root(ET.fromstring(xml)) if xml else None
+    own_uuid = (md.get("UUID") or "").strip() if md is not None else ""
     companion_used = md is None or md.find(".//o:Pixels", OME_NS) is None
     if companion_used:
         # the metadata is in another file: the one the file names (1.26.8), or <name>.companion.ome next to it
@@ -1193,7 +1277,10 @@ def ome_images(path, cfg):
     images = md.findall(".//o:Image", OME_NS)
     out = []
     for i, (axes, shape, dtype) in enumerate(series):
-        img = images[i] if i < len(images) else images[0]
+        if _before_1_26_32():
+            img = images[i] if i < len(images) else images[0]
+        else:
+            img = images[_ome_image_index(images, i, firsts[i], Path(path).name, own_uuid, companion_used)]
         px = img.find("o:Pixels", OME_NS)
         if companion_used and len(series) == 1:
             axes = _pages_placed(px, axes, shape, path)
@@ -1208,6 +1295,16 @@ def ome_images(path, cfg):
         roles, near = near_match(roles, cfg, named_near(
             [c.get("ExcitationWavelength") for c in px.findall("o:Channel", OME_NS)],
             [c.get("EmissionWavelength") for c in px.findall("o:Channel", OME_NS)]))
+        n_c = shape[axes.index("C")] if "C" in axes else 1
+        # review of 1.26.31: read() picks a channel along the C axis tifffile gives. A file whose channels are split
+        # by another axis (16 OME channels as C 2 x H 8 with ModuloAlongC, FLIM) or not placed at all (pages left
+        # as "I") was given a role for each OME Channel, so channel k of the list was not channel k of the
+        # pixels: read(img, 1) was the 9th OME channel, read(img, 15) failed, and with no C axis every channel
+        # read as the first page. Which OME Channel each C entry is is not worked out: the channels are left
+        # unresolved, with the counts, so no image is coded from the wrong pixels.
+        split = (not _before_1_26_32() and not px.get("ChannelsNotStated") and names and len(names) != n_c)
+        if split:
+            names, roles, near = [""] * n_c, ["UNRESOLVED"] * n_c, []
         mi = pick(roles, "MARKER")
         exposures = sorted({p.get("ExposureTime") for p in px.findall("o:Plane", OME_NS)
                             if p.get("TheC") == str(mi) and p.get("ExposureTime")})
@@ -1223,12 +1320,21 @@ def ome_images(path, cfg):
             # 1.26.8: one file of a set that stores each plane in its own file
             flags.append(f"the metadata lists {px.get('SizeZ')} planes, this file holds {n_z} (one file of a multi-file set)")
         if px.get("ChannelsNotStated"):         # 1.26.13: a schema up to 2008-09 whose channels are not all named
-            n_c = shape[axes.index("C")] if "C" in axes else 1
             names, roles = [""] * n_c, ["UNRESOLVED"] * n_c
             flags.append(f"{CHANNELS_NOT_STATED} (an OME schema from before 2009)")
+        if split:
+            n_m = len(px.findall("o:Channel", OME_NS))
+            flags.append(f"the metadata describes {n_m} channels, the pixels hold {n_c} along the channel axis"
+                         + (" (the others along another axis)" if n_m > n_c else ""))
         flags += near if not px.get("ChannelsNotStated") else []
         flags += other_fluorophore(roles, [c.get("Fluor") for c in px.findall("o:Channel", OME_NS)], cfg)
         pixel_um, z_step_um = _ome_um(px, "X", flags), _ome_um(px, "Z", flags)
+        when = img.findtext("o:AcquisitionDate", namespaces=OME_NS) or img.findtext("o:AcquiredDate", namespaces=OME_NS)
+        if not when and md.get(OLD_SCHEMA, "9999") <= "2008-09" and not _before_1_26_32():
+            # review of 1.26.31: the 2008-09 schema (and older) names the acquisition time Image/CreationDate ("The
+            # creation date of the Image - when the Image was acquired", ome.xsd 2008-09); 2010 renamed it
+            # AcquiredDate and 2013 AcquisitionDate. Such a file had no date; Bio-Formats reads this one.
+            when = img.findtext("o:CreationDate", namespaces=OME_NS)
         out.append(_with_acquired({
             "format": "OME-TIFF", "system": system,
             "location_in_file": "whole file (series 0)" if len(series) == 1 else f"series {i}",
@@ -1242,7 +1348,7 @@ def ome_images(path, cfg):
             "zoom": "",
             "stage_x": None, "stage_y": None, "flags": flags,
             "_reader": ("ome", str(path), i, axes),
-        }, img.findtext("o:AcquisitionDate", namespaces=OME_NS) or img.findtext("o:AcquiredDate", namespaces=OME_NS) or ""))
+        }, when or ""))
     return out
 
 
@@ -1457,6 +1563,45 @@ def _nikon_camera_fields(description, capturing, name, n_channels):
     return "/".join(names)
 
 
+NIKON_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})(?: (\d{1,2}):(\d\d):(\d\d)(?: ?([AaPp][Mm]))?)?")
+
+
+def _nikon_day_first(text, f):
+    """review of 1.26.31: NIS-Elements writes the date as the acquiring computer shows it. One written day first
+    that also reads month first ("06/03/2009 10:56:46 AM": 6 March) was read month first (3 June) by the day Scan
+    data writes (flatfield.scanned_day), and that day picks the flat-field session. The file also records each
+    frame's time as an absolute Julian day (UTC). When the text reads both ways and only the day-first reading
+    is within a day of the first frame's UTC day (a time zone moves the day by one at most), the date is given
+    as that day, "2009-03-06 10:56:46" (the clock as written, in 24 hours). Otherwise the text is kept, as
+    before: the Julian day only settles a tie, since a cropped or re-saved copy records the later day it was
+    written (a 2011 date with a 2012 Julian day in the OME samples)."""
+    import datetime as dt
+    m = NIKON_DATE.fullmatch(text)
+    if not m:
+        return text
+    p, q, year = (int(x) for x in m.groups()[:3])
+    if p == q or p > 12 or q > 12:
+        return text         # one reading only
+    try:
+        # any failure of this second record (an older file, a damaged value) keeps the text
+        jd = float(f.frame_metadata(0).channels[0].time.absoluteJulianDayNumber)
+        utc = (dt.datetime(1970, 1, 1) + dt.timedelta(days=jd - 2440587.5)).date()
+        month_first, day_first = dt.date(year, p, q), dt.date(year, q, p)
+        near = lambda d: abs((d - utc).days) <= 1
+        if not near(day_first) or near(month_first):
+            return text
+        if m.group(4) is None:
+            return day_first.isoformat()
+        hour, minute, second = int(m.group(4)), int(m.group(5)), int(m.group(6))
+        if m.group(7):
+            if not 1 <= hour <= 12:
+                return text
+            hour = hour % 12 + (12 if m.group(7).lower() == "pm" else 0)
+        return dt.datetime.combine(day_first, dt.time(hour, minute, second)).strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return text
+
+
 def nikon_images(path, cfg):
     with _nd2().ND2File(str(path)) as f:
         sizes = dict(f.sizes)
@@ -1485,6 +1630,9 @@ def nikon_images(path, cfg):
         for p in range(sizes.get("P", 1)):
             first = next((i for i, ix in enumerate(f.loop_indices) if ix.get("P", 0) == p), 0)
             positions.append(f.frame_metadata(first).channels[0].position.stagePositionUm)
+        acquired = " ".join((text.get("date") or "").split())
+        if not _before_1_26_32():
+            acquired = _nikon_day_first(acquired, f)
     names = [c.channel.name or "" for c in chans]
     ex = [c.channel.excitationLambdaNm or peaks.get(i, (None, None))[0] for i, c in enumerate(chans)]
     em = [c.channel.emissionLambdaNm or peaks.get(i, (None, None))[1] for i, c in enumerate(chans)]
@@ -1523,7 +1671,7 @@ def nikon_images(path, cfg):
             "settings": settings, "zoom": f"{mic.zoomMagnification:g}" if mic.zoomMagnification else "",
             **({"scan_settings": scan} if scan else {}),
             **({"camera_fields": _nikon_camera_fields(*mine)} if mi is not None and not _before_1_26_24() else {}),
-            "acquired": " ".join((text.get("date") or "").split()),
+            "acquired": acquired,
             "stage_x": stage.x, "stage_y": stage.y,
             # 1.26.8: an uncalibrated file reads as 1 um per pixel, which sets the display scale and the cell search
             "flags": ([] if calibrated else [f"pixel size {NOT_CALIBRATED} (1 um per pixel is a placeholder)"])
@@ -2023,16 +2171,23 @@ def imagej_images(path, cfg, setting):
         flags.append(f"config.json lists {len(wanted)} channels, the file has {n_c}")
         wanted = ["UNRESOLVED"] * n_c
     pixel_um = 0.0
-    if res and str(ij.get("unit", "")).lower() in ("micron", "um", "\u00b5m", "microns"):
+    in_um = str(ij.get("unit", "")).lower() in ("micron", "um", "\u00b5m", "microns")
+    if res and in_um:
         num, den = res.value
         pixel_um = round(den / num, 4) if num else 0.0
     if not pixel_um:
         flags.append("pixel size unknown (no calibration in micrometres)")
+    z_step_um = round(float(ij.get("spacing", 0) or 0), 3) if "Z" in size else 0.0
+    if not in_um and not _before_1_26_32():
+        # review of 1.26.31: ImageJ keeps the z spacing in the image's own unit, as the pixel size; it was taken as
+        # micrometres in any unit (unit nm, spacing 500: a z-step of 500 um). It is read only in micrometres, as
+        # the pixel size is (whose flag then says the calibration is not in micrometres).
+        z_step_um = 0.0
     return [{
         "format": "ImageJ TIFF", "system": setting.get("system") or "ImageJ TIFF (instrument not named)",
         "location_in_file": "whole file", "objective": setting.get("objective", ""),
         "n_z": size.get("Z", 1), "n_t": size.get("T", 1), "width": size["X"], "height": size["Y"],
-        "pixel_um": pixel_um, "z_step_um": round(float(ij.get("spacing", 0) or 0), 3) if "Z" in size else 0.0,
+        "pixel_um": pixel_um, "z_step_um": z_step_um,
         "bits": bits, "channel_roles": wanted, "channel_names": list(setting["channels"])[:n_c] if not flags else [""] * n_c,
         "settings": "", "zoom": "", "acquired": "",
         "stage_x": None, "stage_y": None, "flags": flags, "_reader": ("ij", str(path), 0, axes),

@@ -319,6 +319,18 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects whose criteria were edited in the builder in these ways; check the criteria
   if a skip rule or definition looks wrong. No saved score changes.
 
+**File readers: six readings corrected, checked against Bio-Formats and the sample files.**
+- OME-TIFF sets (Micro-Manager companion files, Bio-Formats exports over several files) are matched file by
+  file to their own OME image: a second position was read with the first position's channels, pixel size,
+  date and plane count. A Nikon date that reads both ways is read day first when the file's own frame time
+  agrees. A Leica line scan is no longer offered as an image. An OME-TIFF with more listed channels than
+  pixel channels (ModuloAlongC) is left unresolved instead of read wrongly. OME 2008-09 files get their
+  date. An ImageJ z spacing in another unit is no longer taken as micrometres. docs/METHODS.md lists each.
+- **Who is affected:** projects with these files, at their next Scan data with 1.26.32 or later; until then
+  nothing changes, and the Build card says what a rebuild would change for coded images. A project whose
+  coded images came from a multi-position OME-TIFF set should scan again and check which channel and pixel
+  size each image now has: its earlier results may have used another position's metadata.
+
 **Citations checked against their sources.** Each source was opened and read for the sentence that cites it.
 - Gut granules are brightest in blue: that is Coburn et al. 2013 (maximal at 340/430 nm), not Pincus et al.
   2016, which shows the broad spectrum and the overlap with GFP. The autofluorescence paragraph of the
