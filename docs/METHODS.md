@@ -50,9 +50,9 @@ The settings are those of the reporter channel, read from that channel's own par
 
 | Format | Settings read |
 |---|---|
-| Leica | Detector gain, each laser line in use with its intensity, and line averaging. The detector is named as the file names it: "HyD gain" for hybrid detectors, "PMT gain" for a PMT. The number is the one LAS X shows; on a TCS SP8 that is percent for a HyD and volts for a PMT. On a STELLARIS in photon counting, LAS X does not use the gain the file records. From 1.26.23 the scan speed, pinhole (Airy units), frame averaging and line and frame accumulation are read too, into their own column (scan_settings), not into the settings: an image whose values differ from most images with the same settings is flagged at Scan data, and its settings group stays as it was. Real files mix them (400 and 600 Hz in one SP8 file; pinholes of 2 and 4 AU in another; line accumulation 3, which sums rather than averages). From 1.26.25 a white light laser's output is recorded there too ("WLL 70%", LAS X: "WLL On, 70.00 %"), whenever the laser is on: the file does not say which laser gave a line. |
+| Leica | Detector gain, each laser line in use with its intensity, and line averaging. The detector is named as the file names it: "HyD gain" for hybrid detectors, "PMT gain" for a PMT. The number is the one LAS X shows; on a TCS SP8 that is percent for a HyD and volts for a PMT. On a STELLARIS in photon counting, LAS X does not use the gain the file records (Leica, "STELLARIS 5 WLL - LAS X Basic", p. 23: in counting mode "the Gain function is deactivated"); that the file still holds a number is what wormscore found in real files. From 1.26.23 the scan speed, pinhole (Airy units), frame averaging and line and frame accumulation are read too, into their own column (scan_settings), not into the settings: an image whose values differ from most images with the same settings is flagged at Scan data, and its settings group stays as it was. Real files mix them (400 and 600 Hz in one SP8 file; pinholes of 2 and 4 AU in another; line accumulation 3, which adds the scans of a line together rather than averaging them, as facility guides describe it; no Leica document found says so for analog detection). From 1.26.25 a white light laser's output is recorded there too ("WLL 70%", LAS X: "WLL On, 70.00 %"), whenever the laser is on: the file does not say which laser gave a line. |
 | Zeiss | Detector gain (or voltage), each laser line with the share of its power let through (1 - attenuation), lamp intensity and exposure for cameras, and averaging. |
-| Nikon | Camera exposure, gain and multiplier, each laser line that is on with its power, and the fluorescence lamp. For the A1 and AX point-scanning confocals: the laser power and detector voltage (HV) of the detector channel with the reporter's excitation wavelength, and line averaging. From 1.26.24 the camera binning (4x4 sums 16 pixels into one) and an A1, AX or C2's pinhole and scan speed are read into scan_settings, as NIS-Elements shows them under Capturing, with the same flag as Leica's. Check the reading labels the camera values with NIS-Elements' own names: "Visual Gain" is not the camera's Calibrated Gain, and an exposure of "Triggered" is the trigger mode. |
+| Nikon | Camera exposure, gain and multiplier, each laser line that is on with its power, and the fluorescence lamp. For the A1 and AX point-scanning confocals: the laser power and detector voltage (HV) of the detector channel with the reporter's excitation wavelength, and line averaging. From 1.26.24 the camera binning (4x4 combines 16 pixels into one; camera documentation describes binning as adding the pixels' signal, and no Nikon document was found that says so for NIS-Elements) and an A1, AX or C2's pinhole and scan speed are read into scan_settings, as NIS-Elements shows them under Capturing, with the same flag as Leica's. Check the reading labels the camera values with NIS-Elements' own names: "Visual Gain" is not the camera's Calibrated Gain, and an exposure of "Triggered" is the trigger mode. |
 | OME-TIFF | Detector gain and voltage, each light source's wavelength and attenuation as the file states them, and exposure. A value the channel does not give itself is taken from the instrument's detector or light source that the channel names, as Bio-Formats writes converted files. |
 | Olympus FluoView | Detector voltage, each laser with its transmissivity, and integration. |
 | Olympus `.oir` (FV3000, FV4000, FVMPE-RS) | The reporter channel's detector voltage (HV), its gain and offset when they are not 1 and 0, its own laser line with the share let through, a neutral density filter in the laser path, and line or frame averaging. The FV4000's detectors have no voltage, so its settings are the laser and the averaging. From 1.26.24 the channel's pinhole (127 um in an FV3000 file, as OlyVIA shows it) is read into scan_settings. |
@@ -353,7 +353,7 @@ the preset's 587 nm line)"), so the scan shows where this was used. The identity
 at its exact lines only: a coded image without one must not gain one after a new scan. GFP has no
 emission range, so in Nikon and Olympus files it is matched at 488 nm only, as before; in Leica files
 the detection band applies. Why 10 nm: within 10 nm
-of any preset line, every preset protein is still excited at least 45% as well as at its peak. This was
+of any preset line, every preset protein is still excited at least 44% as well as at its peak (the lowest is TagRFP-T at 571 nm, 44.7%; before the review of 1.26.31 this read "at least 45%"). This was
 measured on the FPbase excitation spectra of EGFP, mNeonGreen, EYFP, mCherry, TagRFP-T, mScarlet-I,
 mKate2, CyOFP1 and mTagBFP2. mNeptune2.5's far-red lines (633 and 640 nm) are the exception; they
 excite it at only 22% and 12% of its peak themselves. Images scanned before 1.26.21 are read as before
@@ -529,7 +529,8 @@ never browsed produce the same files as before.
 
 Optional (`reliability.repeat_fraction`, off by default). When coding, this share of each genotype's
 images (at least one per genotype) is chosen at random and coded a second time, mixed in with the
-rest.
+rest. Re-scoring a subset of images lets a scorer check their own consistency (suggested by Bijwadia,
+Morton and Meyer 2021, JoVE 62894).
 
 - Each repeat is placed at least 15% of the set away from its original in code order (the order of
   the scoring list), counted in whole codes: 15% of the number of codes, rounded to the nearest whole
@@ -666,8 +667,10 @@ The 3D view turns the stack about the vertical axis and tilts it about the horiz
 to +60 degrees in 5-degree steps; 0 and 0 is the maximum projection).
 
 - Each screen pixel is the brightest value along the turned line of sight, with z stretched by z step
-  / pixel size and up to 6 planes blended in between neighbouring planes (the same as Fiji's 3D
-  Project, brightest point, with interpolation).
+  / pixel size and up to 6 planes blended in between neighbouring planes. This is close to Fiji's 3D
+  Project with brightest point, interpolation on and interior depth-cueing set to 0 (Fiji's default is
+  50%, which dims deeper points); Fiji z-scales the whole stack instead of blending planes. Before the
+  review of 1.26.31 this read "the same as Fiji's 3D Project".
 - It uses the same fixed display ranges and has no depth cueing, which would change apparent
   brightness.
 - It is drawn in the browser from the planes already shown, and is for viewing only: nothing is
@@ -699,7 +702,9 @@ the line of sight.
 
 Optional, for projects with an identity channel. Light from one marker recorded in the other channel
 cannot be told apart from real signal in two-marker images, so it is measured on single-label controls
-imaged at the project's settings (Bolte and Cordelieres 2006, J Microsc 224:213).
+imaged at the project's settings (Bolte and Cordelieres 2006, J Microsc 224:213). Jost and Waters (2019,
+J Cell Biol 218:1452) estimate the bleed-through as the slope of a regression on a single-labelled control
+imaged with the same settings; that the slope here goes through the origin is the app's own choice.
 
 For each control image, over every plane:
 
@@ -741,8 +746,10 @@ identity channels label the same cells, so a slope against one alone also picks 
 - The channels can only be told apart where their patterns differ (NeuroPAL's color code differs
   between neurons). An image whose largest uncentred variance inflation factor is above 10 is left out
   of the joint fit and counted. The factor is computed from X'X scaled to a unit diagonal, as suited
-  to a fit through the origin (Belsley 1991, Conditioning Diagnostics); 10 is the usual limit for
-  collinear predictors (Kutner et al. 2005, Applied Linear Statistical Models).
+  to a fit through the origin (Belsley 1991, Conditioning Diagnostics, pp. 28-29). A largest VIF above
+  10 is a common sign of collinearity for the usual centred VIF (Kutner et al. 2005, Applied Linear
+  Statistical Models, p. 409); Belsley (p. 28) calls such cut-offs ad hoc. Using 10 for the uncentred VIF
+  is the app's own choice.
 - The project's values are the medians over the remaining images (columns `joint_<channel>_pct` and
   `joint_max_vif` in the same file). The single slope above is still reported.
 
@@ -824,9 +831,12 @@ anywhere (the slide did not fill the field).
 
 **Nothing that can be worked around stops the build.** Each fallback is a warning in the Build log and
 `log.md`, the `flat_field` column of `key.csv` and the Methods draft. The pattern of light across the
-field changes little unless the microscope is realigned (UCSF Center for Advanced Light Microscopy,
-flat-field notes), so an image without slide images from its own session uses slide images of the same
-size from the same microscope:
+field changes little unless the microscope is realigned (UCSF Center for Advanced Light Microscopy, "How
+to acquire flat-field correction images", https://calm.ucsf.edu/node/206: "these images are pretty stable
+if you don't realign your microscope"). The same note asks for separate flat-fields for each objective and
+channel, so the fallbacks below to another objective or any session of the microscope are the app's own
+choice, as is adding mean(dark) back after the division (it keeps values near the raw scale). An image
+without slide images from its own session uses slide images of the same size from the same microscope:
 
 - from sessions at the same settings if there are any; otherwise from sessions with the image's
   objective and zoom; otherwise from any session of that microscope;
@@ -888,6 +898,14 @@ values). For each region:
 | best_z_at_stack_edge | sharpest plane is the first or last (cell may be cut off) |
 | background_sd_best_plane | only when `unblinding.dim_cutoff_sd` is set: background noise, the robust SD (1.4826 x median absolute deviation) of the ring pixels in the sharpest plane |
 
+**Numbers chosen by the app.** These are wormscore's own choices, not taken from a published method: the
+3 x 3 median filter; the background ring, 2 um out and 4 um wide; the robust SD as 1.4826 x the median
+absolute deviation (the factor that makes it equal the SD for normally distributed noise); the suggestion
+rules and their numbers; the autofluorescence cutoff of 3 robust SDs (this is not the Rose criterion,
+which is 5); the 15% spacing of hidden repeats; the 20-point warning on uneven shares left out; and the
+flat-field limits (0.1% saturated pixels, a flat below 20% of its mean, smoothing with sigma 2% of the
+shorter side). The dim cutoff is set by the user.
+
 ### Regions and suggestions
 
 Regions come from the scorer (drawn circle or outline, or an accepted suggestion). Suggestions are
@@ -918,7 +936,7 @@ for scores.
 With an identity channel (`identity.spots_from`, default `identity`), suggestions are found the same
 way on the identity channel's median-filtered projection, and the reporter is measured in those
 regions (column `spots_found_on`). Cells are then located without using the reporter being scored, so
-a dim or missing reporter cell is still found and measured, as recommended by Jost & Waters (2019):
+a dim or missing reporter cell is still found and measured, as recommended by Jost & Waters (2019, J Cell Biol 218:1452, doi:10.1083/jcb.201812109):
 select regions on "a fluorescence channel or transmitted light image from which content of the
 experimental image cannot be deduced". The sharpest plane is still the plane where the reporter is
 brightest in the region. `spots_from: "reporter"` finds them on the reporter, as without an identity
@@ -1018,7 +1036,7 @@ Results tables use counted, usable images only, with the animal as the unit (one
 #### per_neuron.csv
 
 One row per animal and neuron (genotype, microscope, settings group, imaging date, call, affected
-yes/no, region measurements), ready for plots that show every animal, such as SuperPlots.
+yes/no, region measurements), ready for plots that show every neuron grouped by animal, such as SuperPlots (Lord et al. 2020, J Cell Biol 219:e202001064).
 
 The imaging date is a label; nothing is grouped or tested by it. It is written as YYYY-MM-DD. Nikon
 files give the date as the acquiring computer shows it: a date with only one reading (17/7/2009,
@@ -1132,8 +1150,8 @@ said in the summary).
 - An unanswered question leaves the animal out as incomplete.
 
 **The descriptive table.** `rank_outcomes.csv` gives, per microscope and genotype, the animals with a
-value, the animals left out by reason, the median and quartiles (linear interpolation, as Excel
-QUARTILE.INC), the % at each level (scales whose value is a level) or the mean (counts), and the level
+value, the animals left out by reason, the median and quartiles (linear interpolation between order
+statistics, R's type 7, which gives the same values as Excel's QUARTILE.INC), the % at each level (scales whose value is a level) or the mean (counts), and the level
 key. The summary warns when the share left out differs by more than 20 points between groups.
 
 **The test.** Genotypes are compared within each microscope, for the same pairs as Fisher's test, with
@@ -1143,18 +1161,22 @@ the Mann-Whitney (Wilcoxon rank-sum) statistic on the animal values.
   rearrangement) when there are at most 100,000 rearrangements, otherwise 100,000 random ones with
   seed 1404 (recorded in the table).
 - scipy's default for tied data is a normal approximation. On 12 controls all scored 0 against 12
-  mutants (0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 6) it gives p = 0.0070, against 0.013 by permutation
-  (`tests/test_ranks.py`). GraphPad Prism also reports exact p-values with ties.
+  mutants (0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 6) it gives p = 0.0070, against 0.0137 exactly (37,128 of
+  2,704,156 rearrangements); the app, using 100,000 random rearrangements here, gives 0.0135
+  (`tests/test_ranks.py`). GraphPad Prism also computes the exact p-value with ties, when the smaller
+  group has 100 or fewer values.
 - If every animal has the same value, p = 1.
 - Bonferroni over the planned pairs of each outcome, separately for the Mann-Whitney tests and for the
   cutoff's Fisher's exact tests (each kind has its own `n_tests`). The cutoff test is a second test of
   the same outcome and is not corrected together with the Mann-Whitney test; the Methods draft says so.
   (Before the review of 1.26.31 this line read "Bonferroni within each outcome".)
-- Normality is not tested because a rank test is used (ARRIVE 2.0 item 7b).
+- A rank test does not assume normality, so normality is not tested (ARRIVE 2.0 item 7b asks how the
+  assumptions of each test were checked).
 
 **Effect size.** `prob_a_worse` = U / (n_a n_b), the chance that a random genotype_a animal scores
-worse than a random genotype_b animal, ties counted half (Vargha and Delaney's A), and Cliff's delta =
-2A - 1. The test is about that probability, not about medians, which are often equal on short scales.
+worse than a random genotype_b animal, ties counted half (the A measure of Vargha and Delaney 2000, J Educ
+Behav Stat 25:101), and Cliff's delta = 2A - 1 (Cliff 1996, Ordinal Methods for Behavioral Data Analysis,
+p. 124: delta = P(a > b) - P(a < b)). The test is about that probability, not about medians, which are often equal on short scales.
 For a count the same number is named `prob_a_higher`, the chance of a higher count: fewer can be the
 defect (cells lost), so the summary and the Methods draft say "has the higher count", not "scores worse".
 A one-sided `greater` for a count means the first genotype has higher counts. Before the review of
@@ -1182,7 +1204,7 @@ al. 2008, PNAS 105:3461, applied to the share of unaffected animals):
 | Model | Expected share in the double |
 |---|---|
 | `product` (default) | 1 - (1 - P1)(1 - P2), the share expected if the two genes act independently |
-| `additive` | P1 + P2 (at most 1) |
+| `additive` | P1 + P2 (at most 1; the cap is the app's own, since Mani's additive model can predict a negative fitness) |
 | `min` | the larger of P1 and P2 |
 
 **The wild type.** Mani et al. define the models for fitness relative to the wild type. wormscore applies
@@ -1193,8 +1215,9 @@ the reference genotype is not one of the three tested and has affected animals o
 summary warns and the Methods draft says so in brackets; the draft always states the assumption (review
 of 1.26.31).
 
-A double above the expected share is consistent with the genes acting redundantly; this is a
-statistical statement, not proof of mechanism. The model is part of the analysis plan that `prepare`
+A double more affected than expected is a synergistic interaction; such interactions can point to pathways
+that compensate for each other (Mani et al. 2008). This is a statistical statement, not proof of mechanism,
+and it does not by itself show that the genes act redundantly. The model is part of the analysis plan that `prepare`
 records and unblinding checks (below), so nobody can try all three models after seeing results.
 `outcome` chooses the calls (default) or a `question_outcomes` name.
 
@@ -1228,7 +1251,9 @@ correction nor any microscope's result but the first.
 All in `unblinding`, all off by default.
 
 **`secondary_defect_calls`:** a second definition of "affected" (for example dim or missing, when the
-primary `defect_calls` is missing only). It is reported per microscope with 95% Wilson intervals and
+primary `defect_calls` is missing only). It is reported per microscope with 95% Wilson score intervals
+(Wilson 1927, J Am Stat Assoc 22:209; recommended for small samples by Brown, Cai and DasGupta 2001,
+Stat Sci 16:101) and
 is never pooled over microscopes. It is tested (Fisher's exact, within one microscope) only if
 `test_secondary` is true. Use this when one call (such as dim) depends on brightness, which is not
 comparable between microscopes, while another (present or missing) is.
@@ -1274,7 +1299,9 @@ the analysis plan.
 
 **`primary_outcome`** (`calls`, a `question_outcomes` name or a `rank_outcomes` name; part of the
 analysis plan): adds an `outcome_role` column (primary or secondary) to every test file, a line in the
-summary and a Methods sentence. Bonferroni correction is still within each file.
+summary and a Methods sentence. Bonferroni correction is still within each file. Here "primary" means
+the outcome named in the plan as the main one. ARRIVE 2.0 item 6b defines the primary outcome as the one
+used to determine the sample size; wormscore does not set sample sizes, so say how yours was chosen.
 
 ### Scorer consistency
 
@@ -1346,7 +1373,7 @@ settings with the last plan recorded before the first score was saved.
 | The settings differ | No test is run and every test file says why. Descriptive tables are still written. The Methods draft says no test was run and describes none (before the review of 1.26.31 it still described the planned tests, "with Bonferroni correction for 0 tests"); a planned interaction test is named as planned but not run, and a dim cutoff is no longer called "recorded before scoring". |
 | A plan was recorded before scoring and has since been deleted from `config.json` (every one of those settings back at its default) | The same: the plan differs, so no test is run. Before the review of 1.26.31 a deleted plan was read as no plan, and two-sided tests ran on every pair unmarked. |
 | No plan was recorded before scoring | Tests run but are marked `set_before_scoring = NO`. |
-| The plan was changed in the app after scoring began, with a reason, and `config.json` still holds that plan | Tests run on it and are marked `set_before_scoring = no: changed after scoring began`. The summary and the Methods draft call them exploratory and give the reason (a deviation from the pre-registered plan, reported as such; Willroth & Atherton, 2024). |
+| The plan was changed in the app after scoring began, with a reason, and `config.json` still holds that plan | Tests run on it and are marked `set_before_scoring = no: changed after scoring began`. The summary and the Methods draft call them exploratory and give the reason. Giving the reason follows the advice on reporting deviations from a pre-registered plan (Willroth & Atherton 2024, "Best Laid Plans: A Guide to Reporting Preregistration Deviations", Adv Methods Pract Psychol Sci 7(1), doi:10.1177/25152459231213802); calling the tests exploratory is wormscore's rule. |
 | `config.json` was edited by hand after that | No test is run. |
 
 The app changes the plan after scoring began only once a reason is typed; the reason and the new plan
@@ -1364,7 +1391,8 @@ says only descriptive results are reported.
 The app can change a locked form only after the scorer types a reason. The change, the reason and
 whether it went beyond wording are written to `log.md`, the summary and the Methods draft list each
 change with its reason (as recommended for reporting deviations from a pre-registered plan; Willroth &
-Atherton, 2024), and the rule above still decides whether tests run.
+Atherton 2024, Adv Methods Pract Psychol Sci 7(1), doi:10.1177/25152459231213802), and the rule above
+still decides whether tests run.
 
 Projects built before 1.3.0 have no form line. For them the full settings that Build wrote to `log.md`
 before the first score are used. If those differ or are missing, tests run but are marked
@@ -1442,8 +1470,9 @@ Check every sentence before use.
   depth shift between colors (chromatic aberration), which is not measured. Acquire channels sequentially, image
   single-label controls, and remember that gut autofluorescence shows in red too, so a suggestion on
   the identity channel can still land on gut granules.
-- **Files you open.** XML metadata is parsed with Python's standard library, which does not fetch
-  external entities; only open files you trust.
+- **Files you open.** XML metadata is parsed with Python's standard library, whose Expat parser does not
+  fetch external entities or open network connections. Python's documentation warns that Expat older than
+  2.7.2 can be overwhelmed by entity-expansion attacks ("billion laughs"); only open files you trust.
 - **What the scoring page receives can tell microscopes and sessions apart.** With each coded image the
   page gets its size in pixels, number of planes, pixel size, z-step, its microscope's display range
   (one per microscope, so images from one microscope share it), the detector's saturation value and the

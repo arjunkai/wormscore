@@ -5,7 +5,7 @@ When it works (browse_state):
 - before the blind set is built: every scanned image, read from its file when opened (nothing
   is written to disk). Each image viewed is recorded (log.md, outputs/browsed_images.csv), and
   the next Build and the Methods draft say so, because seeing genotypes before the scoring
-  criteria are fixed should be on record (ARRIVE 2.0 item 5; Jost and Waters 2019).
+  criteria are fixed should be on record (ARRIVE 2.0 item 5).
 - after unblinding: coded images with their code, genotype and file, plus the images left out.
 - never between Build blind set and Unblind, and never in a second scorer's package. The lock
   is checked here on every request, not only by the home screen's button.

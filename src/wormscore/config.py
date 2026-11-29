@@ -605,8 +605,8 @@ def check(cfg):
 
 
 # What a new project (and the Fate reporter preset) starts with since 1.10.0: on / dim / off, the
-# wording fate studies use, with dim judged against wild type at the same settings (Reilly et al.
-# 2022, PLoS Genet). DEFAULTS keeps normal / dim / missing, so projects made earlier are unchanged.
+# categories of Reilly et al. 2022 (PLoS Genet); judging dim against wild type imaged at the same settings
+# is wormscore's rule. DEFAULTS keeps normal / dim / missing, so projects made earlier are unchanged.
 FATE_SCORING = {
     "calls": ["on", "dim", "off"],
     "defect_calls": ["dim", "off"],

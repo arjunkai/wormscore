@@ -297,6 +297,27 @@ Fixes from an independent review of 1.26.31, one item at a time.
   lists that would have printed an author named "others", and three missing article numbers. The paper's
   title now matches CITATION.cff, the study it cites is dated November 2026, and it says that each source
   was read for its sentence, not only checked against its DOI.
+- docs/METHODS.md and the code: the uncentred-VIF limit of 10 is the app's own (Kutner's 10 is for the
+  centred VIF; Belsley calls such cut-offs ad hoc); the UCSF flat-field note now has its title and address,
+  and the fallbacks to another objective and adding mean(dark) back are the app's own choice; "the same as
+  Fiji's 3D Project" holds only with Fiji's depth cueing at 0; "0.013 by permutation" is 0.0137 exactly
+  (the app gives 0.0135 by 100,000 random rearrangements); "at least 45%" is 44% (TagRFP-T at 571 nm);
+  Jost & Waters and Willroth & Atherton have their journals and DOIs, and calling changed tests
+  exploratory is wormscore's rule; "consistent with the genes acting redundantly" is replaced by what Mani
+  et al. say about synergistic interactions; ARRIVE item 6b's "primary outcome" is not the app's; ARRIVE
+  item 7b, GraphPad's exact p-values (up to 100 values per group), QUARTILE.INC (R's type 7), Vargha &
+  Delaney, Cliff, Wilson, Brown-Cai-DasGupta and SuperPlots (Lord et al. 2020) are cited for what they
+  say; Python's XML page's warning about Expat before 2.7.2 is given; the practice-set note no longer says
+  Gibson-Corley et al. show that agreement checks catch drift; the Neurodegeneration template's scale was
+  "developed" (not validated) in BY200, and its published analysis was per dendrite with a chi-squared
+  test; the Fate template's "dim judged against wild type at the same settings" and the Counts template's
+  cell count are wormscore's, not the cited papers'; vendor behaviour (photon counting, line accumulation,
+  binning) says what each source does and does not state; a list of the numbers chosen by the app itself
+  is in section 6; and Jost & Waters (bleed-through as a slope on single-label controls) and Bijwadia et
+  al. (re-scoring a subset) are cited where they apply.
+- The Methods draft says the additive model's cap at 1 is wormscore's own and cites Wilson 1927 for its
+  intervals. **Who is affected:** projects with an additive interaction model or a secondary definition;
+  run Unblind again to rewrite methods_text.md. No number changes.
 
 **Tests from the review.** No change to the app; nobody is affected.
 - The real-file tests read a Leica .lif and a Zeiss .czi as well as the Nikon and Olympus samples (public

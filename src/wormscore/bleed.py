@@ -39,7 +39,7 @@ MAX_PIXELS = 4_000_000       # a sample of the signal pixels is enough for a slo
 # channel, bias it. In simulated photon-count images with a true 2%, signals peaking at 20 and 100 counts read
 # 5.4% and 2.7%, at 1,000 counts 1.9% (tools/review_simulations.py bleed). The limit of 100 is the app's own.
 LOW_SIGNAL = 100
-VIF_MAX = 10.0               # the usual limit for collinear predictors (Kutner et al. 2005, Applied Linear Statistical Models)
+VIF_MAX = 10.0               # a common limit for the centred VIF (Kutner et al. 2005, p. 409); for the uncentred VIF it is the app's own choice
 
 
 def _names(cfg, kind):

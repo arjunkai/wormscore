@@ -1,9 +1,9 @@
 """Practice sets (1.13.0): score a few images against an answer key before the real scoring.
 
 Published scoring schemes come with training images and an answer key, so a scorer can check how
-they judge each category before scoring for real (Bijwadia, Morton and Meyer 2021, JoVE 62894), and
-agreement checks catch drift in how categories are judged (Gibson-Corley, Olivier and Meyerholz
-2013, Vet Pathol).
+they judge each category before scoring for real (Bijwadia, Morton and Meyer 2021, JoVE 62894). Scores
+can also drift over a long scoring run ("diagnostic drift"; Gibson-Corley, Olivier and Meyerholz 2013,
+Vet Pathol 50:1007); a practice set lets a scorer check their calls against a key first.
 
 - Made from a finished (unblinded) project: a share of its coded images, picked across genotypes,
   with the scorer's own saved answers as the key (by default only images marked "sure"). The set is

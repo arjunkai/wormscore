@@ -351,8 +351,9 @@ def form_status(project, cfg, history):
 PRESETS = {
     "fate": {
         "title": "Fate reporter",
-        "desc": "Each neuron called on, dim or off, with dim judged against wild type imaged at the same "
-                "settings; a count of marker-positive cells. What a new project starts with.",
+        "desc": "Each neuron called on, dim or off (categories after Reilly et al. 2022); wormscore asks that dim "
+                "be judged against wild type imaged at the same settings. A count of marker-positive cells. What a "
+                "new project starts with.",
         "source": "Reilly et al. 2022, PLoS Genet",
     },
     "axon": {
@@ -365,8 +366,9 @@ PRESETS = {
     "degeneration": {
         "title": "Neurodegeneration",
         "desc": "Each neuron seen or not seen, then its dendrite scored 0 (normal) to 6 (over 75% lost), "
-                "giving the highest score that applies. Each animal's value is its worst dendrite; groups are "
-                "compared with the Mann-Whitney test.",
+                "giving the highest score that applies (scale from Bijwadia et al. 2021). Their analysis counts "
+                "each dendrite and uses a chi-squared test; wormscore takes each animal's worst dendrite and uses "
+                "the Mann-Whitney test.",
         "source": "Bijwadia, Morton and Meyer 2021, JoVE 62894",
     },
     "dendrite": {
@@ -379,8 +381,8 @@ PRESETS = {
     "counts": {
         "title": "Counts and position",
         "desc": "Marker-positive cells counted on the left and on the right side, and each neuron's cell body "
-                "called in place, anterior or posterior. Each animal's value is its total over both sides, "
-                "compared with the Mann-Whitney test.",
+                "called in place, anterior or posterior (position scored per side, after Ch'ng et al. 2003). "
+                "The cell count, each animal's total over both sides and the Mann-Whitney test are wormscore's.",
         "source": "Ch'ng et al. 2003, Genetics",
     },
     "blank": {
@@ -427,7 +429,7 @@ def preset_model(name):
                           "Blebs are round swellings along the dendrite; a break is a gap in it.",
                           "Lost: the share of the dendrite's normal length that is missing.",
                           "Score each neuron separately. The animal is the unit for statistics.",
-                          # the published scale, so the Methods can cite it (validated in strain BY200)
+                          # the published scale, so the Methods can cite it (developed in strain BY200)
                           "Scale: Bijwadia, Morton and Meyer 2021, JoVE 62894."]
             label, qid, outcome = "Dendrite score", "dendrite_score", "dendrite score"
         else:
@@ -449,7 +451,8 @@ def preset_model(name):
                       "Position: compare the cell body with its usual landmark, such as a seam cell or the vulva. "
                       "Name the landmark here.",
                       "Score each neuron separately. The animal is the unit for statistics.",
-                      "Left and right scored separately after Ch'ng et al. 2003, Genetics."]
+                      "Position scored per side against fixed landmarks, after Ch'ng et al. 2003, Genetics. "
+                      "The cell count is wormscore's."]
         m["questions"] = [
             {"id": "position", "label": "Cell body position", "type": "choice", "ask": "neuron",
              "options": ["in place", "anterior", "posterior"], "count": None, "cant_tell": "can't tell",

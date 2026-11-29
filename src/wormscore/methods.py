@@ -75,7 +75,8 @@ def software_phrase(project):
             f"blind set to unblinding; the results were computed with {__version__})")
 
 
-FORMULAS = {"product": "1 - (1 - P1)(1 - P2)", "additive": "P1 + P2 (at most 1)", "min": "the larger of P1 and P2"}
+FORMULAS = {"product": "1 - (1 - P1)(1 - P2)", "additive": "P1 + P2 (capped at 1, a cap of wormscore's own)",
+            "min": "the larger of P1 and P2"}
 
 
 def _or(items):
@@ -221,7 +222,7 @@ def definition_sentences(cfg):
            + (" (primary definition)." if un["secondary_defect_calls"] else ".")]
     if un["secondary_defect_calls"]:
         out.append(f"A secondary definition counted an animal as affected if any neuron was called "
-                   f"{_or(un['secondary_defect_calls'])}; it was reported with 95% Wilson intervals within each "
+                   f"{_or(un['secondary_defect_calls'])}; it was reported with 95% Wilson score intervals (Wilson 1927) within each "
                    "microscope only, because brightness-based calls are not comparable between microscopes"
                    + ("." if not un["test_secondary"] else ", and tested only within one microscope."))
     if un["allow_cross_microscope"]:

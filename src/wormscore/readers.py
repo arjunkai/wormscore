@@ -386,7 +386,7 @@ def named_extras(roles, cfg, names, fluors, excitations, emissions):
 
 # 1.26.21: a preset matched an excitation only at its exact laser lines, so a widefield LED a few nm away
 # was not recognised (idr0011: TagYFP at 508 nm, YFP's lines 514 and 515; mRFP at 590 nm, mCherry's 587).
-# Within NEAR_NM of a preset's line, every preset protein is still excited at least 45% as well as at its
+# Within NEAR_NM of a preset's line, every preset protein is still excited at least 44% (TagRFP-T at 571 nm, 44.7%) as well as at its
 # peak (FPbase excitation spectra of EGFP, mNeonGreen, EYFP, mCherry, TagRFP-T, mScarlet-I, mKate2, CyOFP1
 # and mTagBFP2; mNeptune2.5's far-red lines 633 and 640 nm are themselves at 22% and 12%).
 NEAR_NM = 10

@@ -1078,3 +1078,17 @@ def test_no_interval_when_kappa_is_undefined_in_over_a_tenth_of_resamples():
     _, (stat,) = methods.reliability_sentences(cfg, 2, rel)
     assert ("an interval is left blank where kappa was undefined (every answer the same) in more than 10% of the "
             "2,000 resamples") in stat
+
+
+# ------------------------------------------------------------------ Part 4: citations in the Methods draft
+
+def test_the_draft_says_the_additive_cap_is_wormscores_and_cites_wilson(fresh_project):
+    """Review of 1.26.31, Part 4. Mani et al. 2008 define the additive model as Wx + Wy - 1, which can predict a
+    negative fitness; the cap at 1 (as a share affected) is the app's own. The Wilson interval is Wilson 1927."""
+    edit_config(fresh_project, lambda c: c["unblinding"].update(
+        interaction={**IA, "model": "additive"}, secondary_defect_calls=["dim", "missing"]))
+    prepare(fresh_project, **QUIET)
+    score_split(fresh_project)
+    text = (unblind(fresh_project, finished=True, **QUIET) / "methods_text.md").read_text(encoding="utf-8")
+    assert "was P1 + P2 (capped at 1, a cap of wormscore's own), where P1 and P2 are the" in text
+    assert "it was reported with 95% Wilson score intervals (Wilson 1927) within each microscope only" in text
