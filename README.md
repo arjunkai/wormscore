@@ -128,6 +128,8 @@ nothing. If anything differs, [open an issue](https://github.com/arjunkai/wormsc
 - [User guide](https://github.com/arjunkai/wormscore/blob/main/docs/GUIDE.md): every step and option, the scoring criteria, the results files.
 - [Methods](https://github.com/arjunkai/wormscore/blob/main/docs/METHODS.md): how everything is read, measured and tested, in plain language,
   for adapting into a Methods section.
+- [Sources](https://github.com/arjunkai/wormscore/blob/main/docs/SOURCES.md): every published source the app relies on,
+  what it is cited for, and the test that checks it.
 - [Comparison with other tools](https://github.com/arjunkai/wormscore/blob/main/docs/COMPARISON.md).
 - [Changelog](https://github.com/arjunkai/wormscore/blob/main/CHANGELOG.md): what changed in each version, and who is affected.
 - [Roadmap](https://github.com/arjunkai/wormscore/blob/main/ROADMAP.md): what is planned.

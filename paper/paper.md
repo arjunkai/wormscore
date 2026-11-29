@@ -121,7 +121,8 @@ was changed afterwards.
 questions per neuron, per side or per animal. The templates' categories follow published *C. elegans*
 scoring: fate reporters [@Reilly2022], axon guidance [@Schmitz2007; @Xu2015], neurodegeneration
 [@Bijwadia2021], dendrite length [@Heiman2009; @Low2019], and cell position [@Chng2003]. The value
-taken per animal, the cell count and the statistical tests are wormscore's own; the published studies
+taken per animal, the cell count, the axon template's midline-crossing and branch questions and the
+statistical tests are wormscore's own; the published studies
 analysed their scores in their own ways. Each template names its source in the app and in the rules
 it writes.
 
@@ -143,7 +144,7 @@ images measure one scorer's consistency, and a second scorer can score a package
 another computer; both are reported as percent agreement and Cohen's kappa [@Cohen1960], weighted for ordered calls [@Cohen1968]. The draft Methods text
 includes a table of who knew the genotype at each stage.
 
-**Testing the reading.** The automated test suite (1,297 tests after an independent review of version
+**Testing the reading.** The automated test suite (1,313 tests after an independent review of version
 1.26.31) runs on GitHub for every push, including tests that read real Nikon, Olympus, Leica and Zeiss
 files and drive the scoring page in two browser engines; the Windows and macOS apps are built for every
 push that changes the app's code or packaging. A tool in the repository compares wormscore's

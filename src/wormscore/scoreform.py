@@ -361,8 +361,9 @@ PRESETS = {
         "title": "Axon guidance",
         "desc": "Call each neuron, then yes/no questions about its axon, phrased around its target, and "
                 "whether it crosses the ventral midline. The animal has an axon defect if any neuron does; "
-                "neurons not seen are not asked.",
-        "source": "Schmitz, Kinge and Hutter 2007, PNAS; Xu et al. 2015, PLoS Genet",
+                "neurons not seen are not asked. Reaching the target and a wrong path follow Xu et al. 2015; the "
+                "midline and branch questions are wormscore's.",
+        "source": "Xu et al. 2015, PLoS Genet; Schmitz, Kinge and Hutter 2007, PNAS",
     },
     "degeneration": {
         "title": "Neurodegeneration",
@@ -375,8 +376,8 @@ PRESETS = {
     "dendrite": {
         "title": "Dendrite length",
         "desc": "Each neuron seen or not seen, then its dendrite called full length or short (add a partial "
-                "level if yours often end midway). Each animal's value is its shortest dendrite; groups are "
-                "compared with the Mann-Whitney test.",
+                "level if yours often end midway). Both papers count amphids as full-length or short; each "
+                "animal's value being its shortest dendrite, and the Mann-Whitney test, are wormscore's.",
         "source": "Heiman and Shaham 2009, Cell; Low et al. 2019, Development",
     },
     "counts": {
@@ -410,7 +411,12 @@ def preset_model(name):
                       "Ventral cord: the axon's normal target; change it to this neuron's target.",
                       "Midline crossing counts only for an axon that normally stays on its own side.",
                       "Score each neuron separately. The animal is the unit for statistics.",
-                      "Questions after Schmitz, Kinge and Hutter 2007, PNAS; Xu et al. 2015, PLoS Genet."]
+                      # review of 1.26.31: Xu et al. score the HSN axon as failing to reach the ventral cord, or
+                      # (one allele) as reaching it by an abnormal path; Schmitz et al. screened for ventral cord and
+                      # commissure defects (abstract; full text not checked). Neither scores midline crossing or branches.
+                      "Fails to reach the ventral cord and wrong path after Xu et al. 2015, PLoS Genet (HSN axon); "
+                      "Schmitz, Kinge and Hutter 2007, PNAS screened for ventral cord and commissure defects. "
+                      "Midline crossing and extra branch are wormscore's questions."]
         m["calls"] = seen
         # Every question is worded so that "yes" is the defect: questions combined in one outcome
         # share one list of defect answers.
@@ -438,7 +444,8 @@ def preset_model(name):
             defs = {"full length": {"text": "The dendrite reaches the nose tip.", "image": ""},
                     "short": {"text": "It ends before the nose tip.", "image": ""}}
             m["rules"] = ["Score each neuron separately. The animal is the unit for statistics.",
-                          "Categories after Heiman and Shaham 2009, Cell; Low et al. 2019, Development."]
+                          "Categories after Heiman and Shaham 2009, Cell; Low et al. 2019, Development (both count "
+                          "amphids as full-length or short). The value per animal is wormscore's."]
             label, qid, outcome = "Dendrite length", "dendrite_length", "dendrite length"
         m["questions"] = [{"id": qid, "label": label, "type": "scale", "ask": "neuron", "options": levels,
                            "count": None, "cant_tell": "can't tell", "defect": [], "required": True,

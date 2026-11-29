@@ -391,6 +391,17 @@ Fixes from an independent review of 1.26.31, one item at a time.
   cites Cohen 1960 and 1968. METHODS.md said the Mann-Whitney test "is about" A; Vargha & Delaney show that its
   null is equal distributions and that, with unequal spread, its error rate for A = 0.5 drifts from 5%, so it now
   says that.
+- docs/SOURCES.md lists every published source the app relies on: what each is cited for, the page or
+  equation, how it was checked in the review (full text, cited page, or not yet checked), which choices are
+  the app's own, and the test that pins the computation. README and METHODS.md link to it. Nobody is affected.
+- Six citations not checked before were checked. McHugh 2012 says kappa below 0.60 is inadequate (its own
+  scale, Table 3). Xu et al. 2015 score the HSN axon as failing to reach the ventral cord or reaching it by
+  an abnormal path, and Schmitz et al. 2007 (abstract only) screened for ventral cord and commissure
+  defects: neither scores midline crossing or extra branches, so the Axon guidance template now says those
+  two questions are wormscore's. Heiman & Shaham 2009 and Low et al. 2019 count amphids as full-length or
+  short; the Dendrite length template now says taking each animal's shortest dendrite is wormscore's.
+  Bolte & Cordelieres 2006 could not be opened. **Who is affected:** projects started from those two
+  templates from now on get the new rule text; existing projects keep theirs. No number changes.
 - Cohen 1968 says kappa weights are set before the data are collected. `reliability.call_weights` is now
   recorded in log.md at Build and at the first score; if it differs at Unblind, the summary warns and the
   Methods draft asks why. The tests still run. **Who is affected:** none until the next Build or first score,
@@ -453,7 +464,7 @@ Fixes from an independent review of 1.26.31, one item at a time.
   of the command line; copying data; 53 settings-check refusals and 26 form-builder refusals with their exact
   messages, starting from settings that pass; 16 criteria-file refusals; "Not now" is the default update
   answer between Build and Unblind.
-- The suite has 1,297 tests (865 before the review); docs/METHODS.md and the paper give the number and say
+- The suite has 1,313 tests (865 before the review); docs/METHODS.md and the paper give the number and say
   which tests run where and which skip, with the reason.
 
 ## 1.26.31

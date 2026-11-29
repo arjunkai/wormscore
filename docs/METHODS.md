@@ -2,6 +2,8 @@
 
 Written so it can be adapted into a Methods section. Every setting named here is in the
 project's `config.json`, and the values actually used are copied into `log.md` on every run.
+Every source cited here is listed, with what it is cited for and how it was checked, in
+[SOURCES.md](SOURCES.md).
 
 1. [Inventory](#1-inventory): which files and images are found, and their acquisition settings
 2. [Which channel is the marker](#2-which-channel-is-the-marker)
@@ -69,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,297 tests after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,313 tests after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
