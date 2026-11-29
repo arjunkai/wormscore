@@ -1,7 +1,7 @@
 """A Methods paragraph written at unblinding, built from what the project files record.
 
 Covers what reporting checklists ask about blinding (ARRIVE 2.0 item 5: who knew the group at
-each stage; MDAR and journal forms: whether blinding was used) plus software, parameters and
+each stage; the MDAR checklist, https://osf.io/bj3mu: whether and how blinding was done) plus software, parameters and
 statistics. Facts wormscore cannot know (names, whether imaging was blind) come from the
 "blinding" section of config.json, or are left as [brackets] for the author to fill in.
 """
