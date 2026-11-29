@@ -150,18 +150,18 @@ ran each step, so a study can cite the exact version it used.
 
 # AI usage disclosure
 
-<!-- TODO(author): name the Claude model versions used (for example Claude Opus 5.5, model ID
-claude-opus-5-5, used in late November 2026) and which design decisions were yours, and confirm the
-last sentence is true before submitting. -->
+<!-- TODO(author): rewrite in your own words; keep the models and versions, where Claude was used, and the
+last sentence only if it is true. Add or remove design decisions so that the list is only yours. -->
 
-The software, its tests, its documentation and this paper were developed with substantial help from
-Anthropic's Claude models, used through Claude Code: Claude wrote much of the code, tests and
-documentation under the author's direction and drafted this paper from the repository's documentation.
-The author decided what the software should do and how, and checked it against the vendors' microscope
-software, Bio-Formats and real image data as described above. Every reference was checked against its
-DOI record, and in an independent review of version 1.26.31 each cited source was opened and read for
-the sentence that cites it. The author reviewed, edited and validated all AI-assisted outputs and made
-the core design decisions.
+wormscore was developed with Claude Code (Anthropic) between October and November 2026, using Claude Opus
+5.5 (claude-opus-5-5) and, on 17 and 18 November, Claude Fable 5.2 (claude-fable-5-2). I directed the
+development; Claude wrote the code, tests and documentation to my specifications and drafted this paper,
+which I rewrote. The requirements came from my blind-scoring study of the BAG neurons: the scoring page
+never receives the key, file names or brightness numbers; display ranges are fixed per microscope so that
+dim cells are judged alike in every genotype; each animal gives one value; and planned tests are fixed
+before scoring. Where Claude proposed alternatives, I chose between them. A review of version 1.26.31,
+carried out with Claude, re-checked the code and opened every cited source; I reviewed its findings and
+fixes. I reviewed, edited and validated all AI-assisted outputs and made the core design decisions.
 
 # Acknowledgements
 
