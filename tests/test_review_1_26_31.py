@@ -327,3 +327,58 @@ def test_a_scale_outcome_still_reports_worse_scores(fresh_project):
     mw = next(t for t in read_csv(out / "rank_outcome_tests.csv") if t["test"].startswith("Mann"))
     assert float(mw["prob_a_worse"]) == 1 and "prob_a_higher" not in mw        # every mutant is short, every control full
     assert "mutant scores worse in 100% of animal pairs" in (out / "summary.txt").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ review #6: the date genotypes were first revealed
+
+def test_unblinding_again_keeps_the_date_the_codes_were_first_linked_back(fresh_project, monkeypatch):
+    import datetime as dt
+    score_split(fresh_project, saved="2026-01-01 10:05:00")
+    at(monkeypatch, "2026-01-02 09:00")
+    first = unblind(fresh_project, finished=True, **QUIET)
+    assert "Codes were linked back to genotypes on " in (first / "methods_text.md").read_text(encoding="utf-8")
+    at(monkeypatch, "2026-02-10 09:00")
+    out = unblind(fresh_project, finished=True, **QUIET)
+    text = (out / "methods_text.md").read_text(encoding="utf-8")
+    today = f"{dt.date.today():%Y-%m-%d}"
+    assert (f"Codes were first linked back to genotypes on 2026-01-02; these results were computed again on {today}, "
+            "after 6 images had been scored.") in text
+
+
+# ------------------------------------------------------------------ review #7: one-sided tests are named as one-sided
+
+def test_one_sided_tests_are_named_as_one_sided_in_the_methods_draft(fresh_project):
+    edit_config(fresh_project, full_plan)
+    prepare(fresh_project, **QUIET)
+    score_dl(fresh_project)
+    text = statistics(unblind(fresh_project, finished=True, **QUIET))
+    assert ("compared by one-sided Fisher's exact test (whether the first genotype of each pair is more often "
+            "affected; mutant vs control)") in text
+    assert ("Genotypes were compared with the one-sided Mann-Whitney test (whether the first genotype scores worse) "
+            "on one value per animal") in text
+    assert ("a cutoff set before scoring, was compared with one-sided Fisher's exact test (whether the first "
+            "genotype is more often at or past it).") in text
+    assert ("compared with this value by a one-sided one-sample binomial test (whether the observed share is "
+            "above the expected one)") in text
+    assert "greater" not in text
+
+
+# ------------------------------------------------------------------ review #8: a question cannot take a neuron's own column
+
+@pytest.mark.parametrize("label", ["Side", "Call", "call"])
+def test_a_neuron_question_named_side_or_call_gets_its_own_id(label):
+    from wormscore import scoreform as S
+    from wormscore import config as C
+    model = S.to_model_cfg(C.merge(C.DEFAULTS, {}))
+    for given in (None, label.lower()):          # a new question, and one sent with that id
+        model["questions"] = [{"label": label, "type": "yesno", "ask": "neuron", **({"id": given} if given else {})}]
+        (q,) = S.clean(model)["questions"]
+        assert q["id"] not in ("side", "call") and q["id"].startswith(label.lower())
+
+
+@pytest.mark.parametrize("qid", ["side", "call"])
+def test_config_check_refuses_a_neuron_question_with_a_neuron_column_id(qid):
+    from wormscore import config as C
+    cfg = C.merge(C.DEFAULTS, {"scoring": {"neuron_questions": [{"id": qid, "label": "x", "options": ["yes", "no"]}]}})
+    with pytest.raises(SystemExit, match="is used for each neuron's own"):
+        C.check(cfg)

@@ -55,6 +55,11 @@ Fixes from an independent review of 1.26.31, one item at a time.
 - **Who is affected:** projects with a count outcome in `rank_outcomes`. At the next Unblind the column is
   renamed and the wording changes; the number is the same.
 
+**Unblinding again keeps the date genotypes were first revealed.**
+- The Methods draft gave the day of the latest Unblind as the day codes were linked back to genotypes. It
+  now gives the first unblinding date from `log.md`, and the date the results were computed again.
+- **Who is affected:** projects unblinded more than once. Run Unblind again to rewrite methods_text.md.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

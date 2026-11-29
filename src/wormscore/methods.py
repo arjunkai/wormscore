@@ -612,9 +612,11 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
         "brightness measurements, with every image from the same microscope shown at the same fixed "
         f"brightness range. Each neuron was called {calls}; "
-        f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were linked "
-        f"back to genotypes on {dt.date.today():%Y-%m-%d}, after {n_scored} image{'s' if n_scored != 1 else ''} "
-        f"had been scored."
+        f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
+        # review of 1.26.31: unblinding again wrote that day as the day the codes were linked back
+        + (f"first linked back to genotypes on {first_unblinding}; these results were computed again on "
+           f"{dt.date.today():%Y-%m-%d}" if first_unblinding else f"linked back to genotypes on {dt.date.today():%Y-%m-%d}")
+        + f", after {n_scored} image{'s' if n_scored != 1 else ''} had been scored."
         # 1.26.4: scores saved after the genotypes were first revealed
         + (f" [{after_unblinding[0]} image{'s were' if after_unblinding[0] != 1 else ' was'} scored, or had "
            f"{'their' if after_unblinding[0] != 1 else 'its'} score changed, after the genotypes were first revealed on "
