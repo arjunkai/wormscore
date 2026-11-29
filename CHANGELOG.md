@@ -15,6 +15,13 @@ or a Methods sentence and change no number. What can change a number in an exist
 - the copy kept under `duplicate_preference` can differ, and six file readings are corrected (next Scan
   data). Each entry's **Who is affected** note says more.
 
+**Unblind no longer stops when a genotype has one animal with a scale or count value.**
+- With SciPy 1.18, the Mann-Whitney test refused a group of one animal, and Unblind stopped with an error
+  ("each sample in `data` must contain two or more observations"). Such a group is now tested exactly,
+  against all n + 1 rearrangements, as the test is described in docs/METHODS.md.
+- **Who is affected:** projects where a genotype had one animal with a value for a scale or count outcome
+  in a microscope; Unblind now finishes. Nothing else changes.
+
 **A deleted analysis plan is a changed plan.**
 - An analysis plan recorded before scoring and then deleted from `config.json` (or cleared in the app with a
   reason) was read as no plan: two-sided tests ran on every pair, unmarked, and a planned interaction test
@@ -476,7 +483,7 @@ or a Methods sentence and change no number. What can change a number in an exist
   of the command line; copying data; 53 settings-check refusals and 26 form-builder refusals with their exact
   messages, starting from settings that pass; 16 criteria-file refusals; "Not now" is the default update
   answer between Build and Unblind.
-- The suite has 1,313 tests (865 before the review); docs/METHODS.md and the paper give the number and say
+- The suite has 1,314 tests (865 before the review); docs/METHODS.md and the paper give the number and say
   which tests run where and which skip, with the reason.
 
 ## 1.26.31

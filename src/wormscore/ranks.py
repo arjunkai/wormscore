@@ -286,6 +286,17 @@ def mann_whitney(a, b, alternative="two-sided"):
     else:
         stat, alt = (lambda x, y, axis: np.sum(x, axis=axis)), alternative
     exact = n_max <= EXACT_LIMIT
+    if min(na, nb) < 2:
+        # SciPy 1.18 refuses a group of one animal ("two or more observations"), which stopped Unblind
+        # (found in CI, release 1.26.32). With one animal in a group there are only na + nb rearrangements:
+        # each animal in turn is the group of one. They are counted here as permutation_test counts them
+        # exactly (the statistics are whole numbers, so no tolerance is needed).
+        from itertools import combinations
+        obs = stat(r2[:na], None, axis=0)
+        null = [stat(r2[list(c)], None, axis=0) for c in combinations(range(na + nb), na)]
+        hits = sum(bool(v >= obs) if alt == "greater" else bool(v <= obs) for v in null)
+        return out | {"p": min(1.0, float(hits / n_max)), "method": "exact", "rearrangements": n_max, "seed": "",
+                      "note": ""}
     res = permutation_test((r2[:na], r2[na:]), stat, permutation_type="independent", vectorized=True,
                            n_resamples=n_max if exact else RESAMPLES, alternative=alt, batch=20_000,
                            **_rng_kwargs(permutation_test, SEED))

@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,313 tests after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,314 tests after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -1162,7 +1162,8 @@ the Mann-Whitney (Wilcoxon rank-sum) statistic on the animal values.
 
 - The p-value comes from permuting the pooled midranks, so ties are handled correctly: exact (every
   rearrangement) when there are at most 100,000 rearrangements, otherwise 100,000 random ones with
-  seed 1404 (recorded in the table).
+  seed 1404 (recorded in the table). A genotype with one animal is tested the same way, against all
+  n + 1 rearrangements (from 1.26.32; SciPy 1.18 refuses a group of one, which stopped Unblind).
 - scipy's default for tied data is a normal approximation. On 12 controls all scored 0 against 12
   mutants (0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 6) it gives p = 0.0070, against 0.0137 exactly (37,128 of
   2,704,156 rearrangements); the app, using 100,000 random rearrangements here, gives 0.0135

@@ -67,6 +67,21 @@ def test_mann_whitney_matches_every_rearrangement_with_ties():
     assert mw["u"] == u and mw["a"] == round(u / 36, 3)
 
 
+def test_mann_whitney_with_one_animal_in_a_group():
+    # SciPy 1.18's permutation_test refuses a group of one, which stopped Unblind (1.26.32). One animal
+    # against three: 4 rearrangements, each animal in turn alone. Pooled 5, 1, 2, 3: the 5 is the most
+    # extreme, as is the 1 for two-sided, so p = 2/4; one-sided p = 1/4.
+    mw = ranks.mann_whitney([5], [1, 2, 3])
+    assert mw["u"] == 3 and mw["p"] == pytest.approx(0.5) and mw["method"] == "exact"
+    assert mw["rearrangements"] == 4 and isinstance(mw["p"], float)
+    assert ranks.mann_whitney([5], [1, 2, 3], "greater")["p"] == pytest.approx(0.25)
+    assert ranks.mann_whitney([1, 2, 3], [5], "greater")["p"] == pytest.approx(1.0)
+    assert ranks.mann_whitney([1], [3, 4, 5], "less")["p"] == pytest.approx(0.25)
+    for a, b in (([2], [0, 1, 1, 3]), ([0, 1, 1, 3], [1]), ([1], [1, 2])):
+        assert ranks.mann_whitney(a, b)["p"] == pytest.approx(brute_force_p(a, b))
+        assert ranks.mann_whitney(a, b, "greater")["p"] == pytest.approx(brute_force_p(a, b, "greater"))
+
+
 def test_mann_whitney_controls_all_zero():
     """The case in the research notes: the normal approximation gives about half the permutation p."""
     ctrl, mut = [0] * 12, [0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 6]
