@@ -60,6 +60,13 @@ Fixes from an independent review of 1.26.31, one item at a time.
   now gives the first unblinding date from `log.md`, and the date the results were computed again.
 - **Who is affected:** projects unblinded more than once. Run Unblind again to rewrite methods_text.md.
 
+**One-sided tests are named as one-sided in the Methods draft.**
+- The draft said "compared by greater Fisher's exact test" and named one-sided Mann-Whitney, cutoff and
+  interaction tests without their direction. It now says "one-sided" and which way each was tested, for
+  example "one-sided Fisher's exact test (whether the first genotype of each pair is more often affected)".
+- **Who is affected:** projects with a one-sided `alternative`. Run Unblind again to rewrite
+  methods_text.md; no number changes.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

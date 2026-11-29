@@ -382,3 +382,18 @@ def test_config_check_refuses_a_neuron_question_with_a_neuron_column_id(qid):
     cfg = C.merge(C.DEFAULTS, {"scoring": {"neuron_questions": [{"id": qid, "label": "x", "options": ["yes", "no"]}]}})
     with pytest.raises(SystemExit, match="is used for each neuron's own"):
         C.check(cfg)
+
+
+def test_one_sided_less_and_the_likelihood_ratio_test_are_named():
+    from wormscore import config as C
+    from wormscore import methods
+    cfg = C.merge(C.DEFAULTS, {"unblinding": {"alternative": "less", "comparisons": [["a", "b"]],
+                                              "interaction": dict(IA, test="likelihood_ratio")}})
+    t = {"system": "A", "set_before_scoring": "yes", "observed_vs_expected": "lower"}
+    (ia,) = methods.interaction_sentence(cfg, [t])
+    assert ("tested by a one-sided likelihood-ratio test (whether the observed share is below the expected one), "
+            "with 1 degree of freedom, that fits") in ia
+    assert ("one-sided Fisher's exact test (whether the first genotype of each pair is less often affected; a vs b)"
+            in methods.fisher_sentence(cfg, [{"definition": "primary"}]))
+    two = C.merge(C.DEFAULTS, {"unblinding": {"interaction": dict(IA, test="likelihood_ratio")}})
+    assert "tested by a two-sided likelihood-ratio test, with 1 degree of freedom" in methods.interaction_sentence(two, [t])[0]

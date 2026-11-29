@@ -1098,9 +1098,13 @@ cell is more likely to be called missing on a less sensitive system); state this
 **`comparisons`:** the planned `[genotype_a, genotype_b]` pairs. Only these are tested, so the
 Bonferroni correction counts only the planned tests.
 
-**`alternative`:** `two-sided` (default), `greater` or `less`, for Fisher's exact and the binomial
-test. A one-sided test needs `comparisons` (the direction is genotype_a compared with genotype_b; for
-the binomial test, the double compared with the expected value). `interaction.expected_direction`
+**`alternative`:** `two-sided` (default), `greater` or `less`, for every test: Fisher's exact (calls,
+question outcomes and rank cutoffs), Mann-Whitney, and the binomial and likelihood-ratio interaction
+tests. A one-sided test needs `comparisons` (the direction is genotype_a compared with genotype_b; for
+the interaction tests, the double compared with the expected value). The Methods draft names each
+one-sided test as one-sided and says which way it tested ("whether the first genotype of each pair is
+more often affected"); before the review of 1.26.31 it wrote "greater Fisher's exact test" and named
+the rank, cutoff and interaction tests without a direction. `interaction.expected_direction`
 (`higher` or `lower`) states the hypothesis; the interaction table then says whether the result
 supports it (significant after correction and in that direction).
 

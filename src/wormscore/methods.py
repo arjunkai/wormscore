@@ -145,11 +145,11 @@ def interaction_sentence(cfg, interaction_tests, run=True):
            + ("It could not be tested: the three genotypes did not all have assessed animals"
               + (" in the data." if ia["outcome"] in cfg["unblinding"]["allow_cross_microscope"]
                  else " on the same microscope.") if not interaction_tests else
-              f"The model was tested by a {alt} likelihood-ratio test (1 degree of freedom) that fits the three "
+              f"The model was tested by a {one_sided(alt, 'the observed share is above the expected one', 'the observed share is below the expected one', before=' likelihood-ratio test')}, with 1 degree of freedom, that fits the three "
               f"genotypes together, so the sampling error of P1 and P2 is taken into account, "
               f"{_where(cfg, ia['outcome'])}."
               if ia.get("test") == "likelihood_ratio" else
-              f"The observed share was compared with this value by a {alt} one-sample binomial test, "
+              f"The observed share was compared with this value by a {one_sided(alt, 'the observed share is above the expected one', 'the observed share is below the expected one', before=' one-sample binomial test')}, "
               f"{_where(cfg, ia['outcome'])}. The expected value treats P1 and P2 as exact and ignores their "
               "sampling error.")]
     if ia["expected_direction"] and interaction_tests:
@@ -159,6 +159,14 @@ def interaction_sentence(cfg, interaction_tests, run=True):
                       + (f" ({interaction_tests[0]['hypothesis']})" if interaction_tests[0].get("hypothesis") else "")
                       if interaction_tests else "") + ".")
     return out
+
+
+def one_sided(alt, greater, less, before=""):
+    """Review of 1.26.31: a test's direction as the draft names it: "two-sided" + before, or
+    "one-sided" + before + " (whether <what>)". The scipy names "greater" and "less" never appear."""
+    if alt == "two-sided":
+        return "two-sided" + before
+    return f"one-sided{before} (whether {greater if alt == 'greater' else less})"
 
 
 def fisher_sentence(cfg, tests, run=True):
@@ -171,7 +179,13 @@ def fisher_sentence(cfg, tests, run=True):
                 "animals to compare (summary.txt).")
     who = ("; ".join(f"{a} vs {b}" for a, b in un["comparisons"]) if un["comparisons"] else
            f"each genotype vs {un['reference_genotype']}" if un["reference_genotype"] else "every pair of genotypes")
-    return (f"The share of affected animals was compared by {un['alternative']} Fisher's exact test ({who}), "
+    alt = un["alternative"]
+    if alt == "two-sided":
+        how = f"two-sided Fisher's exact test ({who})"
+    else:       # review of 1.26.31: "greater Fisher's exact test" did not say one-sided, nor which way
+        how = (f"one-sided Fisher's exact test (whether the first genotype of each pair is "
+               f"{'more' if alt == 'greater' else 'less'} often affected; {who})")
+    return (f"The share of affected animals was compared by {how}, "
             f"{_where(cfg, 'calls')}, with Bonferroni correction for {n} test{'s' if n != 1 else ''}.")
 
 

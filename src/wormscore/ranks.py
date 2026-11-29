@@ -377,7 +377,11 @@ def methods_sentences(cfg, rank_tests, run=True):
         if not n:
             out.append(sentence + "No test could be made for it with the counted animals (summary.txt).")
             continue
-        sentence += (f"Genotypes were compared with the Mann-Whitney test on one value per animal, with the "
+        alt = cfg["unblinding"]["alternative"]
+        worse, better = ("has higher counts", "has lower counts") if q["type"] == COUNT else ("scores worse", "scores better")
+        direction = "" if alt == "two-sided" else \
+            f"one-sided Mann-Whitney test (whether the first genotype {worse if alt == 'greater' else better})"
+        sentence += (f"Genotypes were compared with the {direction or 'Mann-Whitney test'} on one value per animal, with the "
                      f"p-value {how_p}, Bonferroni-corrected for {n} test{'s' if n != 1 else ''}; because a rank "
                      "test was used, normality was not tested. The effect size is the probability that an animal "
                      "of the first genotype " + ("has a higher count than" if q["type"] == COUNT else "scores worse than")
@@ -385,7 +389,9 @@ def methods_sentences(cfg, rank_tests, run=True):
                      "Cliff's delta = 2 x that probability - 1.")
         if ro.get("cutoff") not in (None, ""):
             sentence += (f" The share of animals at {cutoff_text(q, ro)}, a cutoff set before scoring, was "
-                         "compared with Fisher's exact test.")
+                         "compared with " + ("Fisher's exact test." if alt == "two-sided" else
+                                             "one-sided Fisher's exact test (whether the first genotype is "
+                                             f"{'more' if alt == 'greater' else 'less'} often at or past it)."))
         out.append(sentence)
     return out
 
