@@ -52,7 +52,8 @@ def test_a_new_reference_genotype_is_saved_and_recorded(fresh_project):
     r = E.save(fresh_project, body_of(fresh_project, ref="control"))
     assert r["analysis_changed"] == ["reference_genotype"]
     assert json.loads((fresh_project / "config.json").read_text())["unblinding"]["reference_genotype"] == "control"
-    assert A.REF_LOG + '"control"' in log(fresh_project).splitlines()[-1]
+    assert A.REF_LOG + '"control"' in log(fresh_project).splitlines()[-2]       # then the kappa weights (review #47)
+    assert log(fresh_project).splitlines()[-1].endswith(A.WEIGHTS_LOG + "linear")
     assert "analysis settings saved in Project settings" in log(fresh_project)
 
 
