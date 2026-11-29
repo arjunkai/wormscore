@@ -186,7 +186,7 @@ def test_an_existing_project_builds_as_1_26_17_did_until_it_scans_again(tmp_path
                     "scipy 1.18.1 (other builds can round smoothed pixels a count apart)")
 
 
-LINE = ("the flat-field imaging day of 2 coded images is now read from their date (written day first, with AM or PM); "
+LINE = ("the flat-field imaging day of 2 coded images is now read from their date (a date written day first, or one not read before); "
         "before scoring begins, this can change their flat-field correction; choose the slide images again so theirs "
         "are read the same way")
 

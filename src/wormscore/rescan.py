@@ -402,9 +402,9 @@ def scan_changes(project, cfg=None):
                              f"this computer is in another time zone than the one that ran Scan data before; scan there, "
                              f"or choose the slide images again"]
             out["kinds"].append("zone")
-        if days:
+        if days:      # review of 1.26.31: also Nikon dates read day first by the frame clock, OME 2008-09 dates
             out["lines"] += [f"the flat-field imaging day of {days} coded image{'s' if days != 1 else ''} is now read "
-                             f"from {'their' if days != 1 else 'its'} date (written day first, with AM or PM); before "
+                             f"from {'their' if days != 1 else 'its'} date (a date written day first, or one not read before); before "
                              f"scoring begins, this can change {'their' if days != 1 else 'its'} flat-field correction; choose "
                              f"the slide images again so theirs are read the same way"]
             out["kinds"].append("day")
