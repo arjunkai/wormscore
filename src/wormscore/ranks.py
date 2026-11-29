@@ -39,6 +39,14 @@ EXACT_LIMIT = 100_000
 RESAMPLES = 100_000
 SEED = 1404
 REASONS = ("not_assessed", "unclear", "incomplete")
+# Review of 1.26.31: the reason animal_value gives an animal kept by the "worst" roll-up with a neuron or side not
+# assessed, because another already has the worst level. Animals so kept are only ever at the worst level, while
+# such animals at a lower level are left out, so a genotype with more neurons not assessed is pushed toward the
+# worst level (simulated: p < 0.05 in about 10% of runs at 30 animals per group and 19% at 60, same levels in both
+# genotypes, 40% of one genotype's neurons unseen). The rule is kept, so results already reported do not change;
+# the tables count these animals and the summary and the Methods draft warn.
+KEPT_AT_WORST = "kept_at_worst"
+KEPT_COLUMN = "kept_at_worst_with_neuron_unassessed"
 
 
 # ------------------------------------------------------------------ questions and levels
@@ -164,7 +172,7 @@ def animal_value(row, cfg, ro):
             return (max(vals) if how == "worst" else sum(vals)), ""
         top = len(levels(q, ro)) - 1
         if how == "worst" and top in vals:
-            return top, ""
+            return top, KEPT_AT_WORST
         return None, why
     if "unclear" in states and ro.get("unclear", "exclude_neuron") == "exclude_animal":
         return None, "unclear"
@@ -216,13 +224,22 @@ def outcome_table(rows, cfg, ro):
         elif how != "mean":
             for j, name in enumerate(lv):
                 row[f"pct_level_{j}_{name}"] = round(100 * vals.count(j) / n, 1) if n else ""
+        row[KEPT_COLUMN] = sum(1 for _, why in got if why == KEPT_AT_WORST)
         if cut is not None:
             k = sum(v >= cut for v in vals)
             row["cutoff"] = cutoff_text(q, ro)
             row["animals_at_or_above_cutoff"] = k
             row["pct_at_or_above_cutoff"] = round(100 * k / n, 1) if n else ""
         table.append(row)
+    if not any(r[KEPT_COLUMN] for r in table):      # the column only when some animal was kept so
+        for r in table:
+            del r[KEPT_COLUMN]
     return table, values
+
+
+def kept_at_worst(table):
+    """'A | mutant 2; B | control 1' for the groups with animals kept at the worst level, or ""."""
+    return "; ".join(f"{r['system']} | {r['genotype']} {r[KEPT_COLUMN]}" for r in table if r.get(KEPT_COLUMN))
 
 
 ASKED = {"neuron": "for each neuron", "side": "for each side", "animal": "once per animal"}
@@ -326,7 +343,7 @@ def describe(ro, cfg):
 
 # ------------------------------------------------------------------ Methods text
 
-def methods_sentences(cfg, rank_tests, run=True):
+def methods_sentences(cfg, rank_tests, run=True, tables=()):
     out = []
     for ro in cfg["unblinding"].get("rank_outcomes") or []:
         q, where = questions(cfg)[ro["question"]]
@@ -364,6 +381,14 @@ def methods_sentences(cfg, rank_tests, run=True):
                     + (f"; an answer of {stats_or(unclear)} was treated as unclear, never as a level, and left "
                        f"out the {drops}" if unclear else "")
                     + ". Animals left out are counted per genotype and reason in rank_outcomes.csv. ")
+        mine = [r for r in tables if r.get("outcome") == ro["name"] and r.get(KEPT_COLUMN)]
+        if mine:
+            n_kept = sum(r[KEPT_COLUMN] for r in mine)
+            sentence += (f"{n_kept} animal{'s were' if n_kept != 1 else ' was'} kept this way ("
+                         + ", ".join(f"{r['genotype']} {r[KEPT_COLUMN]}" for r in mine)
+                         + "). Because an animal with a neuron not assessed is kept only at the worst level, a "
+                         "genotype with more neurons not assessed is shifted toward the worst level, which can make "
+                         "this comparison significant with no real difference [discuss as a limitation]. ")
         mw = [t for t in rank_tests if t["outcome"] == ro["name"] and t["test"].startswith("Mann")]
         methods_used = sorted({t["p_method"] for t in mw})
         how_p = ("exact (every rearrangement of the pooled midranks)" if methods_used == ["exact"]

@@ -76,6 +76,16 @@ Fixes from an independent review of 1.26.31, one item at a time.
   the next Scan data, Build or Unblind with a message naming it; its scores for that column hold whichever
   answer was saved last and should be checked.
 
+**The "worst" roll-up's exception is counted and warned about.**
+- Under the default "worst" roll-up an animal with a neuron not assessed was kept only when its other neuron
+  was at the worst level, so a genotype with more unseen neurons was pushed toward the worst level (with
+  equal levels in both genotypes and 40% of one genotype's neurons unseen, p < 0.05 in about 10% of
+  simulated runs at 30 animals per group and 19% at 60). The rule is unchanged, so no result changes; such
+  animals are now counted per group (`kept_at_worst_with_neuron_unassessed`), and the summary and the
+  Methods draft warn.
+- **Who is affected:** projects with a scale outcome rolled up as "worst" in which an animal was kept this
+  way. At the next Unblind they get the new column, warning and Methods sentence.
+
 ## 1.26.31
 
 **Every question you ask is counted and named in the Methods draft.**

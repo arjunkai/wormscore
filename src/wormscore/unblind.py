@@ -489,6 +489,14 @@ def unblind(project, finished=False, anyway=False, log=print):
                          f"(IQR {p['q1']} to {p['q3']})" + (f", mean {p['mean']}" if "mean" in p else "")
                          + (f", {p['animals_at_or_above_cutoff']} at {p['cutoff']} ({p['pct_at_or_above_cutoff']}%)"
                             if "cutoff" in p else "") + (f"; left out: {left}" if left else ""))
+        kept = ranks.kept_at_worst(table)
+        if kept:
+            n_kept = sum(r.get(ranks.KEPT_COLUMN, 0) for r in table)
+            lines.append(f"  WARNING: {n_kept} animal{'s' if n_kept != 1 else ''} with a neuron not assessed "
+                         f"{'were' if n_kept != 1 else 'was'} kept only because another neuron was at the worst level "
+                         f"({kept}); such animals at a lower level were left out. This pushes a group with more neurons "
+                         "not assessed toward the worst level and can make a test significant with no real difference; "
+                         "compare the shares left out, and report it as a limitation.")
         if ranks.top_bin(q, ro):
             lines.append(f"  Answers of {ranks.top_bin(q, ro)} are counted as {ranks.count_value(ranks.top_bin(q, ro))}"
                          " (a lower bound).")
@@ -671,7 +679,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         dim_skipped=dim_skipped, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
-        tests_run=run, plan_status=status),
+        tests_run=run, plan_status=status, rank_tables=rank_rows),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     append_log(project, "unblinded", [

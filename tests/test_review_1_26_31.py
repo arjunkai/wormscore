@@ -397,3 +397,46 @@ def test_one_sided_less_and_the_likelihood_ratio_test_are_named():
             in methods.fisher_sentence(cfg, [{"definition": "primary"}]))
     two = C.merge(C.DEFAULTS, {"unblinding": {"interaction": dict(IA, test="likelihood_ratio")}})
     assert "tested by a two-sided likelihood-ratio test, with 1 degree of freedom" in methods.interaction_sentence(two, [t])[0]
+
+
+# ------------------------------------------------------------------ review #9: the "worst" roll-up keeps only worst animals
+
+def test_animals_kept_at_the_worst_level_with_a_neuron_unseen_are_counted_and_warned(fresh_project):
+    from test_ranks import SCALE_Q
+
+    def change(c):
+        c["scoring"]["neuron_questions"] = [dict(SCALE_Q)]
+        c["unblinding"].update(rank_outcomes=[{"name": "dendrite length", "question": "dl"}],
+                               comparisons=[["mutant", "control"]])
+    edit_config(fresh_project, change)
+    prepare(fresh_project, **QUIET)
+    # mutants: unseen + short (kept at the worst level), unseen + full (left out), full + partial (value 1)
+    mutants = iter([("missing", "", "normal", "short"), ("missing", "", "normal", "full"),
+                    ("normal", "full", "normal", "partial")])
+    rows = []
+    for r in read_csv(fresh_project / "key" / "key.csv"):
+        c1, d1, c2, d2 = next(mutants) if r["genotype"] == "mutant" else ("normal", "full", "normal", "full")
+        rows.append({"code": r["code"], "usable": "yes", "count_this_image": "yes",
+                     "n1_call": c1, "n1_dl": d1, "n2_call": c2, "n2_dl": d2})
+    write_scores(fresh_project, rows)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    table = {r["genotype"]: r for r in read_csv(out / "rank_outcomes.csv")}
+    assert (table["mutant"]["animals"], table["mutant"]["left_out_not_assessed"]) == ("2", "1")
+    assert (table["mutant"]["kept_at_worst_with_neuron_unassessed"],
+            table["control"]["kept_at_worst_with_neuron_unassessed"]) == ("1", "0")
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert ("WARNING: 1 animal with a neuron not assessed was kept only because another neuron was at the worst "
+            "level (OME-TIFF (instrument not named) | mutant 1)") in summary
+    text = statistics(out)
+    assert ("1 animal was kept this way (mutant 1). Because an animal with a neuron not assessed is kept only at the "
+            "worst level, a genotype with more neurons not assessed is shifted toward the worst level, which can make "
+            "this comparison significant with no real difference") in text
+
+
+def test_the_worst_roll_up_adds_no_column_when_every_neuron_was_assessed(fresh_project):
+    edit_config(fresh_project, full_plan)
+    prepare(fresh_project, **QUIET)
+    score_dl(fresh_project)
+    out = unblind(fresh_project, finished=True, **QUIET)
+    assert "kept_at_worst_with_neuron_unassessed" not in read_csv(out / "rank_outcomes.csv")[0]
+    assert "kept this way" not in statistics(out)

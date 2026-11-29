@@ -98,7 +98,7 @@ def test_a_side_scale_takes_the_worse_side():
     C.check(cfg)
     assert ranks.animal_value(row(left="mild", right="normal"), cfg, ro) == (1, "")
     # the other side cannot change an animal that already has the worst level
-    assert ranks.animal_value(row(left="severe", right="can't tell"), cfg, ro) == (2, "")
+    assert ranks.animal_value(row(left="severe", right="can't tell"), cfg, ro) == (2, ranks.KEPT_AT_WORST)
 
 
 def test_a_yes_no_side_outcome_counts_the_animal_once():

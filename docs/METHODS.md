@@ -1003,6 +1003,15 @@ said in the summary).
 - `worst` and `sum` need every neuron assessed, because the worst of four neurons is never lower
   than the worst of three of them. Otherwise the animal is left out, except that an animal whose assessed
   neuron already has the worst level counts under `worst`.
+- **Limit of that exception.** An animal with a neuron not assessed is kept only when it is at the worst
+  level; the same animal at a lower level is left out. A genotype with more neurons not assessed is then
+  pushed toward the worst level. With the same levels in both genotypes (50%, 30% and 20% of neurons at
+  the three levels of a scale) and 40% of one genotype's neurons not assessed, the two-sided Mann-Whitney
+  test gave p < 0.05 in 10% of 400 simulated runs with 30 animals per group and 19% with 60 (review of
+  1.26.31; the rule is kept so that results already reported do not change). `rank_outcomes.csv` then has
+  a `kept_at_worst_with_neuron_unassessed` column (only when some animal was kept so), the summary warns
+  with the number per group, and the Methods draft states the limitation. Compare the shares left out
+  between groups, or use `mean`, which has no such exception.
 - "Can't tell" is never a level: that neuron is unclear (under `mean`, `"unclear": "exclude_animal"`
   leaves out the animal instead).
 - Neurons skipped by their call are "not assessed", kept apart from unclear.

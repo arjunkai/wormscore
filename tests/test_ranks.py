@@ -91,8 +91,8 @@ def test_worst_needs_every_neuron_unless_already_worst():
     assert v(("normal", "full"), ("normal", "partial")) == (1, "")
     assert v(("normal", "full"), ("normal", "can't tell")) == (None, "unclear")
     assert v(("normal", "full"), ("missing", "")) == (None, "not_assessed")
-    assert v(("normal", "short"), ("missing", "")) == (2, "")             # already the worst level
-    assert v(("normal", "short"), ("normal", "can't tell")) == (2, "")
+    assert v(("normal", "short"), ("missing", "")) == (2, ranks.KEPT_AT_WORST)             # already the worst level
+    assert v(("normal", "short"), ("normal", "can't tell")) == (2, ranks.KEPT_AT_WORST)
     assert v(("normal", "full"), ("normal", "")) == (None, "incomplete")
     assert v(("normal", "short"), ("normal", "")) == (None, "incomplete")  # a missing answer is never filled in
 
