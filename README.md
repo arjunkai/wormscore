@@ -41,7 +41,9 @@ the cells, and writes the tables, the tests and a draft Methods paragraph when y
   background, sharpest plane, saturation). The numbers are never shown while you score, and the software
   never makes a call for you.
 - **Traceable and reproducible:** every number links to its file, series and SHA-256 checksum, and every
-  parameter and software version is written to the project's `log.md`.
+  parameter and software version is written to the project's `log.md`. A printable imaging settings report
+  shows what each group's images share and what differs, and every metadata field of a file can be searched
+  and saved.
 - **Local:** it runs on your computer. Nothing is uploaded.
 
 It reads microscope files as they are: Leica `.lif`, Zeiss `.czi`, Nikon `.nd2`, Olympus `.oib`, `.oif` and

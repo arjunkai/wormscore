@@ -5,6 +5,67 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.27.0
+
+Two pages that show what an image's file holds and prove which settings compared images share, and a warning
+when spots reach the detector maximum. No result number changes.
+
+**Imaging settings report.**
+- **Settings report** at the top of Browse images, or `wormscore report <project>`, makes a page to print or save
+  as PDF, with a CSV. For each settings group it lists what all images share (microscope, objective, detector
+  gain, laser lines and power, averaging, scan settings, pixel size, z-step, image size, bit depth) and the range
+  of what differs (zoom 1.09 to 1.44, say), by genotype too. Then it lists every image: code and genotype (after
+  unblinding), file and image in file, acquired date, its settings, zoom, pixel size, z-step, planes, objective,
+  and whether it is counted in the results. Images not in the blind set follow, with the reason. Each group
+  says where to check a row in the microscope's software.
+- The page carries the wormscore logo, the project name, the version and the date it was made, page numbers
+  ("Page 2 of 5") and a table header on every printed page. It prints light, with the accent only on the logo
+  and the rule under the title. The CSV has a BOM, so Excel reads it correctly.
+- It is made from the project's records (inventory.csv, the key, merged.csv). A value an older Scan data did not
+  record says so: "not recorded at Scan data (scanned with wormscore 0.14.0)"; scan settings have their own
+  column since 1.26.23, Leica start times since 1.26.18.
+- It names files and genotypes, so it works only when Browse images does: before Build blind set and after
+  Unblind. It is refused while a project is scored blind and in a second scorer's package, and the scoring server
+  has no route to it. Before the build the groups are numbered S1, S2 as Build will form them.
+- **Who is affected:** no one, until it is opened. Opening it writes nothing (`wormscore report` writes the page
+  and CSV you ask for, by default in `outputs/`).
+
+**All metadata.**
+- In Browse images, the last line of an image's details, **All fields in the file**, opens a page with every
+  metadata field the reader gets from the original file, as Fiji's Show Info or LAS X's Properties list them:
+  searchable, with Copy, **Download .txt** (to attach to an email) and **Save as PDF**. wormscore's own reading is
+  at the top, with where the vendor's software shows each value (from Check the reading). docs/METHODS.md says what
+  is read from each format.
+- It reads the file's metadata when opened (never a pixel plane) and writes nothing, and it follows the same lock
+  as the report.
+- **Who is affected:** no one, until it is opened.
+
+**Spots at the detector maximum are reported.**
+- Each suggested spot and outlined region was measured with its pixels at the detector maximum
+  (`saturated_px_mip`), but no result said so. A clipped spot measures dimmer than it is, so when the brighter
+  genotype's spots reach the maximum, the difference in brightness is underestimated: the brighter genotype still
+  measures brighter, but not by its full amount. Unblind's summary now gives, by settings group and genotype, how
+  many brightest spots (S1) and outlined regions reached the maximum among the counted images, with a warning for
+  each group where any did; the Methods draft adds a sentence. The settings report shows the same count, and its
+  CSV each image's `brightest_spot_saturated_px`. (BAG group J: 26 of 32 hlh-16 brightest spots, no double
+  mutant's.)
+- **Who is affected:** every project at its next Unblind: summary.txt gains the counts, and where a spot or region
+  reached the maximum, a warning and a Methods sentence. No number changes.
+
+**Browse images opens coded images whose blind set folder was deleted.**
+- After unblinding, a coded image whose folder under `blind/` was gone (deleted to save space) did not open; it is
+  now read from its original file, as images not in the blind set are.
+- **Who is affected:** unblinded projects without their `blind/` folder.
+
+**A calmer light mode.**
+- The owner found light mode flat and bright. Its greys are now tinted toward the green accent (as Radix's Sage
+  scale), the page sits below the cards (Apple's grouped style, Fluent's neutral steps), the top bar and project
+  list form a tinted frame, and cards have a small resting shadow. Edges and text keep their contrast (typing boxes
+  3:1, text 4.5:1). Dark mode and the scoring page are unchanged.
+- **Who is affected:** anyone using light mode; nothing else changes.
+
+The suite has 1,342 tests (1,314 in 1.26.32); docs/METHODS.md and the paper give the number.
+
 ## 1.26.32
 
 Fixes from a review of 1.26.31, carried out with Claude, one item at a time. Most add a warning, a record

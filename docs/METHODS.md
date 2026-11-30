@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,314 tests after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,342 tests in 1.27.0; 1,314 after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -527,6 +527,42 @@ that were left out.
 The scoring server is unchanged and still never receives genotypes or file names. Projects that are
 never browsed produce the same files as before.
 
+**All metadata (1.27.0).** From an image's details, a page lists every metadata field the reader gets from
+the original file, read when the page is opened (only metadata, never a pixel plane; nothing is written). It
+uses the same reading as Scan data (`readers.images_in`) for wormscore's summary, and the vendor locations of
+Check the reading (`checkreading.VENDOR`) for where each value is shown. The fields, by format, are taken from
+the same objects the reader uses:
+
+| Format | Fields listed |
+|---|---|
+| Leica `.lif` | the image's element of the file's XML: its description, channels, dimensions and the attachments with the confocal settings (a series nested in it is left out, as the reader does). Leica records that keep a name in one attribute and its value in another (`Identifier`/`Description` with `Variant`) are listed by that name |
+| Zeiss `.czi` | the file's metadata XML (one for every scene) |
+| OME-TIFF | the OME-XML of the file or of its companion file, with only this image's `Image` element (found as the reader finds it); `OriginalMetadata` annotations by their own key and value; then the first plane's TIFF tags |
+| Nikon `.nd2` | the nd2 library's text info, attributes, metadata and experiment, and the first frame's metadata for this stage position |
+| Olympus `.oib`/`.oif` | every section of the main settings file |
+| Olympus `.oir` | the file's XML blocks (file info, image, annotations, colour tables and others), and the properties of the first frame |
+| ImageJ TIFF | the ImageJ metadata and the first plane's TIFF tags |
+
+A value longer than 4,000 characters (a base64 thumbnail, a colour table) is cut and says so; a file with
+more than 50,000 fields lists the first 50,000. The page and its text file (served with its file name) are
+sent only by the Browse server, after the same lock check as every other Browse request.
+
+**Imaging settings report (1.27.0).** A page (and CSV) made from the project's records, not by reading the
+files again: `outputs/inventory.csv` (what Scan data read from each file), the key and
+`key/settings_groups.csv` (codes, genotypes, groups) and, after unblinding, `outputs/unblinded/merged.csv`
+(counted: usable, counted for its animal and not left out by a later exclusion rule, as Unblind counts) and
+`outputs/auto_measurements.csv` (the brightest spot's saturated pixels). Before the build, images that pass
+the inclusion rules are grouped by microscope and settings text as Build groups them, numbered S1, S2 in the
+order Build would give letters. For each group, a value is shared when every image has it; otherwise its range
+is given (numbers) or its values listed, and for numbers also by genotype. The reporter's settings are split
+into their parts as Check the reading names them (`checkreading.reporter_parts`), scan settings by kind (scan
+speed, pinhole, accumulation). Zoom is shown with two decimals, rounded half up, as `readers.leica_images`
+rounds it since 1.26.25 (an older scan's 1.40658585923625 reads 1.41). A value an older scan did not record is
+"not recorded at Scan data (scanned with wormscore X)", the version taken from inventory.csv's `scanned_with`
+or, before 1.26.20, from the last Scan data entry in `log.md`; one the files do not hold is "not recorded in
+the files". Hidden repeats are not listed (the page says how many). It is refused, like Browse, from Build
+blind set until Unblind and in a second scorer's package, and the scoring server has no route to it.
+
 ### Hidden repeats
 
 Optional (`reliability.repeat_fraction`, off by default). When coding, this share of each genotype's
@@ -896,7 +932,7 @@ values). For each region:
 | *_minus_bg | the value minus its background |
 | integrated_best_minus_bg | sum over the region of (pixel - background) in the sharpest plane |
 | stack_sum_minus_bg | sum over every plane and every region pixel of (pixel - that plane's own ring background): a background-subtracted sum projection. Unlike the maximum projection it keeps the light from all planes. It grows with the number of planes covering the cell and with the z-step, so compare it only between stacks of the same shape; the unblinded summary warns when a settings group mixes shapes |
-| saturated_px_mip | pixels at the detector maximum (peak is then an underestimate) |
+| saturated_px_mip | pixels at the detector maximum (peak is then an underestimate); from 1.27.0 counted per settings group and genotype in the unblinded summary (section 8) |
 | best_z_at_stack_edge | sharpest plane is the first or last (cell may be cut off) |
 | background_sd_best_plane | only when `unblinding.dim_cutoff_sd` is set: background noise, the robust SD (1.4826 x median absolute deviation) of the ring pixels in the sharpest plane |
 
@@ -1031,6 +1067,15 @@ The summary also warns in these cases; tests still run:
 file, checksum, genotype, microscope, settings group), the score, and the measurements. The summary
 counts calls per microscope and genotype, lists drawn-region brightness by call within each
 settings group only, and counts the answers to every other question (question_answers.csv, below).
+
+From 1.27.0 it also counts, by settings group and genotype among the usable, counted images (never hidden
+repeats), how many brightest spots (the first suggested spot, `auto_measurements.csv` candidate 1) and how
+many outlined regions (`n<i>_roi_saturated_px_mip` in merged.csv) have any pixel of their projection at the
+detector maximum (`saturated_px_mip` > 0; the maximum is `saturation_value` or 2^bits - 1, as everywhere).
+A clipped spot measures dimmer than it is, so where the brighter genotype's spots are clipped, brightness
+differences in that group are underestimated: the order of the genotypes holds, the size of the difference
+does not. A group where any spot or region reached the maximum gets a warning, and the Methods draft a
+sentence with the counts. The imaging settings report (section 4, Browse images) shows the same count.
 
 ### The results tables
 
@@ -1467,7 +1512,9 @@ made with the counted animals, is not described as made), plus a table of who kn
 imaging parameters as the files record them (microscope, objective, zoom, laser or light and its power,
 detector and gain, exposure, averaging, scan settings, pixel size, z-step), as journals' reporting
 checklists ask; "not recorded" means the file does not hold the value, or wormscore does not read it for
-that format (scan settings are read for Leica, Nikon and Olympus `.oir` files). Names and whether imaging was blind come from the `blinding` section of `config.json`
+that format (scan settings are read for Leica, Nikon and Olympus `.oir` files). From 1.27.0 the Measurement
+paragraph says, for each settings group where a brightest spot or outlined region reached the detector maximum,
+how many did per genotype and that brightness differences there are underestimated. Names and whether imaging was blind come from the `blinding` section of `config.json`
 (`coded_by`, `scored_by`, `imager_knew_genotype`); anything not set is left in [brackets] to fill in.
 Check every sentence before use.
 

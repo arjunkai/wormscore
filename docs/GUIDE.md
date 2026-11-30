@@ -187,6 +187,32 @@ scored or saved.
   Browse stays off. Put the key back before you build again or unblind: once scores are saved, a build
   without the key is refused.
 
+### All metadata
+
+The last line of an image's details, **All fields in the file**, opens a page (in a new tab) with every
+metadata field the reader gets from the original file, as Fiji's Show Info or LAS X's Properties list them.
+wormscore's reading is at the top (microscope, objective, gain, laser, averaging, scan settings, pixel
+size, z-step) with where the microscope software shows each value. Below it, every field under its
+section: type in the box to search, **Copy** for a spreadsheet, **Download .txt** to keep the page or
+attach it to an email, **Save as PDF** to print it. Nothing is written.
+
+### Settings report
+
+**Settings report**, at the top of Browse images, opens a page that shows which settings compared images
+share. For each settings group: what all its images have in common, what differs (zoom 1.09 to 1.44, say,
+also by genotype), how many brightest spots reached the detector maximum (after unblinding), and a table of
+every image with its file, settings, pixel size, z-step, planes, objective and whether it is counted.
+Choose one group under **Show**. **Save as PDF** prints it with page numbers and the table header on every
+page; **Download CSV** gives the same table for a spreadsheet.
+
+`wormscore report my_project --group J` saves the page and its CSV (by default as
+`outputs/imaging_settings.html` and `.csv`); open the page and click Save as PDF.
+
+- The report and All metadata open only when Browse does: before Build blind set and after Unblind.
+- The report is made from the project's records. A value an older version did not record says so, for
+  example "not recorded at Scan data (scanned with wormscore 0.14.0)"; Scan data with this version records
+  it.
+
 ## Scoring criteria
 
 **Set criteria...** on step 2 (later **Edit criteria...**, and **View criteria** once they are
@@ -331,7 +357,7 @@ Unblinding writes to `outputs/unblinded/`:
 | File | Contents |
 |---|---|
 | `merged.csv` | scores, measurements and key, one row per image |
-| `summary.txt` | the results in plain text: counts of calls, penetrance and the tests, brightness by call within each settings group, and any warnings |
+| `summary.txt` | the results in plain text: counts of calls, penetrance and the tests, brightness by call within each settings group, how many brightest spots and outlined regions reached the detector maximum (a group where any did measures brightness differences too small), and any warnings |
 | `per_neuron.csv` | one row per animal and neuron, for plotting |
 | `penetrance.csv` | animals with 0, 1, 2 ... affected neurons |
 | `fisher_tests.csv` | Fisher's exact tests within each microscope, Bonferroni-corrected |

@@ -65,6 +65,12 @@ def main(argv=None):
     s.add_argument("file")
     s.add_argument("--series", type=int, help="which image of the file (the number in its list); default the first")
     s.add_argument("--project", help="a project folder whose config.json sets the markers (default: a GFP reporter)")
+    s = sub.add_parser("report", help="save the imaging settings report (a page to print as PDF, and a CSV); "
+                       "before Build blind set or after Unblind, as Browse images")
+    s.add_argument("project")
+    s.add_argument("--out", help="the page to write (default: outputs/imaging_settings.html in the project); "
+                   "the CSV is written next to it")
+    s.add_argument("--group", action="append", help="only this settings group (a letter; repeat for more)")
     s = sub.add_parser("update", help="check GitHub for a newer version; --install or --rollback the downloaded app")
     g = s.add_mutually_exclusive_group()
     g.add_argument("--install", action="store_true", help="download, check and install it when this command ends")
@@ -129,6 +135,12 @@ def main(argv=None):
             try:
                 print(check_reading(a.file, series=a.series, project=a.project))
             except NotRead as exc:
+                sys.exit(str(exc))
+        elif a.cmd == "report":
+            from .report import save
+            try:
+                save(a.project, a.out or Path(a.project) / "outputs" / "imaging_settings.html", groups=a.group)
+            except ValueError as exc:
                 sys.exit(str(exc))
         elif a.cmd == "update":
             update_command(a)

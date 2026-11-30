@@ -25,6 +25,8 @@
   --l3: #c58cff;
   --l4: #ffb347;
   --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --chrome: #1a1d21;        /* top bar and project list (light mode sets them apart) */
+  --rest: none;             /* cards at rest: no shadow on dark */
 }
 :root {
   --radius-sm: 6px;   /* small buttons, code */
@@ -48,25 +50,30 @@
 }
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f5f7;
-  --panel: #ffffff;
-  --raised: #eef0f3;
-  --hover: #e6e9ed;
-  --line: #c9cfd7;          /* 1.26.18: edges were fainter than in dark mode (owner: "too faded") */
-  --line-strong: #a9b1bc;
-  --line-input: #868f9b;
-  --text: #1b1f24;
-  --muted: #5b636e;
-  --faint: #646c76;
+  /* 1.27.0: the owner found light mode flat and bright. Greys are tinted toward the green accent (as Radix's
+     Sage), the page sits below the cards (Apple's grouped style, Fluent's neutral steps), the top bar and the
+     project list are a step between, and cards get a small resting shadow; no pure white or black. */
+  --bg: #eef1ef;
+  --chrome: #e2e8e4;        /* top bar and project list: a tinted frame around the page */
+  --panel: #fcfdfc;
+  --raised: #e8ecea;
+  --hover: #dfe4e1;
+  --line: #c9d0cc;          /* 1.26.18: edges were fainter than in dark mode (owner: "too faded") */
+  --line-strong: #a2aba6;
+  --line-input: #7f8883;
+  --text: #1a211e;
+  --muted: #545c58;
+  --faint: #5b6360;
   --accent: #1a7646;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(26, 118, 70, .12);
-  --warn: #9a600b;
-  --warn-soft: rgba(154, 96, 11, .12);
+  --accent-soft: rgba(26, 118, 70, .11);
+  --warn: #8c5706;
+  --warn-soft: rgba(140, 87, 6, .11);
   --danger: #b83232;
-  --run: #2b6fc4;
-  --run-soft: rgba(43, 111, 196, .12);
-  --shadow: 0 10px 30px rgba(20, 30, 40, .15);
+  --run: #2463b0;
+  --run-soft: rgba(36, 99, 176, .11);
+  --shadow: 0 12px 32px rgba(20, 40, 30, .16);
+  --rest: 0 1px 2px rgba(20, 40, 30, .05), 0 1px 3px rgba(20, 40, 30, .06);   /* cards at rest */
   --l1: #b8287f;
   --l2: #1f66c2;
   --l3: #7a45c0;
@@ -91,7 +98,7 @@ a { color: inherit; }
 /* ---------------------------------------------------------------- top bar */
 .top {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding: 10px 18px; background: var(--chrome); border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--text-lg); }
 .brand h1 { margin: 0; font: inherit; }   /* the page's top heading, styled as the brand */
@@ -192,7 +199,7 @@ code { font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; f
 /* ---------------------------------------------------------------- layout */
 .layout { flex: 1; display: grid; grid-template-columns: 290px 1fr; min-height: 0; }
 .side {
-  background: var(--panel); border-right: 1px solid var(--line);
+  background: var(--chrome); border-right: 1px solid var(--line);
   display: flex; flex-direction: column; min-height: 0;
 }
 .side-head {
@@ -289,7 +296,8 @@ code { font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; f
    buttons, and a faint white wash on done and waiting steps; the Next step stays solid white. */
 [data-theme="light"] .btn:not(.subtle) { background: var(--panel); }
 [data-theme="light"] .btn:not(.subtle):hover:not(:disabled) { background: var(--hover); }
-[data-theme="light"] .step.compact { background: rgba(255, 255, 255, .5); }
+[data-theme="light"] .step.compact { background: rgba(252, 253, 252, .55); box-shadow: none; }
+.step, .activity, .tile, .ps .s-card.src, .sf-card, .cite-box { box-shadow: var(--rest); }
 .s-act { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .mini { width: 220px; max-width: 100%; height: 6px; background: var(--line-strong); border-radius: 3px; overflow: hidden; margin-top: 8px; }
 .mini > div { height: 100%; background: var(--accent); }

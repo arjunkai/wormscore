@@ -324,6 +324,18 @@ function buildForm() {
     l === "background" ? "Background" : l)));
 }
 
+// A small arrow out of a box: the link opens a page of its own (1.27.0). Drawn with currentColor, so it takes the text's colour.
+function NEW_TAB() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "13"); s.setAttribute("height", "13");
+  s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "new-tab");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  for (const [k, v] of Object.entries({ d: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+    fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })) path.setAttribute(k, v);
+  s.append(path);
+  return s;
+}
+
 // Browse images: the panel shows what the image is and measures regions on screen; no score form.
 function setupBrowse() {
   document.title = `Browse: ${st.cfg.project_name} - wormscore`;     // the app finds this window by "Browse"
@@ -338,6 +350,10 @@ function setupBrowse() {
     + "The numbers are shown here and not ", h("span", { class: "nowrap" }, "saved.", wsHelp(h, "roi", "an ROI")));
   $("#saveRois").textContent = "Measure";
   st.tab = "mark";
+  // 1.27.0: the imaging settings report (report.py), opened as a page of its own to print or save as PDF
+  $(".defs").before(h("a", { class: "btn b-report", href: "/report", target: "_blank", rel: "noopener",
+    title: "What each settings group's images share and what differs, with every image's settings. Opens in a new tab." },
+    "Settings report", NEW_TAB()));
   st.listFind = h("input", { type: "search", id: "listFind", class: "list-find", placeholder: "Search images",
     "aria-label": "Find an image by code, file name or genotype", oninput: renderList });
 }
@@ -380,7 +396,13 @@ function renderInfo(r) {
   const it = st.worms.find(w => w.code === st.code);
   const lines = [h("p", { class: "browse-note" }, "File names and genotypes are visible here. Nothing is saved."),
     h("dl", {}, ...r.info.flatMap(x => [h("dt", {}, x.k, x.k === "Settings group" ? wsHelp(h, "settings_group", "a settings group") : null),
-      h("dd", {}, x.v)]))];
+      h("dd", {}, x.v)]),
+      // 1.27.0: every field of the original file, on a page of its own (metadata.py). The last row of the image's
+      // details, as OMERO.web keeps Original Metadata at the end of the image's Acquisition panel
+      h("dt", {}, "Metadata"), h("dd", {}, h("a", { class: "b-link", href: `/metadata/${encodeURIComponent(st.code)}`,
+        target: "_blank", rel: "noopener",
+        title: "Every metadata field of the original file, with where the microscope software shows each setting. Opens in a new tab." },
+        "All fields in the file", NEW_TAB())))];
   if (r.meta.enhanced_this_image) lines.push(h("p", { class: "small" },
     "Enhanced is set from this image alone. Build blind set sets one Enhanced range per microscope, so "
     + "compare brightness between images with Standard."));

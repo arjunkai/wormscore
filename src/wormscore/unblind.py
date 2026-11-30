@@ -359,6 +359,11 @@ def unblind(project, finished=False, anyway=False, log=print):
         if len(shapes) > 1:
             lines.append(f"  WARNING: group {grp} mixes stack shapes ({', '.join(f'{k}: {v}' for k, v in dict(shapes).items())}; planes x z-step um); "
                          "stack_sum_minus_bg is comparable only between stacks of the same shape.")
+    # 1.27.0: spots and regions at the detector maximum were counted but never reported; clipped spots make brightness
+    # differences look smaller than they are (saturation.py)
+    from . import saturation
+    sat = saturation.by_group(project, counted, len(sc["neurons"]))
+    lines += saturation.summary_lines(sat)
 
     un = cfg["unblinding"]
     ref, alt, cross = un["reference_genotype"], un["alternative"], set(un["allow_cross_microscope"])
@@ -737,7 +742,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
-        same_animal=(doubles, double_images),
+        same_animal=(doubles, double_images), saturation=sat,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

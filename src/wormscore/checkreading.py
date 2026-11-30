@@ -420,6 +420,46 @@ def describe(img, cfg, path):
     return lines
 
 
+def reading_rows(img, cfg):
+    """wormscore's reading of one image as rows for the All metadata page (metadata.py): [(what, value, where
+    the vendor's software shows it, or "")], and the vendor (software, how to open the image, notes) or None.
+    The values are those describe() writes; the places are VENDOR's."""
+    vendor = "Leica LAS AF" if img["format"] == "Leica LIF" and img.get("model") else img["format"]
+    software, how, where = VENDOR.get(vendor, (None, None, {}))
+    roles, names = img["channel_roles"], img["channel_names"]
+    mi = R.pick(roles, "MARKER")
+    said = lambda v, unit="": f"{v}{unit}" if v else "not recorded in the file"
+    uncalibrated = any(R.NOT_CALIBRATED in f for f in img["flags"])
+    n_z = int(img.get("n_z") or 0)
+    rows = [("Microscope", said(img.get("model") or img["system"]), ""),
+            ("Acquired", said(img["acquired"]), where.get("acquired", "")),
+            ("Objective", said(img["objective"]), where.get("objective", ""))]
+    if img.get("zoom"):
+        rows.append(("Zoom", img["zoom"], where.get("zoom", "")))
+    rows += [("Pixel size", "not calibrated in the file" if uncalibrated else said(img["pixel_um"], " µm"), where.get("pixel", "")),
+             ("Z-step", said(img["z_step_um"], " µm") if n_z > 1 or img["z_step_um"] else "one plane, no z-step",
+              where.get("zstep", "")),
+             ("Planes", str(n_z), where.get("planes", "")),
+             ("Image size", f"{img['width']} x {img['height']} pixels" + _time_points(int(img.get("n_t") or 1), cfg), ""),
+             ("Bit depth", str(img["bits"]), where.get("bits", "")),
+             ("Channels", ", ".join(f"{n or '(no name)'}: {_role(r, cfg)}" for n, r in zip(names, roles)),
+              where.get("channels", ""))]
+    parts = reporter_parts(img["settings"], img["format"], img["system"], img.get("camera_fields")) if mi is not None else []
+    if mi is None:
+        rows.append(("Reporter settings", "none read: no single reporter channel was found", ""))
+    elif not parts:
+        rows.append(("Reporter settings", "none recorded in the file", ""))
+    rows += [(what, value, where.get(key, "") if key else "") for what, value, key in parts]
+    if img.get("scan_settings"):
+        rows.append(("Scan", img["scan_settings"], where.get("scan", "")))
+    if not software:
+        return rows, None
+    notes = [where["note"]] if where.get("note") else []
+    if where.get("own_zone") and re.search(r"\(UTC[+-]\d\d:\d\d\)$", img["acquired"] or ""):
+        notes.append(where["own_zone"])
+    return rows, (software, how, notes)
+
+
 def check_reading(path, series=None, project=None):
     """The report for one file as text. series picks one image by the number in its list; without it the
     first is shown. project is a project folder whose config.json sets the markers. Raises NotRead with a

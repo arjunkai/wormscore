@@ -243,8 +243,10 @@ class Browse:
     def get(self, item_id):
         """meta, image version and the files' bytes (or a folder) for one image."""
         it = self.items[item_id]
-        if it["coded"]:
-            d = self.path / "blind" / item_id
+        d = self.path / "blind" / item_id
+        # 1.27.0: a coded image whose blind set folder is gone (deleted after unblinding to save space) is shown from its
+        # original file, as images not in the blind set are; it opened nothing before
+        if it["coded"] and ((d / "meta.json").is_file() or it["img"] is None):
             meta = json.loads((d / "meta.json").read_text())
             v = hashlib.sha256(f"{self.id}:{(d / 'meta.json').stat().st_mtime_ns}".encode()).hexdigest()[:12]
             return {"meta": meta, "dir": d, "v": v}
@@ -388,13 +390,22 @@ def make_handler(b):
             self.end_headers()
             self.wfile.write(body)
 
-        def send_bytes(self, data, ctype):
+        def send_bytes(self, data, ctype, attachment=None):
             self.send_response(200)
             self.send_header("Content-Type", ctype)
+            if attachment:      # 1.27.0: a download, saved under this name (an ASCII name, and the full one as UTF-8)
+                from urllib.parse import quote
+                plain = re.sub(r'[^A-Za-z0-9._ -]+', "_", attachment)
+                self.send_header("Content-Disposition", f"attachment; filename=\"{plain}\"; filename*=UTF-8''{quote(attachment)}")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+
+        def send_page_error(self, text):
+            from .pages import app_theme, esc, page
+            body = f'<main class="doc"><h1>Not available</h1><p>{esc(text)}</p></main>'
+            self.send_bytes(page("Not available - wormscore", body, app_theme()).encode("utf-8"), "text/html; charset=utf-8")
 
         def local_request(self):
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
@@ -453,6 +464,25 @@ def make_handler(b):
                 return self.send_bytes((STATIC / "icon.svg").read_bytes(), "image/svg+xml")
             if self.refused():
                 return
+            # 1.27.0: the imaging settings report and an image's full metadata, as pages of their own (report.py,
+            # metadata.py). Only here, after the lock check above; the scoring server has neither.
+            if parts == ["report"]:
+                from . import report
+                try:
+                    data, ctype, name = report.served(b, self.path.split("?", 1)[1] if "?" in self.path else "")
+                except ValueError as exc:
+                    return self.send_page_error(str(exc))
+                return self.send_bytes(data, ctype, name)
+            if len(parts) == 2 and parts[0] == "metadata" and parts[1].removesuffix(".txt") in b.items:
+                from . import metadata
+                item_id = parts[1].removesuffix(".txt")
+                try:
+                    if parts[1].endswith(".txt"):
+                        data, name = metadata.text_for(b, item_id)
+                        return self.send_bytes(data, "text/plain; charset=utf-8", name)
+                    return self.send_bytes(metadata.page_for(b, item_id).encode("utf-8"), "text/html; charset=utf-8")
+                except ValueError as exc:
+                    return self.send_page_error(str(exc))
             if parts == ["api", "config"]:
                 cfg = b.cfg
                 return self.send_json({"mode": "browse", "stage": b.state(), "project_name": cfg["project_name"],
