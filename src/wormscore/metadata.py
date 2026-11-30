@@ -402,7 +402,14 @@ CSS = """
   white-space: pre-wrap; }
 .note { padding: var(--space-sm) var(--space-md); border: 1px solid var(--warn); background: var(--warn-soft);
   border-radius: var(--radius-sm); margin: var(--space-lg) 0 0; max-width: none; }
-@media print { .find { position: static; } #fields td:last-child { font-size: 7.5pt; } }
+@media print {
+  .find { position: static; }
+  #fields td:last-child { font-size: 7.5pt; }
+  /* a field list thousands of rows long: tight rows on paper (about half the pages) */
+  #fields td { padding: 1pt 6pt 1pt 0; font-size: 7.5pt; line-height: 1.25; }
+  #fields th.sec { padding-top: 6pt; font-size: 8.5pt; }
+  .how { font-size: 8.5pt; }
+}
 """
 
 
