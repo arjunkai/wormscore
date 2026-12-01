@@ -41,6 +41,8 @@ other tools; none has been requested.
 - **A penetrance chart** with intervals and n (most labs plot `penetrance.csv` in Prism).
 - **Outlines exported for Fiji or QuPath.**
 - **Three or more scorers,** with Krippendorff's alpha.
+- **A key locked with a colleague's password,** so the key cannot be opened before Unblind, not only kept
+  apart. A lost password would lose the key, so it would stay optional.
 
 ### Beyond the app
 
