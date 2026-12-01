@@ -7,8 +7,9 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 
 ## 1.27.0
 
-Two pages that show what an image's file holds and prove which settings compared images share, and a warning
-when spots reach the detector maximum. No result number changes.
+Two pages that show what an image's file holds and prove which settings compared images share, and new lines in
+the results when spots reach the detector maximum, when a group's genotypes were imaged on different days, and
+when brightest spots sit at the stack's edge. No result number changes.
 
 **Imaging settings report.**
 - **Settings report** at the top of Browse images, or `wormscore report <project>`, makes a page to print or save
