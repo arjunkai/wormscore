@@ -230,6 +230,11 @@ def older_scan(version, since):
 IN_FILES = "not recorded in the files"
 
 
+def _none(v):
+    """1.28.0: a value that was not recorded is shown muted, so it reads as absent and not as data."""
+    return ' class="none"' if str(v).startswith(NOT_RECORDED) else ""
+
+
 def _span(values, unit=""):
     nums = [_num(v) for v in values]
     if all(n is not None for n in nums) and len(set(values)) > 1:
@@ -384,6 +389,7 @@ CSS = """
 .imgs td.file span { display: block; color: var(--muted); font-size: var(--text-xs); }
 .imgs td.no { color: var(--warn); }
 .imgs td.same { color: var(--muted); }      /* the same in every image of the group: what differs reads first */
+.facts dd.none, .imgs td.none { color: var(--muted); }      /* not recorded: absent, not data */
 .sat strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .imgs th.n, .imgs td.n { text-align: right; padding-right: 14px; }
 .imgs thead th { white-space: nowrap; }      /* one line of column titles, each on one line */
@@ -507,7 +513,7 @@ def _genotype_counts(g):
 
 def _group_html(g, rep, first):
     n = len(g["images"])
-    shared = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in g["shared"]) or "<dt></dt><dd>nothing</dd>"
+    shared = "".join(f"<dt>{esc(k)}</dt><dd{_none(v)}>{esc(v)}</dd>" for k, v in g["shared"]) or "<dt></dt><dd>nothing</dd>"
     if g["differs"]:
         differs = "<dl>" + "".join(
             f"<dt>{esc(k)}</dt><dd>{esc(v)}" + "".join(f'<span class="by">{esc(geno)}: {esc(s)}</span>' for geno, s in by)
@@ -534,7 +540,7 @@ def _group_html(g, rep, first):
         cells = ([f"<td>{esc(i['code'])}</td>"] if after else []) + [
             f'<td class="wrap geno">{esc(i["genotype"])}</td>', f'<td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>']
         if g["show_acquired"]:
-            cells.append(f"<td>{esc(i['acquired'][:10] or NOT_RECORDED)}</td>")
+            cells.append(f"<td>{esc(i['acquired'][:10])}</td>" if i["acquired"][:10] else f'<td class="none">{NOT_RECORDED}</td>')
         for c in g["columns"]:
             v = i["parts"].get(c) if c in i["parts"] else i.get("scan_parts", {}).get(c, "")
             cells.append(f"<td{same(c)}>{esc(v or '')}</td>")

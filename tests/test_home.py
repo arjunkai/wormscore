@@ -545,7 +545,7 @@ def test_a_welcome_tile_is_a_button_that_space_presses(desk, engine):
             page.goto(f"http://127.0.0.1:{desk['port']}/")
             tile = page.locator("[data-k='tile:demo']")
             assert tile.evaluate("t => t.tagName") == "BUTTON"
-            # where a row of tiles is stretched to its tallest (950 px: three tiles, one taller), the
+            # where the tiles are stretched to the tallest (1.28.0: four tiles, two rows of two), the
             # text stays at the top as it did in the old cards; title and description keep their colours
             page.set_viewport_size({"width": 950, "height": 800})
             page.wait_for_timeout(100)

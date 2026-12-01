@@ -572,9 +572,10 @@ def _start_icon_keeper():
 _dialog_lock = threading.Lock()
 
 
-def pick_folder(title, file=False):
+def pick_folder(title, file=False, types=None):
     """The system folder picker (file=True: a file picker). Windows and Linux: Tk's native dialog on its
-    own thread. macOS allows Tk windows only on the main thread, so there the Finder dialog is used."""
+    own thread. macOS allows Tk windows only on the main thread, so there the Finder dialog is used.
+    types: [(label, "*.lif *.czi")] for the file picker's list of file types (Windows and Linux; All files is added)."""
     if sys.platform == "darwin":
         # Title and folder go in as arguments, never into the script text, so a folder name
         # with quotes in it cannot change the script.
@@ -591,7 +592,8 @@ def pick_folder(title, file=False):
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
-        result["path"] = (filedialog.askopenfilename(parent=root, title=title, initialdir=start_folder()) if file else
+        kinds = {"filetypes": [*types, ("All files", "*.*")]} if types else {}
+        result["path"] = (filedialog.askopenfilename(parent=root, title=title, initialdir=start_folder(), **kinds) if file else
                           filedialog.askdirectory(parent=root, title=title, initialdir=start_folder(), mustexist=False))
         root.destroy()
     with _dialog_lock:
@@ -666,7 +668,7 @@ class HomeApp:
     def __init__(self, open_windows=True, pick=pick_folder, opener=open_path, check_updates=False):
         self.job = Job()
         self.scoring = None          # (project path, server, url): the scoring or browse window's server
-        self.viewer = "score"        # what that server is: "score" or "browse" (Browse images)
+        self.viewer = "score"        # what that server is: "score", "browse" (Browse images) or "image" (Open image)
         self.last_seen = time.time()
         self.open_windows = open_windows
         self.pick = pick
@@ -1003,24 +1005,56 @@ class HomeApp:
         p = str(self.need_project())
         if self.job.running:
             raise ValueError(f"A step is still running. Open {'Browse images' if viewer == 'browse' else 'scoring'} when it is done.")
+        return self.open_viewer(p, viewer, lambda port: make_server(p, port=port))
+
+    def open_viewer(self, key, viewer, make):
+        """Start (or keep) the viewer window's server: one at a time, for one project or file (key)."""
         started = time.time()
-        same = bool(self.scoring and self.scoring[0] == p and self.viewer == viewer)
+        same = bool(self.scoring and self.scoring[0] == key and self.viewer == viewer)
         if not same:
             self.stop_scoring()
             try:
                 try:
-                    srv = make_server(p, port=SCORE_PORT if self.open_windows else 0)
+                    srv = make(SCORE_PORT if self.open_windows else 0)
                 except OSError:        # the fixed port is taken by another program
-                    srv = make_server(p, port=0)
+                    srv = make(0)
             except SystemExit as exc:
                 raise ValueError(str(exc))
             srv.project.can_start = self.can_start
             threading.Thread(target=srv.serve_forever, daemon=True).start()
-            self.scoring = (p, srv, f"http://127.0.0.1:{srv.server_address[1]}")
+            self.scoring = (key, srv, f"http://127.0.0.1:{srv.server_address[1]}")
             self.viewer = viewer
         if self.open_windows:
             self.show_scoring_window(started, new_server=not same)
         return {"ok": True, "url": self.scoring[2]}
+
+    def open_image(self, body):
+        """Open image (1.28.0, single.py): one microscope file in the Browse viewer, without a project. The first
+        call picks the file; a file with several fluorescence channels comes back with them, and the page asks which
+        to show and calls again with path and channel."""
+        from . import single
+        if self.job.running:
+            raise ValueError("A step is still running. Open the image when it is done.")
+        if self.scoring and self.viewer == "score" and time.time() - self.scoring[1].project.last_seen <= 25:
+            raise ValueError("The scoring window is open. Close it first: the image opens in the same window.")
+        path = str(body.get("path") or "")
+        if not path:
+            path = self.pick("Choose a microscope image", file=True,
+                             types=[("Microscope images", " ".join(single.FORMATS))]) or ""
+            if not path:
+                return {"ok": False}
+        channel = body.get("channel")
+        if channel is None:
+            ask = single.choices(path)
+            if ask["channels"]:
+                return {"ok": True, "path": path, "name": ask["name"], "choose": ask["channels"]}
+            channel = ask["suggested"]
+        if not isinstance(channel, int) or isinstance(channel, bool):
+            raise ValueError("unknown channel")
+        projects = load_settings().get("recent") or []
+        return {**self.open_viewer(f"{path}#{channel}", "image",
+                                   lambda port: single.make_server(path, channel, projects, port=port)),
+                "recorded_in": self.scoring[1].project.recorded_in}
 
     def show_scoring_window(self, started, new_server=False):
         """Bring an open scoring window of this project forward instead of opening a second one.
@@ -1029,7 +1063,7 @@ class HomeApp:
         project = self.scoring[1].project
         if DESKTOP:
             # the app's own scoring window: reloaded when its server is new (another project)
-            DESKTOP.open("scoring", self.scoring[2], f"{BROWSE_TITLE if self.viewer == 'browse' else SCORE_TITLE}: "
+            DESKTOP.open("scoring", self.scoring[2], f"{BROWSE_TITLE if self.viewer in ('browse', 'image') else SCORE_TITLE}: "
                          f"{project.cfg['project_name']} - wormscore",
                          (1500, 900), reload=new_server)
             return
@@ -1059,7 +1093,8 @@ class HomeApp:
     # are still loading in the background.
     LIGHT_ROUTES = {"select", "dirty", "forget", "guide", "theme", "show", "settings", "update", "open"}
     # review of 1.26.31: routes that start a step or a scoring server, refused while an update is under way
-    WORK_ROUTES = {"demo", "run", "second-scorer", "practice", "bleed", "flat-field", "autofluor", "score", "browse"}
+    WORK_ROUTES = {"demo", "run", "second-scorer", "practice", "bleed", "flat-field", "autofluor", "score", "browse",
+                   "open-image"}
 
     def post(self, route, body):
         if route not in self.LIGHT_ROUTES:
@@ -1194,6 +1229,8 @@ class HomeApp:
             return self.start_scoring()
         elif route == "browse":
             return self.start_scoring("browse")
+        elif route == "open-image":
+            return self.open_image(body)
         elif route == "open":
             p = self.need_project()
             target = {"folder": p, "config": p / "config.json", "results": p / "outputs" / "unblinded"}.get(body.get("what"))

@@ -109,19 +109,33 @@ def browsed_summary(project):
     return len(images), len({r["session"] for r in rows}), days[0], days[-1]
 
 
+def browsed_how(project):
+    """(which tools the views were made with, what they showed) for the record: "Browse images" with file names and
+    genotypes, "Open image" (1.28.0, single.py) with file names, or both."""
+    f = Path(project) / "outputs" / BROWSED
+    sessions = {r["session"] for r in read_csv(f) if r.get("viewed")} if f.is_file() else set()
+    single = {x for x in sessions if x.endswith("(Open image)")}
+    if single and single == sessions:
+        return "Open image", "file names"
+    return ("Browse images and Open image" if single else "Browse images"), "file names and genotypes"
+
+
 def browse_log_line(project):
     """The line Build adds to log.md when images were browsed before it (none otherwise)."""
     b = browsed_summary(project)
     if not b:
         return []
     n, k, first, last = b
+    tools, shown = browsed_how(project)
     span = first if first == last else f"{first} to {last}"
-    return [f"Viewed openly before this build (Browse images, {span}): {n} image{'s' if n != 1 else ''} in "
-            f"{k} session{'s' if k != 1 else ''}, with file names and genotypes visible "
+    return [f"Viewed openly before this build ({tools}, {span}): {n} image{'s' if n != 1 else ''} in "
+            f"{k} session{'s' if k != 1 else ''}, with {shown} visible "
             f"(outputs/{BROWSED})."]
 
 
 class Browse:
+    single = False               # True for one file opened on its own (single.SingleImage)
+
     def __init__(self, path):
         self.path = Path(path)
         self.cfg = C.load(self.path)
@@ -362,28 +376,35 @@ class Browse:
         with self.lock:
             if item_id in self.viewed:
                 return
-            s = it["img"]
-            out = self.path / "outputs"
-            out.mkdir(exist_ok=True)
-            if state not in self.logged:
-                when = ("before the blind set was built" if state == "before"
-                        else "after unblinding, for images not in the blind set")
-                append_log(self.path, "browse images", [
-                    f"Software: wormscore {__version__}",
-                    f"Images viewed with file names and genotypes visible, {when} "
-                    f"(each image viewed is listed in outputs/{BROWSED}).",
-                ])
-                self.logged.add(state)
-            f = out / BROWSED
-            new = not f.exists()
-            with open(f, "a", newline="", encoding="utf-8") as fh:
-                w = csv.DictWriter(fh, fieldnames=BROWSED_FIELDS, extrasaction="ignore")
-                if new:
-                    w.writeheader()
-                w.writerow({"viewed": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "session": self.session,
-                            **{k: s.get(k, "") for k in BROWSED_FIELDS[2:]}})
+            when = ("before the blind set was built" if state == "before"
+                    else "after unblinding, for images not in the blind set")
+            write_view(self.path, self.session, it["img"], state, self.logged, "browse images",
+                       f"Images viewed with file names and genotypes visible, {when} "
+                       f"(each image viewed is listed in outputs/{BROWSED}).")
             # only now: if the write failed, the next request tries again and shows nothing until it works
             self.viewed.add(item_id)
+
+    def lock_state(self):
+        """('before' | 'after' | 'locked' | 'none', why), checked on every request."""
+        return browse_state(self.path)
+
+
+def write_view(project, session, s, state, logged, title, line):
+    """Append one viewed image to the project's outputs/browsed_images.csv, and the session's line to log.md the
+    first time in each state (logged: the states already written). Build and the Methods draft read the file."""
+    out = Path(project) / "outputs"
+    out.mkdir(exist_ok=True)
+    if state not in logged:
+        append_log(project, title, [f"Software: wormscore {__version__}", line])
+        logged.add(state)
+    f = out / BROWSED
+    new = not f.exists()
+    with open(f, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=BROWSED_FIELDS, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerow({"viewed": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "session": session,
+                    **{k: s.get(k, "") for k in BROWSED_FIELDS[2:]}})
 
 
 def make_handler(b):
@@ -431,7 +452,7 @@ def make_handler(b):
 
         def refused(self):
             """The project is now being scored blind (or its key is away)."""
-            state, why = browse_state(b.path)
+            state, why = b.lock_state()
             if state not in ("before", "after"):
                 self.send_json({"ok": False, "error": why or LOCKED_WHY}, 423)
                 return True
@@ -476,7 +497,7 @@ def make_handler(b):
                 return
             # 1.27.0: the imaging settings report and an image's full metadata, as pages of their own (report.py,
             # metadata.py). Only here, after the lock check above; the scoring server has neither.
-            if parts == ["report"]:
+            if parts == ["report"] and not b.single:
                 from . import report
                 try:
                     data, ctype, name = report.served(b, self.path.split("?", 1)[1] if "?" in self.path else "")
@@ -502,7 +523,9 @@ def make_handler(b):
                                                     if cfg.get("identity") else None),
                                        # review of 1.26.31: without it the page drew every extra channel white
                                        **C.identity_extra_page(cfg),
-                                       "scoring": cfg["scoring"], "min_scored": 0})
+                                       "scoring": cfg["scoring"], "min_scored": 0,
+                                       # 1.28.0: one file opened on its own (single.py), and the projects that record it
+                                       "single": b.single, "recorded_in": getattr(b, "recorded_in", [])})
             if parts == ["api", "worms"]:
                 return self.send_json({"worms": [b.summary(it) for it in b.items.values()]})
             if len(parts) == 3 and parts[:2] == ["api", "worm"] and parts[2] in b.items:

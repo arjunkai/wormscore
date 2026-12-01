@@ -41,6 +41,13 @@ def main(argv=None):
     s.add_argument("project")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--no-browser", action="store_true")
+    s = sub.add_parser("open", help="view one microscope file without a project (nothing is saved; a file in a "
+                       "project on the app's list is recorded there, and does not open while that project is scored blind)")
+    s.add_argument("file")
+    s.add_argument("--channel", type=int, help="the fluorescence channel to show, counted from 1 (default: the GFP "
+                   "reporter, or the first fluorescence channel)")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--no-browser", action="store_true")
     s = sub.add_parser("unblind", help="join scores, measurements and the key (after scoring)")
     s.add_argument("project")
     s.add_argument("--i-have-finished-scoring", dest="finished", action="store_true")
@@ -111,6 +118,9 @@ def main(argv=None):
         elif a.cmd == "browse":
             from .browse import serve as browse
             browse(a.project, port=a.port, open_browser=not a.no_browser)
+        elif a.cmd == "open":
+            from .single import serve as show
+            show(a.file, None if a.channel is None else a.channel - 1, port=a.port, open_browser=not a.no_browser)
         elif a.cmd == "unblind":
             from .unblind import unblind
             unblind(a.project, finished=a.finished, anyway=a.anyway)

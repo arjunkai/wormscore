@@ -8,6 +8,7 @@ Everything the app does, step by step. The [README](../README.md) is the short v
 - [Before you start](#before-you-start): check the reading of one file, copy your data, make a project
 - [The five steps](#the-five-steps): Scan data, Set scoring criteria, Build blind set, Score, Unblind
 - [Browse images](#browse-images)
+- [Open image](#open-image)
 - [Scoring criteria](#scoring-criteria)
 - [Markers and identity channels](#markers-and-identity-channels)
 - [Results](#results)
@@ -212,6 +213,24 @@ page; **Download CSV** gives the same table for a spreadsheet.
 - The report is made from the project's records. A value an older version did not record says so, for
   example "not recorded at Scan data (scanned with wormscore 0.14.0)"; Scan data with this version records
   it.
+
+## Open image
+
+`wormscore open my_image.czi`
+
+**Open image...**, in the list on the left under New project, shows one microscope file in the same
+viewer without making a project: planes, 3D, both display ranges, suggested cells, measuring an outline,
+and All fields in the file. Each image in the file (each series of a `.lif`, say) is a line on the left.
+Nothing is saved.
+
+- **Which channel.** A file with more than one fluorescence channel asks which one to show and measure.
+  The GFP reporter, if wormscore finds one, is first. From the command line: `--channel 2`.
+- **Brightness.** Enhanced is set from each image alone, so compare brightness between images with
+  Standard.
+- **Files in a project.** A file inside an image folder of a project on the list does not open while that
+  project is scored blind (from Build blind set until Unblind), so it cannot get around the Browse lock.
+  Otherwise each image you view is recorded in that project, as Browse images records it, and the Build
+  log and the Methods draft name Open image. A project that is not on the list is not checked.
 
 ## Scoring criteria
 

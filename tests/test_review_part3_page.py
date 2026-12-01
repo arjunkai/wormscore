@@ -649,6 +649,12 @@ def test_the_four_confirmations_must_be_answered_and_are_saved(chromium, fresh_p
             [FOUR_FLAGS[1]["text"], "Is the whole cell inside the stack?", ["yes", "no", "can't tell"], ["yes", "no", "can't tell"]],
             [FOUR_FLAGS[2]["text"], "Before saving:", ["I have read this"], ["noted"]],
             [FOUR_FLAGS[3]["text"], "Before saving:", ["I have read this"], ["noted"]]]
+        # 1.28.0: a single acknowledgement is a checkbox (it can be unticked), a choice of several stays radios
+        assert page.evaluate("[...document.querySelectorAll('#flags .flag input')].map(i => i.type)") == \
+            ["radio", "radio", "radio", "radio", "radio", "checkbox", "checkbox"]
+        pick(page, "flag_streak", "noted")
+        pick(page, "flag_streak", "noted")                   # ticked, then unticked again
+        assert not page.locator('#scoreForm input[name="flag_streak"]').is_checked()
         assert page.locator("#list button", has_text="W0001").get_attribute("aria-label") == \
             "W0001, not scored, 4 questions to confirm"
         sent = posts(page)

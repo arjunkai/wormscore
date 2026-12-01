@@ -336,19 +336,52 @@ def recorded(img):
 SCRIPT = r"""
 const q = document.getElementById("q"), rows = [...document.querySelectorAll("#fields tbody tr[data-t]")];
 const shown = document.getElementById("shown"), none = document.getElementById("none");
+// 1.28.0: matches are marked in the rows shown (the first 2,000, so a file with many fields stays quick) and in their
+// section titles, so a row that matched by its section says why
+const MARK_MAX = 2000, marked = new Set();
+function unmark() { for (const el of marked) el.innerHTML = el._plain; marked.clear(); }
+function mark(el, words) {
+  if (el._plain === undefined) el._plain = el.innerHTML;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+  let any = false;
+  for (const t of nodes) {
+    const s = t.nodeValue, parts = [];
+    let last = 0;
+    for (const m of s.matchAll(re)) {
+      if (!m[0]) continue;
+      parts.push(document.createTextNode(s.slice(last, m.index)));
+      const k = document.createElement("mark"); k.textContent = m[0]; parts.push(k);
+      last = m.index + m[0].length;
+    }
+    if (!parts.length) continue;
+    parts.push(document.createTextNode(s.slice(last)));
+    t.replaceWith(...parts);
+    any = true;
+  }
+  if (any) marked.add(el);
+}
 function filter() {
   const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let n = 0;
+  unmark();
   for (const tr of rows) {
     const hit = words.every(w => tr.dataset.t.includes(w));
     tr.hidden = !hit;
+    if (hit && words.length && n < MARK_MAX) for (const c of tr.cells) mark(c, words);
     if (hit) n++;
   }
+  if (words.length) for (const th of document.querySelectorAll("#fields th.sec")) mark(th, words);
   for (const body of document.querySelectorAll("#fields tbody")) body.hidden = ![...body.querySelectorAll("tr[data-t]")].some(r => !r.hidden);
   shown.textContent = words.length ? `${n.toLocaleString()} of ${rows.length.toLocaleString()} fields` : `${rows.length.toLocaleString()} fields`;
   none.hidden = n > 0;
 }
-q.addEventListener("input", filter);
+let wait;
+q.addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(filter, rows.length > 5000 ? 150 : 0); });
+// the section titles stop under the search bar, whatever its height
+const bar = document.querySelector(".find");
+if (bar) new ResizeObserver(() => document.documentElement.style.setProperty("--find-h", bar.offsetHeight + "px")).observe(bar);
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
 });
@@ -386,6 +419,7 @@ CSS = """
 .head-row .acts { display: flex; align-items: center; gap: var(--space-sm); }
 #summary td:first-child { width: 11rem; color: var(--muted); }
 #summary td:nth-child(2) { font-weight: 500; overflow-wrap: anywhere; }
+#summary td.none { color: var(--muted); font-weight: 400; }
 #summary td:nth-child(3) { color: var(--muted); width: 42%; }
 .how { margin: var(--space-sm) 0 0; color: var(--muted); font-size: var(--text-sm); }
 .find { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap;
@@ -395,7 +429,14 @@ CSS = """
 #shown { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 #fields { table-layout: fixed; }
 #fields th.sec { padding-top: var(--space-lg); color: var(--text); font-size: var(--text-sm); font-weight: 600;
-  border-bottom: 1px solid var(--line-strong); overflow-wrap: anywhere; }
+  border-bottom: 1px solid var(--line-strong); overflow-wrap: anywhere;
+  /* 1.28.0: the section stays in view under the search bar while its fields scroll (Ch1 and Ch2 look alike) */
+  position: sticky; top: var(--find-h, 0px); z-index: 1; background: var(--bg); }
+#fields th.sec .up { color: var(--muted); font-weight: 400; }
+/* search matches: a soft highlight of its own, never the warning colour */
+#fields mark { background: var(--hit); color: inherit; border-radius: 2px; padding: 0 1px; }
+:root { --hit: rgba(255, 216, 74, .28); }
+:root[data-theme="light"] { --hit: #fff0a6; }
 #fields td { overflow-wrap: anywhere; }
 #fields td:first-child { width: 34%; color: var(--muted); }
 #fields td:last-child { font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; font-size: var(--text-xs);
@@ -404,6 +445,8 @@ CSS = """
   border-radius: var(--radius-sm); margin: var(--space-lg) 0 0; max-width: none; }
 @media print {
   .find { position: static; }
+  #fields th.sec { position: static; }
+  #fields mark { background: none; padding: 0; }
   #fields td:last-child { font-size: 7.5pt; }
   /* a field list thousands of rows long: tight rows on paper (about half the pages) */
   #fields td { padding: 1pt 6pt 1pt 0; font-size: 7.5pt; line-height: 1.25; }
@@ -464,7 +507,9 @@ def page_html(project_name, item, img, cfg, theme="dark", d=None, download_href=
     facts_html ="".join(f'<div{" class=\"whole\"" if k == "File" else ""}><dt>{esc(k)}</dt><dd>{esc(str(v))}</dd></div>'
                          for k, v in filter(None, facts) if v)
     software = vendor[0] if vendor else ""
-    summary_rows = "".join(f"<tr><td>{esc(k)}</td><td>{esc(str(v))}</td><td>{esc(w)}</td></tr>" for k, v, w in rows)
+    # 1.28.0: a value the file does not hold is muted, so it reads as absent and not as data
+    summary_rows = "".join(f'<tr><td>{esc(k)}</td><td{" class=\"none\"" if str(v).startswith("not recorded") else ""}>'
+                           f"{esc(str(v))}</td><td>{esc(w)}</td></tr>" for k, v, w in rows)
     how = ""
     if vendor:
         how = f'<p class="how">{esc(vendor[1])}</p>' + "".join(f'<p class="how">{esc(n)}</p>' for n in vendor[2])
@@ -480,8 +525,11 @@ def page_html(project_name, item, img, cfg, theme="dark", d=None, download_href=
     for section in order:
         trs = "".join(f'<tr data-t="{esc((section + " " + k + " " + v).lower())}"><td>{esc(k)}</td><td>{esc(v)}</td></tr>'
                       for k, v in groups[section])
+        # 1.28.0: the path the sections share is quiet, so the part that changes (Channel Ch1-T1, LaserScanInfo) reads first
+        up, _, last = (section or "File").rpartition(" / ")
+        title = (f'<span class="up">{esc(up)} / </span>' if up else "") + esc(last)
         bodies.append(f'<tbody data-s="{esc(section)}"><tr><th class="sec" colspan="2" scope="rowgroup">'
-                      f'{esc(section or "File")}</th></tr>{trs}</tbody>')
+                      f'{title}</th></tr>{trs}</tbody>')
     note = ""
     if why:
         note = f'<p class="note">{esc(why)} The summary below is what Scan data recorded; the file\'s own fields cannot be listed.</p>'

@@ -139,7 +139,7 @@ Every number depends on how images are read, so the reading was checked against 
 values shown by the "Check the reading" command were compared with the vendors' own software (LAS X, ZEN,
 NIS-Elements Viewer and OlyVIA) on real files; for 33 public datasets, wormscore's reading was compared
 with what the authors published about the acquisition; and a tool in the repository compares wormscore's
-reading of each file with Bio-Formats' and prints every difference. The 1,348 automated tests run on
+reading of each file with Bio-Formats' and prints every difference. The 1,359 automated tests run on
 GitHub for every push, including tests that read real Leica, Zeiss, Olympus and Nikon files, drive the
 scoring interface in two browser engines, and pin the statistics to worked examples printed in the cited
 papers. These checks are listed in `docs/METHODS.md`, and the sources in `docs/SOURCES.md`.

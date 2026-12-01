@@ -373,3 +373,36 @@ def test_the_browse_page_opens_both_pages_in_their_own_tab():
     # only in Browse: the links are added by setupBrowse and renderInfo, which the scoring page never runs
     setup = js[js.index("function setupBrowse"):js.index("function browseRow")]
     assert '"/report"' in setup
+
+
+def test_all_metadata_marks_search_matches_and_mutes_what_is_not_recorded(fresh_project, served):
+    """1.28.0: search matches are marked (also in section titles), section titles keep the shared path quiet and stay
+    in view, and a value the file does not hold is muted."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    p = unbuilt(fresh_project)
+    port = served(p)
+    text = get(port, "/metadata/F0001")[2].decode("utf-8")
+    assert re.search(r'<td class="none">not recorded', text)              # the simulated files hold no acquisition date
+    assert re.search(r'<dd class="none">not recorded', get(port, "/report")[2].decode("utf-8"))   # and in the report
+    with sync_api.sync_playwright() as pw:
+        try:
+            b = pw.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f"chromium is not installed for Playwright ({type(exc).__name__})")
+        try:
+            page = b.new_page()
+            page.goto(f"http://127.0.0.1:{port}/metadata/F0001")
+            page.fill("#q", "physicalsize")
+            page.wait_for_function("document.querySelectorAll('#fields mark').length > 0")
+            marks = page.evaluate("[...document.querySelectorAll('#fields mark')].map(m => m.textContent.toLowerCase())")
+            assert marks and set(marks) == {"physicalsize"}
+            # marking leaves the copied text as it was
+            assert page.evaluate("[...document.querySelectorAll('#fields tbody tr[data-t]:not([hidden]) td')]"
+                                 ".every(td => !td.textContent.includes('<'))")
+            page.fill("#q", "")
+            page.wait_for_function("document.querySelectorAll('#fields mark').length === 0")
+            sticky = page.evaluate("getComputedStyle(document.querySelector('#fields th.sec')).position")
+            assert sticky == "sticky"
+            assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--find-h')").strip().endswith("px")
+        finally:
+            b.close()

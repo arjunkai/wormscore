@@ -608,17 +608,18 @@ def form_sentences(cfg, form_status, form_changes=()):
 def browsed_sentence(project):
     """[sentence, table row] when images were viewed with genotypes visible before coding (Browse
     images), else []. ARRIVE 2.0 item 5 asks who knew the groups at each stage."""
-    from .browse import BROWSED, browsed_summary
+    from .browse import BROWSED, browsed_how, browsed_summary
     b = browsed_summary(project)
     if not b:
         return []
     n, _, first, last = b
+    tools, shown = browsed_how(project)
     span = f"on {first}" if first == last else f"between {first} and {last}"
     imgs = f"{n} image{'s were' if n != 1 else ' was'}"
-    return [f"Before the images were coded, {imgs} viewed with file names and genotypes visible {span} "
-            f"(wormscore Browse images; each is listed in outputs/{BROWSED}) [state why, for example to check "
+    return [f"Before the images were coded, {imgs} viewed with {shown} visible {span} "
+            f"(wormscore {tools}; each is listed in outputs/{BROWSED}) [state why, for example to check "
             "image quality and set the scoring criteria].",
-            f"| Before coding | {imgs} viewed with file names and genotypes visible (outputs/{BROWSED}) |"]
+            f"| Before coding | {imgs} viewed with {shown} visible (outputs/{BROWSED}) |"]
 
 
 def wider_than_frame(project, cfg, key_rows):

@@ -5,6 +5,50 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.28.0
+
+Open image: look at one microscope file in wormscore's viewer without making a project. No result number changes.
+
+**Open image.**
+- **Open image...**, on the home screen under New project, or `wormscore open FILE`, shows one file in the Browse
+  viewer: planes, 3D, both display ranges, suggested cells, measuring an outline, and All fields in the file. Each
+  image in the file (each series of a .lif, say) is a line on the left. Nothing is saved. Fiji, QuPath and napari
+  open single files the same way; wormscore's viewer adds its suggested cells, measurements and reading of the
+  microscope's metadata.
+- A file with more than one fluorescence channel asks which one to show and measure, the GFP reporter (if found)
+  first; `--channel 2` from the command line. The channel is drawn in its fluorescent protein's colour when its
+  name matches one (mCherry, YFP...), otherwise white under its own name.
+- **Blinding.** A file inside an image folder of a project on the home screen's list does not open while that
+  project is scored blind, so Open image cannot get around the Browse lock (checked on every request, as Browse
+  is). Otherwise each image viewed is recorded in that project, as Browse images records it (log.md and
+  outputs/browsed_images.csv), and the Build log and the Methods draft name Open image ("with file names visible"
+  when every view was made with it). A project not on the list is not checked.
+- **Who is affected:** no one, until it is used. A project whose file is opened this way gets the record above.
+
+**Screens: a review against design guidance.** Two reviews checked every page against Nielsen Norman Group,
+Apple's and Microsoft's guidelines, WCAG 2.2, Refactoring UI, Primer and Carbon, and how Fiji, QuPath and OMERO list
+metadata. Contrast, focus rings, target sizes and the type scale already passed, and the mostly grey look is
+right for this kind of tool (colour only where it means something), so the changes are few:
+- **All metadata:** search matches are marked, in the section titles too, so a row found by its section says why.
+  Section titles keep the shared path quiet (Information / Image / ... / **Channel Ch1-T1**) and stay in view
+  under the search bar while their fields scroll. A value the file does not hold ("not recorded in the file") is
+  muted, here and in the settings report, so it reads as absent and not as data.
+- **Scoring:** "I have read this" is a checkbox, which can be unticked; a single radio button read as a choice. The
+  value saved is the same.
+- **Home:** a greyed-out step button says why on hover ("Scan data first.", "Tick I have finished scoring first.").
+  The buttons on the left read New project, Open project, Open image, Try a demo, and Try a demo no longer looks
+  disabled in light mode. The four welcome cards sit in two rows of two. Settings rows' titles were 16 px by
+  accident and are body size again.
+- **Keyboard:** a field reached with Tab is scrolled clear of the sticky Save bars (WCAG 2.2, 2.4.11).
+- Open image's panel keeps amber for warnings only, and its folder path breaks between folders.
+- **Who is affected:** no one's results; screens only.
+
+**Roadmap.** Open a single image is done. A review of the reporting guidelines (ARRIVE 2.0, MDAR, QUAREP-LiMi) adds
+example images for figures, results by imaging day and animal details in the Methods draft; four more wait for a
+user to ask (ROADMAP.md).
+
+The suite has 1,359 tests (1,348 in 1.27.0); docs/METHODS.md and the paper give the number.
+
 ## 1.27.0
 
 Two pages that show what an image's file holds and prove which settings compared images share, and new lines in

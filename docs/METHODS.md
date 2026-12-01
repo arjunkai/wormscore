@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,348 tests in 1.27.0; 1,314 after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,359 tests in 1.28.0; 1,314 after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -564,6 +564,28 @@ rounds it since 1.26.25 (an older scan's 1.40658585923625 reads 1.41). A value a
 or, before 1.26.20, from the last Scan data entry in `log.md`; one the files do not hold is "not recorded in
 the files". Hidden repeats are not listed (the page says how many). It is refused, like Browse, from Build
 blind set until Unblind and in a second scorer's package, and the scoring server has no route to it.
+
+### Open image
+
+Optional, from the home screen or `wormscore open FILE` (1.28.0, `single.py`). The Browse viewer for one
+microscope file without a project. The file is read with `readers.images_in` and the default (GFP) settings,
+as Scan data reads it; each image in the file is one item, read when opened with the same code as Browse
+images before a build (no flat-field correction, Enhanced from that image alone), and nothing is written.
+
+The channel shown is the one the user picks when the file has more than one fluorescence channel (the GFP
+reporter, if found, is offered first); otherwise the only fluorescence channel. Its label and colour come from
+the preset whose names match the channel's name (mCherry, YFP...); a channel matching none is drawn white
+under its own name. Suggested cells use the default measurement settings.
+
+**Blinding.** On opening and on every request, the file is checked against the projects on the home
+screen's list: a project counts when the file lies inside one of its image folders (the folder read, or the
+original it was copied from). While any such project is scored blind (Browse would be refused), the file is
+refused too. Otherwise each image viewed is recorded once per session in that project's
+`outputs/browsed_images.csv`, with the genotype from its scan (or from its genotype rules, for a file not yet
+scanned) and a session ending "(Open image)", and one `log.md` entry; after unblinding, images in the blind set
+are not recorded, as in Browse. The Build log and the Methods draft then name Open image, and say "file names
+visible" when every view was made with it (Browse images also shows genotypes). A project not on the list
+(eight most recent) is not checked.
 
 ### Hidden repeats
 

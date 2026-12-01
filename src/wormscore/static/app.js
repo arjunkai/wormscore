@@ -350,8 +350,9 @@ function setupBrowse() {
     + "The numbers are shown here and not ", h("span", { class: "nowrap" }, "saved.", wsHelp(h, "roi", "an ROI")));
   $("#saveRois").textContent = "Measure";
   st.tab = "mark";
-  // 1.27.0: the imaging settings report (report.py), opened as a page of its own to print or save as PDF
-  $(".defs").before(h("a", { class: "btn b-report", href: "/report", target: "_blank", rel: "noopener",
+  // 1.27.0: the imaging settings report (report.py), opened as a page of its own to print or save as PDF. Not for
+  // one file opened on its own (Open image, 1.28.0): it has no settings groups to compare.
+  if (!st.cfg.single) $(".defs").before(h("a", { class: "btn b-report", href: "/report", target: "_blank", rel: "noopener",
     title: "What each settings group's images share and what differs, with every image's settings. Opens in a new tab." },
     "Settings report", NEW_TAB()));
   st.listFind = h("input", { type: "search", id: "listFind", class: "list-find", placeholder: "Search images",
@@ -365,9 +366,10 @@ function browseRow(w) {
   const said = [w.coded ? w.code : null, w.genotype, w.file, w.location, w.note, af].filter(Boolean).join(", ");
   return h("button", { class: `brow${w.coded ? " coded" : ""}${w.code === st.code ? " cur" : ""}`, "aria-current": w.code === st.code ? "true" : null,
     title: said, "aria-label": said, onclick: () => openWorm(w.code) },
-    h("span", { class: "b-main" }, w.coded ? w.code : w.file || w.code),
-    h("span", { class: "b-sub" }, w.genotype || "no genotype"),
-    w.coded ? null : h("span", { class: "b-sub" }, w.location),
+    // Open image: one file, so each row is an image in it
+    h("span", { class: "b-main" }, w.coded ? w.code : st.cfg.single ? w.location || w.file : w.file || w.code),
+    st.cfg.single ? null : h("span", { class: "b-sub" }, w.genotype || "no genotype"),
+    w.coded || st.cfg.single ? null : h("span", { class: "b-sub" }, w.location),
     w.note ? h("span", { class: "b-note" }, w.note.startsWith("Left out") ? "Left out" : w.note) : null,
     af ? h("span", { class: "b-note" }, "Gut autofluorescence?") : null);
 }
@@ -394,18 +396,25 @@ function answerLabel(k) {
 
 function renderInfo(r) {
   const it = st.worms.find(w => w.code === st.code);
-  const lines = [h("p", { class: "browse-note" }, "File names and genotypes are visible here. Nothing is saved."),
+  const rec = st.cfg.recorded_in || [];
+  const note = !st.cfg.single ? "File names and genotypes are visible here. Nothing is saved."
+    : rec.length ? `Nothing is saved. This file is in ${rec.join(", ")}, so each image you view is recorded there.`
+    : "Nothing is saved.";
+  // amber only where genotypes are visible: a standing amber line elsewhere would teach that amber can be ignored
+  const lines = [h("p", { class: st.cfg.single ? "small" : "browse-note" }, note),
     h("dl", {}, ...r.info.flatMap(x => [h("dt", {}, x.k, x.k === "Settings group" ? wsHelp(h, "settings_group", "a settings group") : null),
-      h("dd", {}, x.v)]),
+      // a folder breaks after a separator, never inside a folder name
+      h("dd", {}, x.k === "Folder" ? (x.v.match(/[^\\/]*[\\/]?/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")]) : x.v)]),
       // 1.27.0: every field of the original file, on a page of its own (metadata.py). The last row of the image's
       // details, as OMERO.web keeps Original Metadata at the end of the image's Acquisition panel
       h("dt", {}, "Metadata"), h("dd", {}, h("a", { class: "b-link", href: `/metadata/${encodeURIComponent(st.code)}`,
         target: "_blank", rel: "noopener",
         title: "Every metadata field of the original file, with where the microscope software shows each setting. Opens in a new tab." },
         "All fields in the file", NEW_TAB())))];
-  if (r.meta.enhanced_this_image) lines.push(h("p", { class: "small" },
-    "Enhanced is set from this image alone. Build blind set sets one Enhanced range per microscope, so "
-    + "compare brightness between images with Standard."));
+  if (r.meta.enhanced_this_image) lines.push(h("p", { class: "small" }, st.cfg.single
+    ? "Enhanced is set from this image alone, so compare brightness between images with Standard."
+    : "Enhanced is set from this image alone. Build blind set sets one Enhanced range per microscope, so "
+      + "compare brightness between images with Standard."));
   if (r.score) {
     const skip = new Set(["saved", "flag_answers", "display_preset_when_saved"]);
     const rows = Object.entries(r.score).filter(([k, v]) => !skip.has(k) && v !== "" && v != null && typeof v !== "object");
@@ -481,7 +490,7 @@ function renderList() {
     nav.append(...shown.map(browseRow), ...(shown.length ? [] : [h("p", { class: "small" }, "No image matches.")]));
     keep();
     const coded = st.worms.filter(w => w.coded).length;
-    $("#progText").textContent = `Browsing ${st.worms.length} images` + (coded ? ` (${coded} coded)` : "")
+    $("#progText").textContent = `Browsing ${st.worms.length} image${st.worms.length === 1 ? "" : "s"}` + (coded ? ` (${coded} coded)` : "")
       + (st.cfg.stage === "before" ? ". Each image you open is recorded in log.md." : "");
     return;
   }
@@ -1345,9 +1354,13 @@ function renderFlags() {
   $("#flags").replaceChildren(...st.meta.flags.map(f => {
     const q = FLAG_QUESTIONS[f.id] || { q: "Before saving:", options: ["noted"] };
     const qid = `flagq_${f.id}`;
+    // 1.28.0: a single acknowledgement ("I have read this") is a checkbox, which can be unticked; a lone radio read
+    // as a choice. The value saved is the same.
+    const one = q.options.length === 1;
     return h("div", { class: "flag" }, h("p", {}, f.text), h("div", { class: "q", id: qid }, q.q),
-      h("div", { role: "radiogroup", "aria-labelledby": qid }, q.options.map(o => h("label", {},
-        h("input", { type: "radio", name: `flag_${f.id}`, value: o, checked: answers[f.id] === o }), ` ${ANSWER_TEXT[o] || o}`))));
+      h("div", one ? {} : { role: "radiogroup", "aria-labelledby": qid }, q.options.map(o => h("label", {},
+        h("input", { type: one ? "checkbox" : "radio", name: `flag_${f.id}`, value: o, checked: answers[f.id] === o }),
+        ` ${ANSWER_TEXT[o] || o}`))));
   }));
 }
 

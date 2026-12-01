@@ -315,10 +315,11 @@ function welcome() {
   return h("div", { class: "welcome" },
     h("img", { src: "/static/icon.svg", width: 48, height: 48, alt: "" }),
     h("h2", {}, "Blind scoring for fluorescent neurons"),
-    h("p", {}, "Open a project, start a new one, or try the demo with simulated or real worm images."),
+    h("p", {}, "Start a new project, open one, look at one image, or try the demo with simulated or real worm images."),
     h("div", { class: "tiles" },
-      tile("open-project", "Open project", "A folder you set up with wormscore before."),
       tile("new-project", "New project", "Start in an empty folder, then choose your image folders."),
+      tile("open-project", "Open project", "A folder you set up with wormscore before."),
+      tile("open-image", "Open image", "Look at one microscope file without making a project."),
       tile("demo", "Try a demo", "20 simulated worms, or 4 real heads (CC BY 4.0).")));
 }
 
@@ -429,14 +430,16 @@ function renderMain(d) {
         f?.locked ? "View criteria" : formDone ? "Edit criteria..." : "Set criteria...")]),
     stepCard(3, s2, ["Build blind set", wsHelp(h, "blind_set", "a blind set")], "Give every image a random code.",
       building ? "Building..." : built ? `${plural(p.coded, "image")} coded.` : null,
-      [h("button", { class: s2 === "next" ? "primary" : "btn", "data-k": "step2", disabled: busy || !ok || !scanned, onclick: build },
+      [h("button", { class: s2 === "next" ? "primary" : "btn", "data-k": "step2", disabled: busy || !ok || !scanned, onclick: build,
+         title: !scanned ? "Scan data first." : null },
         !built ? "Build blind set" : p.scoring_started ? "Add or rebuild..." : "Rebuild...")],
       msBuild && built && !building ? warnNote("The markers changed. Rebuild, keeping the current codes, to use them.")
         : fsBuild && built && !building ? warnNote("The image folders or rules changed. Rebuild to use them.")
         : sc.length && built && !building ? scanNote(sc) : null),
     stepCard(4, s3, ["Score", wsHelp(h, "score", "Score")], "Score each coded image. File names and genotypes stay hidden.",
       building ? "Available when the blind set is built." : built ? `Scored ${p.scored} of ${p.coded}.` : null,
-      [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score },
+      [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score,
+         title: !built && !building ? "Build the blind set first." : null },
         allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring"),
        p.scored && !p.unblinded && !p.package ? h("button", { class: "btn subtle", "data-k": "interim", disabled: busy,
          title: "Totals of your answers so far, all images together", onclick: interimReport }, "Interim totals...") : null],
@@ -451,6 +454,8 @@ function renderMain(d) {
             h("input", { type: "checkbox", "data-k": "finished", checked: st.finished, onchange: e => { st.finished = e.target.checked; render(); } }),
             "I have finished scoring"),
            h("button", { class: s4 === "next" && st.finished ? "primary" : "btn", "data-k": "step4", disabled: busy || !built || !p.scored || !st.finished,
+             title: !built ? "Build the blind set first." : !p.scored ? "Score at least one image first."
+               : !st.finished ? "Tick I have finished scoring first." : null,
              onclick: () => unblind() }, "Unblind")]));
 
   main.replaceChildren(h("div", { class: "wrap" },
@@ -2124,8 +2129,24 @@ async function sideAction(which) {
     st.log = []; st.since = 0;
     return act("/api/demo", { real: real === "real" });
   }
+  if (which === "open-image") return openImage();
   const r = await act(`/api/${which}`, {});
   if (r?.settings) openProjectSettings("new");      // a new project starts with its name and image folders
+}
+
+// Open image (1.28.0): one microscope file in the Browse viewer, without a project. A file with several fluorescence
+// channels asks which one to show and measure first.
+async function openImage(body = {}) {
+  let r;
+  try { r = await api("/api/open-image", body); } catch (e) { return toast(e.message); }
+  if (r?.choose) {
+    const ch = await ask("Which channel?", `${r.name} has ${r.choose.length} fluorescence channels. Choose the one to show and measure.`,
+      r.choose.map(c => ({ value: String(c.index), label: c.name, desc: c.found || `Channel ${c.index + 1}` })));
+    if (ch == null) return;
+    return openImage({ path: r.path, channel: +ch });
+  }
+  if (r?.url && r.recorded_in?.length)
+    toast(`This file is in ${r.recorded_in.join(", ")}. Each image you view is recorded there, as Browse images does.`, "ok");
 }
 
 // What wormscore reads from one microscope file, to hold against the microscope software (wormscore
