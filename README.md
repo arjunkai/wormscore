@@ -160,11 +160,12 @@ download.
 
 ## Acknowledgements
 
-wormscore was built for a research project in Dr. Martin Hudson's lab in the Department of Molecular
-and Cellular Biology at Kennesaw State University. The project asked whether *ngn-1* and *hlh-16* work
-redundantly to specify the BAG sensory neuron in *C. elegans*. Scoring it blind, with images from three
-microscopes, is what shaped the app. Thank you to Dr. Hudson, who proposed the project and provided the
-strains and the lab's 2022 images.
+Thank you to [Dr. Martin Hudson](https://facultyweb.kennesaw.edu/mhudso28/), my mentor. I worked in his lab
+for a year and a half, and he taught me many things about research. He proposed the BAG project and provided
+the strains and the lab's 2022 images.
+
+The demo worms are from Sun and Hobert 2021 ([Zenodo 5602160](https://doi.org/10.5281/zenodo.5602160),
+CC BY 4.0).
 
 ## License and citation
 
