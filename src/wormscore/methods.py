@@ -703,7 +703,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
-              saturation=()):
+              saturation=(), day_sentence=""):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
@@ -776,7 +776,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
         "compared only between images taken on the same microscope with the same settings." + mc_note
         # 1.27.0: how many spots and regions reached the detector maximum, by settings group and genotype
-        + "".join(" " + x for x in [_saturation_sentence(saturation)] if x)
+        + "".join(" " + x for x in [_saturation_sentence(saturation), day_sentence] if x)
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),
         "",
         "**Statistics.** "

@@ -100,6 +100,7 @@ def _image(row, inv, cfg):
         "file": r.get("file") or s.get("file", ""), "location": r.get("location_in_file", ""),
         "relative_path": s.get("relative_path", ""), "format": fmt,
         "acquired": r.get("acquired") or s.get("acquired") or "",
+        "acquired_day": s.get("acquired_day") or "",
         "system": r.get("system", ""), "microscope": s.get("model") or r.get("system", ""),
         "settings": settings, "parts": {what: value for what, value, _ in parts}, "part_keys": {what: key for what, _, key in parts},
         "scan": scan, "objective": " ".join(str(r.get("objective") or s.get("objective") or "").split()),
@@ -287,6 +288,8 @@ def _group(label, imgs, version, has_scan):
         _not_recorded_at_scan(version) if older_scan(version, ACQUIRED_SINCE) else IN_FILES
     if not days:
         shared.insert(1, ("Acquired", acquired))
+    from . import confounds
+    days_by = confounds.days_by_genotype(imgs, lambda i: i.get("acquired_day") or i["acquired"][:10])   # as Unblind
     columns = part_names + ([k for k in scan_kinds if any(n == k for n, *_ in differs)] if has_scan else [])
     vendor = "Leica LAS AF" if first["format"] == "Leica LIF" and first["microscope"] != first["system"] else first["format"]
     check = ""
@@ -301,6 +304,7 @@ def _group(label, imgs, version, has_scan):
             "genotypes": Counter(i["genotype"] for i in imgs).most_common(), "columns": columns,
             "show_zoom": any(i["zoom"] for i in imgs), "show_acquired": bool(days), "check": check,
             "show_objective": any(i["objective"] for i in imgs),
+            "days": days_by, "separate_days": confounds.separate_days(days_by),
             "microscope": first["microscope"], "settings": first["settings"]}
 
 
@@ -376,6 +380,7 @@ CSS = """
 .imgs td { white-space: nowrap; }
 .imgs td.file, .imgs td.wrap { white-space: normal; }
 .imgs td.file { overflow-wrap: anywhere; min-width: 12rem; }
+.imgs td.geno { min-width: 10rem; }      /* genotype names are long; wrapped to five lines they hid the rows */
 .imgs td.file span { display: block; color: var(--muted); font-size: var(--text-xs); }
 .imgs td.no { color: var(--warn); }
 .imgs td.same { color: var(--muted); }      /* the same in every image of the group: what differs reads first */
@@ -393,7 +398,9 @@ CSS = """
   .facts { break-inside: avoid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .wide { overflow: visible; }
   .imgs td.no { color: #111; }
-  .imgs td.obj { white-space: nowrap; padding-right: 14pt; }
+  .imgs td.obj { padding-right: 10pt; min-width: 9em; }
+  .imgs td.geno { min-width: 11em; }
+  .imgs td.file { min-width: 12em; }
   .notice { border-color: var(--line-strong); background: none; font-size: 8.5pt; }
   .intro { max-width: none; }
   .intro, .counts, .facts dl, .facts p { font-size: 8.5pt; }
@@ -525,7 +532,7 @@ def _group_html(g, rep, first):
     rows = []
     for i in g["images"]:
         cells = ([f"<td>{esc(i['code'])}</td>"] if after else []) + [
-            f'<td class="wrap">{esc(i["genotype"])}</td>', f'<td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>']
+            f'<td class="wrap geno">{esc(i["genotype"])}</td>', f'<td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>']
         if g["show_acquired"]:
             cells.append(f"<td>{esc(i['acquired'][:10] or NOT_RECORDED)}</td>")
         for c in g["columns"]:
@@ -544,15 +551,34 @@ def _group_html(g, rep, first):
     return f"""
 <section class="group{" first" if first else ""}">
   <h2>{esc(_group_name(g["label"]))} <span class="what">{esc(g["microscope"])}</span></h2>
-  <p class="counts">{n} image{"s" if n != 1 else ""}: {_genotype_counts(g)}.{f" Acquired {esc(g['acquired'])}." if g["show_acquired"] else ""}</p>
+  <p class="counts">{n} image{"s" if n != 1 else ""}: {_genotype_counts(g)}.{_acquired_text(g)}</p>
   <div class="facts">
     <div><h3>Same in all {n} images</h3><dl>{shared}</dl></div>
     <div><h3>Differs</h3>{differs}</div>
   </div>
+  {_days_html(g)}
   {_saturation_html(g)}
   {check}
   <div class="wide"><table class="imgs"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 </section>"""
+
+
+def _acquired_text(g):
+    """' Acquired 2026-10-16 to 2026-10-30.'"""
+    # the days of each genotype are listed one a line in the Imaging days notice when they differ (genotype names
+    # hold semicolons, so a list run into this line could not be read)
+    return f" Acquired {esc(g['acquired'])}." if g["show_acquired"] else ""
+
+
+def _days_html(g):
+    """A group whose genotypes share no imaging day (confounds.py)."""
+    if not g.get("separate_days"):
+        return ""
+    from . import confounds
+    each = "".join(f"<li><span>{esc(geno)}</span> {esc(confounds._days(d))}</li>" for geno, d in g["days"].items())
+    why = confounds.DAYS_WHY.replace("in that group", "in this group")
+    return (f'<div class="notice sat"><h3>Imaging days</h3><ul>{each}</ul>'
+            f'<p>The genotypes were imaged on different days, so {esc(why)}.</p></div>')
 
 
 def _bold_counts(text):

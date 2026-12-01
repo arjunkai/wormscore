@@ -52,6 +52,24 @@ when spots reach the detector maximum. No result number changes.
 - **Who is affected:** every project at its next Unblind: summary.txt gains the counts, and where a spot or region
   reached the maximum, a warning and a Methods sentence. No number changes.
 
+**Imaging days, stack edges and a shorter summary.** Found by checking the BAG project's results; each is one line,
+shown only when it applies.
+- When the genotypes of a settings group share no imaging day (BAG group J: every double mutant on 16 October,
+  every hlh-16 on 30 October), Unblind's summary warns and the Methods draft says so: day-to-day differences are
+  not controlled for brightness in that group. The settings report lists each genotype's days. The day is Scan
+  data's `acquired_day`; a project scanned before its reader read dates says the date was not recorded.
+- When a brightest spot is sharpest in the first or last plane (the stack may cut the cell off, which can look like
+  a missing or dim cell), the summary gives the count by genotype.
+- The stack-shape warning ("stack_sum_minus_bg is comparable only between stacks of the same shape") was one long
+  line per settings group, 13 in BAG, also when no region was outlined. It is now one line listing the groups, and
+  only when an outlined region's sum over planes is reported.
+- **Who is affected:** projects at their next Unblind where these apply; no number changes.
+
+**Browse images shows scores kept in scores.csv.**
+- Projects scored with early versions keep their scores in `scoring/scores.csv` only, and Browse images said "No
+  score was saved" for every code. It now reads them.
+- **Who is affected:** projects scored with early versions, after unblinding.
+
 **Browse images opens coded images whose blind set folder was deleted.**
 - After unblinding, a coded image whose folder under `blind/` was gone (deleted to save space) did not open; it is
   now read from its original file, as images not in the blind set are.
@@ -64,7 +82,7 @@ when spots reach the detector maximum. No result number changes.
   3:1, text 4.5:1). Dark mode and the scoring page are unchanged.
 - **Who is affected:** anyone using light mode; nothing else changes.
 
-The suite has 1,342 tests (1,314 in 1.26.32); docs/METHODS.md and the paper give the number.
+The suite has 1,348 tests (1,314 in 1.26.32); docs/METHODS.md and the paper give the number.
 
 ## 1.26.32
 

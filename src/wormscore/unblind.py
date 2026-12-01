@@ -355,15 +355,22 @@ def unblind(project, finished=False, anyway=False, log=print):
             tab[(r["settings_group"], r.get("score_n1_call", ""))].append(float(v))
     for (grp, call), vals in sorted(tab.items()):
         lines.append(f"  group {grp} {call:10s} {median(vals):10.1f} [{min(vals):.1f}-{max(vals):.1f}] (n={len(vals)})")
-    for grp, shapes in sorted(stack_shapes(counted).items()):
-        if len(shapes) > 1:
-            lines.append(f"  WARNING: group {grp} mixes stack shapes ({', '.join(f'{k}: {v}' for k, v in dict(shapes).items())}; planes x z-step um); "
-                         "stack_sum_minus_bg is comparable only between stacks of the same shape.")
+    # 1.27.0: one line for every group that mixes stack shapes, and only when a sum over planes is reported (an outlined
+    # region's stack_sum_minus_bg, per_neuron.csv); it was one long line per group, also when no region was outlined
+    from .confounds import stack_shape_line
+    lines += stack_shape_line(stack_shapes(counted), counted, len(sc["neurons"]))
     # 1.27.0: spots and regions at the detector maximum were counted but never reported; clipped spots make brightness
     # differences look smaller than they are (saturation.py)
     from . import saturation
     sat = saturation.by_group(project, counted, len(sc["neurons"]))
     lines += saturation.summary_lines(sat)
+    # 1.27.0: genotypes of a settings group imaged on different days, and brightest spots at the stack's edge (confounds.py)
+    from . import confounds
+    from .report import scan_record
+    inv_version = next((r.get("scanned_with") for r in opt(project / "outputs" / "inventory.csv") if r.get("scanned_with")), "")
+    day_summary, day_sentence = confounds.day_lines(project, counted, inv_version or scan_record(project)[0])
+    lines += day_summary
+    lines += confounds.edge_line(project, counted)
 
     un = cfg["unblinding"]
     ref, alt, cross = un["reference_genotype"], un["alternative"], set(un["allow_cross_microscope"])
@@ -742,7 +749,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
-        same_animal=(doubles, double_images), saturation=sat,
+        same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

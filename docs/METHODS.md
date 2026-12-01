@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,342 tests in 1.27.0; 1,314 after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,348 tests in 1.27.0; 1,314 after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -522,7 +522,9 @@ compared file modification times, which a copy or a touched file can change. Pro
 that keep the time comparison until they are unblinded again.
 
 **After unblinding** it lists the coded images from the key with their saved scores, and the images
-that were left out.
+that were left out. From 1.27.0 a project scored with an early version, which keeps its scores in
+`scoring/scores.csv` only, shows them too, and a coded image whose `blind/` folder was deleted is read from
+its original file as images not in the blind set are.
 
 The scoring server is unchanged and still never receives genotypes or file names. Projects that are
 never browsed produce the same files as before.
@@ -1076,6 +1078,19 @@ A clipped spot measures dimmer than it is, so where the brighter genotype's spot
 differences in that group are underestimated: the order of the genotypes holds, the size of the difference
 does not. A group where any spot or region reached the maximum gets a warning, and the Methods draft a
 sentence with the counts. The imaging settings report (section 4, Browse images) shows the same count.
+
+Also from 1.27.0, among the same counted images, each shown only when it applies:
+- **Imaging day.** For each settings group with two or more genotypes, the days each genotype was imaged
+  (`acquired_day` in inventory.csv, the day Scan data read). When every genotype has recorded days and no day is
+  shared by any two genotypes, the summary warns and the Methods draft says that day-to-day differences (laser
+  power, mounting) were not controlled for brightness in that group. A genotype with an image of unknown day
+  makes the summary say the date was not recorded at Scan data, with the version that scanned.
+- **Stack edge.** The number of brightest spots (candidate 1) sharpest in the first or last plane
+  (`best_z_at_stack_edge`), by genotype, when any is: the stack may cut the cell off, which can look like a
+  missing or dim cell.
+- **Stack shape.** One warning listing every settings group whose counted stacks differ in planes x z-step,
+  given only when an outlined region's `stack_sum_minus_bg` (a sum over planes, in per_neuron.csv) is reported.
+  Before 1.27.0 it was one line per group, also when no region was outlined.
 
 ### The results tables
 

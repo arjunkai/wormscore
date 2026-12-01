@@ -671,9 +671,9 @@ def test_the_expected_double_share_with_singles_above_one_half(model, expected):
 def test_warnings_for_stack_shapes_and_uneven_shares_left_out(base):
     text = summary(base)
     # group A: the 12-plane stack (A_wt_03) and 18 other counted stacks of 10 planes; group B all 10
-    (shapes,) = re.findall(r"WARNING: group A mixes stack shapes \((.*?); planes x z-step um\)", text)
-    assert sorted(shapes.split(", ")) == ["10 x 1.0: 18", "12 x 1.0: 1"]
-    assert "group B mixes" not in text
+    # 1.27.0: no region is outlined in this project, so no sum over planes is reported and the stack-shape warning
+    # (now one line for all groups) is not given; test_confounds.py tests the line itself
+    assert "mix shapes" not in text and "mixes stack shapes" not in text
     # length score: share of animals kept is ScopeA a 3/4, ab 4/5, ScopeB b 2/3, all others 1: 33 points apart
     assert text.count("WARNING: the share of animals left out differs by more than 20 points between groups") == 1
     # dendrite defect: an animal judged on one neuron in ScopeA a (a02) and ScopeB ab (B_ab_02): 0 to 33%

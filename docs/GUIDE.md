@@ -357,7 +357,7 @@ Unblinding writes to `outputs/unblinded/`:
 | File | Contents |
 |---|---|
 | `merged.csv` | scores, measurements and key, one row per image |
-| `summary.txt` | the results in plain text: counts of calls, penetrance and the tests, brightness by call within each settings group, how many brightest spots and outlined regions reached the detector maximum (a group where any did measures brightness differences too small), and any warnings |
+| `summary.txt` | the results in plain text: counts of calls, penetrance and the tests, brightness by call within each settings group, how many brightest spots and outlined regions reached the detector maximum (a group where any did measures brightness differences too small), whether a group's genotypes were imaged on different days, brightest spots at the stack's edge, and any warnings |
 | `per_neuron.csv` | one row per animal and neuron, for plotting |
 | `penetrance.csv` | animals with 0, 1, 2 ... affected neurons |
 | `fisher_tests.csv` | Fisher's exact tests within each microscope, Bonferroni-corrected |

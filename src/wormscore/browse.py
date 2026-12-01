@@ -337,7 +337,17 @@ class Browse:
                 return json.loads((self.path / "scoring" / name).read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 return {}
-        return load("scores.json").get(item_id), load("rois.json").get(item_id, [])
+        score = load("scores.json").get(item_id)
+        if score is None:
+            # 1.27.0: projects scored with early versions keep their scores in scoring/scores.csv only; Browse said
+            # "No score was saved" for every code of them
+            from .files import read_scores
+            f = self.path / "scoring" / "scores.csv"
+            row = next((r for r in (read_scores(f) if f.is_file() else []) if r.get("code") == item_id), None)
+            if row:
+                score = {k: v for k, v in row.items() if k != "code" and v not in ("", None)}
+                score.setdefault("saved", "")
+        return score, load("rois.json").get(item_id, [])
 
     # ------------------------------------------------------------ the record
     def record_view(self, item_id):
