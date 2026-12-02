@@ -79,3 +79,59 @@ document.addEventListener("keydown", e => {
     e.stopPropagation();
   }
 }, true);
+
+// Genotype names as typed by the user, with the genetic parts in italics (WormBase / CGC nomenclature,
+// Horvitz et al. 1979): gene names (flp-17, unc-86, lin-15B, Cbr-unc-119, sequence names such as F25B3.3)
+// with their alleles (unc-86(e1416), egl-1(n1084)/+), transgenes and rearrangements (otIs123, kyEx45,
+// nT1, with any [contents]), fusions to a reporter, which are italic as a whole (flp-17::GFP,
+// mec-7p::gfp, Pflp-17::gfp), and species (C. elegans). The rest stays roman: stages (L1 larvae),
+// protein names (FLP-17), strain names (N2) and other words. nomenclature.py has the same rules.
+const wsGeno = (() => {
+  // flp-17, lin-15B, mec-7p and Pmec-7 (promoter), Cbr-unc-119 (another species)
+  const GENE = /^(?:[A-Z][a-z]{2}-)?P?([a-z]{3,4})-\d+(?:\.\d+)?[A-Za-z]?$/;
+  const SEQ = /^(?=[^.]*\d)[A-Z][A-Z0-9]{2,}\.\d+[a-z]?$/;          // F25B3.3, ZK470.5
+  // transgenes otIs123, kyEx45, ieSi38; rearrangements mIn1, sDf1, mnDp1, nT1, qC1
+  const TG = /^[a-z]{1,4}(?:Is|Ex|Si|In|Df|Dp|T|C)\d+$/;
+  // words that look like a gene name but are not a gene class: "day-1 adults", "rep-2", "line-3"
+  const NOT_GENES = new Set(["day", "days", "rep", "line", "week", "hour"]);
+  const SPECIES = "(?:C\\.|Caenorhabditis) (?:elegans|briggsae|remanei|brenneri|japonica|inopinata|tropicalis)|(?:E\\.|Escherichia) coli";
+  const EL = "[A-Za-z0-9+][\\w.\\-'+]*(?:\\([^()\\s]*\\))?";      // one element, with its allele
+  // an element, then more joined by :: (a fusion) or / (the other chromosome), then any [contents]
+  const TOKEN = new RegExp(`(^|[^A-Za-z0-9_.\\-:/+])(${SPECIES}|${EL}(?:(?:::|/)${EL})*(?:\\[[^\\[\\]]*\\])?)`, "g");
+  const SPECIES_ONLY = new RegExp(`^(?:${SPECIES})$`);
+  const geneLike = el => {
+    const m = el.replace(/\([^()]*\)$/, "").match(GENE);
+    return (!!m && !NOT_GENES.has(m[1])) || SEQ.test(el.replace(/\([^()]*\)$/, ""));
+  };
+  const isGenetic = tok => {
+    if (SPECIES_ONLY.test(tok)) return true;
+    const body = tok.replace(/\[[^\[\]]*\]$/, "");
+    return TG.test(body) || body.split(/::|\//).some(geneLike);
+  };
+  // [{text, italic}] in order; joined, the texts give back the name unchanged
+  function parts(text) {
+    const s = String(text ?? ""), out = [];
+    let last = 0, m;
+    const add = (t, italic) => {
+      if (!t) return;
+      const prev = out[out.length - 1];
+      if (prev && prev.italic === italic) prev.text += t; else out.push({ text: t, italic });
+    };
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(s))) {
+      const start = m.index + m[1].length;
+      let tok = m[2], tail = "";
+      const t = tok.match(/[.\-']+$/);                              // a full stop after the name is not part of it
+      if (t) { tail = t[0]; tok = tok.slice(0, -tail.length); }
+      if (!tok || !isGenetic(tok)) continue;
+      add(s.slice(last, start), false);
+      add(tok, true);
+      last = start + tok.length;
+    }
+    add(s.slice(last), false);
+    return out;
+  }
+  // the name as page nodes for h(): text, with the genetic parts in <i>
+  const nodes = (h, text) => parts(text).map(p => p.italic ? h("i", {}, p.text) : p.text);
+  return { parts, nodes };
+})();

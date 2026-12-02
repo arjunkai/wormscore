@@ -358,12 +358,13 @@ function resultsCard(p) {
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
         h("th", { scope: "col" }, "Affected animals"))),
       h("tbody", {}, ...r.penetrance.map(x => h("tr", {}, many ? h("td", {}, x.system) : null,
-        h("th", { scope: "row" }, x.genotype), h("td", {}, pct(x)))))),
+        h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), h("td", {}, pct(x)))))),
     // one test reads as a sentence; several as a list
     r.tests.length ? h(r.tests.length > 1 ? "ul" : "div", { class: "r-tests" + (r.tests.length > 1 ? "" : " one") },
       ...r.tests.map(t => h(r.tests.length > 1 ? "li" : "p", {},
-      `${many ? t.system + ": " : ""}${t.a} vs ${t.b}: Fisher's exact p = ${t.p}` + (t.n > 1 ? `, corrected p = ${t.p_corr} (${t.n} tests)` : "")
-      + (t.role ? ` (${t.role})` : "")))) : null,
+      many ? t.system + ": " : "", wsGeno.nodes(h, t.a), " vs ", wsGeno.nodes(h, t.b), ": Fisher's exact ", h("i", {}, "p"), ` = ${t.p}`,
+      t.n > 1 ? [", corrected ", h("i", {}, "p"), ` = ${t.p_corr} (${t.n} tests)`] : null,
+      t.role ? ` (${t.role})` : null))) : null,
     h("p", { class: "r-sub" }, "The results folder has the full tables and a draft Methods text. Fill in the [brackets] in the Methods before you use it."));
 }
 
@@ -780,8 +781,8 @@ function autofluorCard(p, busy) {
   const af = p.autofluor, r = af.result;
   const row = r ? h("ul", { class: "pk-list" }, h("li", { class: "pk" }, h("div", { class: "pk-text" },
     h("b", {}, `${r.flagged} of ${plural(r.regions, "region")} also bright in ${r.channel}`),
-    h("span", { class: "pk-meta" }, [Object.entries(r.by_genotype).map(([g, v]) => `${g} ${v.flagged} of ${v.regions}`).join(", "),
-      r.checked.slice(0, 10)].join(" \u00b7 "))))) : null;
+    h("span", { class: "pk-meta" }, Object.entries(r.by_genotype).flatMap(([g, v], i) =>
+      [i ? ", " : "", ...wsGeno.nodes(h, g), ` ${v.flagged} of ${v.regions}`]), ` \u00b7 ${r.checked.slice(0, 10)}`)))) : null;
   return h("section", { class: "extra" },
     h("div", { class: "x-head" },
       h("div", {},
@@ -1453,10 +1454,10 @@ function previewText(pv, scanned, src) {
   if (!pv.folder_found) return ["warn", "Folder not found. Check the path or choose it with Browse."];
   if (!scanned || pv.images === null) return ["", "Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images."];
   const g = Object.entries(pv.genotypes).sort((a, b) => a[0].localeCompare(b[0]));
-  const parts = g.map(([k, n]) => `${k} ${n}`);
+  const parts = g.flatMap(([k, n], i) => [i ? ", " : "", ...wsGeno.nodes(h, k), ` ${n}`]);
   const unknown = pv.genotypes.UNKNOWN;
-  return [unknown ? "warn" : "ok", `${plural(pv.images, "scanned image")}: ${parts.join(", ") || "none"}`
-    + (pv.left_out ? `; ${pv.left_out} left out` : "") + (unknown ? `. ${unknown} match no rule.` : "")];
+  return [unknown ? "warn" : "ok", [`${plural(pv.images, "scanned image")}: `, ...(parts.length ? parts : ["none"]),
+    (pv.left_out ? `; ${pv.left_out} left out` : "") + (unknown ? `. ${unknown} match no rule.` : "")]];
 }
 
 async function openProjectSettings(section) {
@@ -1514,7 +1515,7 @@ async function openProjectSettings(section) {
         $$(".ps .pv").forEach((el, i) => {
           const [cls, text] = previewText(previews[i], r.scanned, model.sources[i]) || ["", ""];
           el.className = `pv ${cls}`;
-          el.textContent = text;
+          el.replaceChildren(...[text].flat());
         });
       } catch {     // a half-filled row: old counts would mislead, so say why there are none
         $$(".ps .pv").forEach((el, i) => {

@@ -154,7 +154,7 @@ def test_outcome_and_rank_sentences_correct_for_the_same_three_tests(with_refere
     text = statistics(with_reference)
     assert "Groups were compared by the same Fisher's exact tests (Bonferroni for 3 tests)." in text
     # 2 animals per group: C(4, 2) = 6 rearrangements, far below 100,000, so every test is exact
-    assert ("Genotypes were compared with the Mann-Whitney test on one value per animal, with the p-value exact "
+    assert ("Genotypes were compared with the Mann-Whitney test on one value per animal, with the _p_-value exact "
             "(every rearrangement of the pooled midranks), Bonferroni-corrected for 3 tests;") in text
     # "short" in neuron 1: wt 0 of 2, a 1 of 2, b 1 of 2, ab 2 of 2
     s = summary(with_reference)
@@ -194,7 +194,7 @@ def test_planned_pairs_one_sided_are_named_and_counted(rich_scan, tmp_path):
             "microscope, with Bonferroni correction for 2 tests.") in text
     assert "Groups were compared by the same Fisher's exact tests (Bonferroni for 2 tests)." in text
     assert ("Genotypes were compared with the one-sided Mann-Whitney test (whether the first genotype scores better) "
-            "on one value per animal, with the p-value exact (every rearrangement of the pooled midranks), "
+            "on one value per animal, with the _p_-value exact (every rearrangement of the pooled midranks), "
             "Bonferroni-corrected for 2 tests;") in text
     tests = read_csv(out / "fisher_tests.csv")
     assert [(t["genotype_a"], t["genotype_b"], t["n_tests"]) for t in tests] == [("ab", "a", "2"), ("b", "wt", "2")]
@@ -383,7 +383,7 @@ def test_rank_p_values_are_exact_up_to_100000_rearrangements():
     tests, text = rank_draft({"wt": WT10, "b": B9})
     # 10 and 9 animals: C(19, 9) = 92,378 rearrangements, not over 100,000
     assert [(t["p_method"], t["rearrangements"]) for t in tests] == [("exact", 92_378)]
-    assert ("with the p-value exact (every rearrangement of the pooled midranks), Bonferroni-corrected for 1 test;"
+    assert ("with the _p_-value exact (every rearrangement of the pooled midranks), Bonferroni-corrected for 1 test;"
             in text)
 
 
@@ -391,14 +391,14 @@ def test_rank_p_values_are_monte_carlo_above_100000_rearrangements():
     tests, text = rank_draft({"wt": WT10, "a": A10})
     # 10 and 10 animals: C(20, 10) = 184,756 rearrangements, over 100,000
     assert [(t["p_method"], t["rearrangements"], t["seed"]) for t in tests] == [("Monte Carlo", 100_000, 1404)]
-    assert ("with the p-value from 100,000 random rearrangements of the pooled midranks (seed 1404), "
+    assert ("with the _p_-value from 100,000 random rearrangements of the pooled midranks (seed 1404), "
             "Bonferroni-corrected for 1 test;") in text
 
 
 def test_rank_p_values_of_both_kinds_state_the_rule():
     tests, text = rank_draft({"wt": WT10, "a": A10, "b": B9})
     assert sorted(t["p_method"] for t in tests) == ["Monte Carlo", "exact"]
-    assert ("with the p-value exact when there were at most 100,000 rearrangements of the pooled midranks, otherwise "
+    assert ("with the _p_-value exact when there were at most 100,000 rearrangements of the pooled midranks, otherwise "
             "from 100,000 random rearrangements (seed 1404), Bonferroni-corrected for 2 tests;") in text
 
 
@@ -408,7 +408,7 @@ def test_a_test_with_every_value_equal_does_not_change_exact_wording():
     # The draft said "exact when there were at most 100,000 ..., otherwise from 100,000 random rearrangements".
     tests, text = rank_draft({"wt": [0] * 4, "c": [0] * 4, "b": [0] * 3 + [2] * 6})
     assert sorted(t["p_method"] for t in tests) == ["all values equal", "exact"]
-    assert ("with the p-value exact (every rearrangement of the pooled midranks), Bonferroni-corrected for 2 tests;"
+    assert ("with the _p_-value exact (every rearrangement of the pooled midranks), Bonferroni-corrected for 2 tests;"
             in text)
 
 

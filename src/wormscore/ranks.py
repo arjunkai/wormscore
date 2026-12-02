@@ -30,6 +30,8 @@ import math
 import re
 from collections import defaultdict
 
+from .nomenclature import as_markdown as gmd
+
 
 SCALE, COUNT = "scale", "count"
 RANK_TYPES = (SCALE, COUNT)
@@ -398,7 +400,7 @@ def methods_sentences(cfg, rank_tests, run=True, tables=()):
         if mine:
             n_kept = sum(r[KEPT_COLUMN] for r in mine)
             sentence += (f"{n_kept} animal{'s were' if n_kept != 1 else ' was'} kept this way ("
-                         + ", ".join(f"{r['genotype']} {r[KEPT_COLUMN]}" for r in mine)
+                         + ", ".join(f"{gmd(r['genotype'])} {r[KEPT_COLUMN]}" for r in mine)
                          + "). Because an animal with a neuron not assessed is kept only at the worst level, a "
                          "genotype with more neurons not assessed is shifted toward the worst level, which can make "
                          "this comparison significant with no real difference [discuss as a limitation]. ")
@@ -422,7 +424,7 @@ def methods_sentences(cfg, rank_tests, run=True, tables=()):
         direction = "" if alt == "two-sided" else \
             f"one-sided Mann-Whitney test (whether the first genotype {worse if alt == 'greater' else better})"
         sentence += (f"Genotypes were compared with the {direction or 'Mann-Whitney test'} on one value per animal, with the "
-                     f"p-value {how_p}, Bonferroni-corrected for {n} test{'s' if n != 1 else ''}; because a rank "
+                     f"_p_-value {how_p}, Bonferroni-corrected for {n} test{'s' if n != 1 else ''}; because a rank "
                      "test was used, normality was not tested. The effect size is the probability that an animal "
                      "of the first genotype " + ("has a higher count than" if q["type"] == COUNT else "scores worse than")
                      + " one of the second (ties counted half), with "

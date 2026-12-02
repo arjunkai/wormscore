@@ -368,7 +368,7 @@ function browseRow(w) {
     title: said, "aria-label": said, onclick: () => openWorm(w.code) },
     // Open image: one file, so each row is an image in it
     h("span", { class: "b-main" }, w.coded ? w.code : st.cfg.single ? w.location || w.file : w.file || w.code),
-    st.cfg.single ? null : h("span", { class: "b-sub" }, w.genotype || "no genotype"),
+    st.cfg.single ? null : h("span", { class: "b-sub" }, w.genotype ? wsGeno.nodes(h, w.genotype) : "no genotype"),
     w.coded || st.cfg.single ? null : h("span", { class: "b-sub" }, w.location),
     w.note ? h("span", { class: "b-note" }, w.note.startsWith("Left out") ? "Left out" : w.note) : null,
     af ? h("span", { class: "b-note" }, "Gut autofluorescence?") : null);
@@ -404,7 +404,8 @@ function renderInfo(r) {
   const lines = [h("p", { class: st.cfg.single ? "small" : "browse-note" }, note),
     h("dl", {}, ...r.info.flatMap(x => [h("dt", {}, x.k, x.k === "Settings group" ? wsHelp(h, "settings_group", "a settings group") : null),
       // a folder breaks after a separator, never inside a folder name
-      h("dd", {}, x.k === "Folder" ? (x.v.match(/[^\\/]*[\\/]?/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")]) : x.v)]),
+      h("dd", {}, x.k === "Folder" ? (x.v.match(/[^\\/]*[\\/]?/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")])
+        : x.k === "Genotype" ? wsGeno.nodes(h, x.v) : x.v)]),
       // 1.27.0: every field of the original file, on a page of its own (metadata.py). The last row of the image's
       // details, as OMERO.web keeps Original Metadata at the end of the image's Acquisition panel
       h("dt", {}, "Metadata"), h("dd", {}, h("a", { class: "b-link", href: `/metadata/${encodeURIComponent(st.code)}`,

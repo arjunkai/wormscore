@@ -292,10 +292,11 @@ def outcome_table(rows, cfg, oc, pool=False):
     return table
 
 
-def unassessed_parts(table):
-    """'control 0 of 3, mutant 2 of 3' (per microscope when there are several), from an outcome table."""
+def unassessed_parts(table, name=str):
+    """'control 0 of 3, mutant 2 of 3' (per microscope when there are several), from an outcome table. name:
+    how a genotype is written (nomenclature.as_markdown in the Methods draft)."""
     systems = {r["system"] for r in table}
-    return ", ".join((f"{r['system']} | " if len(systems) > 1 else "") + f"{r['genotype']} {r[UNASSESSED_COLUMN]} of "
+    return ", ".join((f"{r['system']} | " if len(systems) > 1 else "") + f"{name(r['genotype'])} {r[UNASSESSED_COLUMN]} of "
                      f"{r['animals']}" for r in table if r["animals"])
 
 

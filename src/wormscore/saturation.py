@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .files import read_csv
+from .nomenclature import as_markdown as gmd
 
 
 def counted_rows(merged_rows):
@@ -97,8 +98,8 @@ def methods_sentence(rows):
     parts = []
     for g in groups:
         each = [r for r in rows if r["settings_group"] == g]
-        spots = [f"{r['spots_at_max']} of {r['spots']} {r['genotype']} images" for r in each if r["spots"]]
-        regions = [f"{r['regions_at_max']} of {r['regions']} {r['genotype']} regions" for r in each if r["regions"]]
+        spots = [f"{r['spots_at_max']} of {r['spots']} {gmd(r['genotype'])} images" for r in each if r["spots"]]
+        regions = [f"{r['regions_at_max']} of {r['regions']} {gmd(r['genotype'])} regions" for r in each if r["regions"]]
         said = []
         if spots:
             said.append("the brightest spot reached the detector maximum in " + _list(spots))

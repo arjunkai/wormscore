@@ -27,6 +27,7 @@ from pathlib import Path
 
 from . import config as C
 from .files import append_log, plural, read_csv, write_csv
+from .nomenclature import as_markdown as gmd
 
 CUTOFF_SD = 3.0
 BLUE = re.compile(r"dapi|hoechst|blue|bfp|cfp|405|uv|auto", re.I)
@@ -197,7 +198,7 @@ def methods_sentence(project):
     s = summary(project)
     if not s:
         return ""
-    per = "; ".join(f"{g}, {v['flagged']} of {v['regions']}" for g, v in s["by_genotype"].items())
+    per = "; ".join(f"{gmd(g)}, {v['flagged']} of {v['regions']}" for g, v in s["by_genotype"].items())
     # review of 1.26.31: "brightest in blue" is Coburn's finding; Pincus shows the spectrum and the overlap with GFP
     return (f"{METHODS_HEAD} Gut granules fluoresce across the spectrum (Pincus et al. 2016, Aging (Albany NY) 8:889), brightest "
             "with a DAPI-type filter set (Coburn et al. 2013, PLoS Biol 11:e1001613), while the reporter does not. Each scored "

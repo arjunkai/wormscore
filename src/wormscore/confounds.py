@@ -15,6 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .files import read_csv
+from .nomenclature import as_markdown as gmd
 
 
 def days_by_genotype(rows, day_of):
@@ -88,7 +89,7 @@ def day_lines(project, rows, scanned_with=""):
                      f"Scan data{when}, so whether the genotypes were imaged on the same days is not known.")
     sentence = ""
     if split:
-        each = "; ".join(f"in settings group {g}, " + ", ".join(f"{geno} on {_days(d)}" for geno, d in by.items())
+        each = "; ".join(f"in settings group {g}, " + ", ".join(f"{gmd(geno)} on {_days(d)}" for geno, d in by.items())
                          for g, by in split)
         sentence = (f"The genotypes compared were imaged on different days ({each}), so day-to-day differences in "
                     "the microscope or mounting were not controlled for brightness.")

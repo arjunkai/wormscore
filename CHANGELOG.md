@@ -5,6 +5,24 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.28.1
+
+Gene names in italics, and the *p* of a test. No result number changes.
+
+- Genotype names show their genetic parts in italics, as the *C. elegans* nomenclature sets them (WormBase;
+  Horvitz et al. 1979): gene names with their alleles (*unc-86(e1416)*, *egl-1(n1084)/+*), transgenes and
+  balancers (*otIs123*, *nT1*), reporter fusions as a whole (*flp-17::GFP*, *mec-7p::gfp*) and species
+  (*C. elegans*). Stages (L1 larvae), protein names (FLP-17), strain names (N2) and other words stay upright.
+  This is on the home screen's Results card, the gut autofluorescence check and the image counts in Project
+  settings, and in Browse: the list, the image's details and All fields in the file.
+- The Results card writes Fisher's exact *p* in italics, as journal style has it (APA).
+- The Methods draft (`methods_text.md`) sets the same parts in Markdown italics (`_flp-17::GFP_`), in the
+  table of images and in every sentence that names a genotype, and writes `_p_-value`. `summary.txt` and the
+  CSV tables are plain text and do not change.
+- **Who is affected:** a project unblinded again after updating gets the italics in `methods_text.md`; no
+  name, number or test changes. Genotype names are typed freely, so a word that only looks like a gene name
+  (lowercase letters, a hyphen and a number) is set in italics too; day-1, rep-2 and line-3 stay upright.
+
 ## 1.28.0
 
 Open image: look at one microscope file in wormscore's viewer without making a project. No result number changes.

@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,359 tests in 1.28.0; 1,314 after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,401 tests in 1.28.1; 1,314 after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -1553,6 +1553,12 @@ that format (scan settings are read for Leica, Nikon and Olympus `.oir` files). 
 paragraph says, for each settings group where a brightest spot or outlined region reached the detector maximum,
 how many did per genotype and that brightness differences there are underestimated. Names and whether imaging was blind come from the `blinding` section of `config.json`
 (`coded_by`, `scored_by`, `imager_knew_genotype`); anything not set is left in [brackets] to fill in.
+From 1.28.1 genotype names have their genetic parts in Markdown italics (`_unc-86(e1416)_`, `_flp-17::GFP_`)
+and the rank tests' p-value is written `_p_-value`, as the C. elegans nomenclature and journal style set them
+(`nomenclature.py`; the app shows the same parts in italics, `wsGeno` in `static/terms.js`). Gene names,
+alleles, transgenes, rearrangements, reporter fusions as a whole and species names are italic; stages,
+protein names (FLP-17), strain names (N2) and other words are not. Genotype names are typed freely, so a
+word that only looks like a gene name (lowercase letters, a hyphen, a number) is set in italics too.
 Check every sentence before use.
 
 ## 9. Limits to state

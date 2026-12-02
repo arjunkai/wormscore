@@ -12,6 +12,7 @@ from pathlib import Path
 from . import __version__
 from . import config as C
 from . import ranks, stats
+from .nomenclature import as_markdown as gmd
 from .rescan import same_reading
 
 
@@ -98,7 +99,7 @@ def outcome_sentences(cfg, outcome_tests, run=True, tables=()):
         if mine:        # review of 1.26.31: penetrance depends on how many neurons were assessed
             k, n_all = sum(r[stats.UNASSESSED_COLUMN] for r in mine), sum(r["animals"] for r in mine)
             unit = "side" if stats.outcome_scope(cfg, oc) == "side" else "neuron"
-            compared_limit = (f" {k} of {n_all} animals had a {unit} not assessed ({stats.unassessed_parts(mine)}). An "
+            compared_limit = (f" {k} of {n_all} animals had a {unit} not assessed ({stats.unassessed_parts(mine, gmd)}). An "
                               f"animal with fewer {unit}s assessed has fewer chances to be counted defective, so this "
                               f"share depends on how many {unit}s were assessed [discuss as a limitation].")
         else:
@@ -159,13 +160,13 @@ def interaction_sentence(cfg, interaction_tests, run=True, wild_type=None):
     ref = cfg["unblinding"]["reference_genotype"]
     wt = ("Mani et al. define the models for fitness relative to the wild type; here they were applied to the share "
           "of unaffected animals (1 - P), taking the wild type as never affected"
-          + (f" [{ref}: " + ", ".join(f"{k} affected on {s}" for s, k in sorted(wild_type.items()))
+          + (f" [{gmd(ref)}: " + ", ".join(f"{k} affected on {s}" for s, k in sorted(wild_type.items()))
              + ", so the expected value there is not Mani et al.'s; discuss]" if wild_type else "") + ". ")
     corrected = (f", Bonferroni-corrected for {n} test{'s' if n != 1 else ''} (one per microscope)" if n > 1 else "")
     out = [f"Genetic interaction was {'tested' if interaction_tests else 'to be tested'} with the {ia['model']} model "
            "(Mani et al. 2008, PNAS 105:3461), "
-           f"{pre}. The {what} expected in {ia['double']} was {FORMULAS[ia['model']]}, where P1 and P2 are the "
-           f"observed shares in {ia['single_a']} and {ia['single_b']}. " + wt
+           f"{pre}. The {what} expected in {gmd(ia['double'])} was {FORMULAS[ia['model']]}, where P1 and P2 are the "
+           f"observed shares in {gmd(ia['single_a'])} and {gmd(ia['single_b'])}. " + wt
            + ("It could not be tested: the three genotypes did not all have assessed animals"
               + (" in the data." if ia["outcome"] in cfg["unblinding"]["allow_cross_microscope"]
                  else " on the same microscope.") if not interaction_tests else
@@ -204,8 +205,8 @@ def fisher_sentence(cfg, tests, run=True):
     if not n:
         return ("The share of affected animals could not be compared: no planned pair of genotypes had counted "
                 "animals to compare (summary.txt).")
-    who = ("; ".join(f"{a} vs {b}" for a, b in un["comparisons"]) if un["comparisons"] else
-           f"each genotype vs {un['reference_genotype']}" if un["reference_genotype"] else "every pair of genotypes")
+    who = ("; ".join(f"{gmd(a)} vs {gmd(b)}" for a, b in un["comparisons"]) if un["comparisons"] else
+           f"each genotype vs {gmd(un['reference_genotype'])}" if un["reference_genotype"] else "every pair of genotypes")
     alt = un["alternative"]
     if alt == "two-sided":
         how = f"two-sided Fisher's exact test ({who})"
@@ -263,7 +264,7 @@ def images_table(key_rows, excluded_rows, notes, models=None):
         objs = [o for o in objs if same_reading("", o) == o or same_reading("", o) not in objs]
         srcs = sorted({r["source"] for r in key_rows if (r["genotype"], r["system"]) == (g, s)})
         src = "; ".join(x + ("*" if x in notes else "") for x in srcs) or "[source]"
-        rows.append(f"| {g} | {named(g, s)} | {'; '.join(' '.join(o.split()) for o in objs)} | {src} | {inc[(g, s)]} | {exc[(g, s)]} |")
+        rows.append(f"| {gmd(g)} | {named(g, s)} | {'; '.join(' '.join(o.split()) for o in objs)} | {src} | {inc[(g, s)]} | {exc[(g, s)]} |")
     rows += [""] + [f"*{name}: {note}" for name, note in sorted(notes.items())]
     return rows
 

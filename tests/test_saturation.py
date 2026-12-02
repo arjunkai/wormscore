@@ -43,7 +43,7 @@ def test_counts_by_group_and_genotype_from_the_brightest_spot_and_the_outlined_r
     assert any(x.startswith("WARNING: in group J") and "underestimated" in x and "still measures brighter" in x for x in lines)
     sentence = S.methods_sentence(list(got.values()))
     assert sentence.startswith("In settings group J, the brightest spot reached the detector maximum in 0 of 15 double "
-                               "images and 26 of 32 hlh-16 images")      # genotypes in alphabetical order, as the summary
+                               "images and 26 of 32 _hlh-16_ images")      # genotypes in alphabetical order, as the summary
     assert "underestimated" in sentence
 
 

@@ -28,6 +28,7 @@ from pathlib import Path
 from . import __version__
 from . import checkreading as CR
 from . import readers as R
+from .nomenclature import as_html as genotype_html
 from .pages import esc, logo_svg, page
 
 MAX_ROWS = 50000          # a Leica file's series has a few thousand; this only stops a runaway file
@@ -504,7 +505,7 @@ def page_html(project_name, item, img, cfg, theme="dark", d=None, download_href=
     d = d or collect(item, img, cfg)
     name, rows, vendor, fields, why, field_error = d["name"], d["rows"], d["vendor"], d["fields"], d["why"], d["field_error"]
     facts = d["facts"]
-    facts_html ="".join(f'<div{" class=\"whole\"" if k == "File" else ""}><dt>{esc(k)}</dt><dd>{esc(str(v))}</dd></div>'
+    facts_html ="".join(f'<div{" class=\"whole\"" if k == "File" else ""}><dt>{esc(k)}</dt><dd>{genotype_html(v) if k == "Genotype" else esc(str(v))}</dd></div>'
                          for k, v in filter(None, facts) if v)
     software = vendor[0] if vendor else ""
     # 1.28.0: a value the file does not hold is muted, so it reads as absent and not as data
