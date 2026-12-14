@@ -93,7 +93,7 @@ microscope under `saturation_value` in `config.json`.
     FV3000 and an FV4000 file (1.26.24): every value matched, except that the FV4000's time zone was not
     shown (fixed in 1.26.24, below).
   - NIS-Elements Viewer, on five more Nikon files (1.26.24): an A1plus confocal, a swept-field camera
-    file, a CSU-W1 spinning disk with C. elegans, and two old files saved by NIS-Elements 2.30. Every
+    file, a CSU-W1 spinning disk with _C. elegans_, and two old files saved by NIS-Elements 2.30. Every
     value matched, except that the old files' reporter wavelengths were not read (fixed in 1.26.24,
     below).
 
@@ -817,7 +817,7 @@ identity channels label the same cells, so a slope against one alone also picks 
 
 ### Gut autofluorescence check
 
-Optional, after unblinding. C. elegans gut granules fluoresce across the spectrum, brightest with a
+Optional, after unblinding. _C. elegans_ gut granules fluoresce across the spectrum, brightest with a
 DAPI-type filter set (Coburn et al. 2013, PLoS Biol 11:e1001613), and also in green, where they overlap GFP
 (Pincus et al. 2016, Aging (Albany NY) 8:889). Before the review of 1.26.31 Pincus et al. was cited for "brightest in blue" too; that is
 Coburn et al.'s finding.
@@ -1554,7 +1554,7 @@ paragraph says, for each settings group where a brightest spot or outlined regio
 how many did per genotype and that brightness differences there are underestimated. Names and whether imaging was blind come from the `blinding` section of `config.json`
 (`coded_by`, `scored_by`, `imager_knew_genotype`); anything not set is left in [brackets] to fill in.
 From 1.28.1 genotype names have their genetic parts in Markdown italics (`_unc-86(e1416)_`, `_flp-17::GFP_`)
-and the rank tests' p-value is written `_p_-value`, as the C. elegans nomenclature and journal style set them
+and the rank tests' p-value is written `_p_-value`, as the _C. elegans_ nomenclature and journal style set them
 (`nomenclature.py`; the app shows the same parts in italics, `wsGeno` in `static/terms.js`). Gene names,
 alleles, transgenes, rearrangements, reporter fusions as a whole and species names are italic; stages,
 protein names (FLP-17), strain names (N2) and other words are not. Genotype names are typed freely, so a
