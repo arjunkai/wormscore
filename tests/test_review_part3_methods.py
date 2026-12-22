@@ -18,6 +18,7 @@ from wormscore.demo import PX_UM, Z_UM, make_demo
 from wormscore.files import write_csv
 from wormscore.pipeline import inventory, prepare, read_csv
 from wormscore.unblind import unblind
+from wormscore.shares import share
 
 from test_autofluor import with_blue
 from test_results_options import edit_config, write_scores
@@ -159,7 +160,7 @@ def test_outcome_and_rank_sentences_correct_for_the_same_three_tests(with_refere
     # "short" in neuron 1: wt 0 of 2, a 1 of 2, b 1 of 2, ab 2 of 2
     s = summary(with_reference)
     for g, k in (("a", 1), ("ab", 2), ("b", 1), ("wt", 0)):
-        assert f"  {SYSTEM} | {g}: {k}/2 ({50.0 * k}%); left out: 0 no visible neuron, 0 unclear, 0 incomplete" in s
+        assert f"  {SYSTEM} | {g}: {k}/2 ({share(k, 2)}); left out: 0 no visible neuron, 0 unclear, 0 incomplete" in s
 
 
 def test_the_interaction_on_one_microscope_is_not_corrected_and_states_the_verdict(with_reference):

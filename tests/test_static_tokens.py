@@ -99,7 +99,18 @@ def test_light_mode_edges_are_as_clear_as_dark_modes():
         assert _contrast(t["--line-input"], t["--panel"]) >= 3 and _contrast(t["--line-input"], t["--bg"]) >= 3
     assert _contrast(light["--line-strong"], light["--bg"]) >= 0.95 * _contrast(dark["--line-strong"], dark["--bg"])
     assert _contrast(light["--line"], light["--panel"]) >= _contrast(dark["--line"], dark["--panel"])
-    for sel, prop in ((".step", "border: 1px solid var(--line-strong)"), (".extra", "border: 1px dashed var(--line-strong)"),
+    for sel, prop in ((".step", "border: 1px solid var(--line-strong)"), (".extra", "border: 1px solid var(--line-strong)"),
                       (".btn", "border: 1px solid var(--line-strong)"), (".num", "border: 2px solid var(--line-strong)"),
                       (".f-input", "border: 1px solid var(--line-input)")):
         assert prop in re.search(r"(?m)^" + re.escape(sel) + r" \{([^}]*)\}", css).group(1), sel
+
+
+def test_red_words_on_a_red_tint_pass_at_rest_and_pointed_at():
+    """A tinted button deepens under the pointer and sits on several surfaces: each is worked out."""
+    mix = lambda a, b, share: "#" + "".join(f"{round(int(a[i:i + 2], 16) * share + int(b[i:i + 2], 16) * (1 - share)):02x}"
+                                            for i in (1, 3, 5))
+    css = (STATIC / "home.css").read_text(encoding="utf-8")
+    for theme in (_tokens(css, ':root, [data-theme="dark"]'), _tokens(css, '[data-theme="light"]')):
+        for surface in ("--panel", "--raised", "--bg"):
+            for tint in (0.14, 0.22):
+                assert _contrast(theme["--danger-text"], mix(theme["--danger"], theme[surface], tint)) >= 4.5

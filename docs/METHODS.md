@@ -1133,7 +1133,14 @@ first: not known", not guessed.
 Per microscope and genotype: the number of animals with 0, 1, 2, ... affected neurons (a neuron is
 affected when its call is one of `defect_calls`), the share with at least one (penetrance), and the
 share affected for each neuron. Animals with a neuron left uncalled are counted separately and left
-out of the percentages.
+out of the percentages. The penetrance has its 95% Wilson score interval (`ci95_low_pct`,
+`ci95_high_pct`; Wilson 1927, J Am Stat Assoc 22:209), and so has each group's share in
+`question_outcomes.csv`. Before 1.29.0 the interval was given only with a second definition or with
+pooling over microscopes.
+
+The tables keep one decimal. The summary, the Results card and the draft give whole percentages, with
+one decimal under 10% and over 90% (Cole 2015, Arch Dis Child 100:608, Table 1), each worked out from
+the counts.
 
 #### fisher_tests.csv
 
@@ -1343,9 +1350,9 @@ correction nor any microscope's result but the first.
 All in `unblinding`, all off by default.
 
 **`secondary_defect_calls`:** a second definition of "affected" (for example dim or missing, when the
-primary `defect_calls` is missing only). It is reported per microscope with 95% Wilson score intervals
-(Wilson 1927, J Am Stat Assoc 22:209; recommended for small samples by Brown, Cai and DasGupta 2001,
-Stat Sci 16:101) and
+primary `defect_calls` is missing only). It is reported per microscope with 95% Wilson score intervals,
+as the primary definition is (recommended for small samples by Brown, Cai and DasGupta 2001,
+Stat Sci 16:101), and
 is never pooled over microscopes. It is tested (Fisher's exact, within one microscope) only if
 `test_secondary` is true. Use this when one call (such as dim) depends on brightness, which is not
 comparable between microscopes, while another (present or missing) is.

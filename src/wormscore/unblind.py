@@ -14,6 +14,7 @@ from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
 from .files import append_log, local_time, read_csv, recorded, write_csv  # noqa: F401  (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
+from .shares import share
 
 
 # The results files unblinding writes besides merged.csv, summary.txt and methods_text.md (other steps, such as
@@ -211,6 +212,12 @@ def verdict(t, ia):
         return "not supported (not significant)"
     return "supported" if t["observed_vs_expected"] == ia["expected_direction"] else \
         "not supported: significant in the other direction"
+
+
+def of_animals(p):
+    """'3/4 (75%, 95% CI 30 to 95)' from a row of a penetrance table; '0/0' for a group with no animals."""
+    k, n = p["animals_any_affected"], p["animals"]
+    return f"{k}/{n}" + (f" ({share(k, n)})" if n else "")
 
 
 def fmt_p(t):
@@ -413,10 +420,10 @@ def unblind(project, finished=False, anyway=False, log=print):
                 t["outcome_role"] = "primary" if measure == primary and first else "secondary"
         return rows
 
-    pen = stats.penetrance(counted, cfg)
+    pen = stats.with_ci(stats.penetrance(counted, cfg))     # every share with its interval, not only with a second definition
     extra = bool(un["secondary_defect_calls"] or cross)
     if extra:
-        pen = [{"definition": "primary", **r} for r in stats.with_ci(pen)]
+        pen = [{"definition": "primary", **r} for r in pen]
     pen_test = pen
     if "calls" in cross:
         pen_test = [{"definition": "primary, pooled over microscopes", **r}
@@ -438,10 +445,8 @@ def unblind(project, finished=False, anyway=False, log=print):
     lines.append("Penetrance (animals with at least one affected neuron; outputs/unblinded/penetrance.csv):")
     for p in pen_rows:
         label = f"[{p['definition']}] " if extra else ""
-        ci = f", 95% CI {p['ci95_low_pct']} to {p['ci95_high_pct']}" if "ci95_low_pct" in p else ""
-        lines.append(f"  {label}{p['system']} | {p['genotype']}: {p['animals_any_affected']}/{p['animals']} "
-                     f"({p['penetrance_pct']}%{ci})" + (f", {p['animals_incomplete']} with a neuron uncalled"
-                                                       if p["animals_incomplete"] else "")
+        lines.append(f"  {label}{p['system']} | {p['genotype']}: {of_animals(p)}"
+                     + (f", {p['animals_incomplete']} with a neuron uncalled" if p["animals_incomplete"] else "")
                      + (f"; microscopes {p['microscopes']}" if "microscopes" in p else ""))
     if un["secondary_defect_calls"] and not un["test_secondary"]:
         lines.append("  The secondary definition is descriptive only (no test) and is never pooled over microscopes.")
@@ -466,8 +471,8 @@ def unblind(project, finished=False, anyway=False, log=print):
 
     outcome_rows, outcome_tests, by_outcome = [], [], {"calls": pen_test}
     for oc in un["question_outcomes"]:
-        t = stats.outcome_table(counted, cfg, oc)
-        t_test = stats.outcome_table(counted, cfg, oc, pool=True) if oc["name"] in cross else t
+        t = stats.with_ci(stats.outcome_table(counted, cfg, oc))
+        t_test = stats.with_ci(stats.outcome_table(counted, cfg, oc, pool=True)) if oc["name"] in cross else t
         by_outcome[oc["name"]] = t_test
         rows_oc = t + (t_test if t_test is not t else [])
         if notes:
@@ -485,8 +490,8 @@ def unblind(project, finished=False, anyway=False, log=print):
                      + (": tests POOL genotypes over microscopes (allowed in config); a test is marked when "
                         "its genotypes come from different microscopes:" if t_test is not t else ":"))
         for p in rows_oc:
-            lines.append(f"  {p['system']} | {p['genotype']}: {p['animals_any_affected']}/{p['animals']} "
-                         f"({p['penetrance_pct']}%); left out: {p['left_out_no_visible_neuron']} no visible "
+            lines.append(f"  {p['system']} | {p['genotype']}: {of_animals(p)}; "
+                         f"left out: {p['left_out_no_visible_neuron']} no visible "
                          f"neuron, {p['left_out_unclear']} unclear, {p['animals_incomplete']} incomplete"
                          + (f"; microscopes {p['microscopes']}" if "microscopes" in p else ""))
         shares = [p[stats.UNASSESSED_COLUMN] / p["animals"] for p in t_test if p["animals"] and stats.UNASSESSED_COLUMN in p]

@@ -5,6 +5,27 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## Unreleased
+
+An interval beside every penetrance, and what scoring after Unblind means. No count, test or *p*-value changes.
+
+- **Every penetrance has its 95% interval** (Wilson 1927), as [SOURCES](docs/SOURCES.md) already said: in
+  `summary.txt`, on the Results card, and in `penetrance.csv` and `question_outcomes.csv` (`ci95_low_pct`,
+  `ci95_high_pct`). It was given only with a second definition or with pooling over microscopes. The Methods
+  draft says so in one sentence.
+- **Percentages are rounded as published tables are** (Cole 2015): 75%, not 75.0%, with one decimal under 10%
+  and over 90%. The CSV tables keep one decimal.
+- **After Unblind, the Score step no longer says that genotypes stay hidden**, nor is it offered as the next
+  step. Scoring stays possible; the step says that scores saved from then on are marked as not blind, as
+  `merged.csv` and the Methods draft already mark them (Holman et al. 2015; ARRIVE 2.0).
+- Red words on red buttons and choices are easier to read (4.5:1 or more, also while pointed at), and so are
+  the hints in empty fields on the scoring page. The second-scorer card has a plain edge, not a dashed one.
+- README: the picture of the demo video shows on PyPI too.
+- **Who is affected:** a project unblinded again after updating gets the intervals and the new rounding in
+  `summary.txt`, two more columns in the two tables, and one more sentence in `methods_text.md`. The Results
+  card shows them at once, worked out from the counts already saved. A script that reads the tables by column
+  name is not affected; one that reads columns by position should be checked.
+
 ## 1.28.1
 
 Gene names in italics, and the *p* of a test. No result number changes.

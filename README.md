@@ -24,7 +24,7 @@ statistics. You score coded images without knowing the genotype; wormscore keeps
 the cells, and writes the tables, the tests and a draft Methods paragraph when you unblind.
 
 <p align="center">
-  <a href="https://wormscore.org/#how"><img src="docs/img/demo-video.jpg" width="720" alt="Watch a one-minute screen recording of a project from start to finish, on wormscore.org"></a><br>
+  <a href="https://wormscore.org/#how"><img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/demo-video.jpg" width="720" alt="Watch a one-minute screen recording of a project from start to finish, on wormscore.org"></a><br>
   <sub>One minute, no sound: a project from start to finish, on <a href="https://wormscore.org/#how">wormscore.org</a>.</sub>
 </p>
 

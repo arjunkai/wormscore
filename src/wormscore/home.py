@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import __version__
 from . import update as U
+from .shares import share
 from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports, read_body_first
 
 SETTINGS = Path.home() / ".wormscore.json"
@@ -239,7 +240,8 @@ def results_summary(p, scored, coded):
     out = Path(p) / "outputs" / "unblinded"
     try:
         pen = [{"system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
-                "affected": int(r["animals_any_affected"]), "pct": r["penetrance_pct"]}
+                "affected": int(r["animals_any_affected"]),
+                "share": share(int(r["animals_any_affected"]), int(r["animals"]))}
                for r in _csv_rows(out / "penetrance.csv") if r.get("genotype")]
         tests = []
         for r in (_csv_rows(out / "fisher_tests.csv") if (out / "fisher_tests.csv").is_file() else []):

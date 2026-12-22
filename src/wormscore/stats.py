@@ -14,18 +14,17 @@ from statistics import median
 from scipy.optimize import minimize
 from scipy.stats import binomtest, chi2, fisher_exact, norm
 
+from .shares import wilson_bounds
+
 ROI_COLS = ("area_um2", "mean_best_minus_bg", "stack_sum_minus_bg", "saturated_px_mip")
 POOLED = "all microscopes"
 CROSS_WARNING = "microscopes differ between genotypes"
 
 
 def wilson(k, n, z=1.959964):
-    """95% Wilson score interval for k of n, in percent."""
-    if not n:
-        return "", ""
-    p, d = k / n, 1 + z * z / n
-    c, h = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return round(100 * max(0.0, c - h), 1), round(100 * min(1.0, c + h), 1)
+    """95% Wilson score interval for k of n, in percent, for the tables (one decimal)."""
+    bounds = wilson_bounds(k, n, z)
+    return tuple(round(b, 1) for b in bounds) if bounds else ("", "")
 
 
 def group_key(r, pool):

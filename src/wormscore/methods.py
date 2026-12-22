@@ -220,10 +220,11 @@ def fisher_sentence(cfg, tests, run=True):
 def definition_sentences(cfg):
     un, sc = cfg["unblinding"], cfg["scoring"]
     out = [f"An animal was affected if at least one neuron was called {_or(sc['defect_calls'])}"
-           + (" (primary definition)." if un["secondary_defect_calls"] else ".")]
+           + (" (primary definition)." if un["secondary_defect_calls"] else ".")
+           + " The share of affected animals (penetrance) is given with its 95% Wilson score interval (Wilson 1927)."]
     if un["secondary_defect_calls"]:
         out.append(f"A secondary definition counted an animal as affected if any neuron was called "
-                   f"{_or(un['secondary_defect_calls'])}; it was reported with 95% Wilson score intervals (Wilson 1927) within each "
+                   f"{_or(un['secondary_defect_calls'])}; it was reported within each "
                    "microscope only, because brightness-based calls are not comparable between microscopes"
                    + ("." if not un["test_secondary"] else ", and tested only within one microscope."))
     if un["allow_cross_microscope"]:

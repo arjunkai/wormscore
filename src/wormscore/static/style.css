@@ -17,6 +17,7 @@
   --warn: #e0a84a;
   --warn-soft: rgba(224, 168, 74, .14);
   --danger: #ff6b6b;
+  --danger-text: #ff8f8f;
   --run: #5aa9ff;
   --run-soft: rgba(90, 169, 255, .14);
   /* region colours, also read by app.js for the outlines drawn on the image */
@@ -188,6 +189,8 @@ select, textarea {
   background: var(--raised); border: 1px solid var(--line-input); border-radius: var(--radius); padding: 4px 6px;
 }
 textarea { width: 100%; resize: vertical; }
+/* as on the home screen: the faint grey, not the browser's half-transparent text */
+::placeholder { color: var(--faint); opacity: 1; }
 /* Notes: one line until you type more; it grows with the text (up to about 8 lines) */
 #scoreForm textarea[name="notes"] { display: block; resize: none; overflow-y: auto; max-height: 11em; line-height: 1.4; }
 select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
@@ -237,7 +240,7 @@ fieldset.neuron > select.side { position: absolute; top: -19px; right: 10px; wid
 .btn { padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--raised); cursor: pointer; }
 .btn:hover { background: var(--hover); }
 /* soft red, as on the home screen: only for what cannot be undone */
-.btn.danger { color: var(--danger); font-weight: 600;
+.btn.danger { color: var(--danger-text); font-weight: 600;
   background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .btn.danger:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 

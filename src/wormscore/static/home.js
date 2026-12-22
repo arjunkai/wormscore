@@ -348,7 +348,7 @@ function resultsCard(p) {
   const r = p.results;
   const systems = [...new Set(r.penetrance.map(x => x.system))];
   const many = systems.length > 1;
-  const pct = x => `${x.affected}/${x.animals} (${x.pct}%)`;
+  const share = x => `${x.affected}/${x.animals}` + (x.share ? ` (${x.share})` : "");
   return h("section", { class: "results-card", "aria-labelledby": "resHead" },
     h("div", { class: "r-top" },
       h("h3", { id: "resHead" }, "Results"),
@@ -358,7 +358,7 @@ function resultsCard(p) {
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
         h("th", { scope: "col" }, "Affected animals"))),
       h("tbody", {}, ...r.penetrance.map(x => h("tr", {}, many ? h("td", {}, x.system) : null,
-        h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), h("td", {}, pct(x)))))),
+        h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), h("td", {}, share(x)))))),
     // one test reads as a sentence; several as a list
     r.tests.length ? h(r.tests.length > 1 ? "ul" : "div", { class: "r-tests" + (r.tests.length > 1 ? "" : " one") },
       ...r.tests.map(t => h(r.tests.length > 1 ? "li" : "p", {},
@@ -410,7 +410,8 @@ function renderMain(d) {
   const s1 = stepRunning("scan") ? "running" : msScan || fsScan ? "next" : scanned ? "done" : "next";
   const sF = f?.changed_after_lock ? "changed" : formDone ? "done" : scanned ? "next" : "wait";
   const s2 = building ? "running" : msBuild || fsBuild ? "next" : built ? "done" : scanned && formDone && !msScan ? "next" : "wait";
-  const s3 = building ? "wait" : built ? (allScored ? "done" : ms || fs ? "wait" : "next") : "wait";
+  // after Unblind scoring stays possible, but it is not the next step: those scores are not blind (Holman 2015)
+  const s3 = building ? "wait" : built ? (allScored ? "done" : ms || fs ? "wait" : p.unblinded ? "open" : "next") : "wait";
   const s4 = stepRunning("unblind") ? "running" : p.unblinded ? "done" : allScored ? "next" : "wait";
 
   const steps = h("ol", { class: "steps" },
@@ -437,10 +438,13 @@ function renderMain(d) {
       msBuild && built && !building ? warnNote("The markers changed. Rebuild, keeping the current codes, to use them.")
         : fsBuild && built && !building ? warnNote("The image folders or rules changed. Rebuild to use them.")
         : sc.length && built && !building ? scanNote(sc) : null),
-    stepCard(4, s3, ["Score", wsHelp(h, "score", "Score")], "Score each coded image. File names and genotypes stay hidden.",
+    stepCard(4, s3, ["Score", wsHelp(h, "score", "Score")], p.unblinded
+        ? "The genotypes have been revealed. Scores you save from now on are marked as not blind; report them separately."
+        : "Score each coded image. File names and genotypes stay hidden.",
       building ? "Available when the blind set is built." : built ? `Scored ${p.scored} of ${p.coded}.` : null,
       [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score,
-         title: !built && !building ? "Build the blind set first." : null },
+         title: !built && !building ? "Build the blind set first."
+           : p.unblinded ? "Scores saved now are marked as not blind" : null },
         allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring"),
        p.scored && !p.unblinded && !p.package ? h("button", { class: "btn subtle", "data-k": "interim", disabled: busy,
          title: "Totals of your answers so far, all images together", onclick: interimReport }, "Interim totals...") : null],
