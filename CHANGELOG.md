@@ -5,11 +5,12 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
-## Unreleased
+## 1.29.0
 
-An interval beside every penetrance, what scoring after Unblind means, and what a check of the whole job from New
-project to the Methods draft found: genotype rules that match nothing, and a draft that said more than was done.
-No test or *p*-value is worked out differently.
+What a check of the whole job, from New project to the Methods draft, found: genotype rules that match nothing or the
+wrong images, a draft that said more than was done, and drawn regions measured a little too large. New: a third
+brightness range for dim cells, a rule for which neuron is which, and an interval beside every penetrance.
+No test or *p*-value is worked out differently. A project already built keeps how its drawn regions are measured.
 
 - **A genotype rule that matches no image is said**, and so are images that match no rule: on the Scan data
   card, in the scan's log, before the blind set is built, and in Project settings. The scan also gives the number
