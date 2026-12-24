@@ -11,6 +11,7 @@ import PIL
 import pytest
 from PIL import Image, features
 
+from test_grainy_cells import built_by_1_29_0
 from wormscore import pipeline
 from wormscore.demo import make_demo
 from wormscore.pipeline import inventory, prepare
@@ -48,11 +49,14 @@ def test_saving_together_writes_the_same_bytes_as_one_at_a_time(tmp_path, monkey
                     reason="the stored values were taken with another Pillow or zlib, which may compress differently")
 @pytest.mark.parametrize("kind", ("plain", "identity"))
 def test_the_blind_set_is_byte_for_byte_what_1_26_17_wrote(tmp_path, monkeypatch, kind):
-    got = build(tmp_path, kind, kind == "identity", monkeypatch)
-    # a new blind set also notes its Faint range and its outline rule; without those two lines it is the same
+    build(tmp_path, kind, kind == "identity", monkeypatch)
+    # 1.29.1 suggests more cells in a blind set with new codes. One built before is built again to the bytes it had
+    p = built_by_1_29_0(tmp_path / kind)
+    got = {f.relative_to(p / "blind").as_posix(): f.read_bytes() for f in sorted((p / "blind").rglob("*")) if f.is_file()}
+    # 1.29.0 also notes its Faint range and its outline rule; without those two lines it is the same
     for n in [n for n in got if n.endswith("meta.json")]:
         meta = json.loads(got[n])
-        assert meta.pop("outline_rule") == "centre" and len(meta.pop("faint_range")) == 2
+        assert meta.pop("outline_rule") == "centre" and "spot_rule" not in meta and len(meta.pop("faint_range")) == 2
         got[n] = json.dumps(meta, indent=1).replace("\n", os.linesep).encode()
     assert {n: hashlib.sha256(b).hexdigest() for n, b in got.items()} == STORED[kind]
 

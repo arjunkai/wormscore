@@ -179,7 +179,7 @@ GENOTYPES = ("zorblax", "quindle")
 FOLDER, SUB, STEM = "plorvex_source", "vintrel_day1", "qfilestem"
 META_KEYS = {"code", "n_z", "width", "height", "pixel_um", "z_step_um", "display_um_per_px", "frame_px",
              "has_brightfield", "full_range", "enhanced_range", "saturation_value", "flags", "candidates",
-             "same_field_as", "counted_by_default", "faint_range", "outline_rule"}
+             "same_field_as", "counted_by_default", "faint_range", "outline_rule", "spot_rule"}
 CANDIDATE_KEYS = {"rank", "y", "x", "r", "best_z_at_stack_edge", "saturated"}
 
 
