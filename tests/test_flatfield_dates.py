@@ -49,6 +49,7 @@ def test_a_day_first_date_with_am_pm_gets_no_day_today():
 
 import hashlib                                                 # noqa: E402
 import json                                                    # noqa: E402
+import os                                                      # noqa: E402
 from pathlib import Path                                       # noqa: E402
 
 import numpy as np                                             # noqa: E402
@@ -123,7 +124,12 @@ def fingerprint(p, root):
             a = np.asarray(Image.open(f))
             data = str((a.shape, a.dtype.str)).encode() + a.tobytes()
         else:
-            data = f.read_bytes().replace(code.encode(), b"CODE")
+            data = f.read_bytes()
+            if f.name == "meta.json":       # new codes: the Faint range and the outline rule are noted too, nothing else
+                meta = json.loads(data)
+                assert meta.pop("outline_rule") == "centre" and len(meta.pop("faint_range")) == 2
+                data = json.dumps(meta, indent=1).replace("\n", os.linesep).encode()
+            data = data.replace(code.encode(), b"CODE")
         per.setdefault(name[code], []).append(rest + ":" + sha(data))
     out = {f"blind/{k}": sha("\n".join(v).encode()) for k, v in sorted(per.items())}
     rows = sorted(({k: v.replace(str(root), "ROOT").replace("\\", "/") for k, v in r.items()

@@ -543,7 +543,7 @@ def results_rest_on(n_included, counted, left_out, reasons, late_excluded=None):
     return f" The results rest on {len(counted)} of the {n_included} included images: {_and([x for x in why if x])}."
 
 
-RANGES = {"full": "Standard", "enhanced": "Enhanced"}
+RANGES = {"full": "Standard", "enhanced": "Enhanced", "faint": "Faint"}
 
 
 def shown_range(rows):
@@ -554,8 +554,16 @@ def shown_range(rows):
         # named only when every score holds its view
         return "the same fixed brightness range" + (
             f" ({next(iter(seen))} when each score was saved)" if seen and sum(seen.values()) == len(rows) else "")
-    return ("the same two fixed brightness ranges, between which the scorer could switch ("
+    return (f"the same {'two' if len(seen) == 2 else 'three'} fixed brightness ranges, between which the scorer could switch ("
             + _and([f"{n} score{'s were' if n != 1 else ' was'} saved with {name} shown" for name, n in sorted(seen.items())]) + ")")
+
+
+def centre_rule(project, rows):
+    """True or False: the outline rule of the blind set (server.roi_mask), None when no cell was drawn by hand
+    (an accepted suggestion has its own pixels)."""
+    from .pipeline import blind_set_marks
+    drawn = any(v == "drawn" for r in rows or () for k, v in r.items() if k.endswith("_roi_source"))
+    return blind_set_marks(project)["centre"] if drawn else None
 
 
 def cells_outlined(cfg, rows):
@@ -564,16 +572,30 @@ def cells_outlined(cfg, rows):
     return sum(n), sum(1 for x in n if x)
 
 
-def region_sentences(cfg, rows, used_mc, mc_note):
+def neuron_order_sentence(cfg):
+    """Which cell each numbered neuron was, or that the numbers are the scorer's own order."""
+    names, said = cfg["scoring"]["neurons"], C.neuron_order(cfg)
+    if len(names) > 1 and said:
+        return f"The neurons ({_and(names)}) were told apart by this written rule: \"{said}\" "
+    if C.only_numbered(cfg):
+        return (f"The scoring criteria did not say which cell was {_or(names)}, so the numbers are the order the scorer "
+                "chose. ")
+    return ""
+
+
+def region_sentences(cfg, rows, used_mc, mc_note, centre=None):
     """How outlined cells were measured. Written only when some were: the draft described a measurement also
     when no cell had been outlined."""
     cells, images = cells_outlined(cfg, rows) if rows is not None else (None, None)
     if cells == 0:
-        return "No cell was outlined, so no brightness of a cell was measured."
+        return "No cell was outlined in the images the results rest on, so no brightness of a cell is reported."
     return (f"Each plane was median-filtered ({used_mc['median_filter_px']} x {used_mc['median_filter_px']} pixels). For each "
             "scored region, background was the median of a ring starting "
             f"{used_mc['background_ring_gap_um']} um outside the region and {used_mc['background_ring_width_um']} um wide, "
-            "excluding other regions. Reported values are the background-subtracted mean in the sharpest plane "
+            "excluding other regions. "
+            + ("" if centre is None else "A pixel belonged to a drawn region if its centre was inside the line. " if centre else
+               "Pixels under the line of a drawn region were counted as part of it. ")
+            + "Reported values are the background-subtracted mean in the sharpest plane "
             "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
             "compared only between images taken on the same microscope with the same settings." + mc_note
             + (f" Regions were outlined for {cells} neuron{'s' if cells != 1 else ''} in {images} of the {len(rows)} images "
@@ -817,7 +839,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
         "brightness measurements, with every image from the same microscope shown at "
         f"{shown_range(counted)}. " + frame_sentence(project, cfg, key_rows) + f"Each neuron was called {calls}; "
-        f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg, counted) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
+        f"{' or '.join(sc['defect_calls'])} counted as affected. " + neuron_order_sentence(cfg) + questions_sentence(cfg, counted) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
         # review of 1.26.31: unblinding again wrote that day as the day the codes were linked back
         + (f"first linked back to genotypes on {first_unblinding}; these results were computed again on "
            f"{dt.date.today():%Y-%m-%d}" if first_unblinding else f"linked back to genotypes on {dt.date.today():%Y-%m-%d}")
@@ -834,7 +856,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "**Measurement.** "
         + flat_field_sentence(project, cfg)
         + "".join(x + " " for x in identity_sentence(cfg))
-        + region_sentences(cfg, counted, used_mc, mc_note)
+        + region_sentences(cfg, counted, used_mc, mc_note, centre_rule(project, counted))
         # 1.27.0: how many spots and regions reached the detector maximum, by settings group and genotype
         + "".join(" " + x for x in [_saturation_sentence(saturation), day_sentence] if x)
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),

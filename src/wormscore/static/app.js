@@ -316,7 +316,7 @@ async function checkReadback() {
 const radios = (name, options) => wsForm.radios(h, name, options);
 
 function addHelp() {
-  $("#rangeHelp").replaceChildren(wsHelp(h, "display", "Standard and Enhanced") || "");
+  rangeHelp(null);           // until an image is open, which says which ranges it has
   $("#usableHelp").replaceChildren(wsHelp(h, "usable", "a usable image") || "");
   $("#confHelp").replaceChildren(wsHelp(h, "confidence", "confidence") || "");
   $("#sugHelp").replaceChildren(wsHelp(h, "suggested", "suggested spots") || "");
@@ -343,7 +343,7 @@ function buildForm() {
 
   sc.neurons.forEach((name, i) => { st.colors[name] = PALETTE[i % PALETTE.length]; });
   $("#meanings").replaceChildren(...wsForm.meanings(h, sc));
-  $("#neurons").replaceChildren(...wsForm.neurons(h, sc));    // form.js, shared with the form preview
+  $("#neurons").replaceChildren(...wsForm.order(h, sc), ...wsForm.neurons(h, sc));    // form.js, shared with the form preview
   $("#sideQs").replaceChildren(...wsForm.sides(h, sc));
   $("#animalQs").replaceChildren(...wsForm.animal(h, sc));
   // a form can ask no count for each image (1.14.0)
@@ -437,7 +437,6 @@ function renderInfo(r) {
     : rec.length ? `Nothing is saved. This file is in ${rec.join(", ")}, so each image you view is recorded there.`
     : "Nothing is saved.";
   // amber only where genotypes are visible: a standing amber line elsewhere would teach that amber can be ignored
-  $("#rangeHelp").replaceChildren(wsHelp(h, r.meta.enhanced_this_image ? "display_one" : "display", "Standard and Enhanced") || "");
   const lines = [h("p", { class: st.cfg.single ? "small" : "browse-note" }, note),
     h("dl", {}, ...r.info.flatMap(x => [h("dt", {}, x.k, x.k === "Settings group" ? wsHelp(h, "settings_group", "a settings group") : null),
       // a folder breaks after a separator, never inside a folder name
@@ -450,8 +449,8 @@ function renderInfo(r) {
         title: "Every metadata field of the original file, with where the microscope software shows each setting. Opens in a new tab." },
         "All fields in the file", NEW_TAB())))];
   if (r.meta.enhanced_this_image) lines.push(h("p", { class: "small" }, st.cfg.single
-    ? "Enhanced is set from this image alone, so compare brightness between images with Standard."
-    : "Enhanced is set from this image alone. Build blind set sets one Enhanced range per microscope, so "
+    ? "Enhanced and Faint are set from this image alone, so compare brightness between images with Standard."
+    : "Enhanced and Faint are set from this image alone. Build blind set sets one range of each per microscope, so "
       + "compare brightness between images with Standard."));
   if (r.score) {
     const skip = new Set(["saved", "flag_answers", "display_preset_when_saved"]);
@@ -938,6 +937,13 @@ function mipDepth() {
   return (st.mipDepth = d);
 }
 
+// The brightness ranges this image can be shown at. A blind set built before Faint has the first two.
+const RANGES = ["full", "enhanced", "faint"];
+const rangeOf = (m, name) => m[`${name}_range`] || m.enhanced_range;
+const hasFaint = m => !!m?.faint_range;
+const rangeHelp = m => $("#rangeHelp").replaceChildren(wsHelp(h, m?.enhanced_this_image ? "display_one" : "display",
+  hasFaint(m) ? "Standard, Enhanced and Faint" : "Standard and Enhanced", hasFaint(m) ? "display_faint" : null) || "");
+
 // The plane of the brightest point under the cursor in Projection or 3D, or 0 if not known yet.
 function depthAt(x, y) {
   const m = st.meta;
@@ -948,7 +954,7 @@ function depthAt(x, y) {
   const map = flat ? mipDepth() : st.rot.get(viewKey(st.angle, st.tilt))?.depth;
   const vals = flat ? st.mip : turned(st.angle, st.tilt);
   // only where the image is lit: in the black background the brightest plane is just noise
-  const [lo, hi] = st.range === "full" ? m.full_range : m.enhanced_range;
+  const [lo, hi] = rangeOf(m, st.range);
   const i = y * m.width + x;
   return map && vals && vals[i] > lo + 0.1 * (hi - lo) ? map[i] : 0;
 }
@@ -1050,7 +1056,7 @@ function draw() {
     return;
   }
   // Fixed display range: the same numbers for every image from this microscope.
-  const [lo, hi] = st.range === "full" ? m.full_range : m.enhanced_range;
+  const [lo, hi] = rangeOf(m, st.range);
   const showBf = st.bf && st.bfVals && !in3d;     // brightfield is one flat image; it cannot turn
   // The image itself is recomputed only when what is shown changes, not while a region is
   // being drawn (a large image has over a million pixels).
@@ -1594,10 +1600,19 @@ function setOn(b, on) {
 
 function syncButtons() {
   $$("[data-view]").forEach(b => setOn(b, b.dataset.view === st.view));
+  const faint = $("[data-range=faint]");
+  if (st.meta && st.helpFor !== st.meta) {
+    st.helpFor = st.meta;
+    faint.hidden = !hasFaint(st.meta);
+    rangeHelp(st.meta);
+  }
+  if (st.meta && st.range === "faint" && !hasFaint(st.meta)) st.range = "enhanced";
   $$("[data-range]").forEach(b => setOn(b, b.dataset.range === st.range));
   const own = !!st.meta?.enhanced_this_image;
   $("[data-range=enhanced]").title = own ? "Background to typical bright spot of this image only: the blind set will use one range per microscope"
     : "Background to typical bright spot, same for every image from this microscope";
+  faint.title = own ? "For dim cells and thin processes: bright spots of this image look white"
+    : "For dim cells and thin processes: bright spots look white. Same for every image from this microscope";
   $$("[data-zoom]").forEach(b => setOn(b, +b.dataset.zoom === st.zoom));
   $("#zSlider").disabled = st.view !== "plane";
   const last = st.worms.findIndex(w => w.code === st.code) === st.worms.length - 1;
@@ -1742,7 +1757,11 @@ document.addEventListener("keydown", e => {
   else if (k === "arrowleft" || k === "arrowdown") { setZ(st.view === "plane" ? st.z - 1 : st.z); e.preventDefault(); }
   else if (k === "p") setView(st.view === "mip" ? "plane" : "mip");
   else if (k === "d") setView(st.view === "3d" ? "mip" : "3d");
-  else if (k === "e") { st.range = st.range === "full" ? "enhanced" : "full"; syncButtons(); draw(); }
+  else if (k === "e") {
+    const all = RANGES.filter(x => x !== "faint" || hasFaint(st.meta));
+    st.range = all[(all.indexOf(st.range) + 1) % all.length];
+    syncButtons(); draw();
+  }
   else if (k === "b" && st.meta.has_brightfield) { st.bf = !st.bf; syncButtons(); draw(); }
   else if (["1", "2", "3"].includes(k) && st.cfg.identity) setChan(["reporter", "identity", "both"][+k - 1]);
   else if (k === "n" && !e.repeat) nextImage();

@@ -61,13 +61,16 @@ kappa is undefined in more than 10% of resamples.
 | UCSF Center for Advanced Light Microscopy, "How to acquire flat-field correction images", https://calm.ucsf.edu/node/206 | Flat-field images stay stable unless the microscope is realigned; one per objective and channel | The page | Cited page | `test_review_part3_flatfield.py` |
 | Hamamatsu, *Photomultiplier Tubes* handbook, 4th ed. | A PMT's gain rises as a high power of its voltage, so brightness is not corrected between settings | Section 4.2.2 | Cited page | |
 | Leica Science Lab, "From Light to Mind: sensors and measuring techniques in confocal microscopy" | Grey values "do not indicate absolute brightness values" | The page | Cited page | |
-| Schmied et al. 2024, Nat Methods 21:170, [doi:10.1038/s41592-023-01987-9](https://doi.org/10.1038/s41592-023-01987-9) | Images that are compared get the same display adjustments | The image checklist | Full text (author manuscript) | |
+| Schmied et al. 2024, Nat Methods 21:170, [doi:10.1038/s41592-023-01987-9](https://doi.org/10.1038/s41592-023-01987-9) | Images that are compared get the same display adjustments; a range too wide gives "faded" images that lack details, one too narrow removes data (why there is a Faint range) | The image checklist; "Image Colors and Channels" | Full text (author manuscript) | `test_production_pass_3.py` |
+| Johnson 2012, Mol Biol Cell 23:754, [doi:10.1091/mbc.E11-09-0824](https://doi.org/10.1091/mbc.E11-09-0824) | The same transformation for all comparable images, so differences in brightness are not artificial | "Nonlinear transformations"; Table 1 | Full text | |
+| ImageJ 1.54g source code, `OvalRoi.java` and `PolygonFiller.java`, https://sources.debian.org/src/imagej/1.54g-1/ij/gui/OvalRoi.java | A pixel belongs to a selection when its centre is inside; pixel (0,0) covers (0,0) to (1,1) | `contains`, `getMask`; the class comment of `PolygonFiller` | Cited page | `test_production_pass_3.py` |
 | Waters 2009, J Cell Biol 185:1135, [doi:10.1083/jcb.200903097](https://doi.org/10.1083/jcb.200903097) | Saturated images "cannot be used for quantitation"; imaging at the same exposure, gain and binning | Throughout | Full text | |
 | Yemini et al. 2021, Cell 184:272, [doi:10.1016/j.cell.2020.12.012](https://doi.org/10.1016/j.cell.2020.12.012) | NeuroPAL as a multi-colour identity channel | Throughout | Full text | |
 
 wormscore's own choices here: the regression through the origin for bleed-through, 10 as the cut-off
 for the uncentred VIF, falling back to another objective or session for flat-fields, adding mean(dark)
-back after the division, and not correcting brightness between settings groups.
+back after the division, not correcting brightness between settings groups, the 99th percentile as the top of
+Faint, showing every suggested spot, and telling neurons apart by position and not by brightness.
 
 ## Study design and reporting
 

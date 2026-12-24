@@ -236,7 +236,11 @@ def project_status(path):
             st["results_changed"] = freshness.changed_since(p, C.load(p))
         except (Exception, SystemExit):
             pass
-        st["unusable"] = sum(1 for s in saved.values() if isinstance(s, dict) and s.get("usable") == "no")
+        try:        # as summary.txt counts them: a hidden repeat is not another image
+            st["unusable"] = sum(1 for r in _csv_rows(p / "outputs" / "unblinded" / "merged.csv")
+                                 if r.get("score_saved") and r.get("score_usable") != "yes" and not r.get("repeat_of"))
+        except OSError:
+            pass
     # gut autofluorescence check (1.22.0): after unblinding, when the images have a channel without a label
     st["autofluor"] = None
     if st["unblinded"] and not info:

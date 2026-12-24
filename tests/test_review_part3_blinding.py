@@ -179,7 +179,7 @@ GENOTYPES = ("zorblax", "quindle")
 FOLDER, SUB, STEM = "plorvex_source", "vintrel_day1", "qfilestem"
 META_KEYS = {"code", "n_z", "width", "height", "pixel_um", "z_step_um", "display_um_per_px", "frame_px",
              "has_brightfield", "full_range", "enhanced_range", "saturation_value", "flags", "candidates",
-             "same_field_as", "counted_by_default"}
+             "same_field_as", "counted_by_default", "faint_range", "outline_rule"}
 CANDIDATE_KEYS = {"rank", "y", "x", "r", "best_z_at_stack_edge", "saturated"}
 
 
@@ -305,7 +305,8 @@ def test_enhanced_range_is_the_median_over_images_one_range_per_microscope(tmp_p
         assert int(ranges[scope]["enhanced_high"]) == round(float(np.median([np.percentile(m, 99.9) for m in mips])))
     want = {"Scope A": [694, 1237], "Scope B": [2554, 3097]}
     (line,) = [x for x in (p / "log.md").read_text(encoding="utf-8").splitlines() if x.startswith("- Display ranges: ")]
-    assert json.loads(line[len("- Display ranges: "):]) == {s: {"full": [0, 65535], "enhanced": w} for s, w in want.items()}
+    assert json.loads(line[len("- Display ranges: "):]) \
+        == {s: {"full": [0, 65535], "enhanced": w, "faint": [w[0], int(ranges[s]["faint_high"])]} for s, w in want.items()}
     for r in key_of(p):
         meta = json.loads((p / "blind" / r["code"] / "meta.json").read_text())
         assert meta["enhanced_range"] == want[r["system"]] and meta["full_range"] == [0, 65535]

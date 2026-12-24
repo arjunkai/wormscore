@@ -1,7 +1,7 @@
 """Open image: one microscope file on its own, in the Browse images viewer, without making a project (1.28.0).
 
 The home page's Open image... button (or `wormscore open FILE`) reads the file as Scan data would and shows each
-image in it with both display ranges, the suggested cells, 3D and measuring, as Browse images does before a build.
+image in it with the display ranges, the suggested cells, 3D and measuring, as Browse images does before a build.
 Nothing is saved.
 
 Blinding: a file inside an image folder of a project on the home page's list is checked against that project, on

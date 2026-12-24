@@ -581,7 +581,7 @@ def af(tmp_path_factory):
             cy, cx = (int(v.mean()) for v in np.nonzero(cand))
             roi = {"label": "Neuron 1", "type": "ellipse", "cx": 30 if cx > w / 2 else w - 30,
                    "cy": 30 if cy > h / 2 else h - 30, "rx": 6, "ry": 6}
-            region = roi_mask(roi, h, w, None)
+            region = roi_mask(roi, h, w, None, meta["outline_rule"])
             rois[k["code"]] = [roi]
         best = int(np.argmax(marker[:, region].mean(1)))
         nz = marker.shape[0]

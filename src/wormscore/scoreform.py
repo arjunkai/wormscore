@@ -48,6 +48,7 @@ IMAGE_PATH = re.compile(r"criteria/[0-9a-f]{16}\.(png|jpg)")
 IMAGE_TYPES = {"png": b"\x89PNG\r\n\x1a\n", "jpg": b"\xff\xd8\xff"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 DEFS_LOG = "Definitions shown while scoring: "
+ORDER_LOG = "How the neurons are told apart: "
 
 
 # ------------------------------------------------------------------ record and lock
@@ -87,14 +88,19 @@ def record_text(cfg):
 
 def form_log_lines(cfg, project=None):
     from .criteriafile import log_lines
-    return [FORM_LOG + record_text(cfg)] + definitions_log_lines(cfg, project) + log_lines(cfg, project)
+    return [FORM_LOG + record_text(cfg)] + order_log_lines(cfg) + definitions_log_lines(cfg, project) + log_lines(cfg, project)
+
+
+def order_log_lines(cfg):
+    """How to tell the neurons apart, when the criteria say it. Wording, like a definition."""
+    return [ORDER_LOG + json.dumps(C.neuron_order(cfg), ensure_ascii=False)] if C.neuron_order(cfg) else []
 
 
 def criteria_log_lines(cfg, project=None):
     """The definitions and the criteria checksum, without the form record: for a change made after
     the lock, whose record must not count as one made before scoring."""
     from .criteriafile import log_lines
-    return definitions_log_lines(cfg, project) + log_lines(cfg, project)
+    return order_log_lines(cfg) + definitions_log_lines(cfg, project) + log_lines(cfg, project)
 
 
 # ------------------------------------------------------------------ definitions
@@ -610,6 +616,7 @@ def to_model_cfg(cfg):
                  for q in sc.get(key) or []]
     return {
         "neurons": list(sc["neurons"]),
+        "order": C.neuron_order(cfg),
         "calls": [{"text": c, "defect": c in sc["defect_calls"],
                    "def": (cdefs.get(c) or {}).get("text") or "", "image": (cdefs.get(c) or {}).get("image") or ""}
                   for c in sc["calls"]],
@@ -885,7 +892,9 @@ def clean(model, reserved=()):
     reasons = _texts(model.get("unusable_reasons") or [], "Unusable reason", 1)
     rules = _texts(model.get("rules") or [], "Rule", 0, unique=False, limit=500)
     source = _source(model.get("source"))
-    return {"neurons": neurons, "calls": [{"text": c, "defect": c in defect, "def": d["text"], "image": d["image"]}
+    order = _text(model.get("order") or "", "How to tell the neurons apart", required=False, limit=MAX_DEFINITION)
+    # left out when empty, so criteria without it keep the checksum they were shared with
+    return {"neurons": neurons, **({"order": order} if order else {}), "calls": [{"text": c, "defect": c in defect, "def": d["text"], "image": d["image"]}
                                           for c, d in zip(calls, call_defs)],
             "sides": bool(model.get("sides")), "count": count, "questions": questions, "primary": primary,
             "unusable_reasons": reasons, "rules": rules, "source": source}
@@ -989,6 +998,10 @@ def apply(raw, model):
         raw_sc["call_definitions"] = call_defs
     else:
         raw_sc.pop("call_definitions", None)
+    if m.get("order"):
+        raw_sc["neuron_order"] = m["order"]
+    else:
+        raw_sc.pop("neuron_order", None)
     if m["source"]:
         raw_sc["criteria_source"] = m["source"]
     else:

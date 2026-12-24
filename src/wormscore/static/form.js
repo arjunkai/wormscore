@@ -25,6 +25,10 @@ const wsForm = (() => {
         h("option", { value: "" }, "choose"), q.options.map(o => h("option", { value: o, title: q.definitions?.[o]?.text || null }, o))));
   };
 
+  // How to tell Neuron 1 from Neuron 2, in the criteria's own words, above the neurons. [] if not said.
+  const order = (h, sc) => sc.neuron_order && sc.neurons.length > 1
+    ? [h("p", { class: "n-order" }, h("b", {}, "Which is which: "), sc.neuron_order)] : [];
+
   const neurons = (h, sc) => sc.neurons.map((name, i) => {
     const n = i + 1;
     return h("fieldset", { class: `neuron n${n}` },
@@ -161,5 +165,5 @@ const wsForm = (() => {
   // True if a required question asked for each side is unanswered for either side.
   const missingSide = (values, sc) => (sc.side_questions || []).some(q => q.required && SIDES.some(([s]) => !values[`${s}_${q.id}`]));
 
-  return { radios, neurons, sides, animal, meanings, zoom, syncSkips, missingRequired, missingSide, missingAnimal };
+  return { radios, order, neurons, sides, animal, meanings, zoom, syncSkips, missingRequired, missingSide, missingAnimal };
 })();

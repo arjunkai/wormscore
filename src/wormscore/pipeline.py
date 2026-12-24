@@ -740,6 +740,18 @@ def prepare(project, reassign=False, add=False, log=print):
         raise
 
 
+def blind_set_marks(project):
+    """{"centre", "faint"}: whether the blind set was built with the outline rule by pixel centres and the Faint
+    range. One built before them has neither, and keeps it so while its codes are kept: scores and outlines
+    already saved then stay comparable with the ones still to come."""
+    for f in sorted((Path(project) / "blind").glob("*/meta.json")):
+        meta = json.loads(f.read_text(encoding="utf-8"))
+        return {"centre": bool(meta.get("outline_rule")), "faint": "faint_range" in meta}
+    f = Path(project) / "outputs" / "display_ranges.csv"          # blind/ is gone: the table says which it was
+    new = f.is_file() and any(r.get("faint_high") for r in read_csv(f))
+    return {"centre": new, "faint": new}
+
+
 def _build(project, reassign, add, log, run):
     if add and reassign:
         raise SystemExit("Use either --add-new-images or --reassign-codes, not both.")
@@ -748,6 +760,8 @@ def _build(project, reassign, add, log, run):
     cfg = C.load(project)
     C.check(cfg)
     tidy_unfinished_build(project, log)
+    marks = {"centre": True, "faint": True} if reassign or not (project / "key" / "key.csv").is_file() \
+        else blind_set_marks(project)
     images, excluded = [], []
     # 1.26.23: a coded image is not left out for its magnification when the codes are kept
     # (inclusion.include_reason); a rebuild with new codes applies the minimum to every image
@@ -940,7 +954,8 @@ def _build(project, reassign, add, log, run):
         sat_mask = v["sat_mask"]          # None unless corrected: then saturation is read from this mask
         raw, filt, mip, bf_disp, cands, has_identity = v["raw"], v["filt"], v["mip"], v["bf"], v["cands"], v["has_identity"]
         px = s["pixel_um"]
-        stats.setdefault(s["system"], []).append((float(np.median(mip)), float(np.percentile(mip, 99.9))))
+        stats.setdefault(s["system"], []).append((float(np.median(mip)), float(np.percentile(mip, 99.9)),
+                                                    float(np.percentile(mip, 99))))
 
         # the planes are saved several at a time (see encode_images); every file is as it was
         pictures = viewer_images(v)
@@ -1026,6 +1041,8 @@ def _build(project, reassign, add, log, run):
         for r in read_csv(project / "outputs" / "display_ranges.csv"):
             ranges[r["system"]] = {"full": [int(float(r["standard_low"])), int(float(r["standard_high"]))],
                                    "enhanced": [int(float(r["enhanced_low"])), int(float(r["enhanced_high"]))]}
+            if marks["faint"] and r.get("faint_high"):
+                ranges[r["system"]]["faint"] = [int(float(r["faint_low"])), int(float(r["faint_high"]))]
     for system, vals in stats.items():
         if system in ranges:
             continue
@@ -1033,6 +1050,8 @@ def _build(project, reassign, add, log, run):
         lo = round(float(np.median([v[0] for v in vals])))
         hi = round(float(np.median([v[1] for v in vals])))
         ranges[system] = {"full": [0, sat], "enhanced": [lo, max(hi, lo + 1)]}
+        if marks["faint"]:      # the same formula with a lower top, for a dim cell or a thin process
+            ranges[system]["faint"] = [lo, max(round(float(np.median([v[2] for v in vals]))), lo + 1)]
 
     for s, d, flags, cand_meta, others, shape, sat in pending:
         mip = M.unpack16(np.array(Image.open(d / "mip.png")))
@@ -1049,6 +1068,11 @@ def _build(project, reassign, add, log, run):
                 "full_range": r["full"], "enhanced_range": r["enhanced"], "saturation_value": sat,
                 "flags": flags, "candidates": cand_meta, "same_field_as": others,
                 "counted_by_default": s["counted_by_default"]}
+        # only in a blind set that began with them, so one built before is rebuilt to the same bytes
+        if "faint" in r:
+            meta["faint_range"] = r["faint"]
+        if marks["centre"]:
+            meta["outline_rule"] = "centre"
         if ident:      # only in projects with an identity channel, so other blind sets stay byte-identical
             meta["has_identity"] = s["_has_identity"]
         if cfg.get("identity_extra"):
@@ -1140,7 +1164,8 @@ def _build(project, reassign, add, log, run):
               [{"settings_group": l, "system": c[0], "settings": c[1]} for c, l in letters.items()])
     write_csv(out / "auto_measurements.csv", auto_rows or [{"code": "none"}])
     write_csv(out / "display_ranges.csv", [{"system": k, "standard_low": v["full"][0], "standard_high": v["full"][1],
-                                            "enhanced_low": v["enhanced"][0], "enhanced_high": v["enhanced"][1]}
+                                            "enhanced_low": v["enhanced"][0], "enhanced_high": v["enhanced"][1],
+                                            **({"faint_low": v["faint"][0], "faint_high": v["faint"][1]} if "faint" in v else {})}
                                            for k, v in ranges.items()])
     if add:
         added = dict(Counter(s["system"] for s in todo))

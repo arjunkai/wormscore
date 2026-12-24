@@ -102,7 +102,7 @@ def test_the_draft_describes_only_what_was_done(fresh_project):
     unblind(fresh_project, finished=True, log=quiet)
     text = draft(fresh_project)
     assert "gave its side" not in text and "The results rest on" not in text and "In the results" not in text
-    assert "No cell was outlined, so no brightness of a cell was measured." in text and "background was the median" not in text
+    assert "No cell was outlined in the images the results rest on" in text and "background was the median" not in text
     assert "the same fixed brightness range (Enhanced when each score was saved)" in text
 
 

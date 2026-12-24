@@ -218,6 +218,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor
 .m-zoom .m-zoom-note { color: var(--faint); font-size: var(--text-xs); }
 /* a neuron's side: a small list centred on the border line, top right, clear of the answers */
 fieldset.neuron { position: relative; }
+.n-order { margin: 0 0 var(--space-md); font-size: var(--text-sm); overflow-wrap: anywhere; }
 fieldset.neuron > select.side { position: absolute; top: -19px; right: 10px; width: auto; margin: 0; padding: 1px 26px 1px 8px; font-size: var(--text-xs); background-color: var(--panel); background-position: right 8px center; }
 .neuron.n1 legend { color: var(--l1); }
 .neuron.n2 legend { color: var(--l2); }

@@ -53,7 +53,7 @@ the copies read-only.
 - Write the genotype rules: a pattern such as `*ctrl*` and the genotype it means. The page counts how
   the rules sort the scanned images, so a typo shows before you build anything. A rule that matches no image, or
   images that match no rule, are also named under Scan data and before the blind set is built. `*` stands for any
-  text; square brackets match themselves, so a transgene's name can be typed as it is.
+  text. A transgene's name can be typed as it is, with its square brackets; `[12]` or `[a-c]` stands for one of those.
 - Leave images out by pattern if you need to.
 - Choose the markers and the main analysis settings. The remaining settings are in `config.json`; see
   [`examples/config_example.json`](https://github.com/arjunkai/wormscore/blob/main/examples/config_example.json).
@@ -127,7 +127,8 @@ For each coded image:
 1. Answer any yellow questions. They ask you to confirm something about the image.
 2. Give each neuron its call and answer the other questions.
 3. Click **Save score**.
-4. Optional: outline each cell body, or accept a suggestion, and click **Save outlines**.
+4. Optional: outline each cell body, or accept a suggestion, and click **Save outlines**. A suggested spot can be
+   empty background, and two touching cells can share one, so check it against the image first.
 
 <img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/scoring.png" alt="The scoring page: a coded image of a worm head with the questions for each cell on the right" width="820">
 
@@ -185,7 +186,7 @@ scored or saved.
   The button shows a lock and says why.
 - **After unblinding** it opens again, to look up a code (for example W0010) with its genotype, file
   and saved score.
-- **Brightness before the build.** Enhanced is set from each image alone until the blind set exists,
+- **Brightness before the build.** Enhanced and Faint are set from each image alone until the blind set exists,
   so compare brightness between images with Standard.
 - **If the key folder is moved away during scoring** (for example to keep it sealed elsewhere),
   Browse stays off. Put the key back before you build again or unblind: once scores are saved, a build
@@ -222,13 +223,13 @@ page; **Download CSV** gives the same table for a spreadsheet.
 `wormscore open my_image.czi`
 
 **Open image...**, in the list on the left under New project, shows one microscope file in the same
-viewer without making a project: planes, 3D, both display ranges, suggested cells, measuring an outline,
+viewer without making a project: planes, 3D, the display ranges, suggested cells, measuring an outline,
 and All fields in the file. Each image in the file (each series of a `.lif`, say) is a line on the left.
 Nothing is saved.
 
 - **Which channel.** A file with more than one fluorescence channel asks which one to show and measure.
   The GFP reporter, if wormscore finds one, is first. From the command line: `--channel 2`.
-- **Brightness.** Enhanced is set from each image alone, so compare brightness between images with
+- **Brightness.** Enhanced and Faint are set from each image alone, so compare brightness between images with
   Standard.
 - **Files in a project.** A file inside an image folder of a project on the list does not open while that
   project is scored blind (from Build blind set until Unblind), so it cannot get around the Browse lock.
