@@ -958,6 +958,7 @@ function formForPreview(m) {
     side_questions: m.questions.map(asQ).filter((_, i) => m.questions[i].ask === "side"),
     animal_questions: m.questions.map(asQ).filter((_, i) => m.questions[i].ask === "animal"),
     rules: m.rules,
+    neuron_order: (m.order || "").trim(),
   };
 }
 
@@ -1116,6 +1117,13 @@ function formSection(info) {
       text(n, v => { m.neurons[j] = v; }, { "aria-label": `Neuron ${j + 1} name` }), tools(m.neurons, j, `neuron ${j + 1}`, 1))),
     off || m.neurons.length >= 8 ? null : h("button", { class: "btn subtle add",
       onclick: () => { m.neurons.push(`Neuron ${m.neurons.length + 1}`); drawAll(); } }, "Add neuron"),
+    m.neurons.length > 1 ? [
+      h("label", { class: "f-label", for: "sfOrder" }, m.neurons.length === 2 && m.neurons.every(n => n.trim())
+        ? `How to tell ${m.neurons[0]} from ${m.neurons[1]} (optional)` : "How to tell the neurons apart (optional)"),
+      h("div", { class: "f-help" }, "Shown while scoring. Go by position, not by brightness. Left empty, the results say that the "
+        + "scorer chose the order."),
+      text(m.order || "", v => { m.order = v; }, { id: "sfOrder", maxlength: 300, placeholder: "For example: Neuron 1 is the one nearer the nose" }),
+    ] : null,
     check(m.sides, "Also ask which side each neuron is on (left / right)", v => { m.sides = v; }));
 
   const callsCard = () => h("div", { class: "s-card sf-card" },
@@ -1368,7 +1376,7 @@ function formSection(info) {
       sc.rules.length ? h("ul", { class: "sf-rules" }, sc.rules.map(r => h("li", {}, r))) : null,
       sc.count_question.options.length ? h("fieldset", {}, h("legend", {}, sc.count_question.label),
         h("div", {}, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
-      ...wsForm.meanings(h, sc, { open: true }), ...wsForm.neurons(h, sc), ...wsForm.sides(h, sc), ...wsForm.animal(h, sc));
+      ...wsForm.meanings(h, sc, { open: true }), ...wsForm.order(h, sc), ...wsForm.neurons(h, sc), ...wsForm.sides(h, sc), ...wsForm.animal(h, sc));
     wsForm.syncSkips(f, sc);
     prev.replaceChildren(h("div", { class: "sf-prev-head" }, h("span", { class: "f-label" }, "Preview"),
       h("span", { class: "f-help" }, "Click a call to see which questions it skips.")), f);

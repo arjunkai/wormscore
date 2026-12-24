@@ -250,7 +250,9 @@ def unblind(project, finished=False, anyway=False, log=print):
     C.check(cfg)
     sc = cfg["scoring"]
     opt = lambda p: read_csv(p) if p.exists() else []
+    from . import freshness                          # what the home page compares, to say when results are old
     from .files import read_scores
+    made = freshness.made_from(project, cfg)         # before the scores are read: one saved meanwhile is not in them
     scores = {r["code"]: r for r in (read_scores(project / "scoring" / "scores.csv")
                                      if (project / "scoring" / "scores.csv").exists() else [])}
     need = cfg["unblinding"]["min_scored_worms"]
@@ -377,6 +379,9 @@ def unblind(project, finished=False, anyway=False, log=print):
                         "animals_with_a_neuron_uncalled": uncalled,
                         **{f"neuron_calls_{c}": n for c, n in Counter(calls).items()}})
 
+    if summary and C.only_numbered(cfg):
+        lines.append(f"  {methods._and(sc['neurons'])} are numbered in the order the scorer chose: the scoring criteria do "
+                     "not say which cell is which, so do not read the percentages per neuron (penetrance.csv) as one cell's.")
     if not any(s["animals_with_a_neuron_uncalled"] for s in summary):     # the column only when there are any
         for s in summary:
             del s["animals_with_a_neuron_uncalled"]
@@ -789,8 +794,7 @@ def unblind(project, finished=False, anyway=False, log=print):
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
     (out / KEY_STAMP).write_text(key_checksum(project / "key" / "key.csv") + "\n", encoding="utf-8")
-    from . import freshness                          # what the home page compares, to say when results are old
-    freshness.record(project, cfg, out)
+    freshness.record(made, out)
     append_log(project, "unblinded", [*([lines[-1]] if stale else []),
         f"{len(scores)} images scored at unblinding"
         + ("" if len(scores) >= need else

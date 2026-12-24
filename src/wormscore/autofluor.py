@@ -133,7 +133,7 @@ def check(project, log=print):
             continue
         h, w = marker.shape[1:]
         cands = np.load(d / "candidates.npz")
-        regions = [(r["label"], r.get("source", "drawn"), roi_mask(r, h, w, cands))
+        regions = [(r["label"], r.get("source", "drawn"), roi_mask(r, h, w, cands, meta.get("outline_rule")))
                    for r in rois.get(k["code"], []) if r.get("label") != "background"]
         if not regions and len(cands.files):
             regions = [("suggested cell 1", "suggested", cands["arr_0"])]

@@ -8,6 +8,8 @@ full, merged configuration into log.md so the analysis can be repeated.
 import copy
 import fnmatch
 import json
+import re
+from functools import lru_cache
 from pathlib import Path
 
 DEFAULTS = {
@@ -377,12 +379,54 @@ def minimum_said(project, need, coded):
     return f"wormscore asks for at least {min(need, coded) if coded else need}"
 
 
+BRACKETS = re.compile(r"\[([^\[\]]*)\]")
+
+
+def _bracket_readings(before, inside):
+    """How one [...] of a rule is read: as itself, as a set of letters ([12], [a-c], [!0-9]), or as both."""
+    left = re.sub(r"[A-Za-z0-9]-[A-Za-z0-9]", "", inside.removeprefix("!"))      # what is not a range
+    if inside and not re.search(r"[A-Za-z*?]", left):
+        return ("set",)                                     # digits, ranges and separators only
+    if re.search(r"(?<![A-Z])(Ex|Is|Si|Ti)\d*$", before):
+        return ("itself",)                                  # a transgene: egSi1[...], Ex[...]
+    if re.search(r"[^A-Za-z0-9]", left) and re.search(r"[A-Za-z0-9]{3}|[*?]", inside):
+        return ("itself",)                                  # a name with ::, spaces, +: never a set of letters
+    return ("set", "itself")
+
+
+@lru_cache(maxsize=512)
+def _patterns(pattern):
+    """The pattern as fnmatch reads it, once for each reading of its brackets."""
+    out, last = [""], 0
+    for m in BRACKETS.finditer(pattern):
+        both = {"set": m.group(), "itself": f"[[]{m.group(1)}]"}
+        out = [o + pattern[last:m.start()] + both[r] for o in out for r in _bracket_readings(pattern[:m.start()], m.group(1))]
+        last = m.end()
+        if len(out) > 64:
+            out = out[:64]
+    return tuple(o + pattern[last:] for o in out)
+
+
 def matches(pattern, rel_path):
-    """* and ? stand for any text or letter. Square brackets also match themselves: a transgene is written with
-    them (Ex[flp-17p::GFP]), and read only as a set of letters such a name matched no file."""
+    """* and ? stand for any text or letter. A transgene's square brackets match themselves only: read as a set of
+    letters, *Ex[flp-17p::GFP]* also took "Experiment 1/w1.tif" and gave wild-type images the transgene's genotype.
+    A set such as [12] or [a-c] is still a set, and a word that could be either ([ab]) matches both ways."""
     rel = rel_path.replace("\\", "/")
-    patterns = {pattern, pattern.replace("[", "[[]")}
-    return any(fnmatch.fnmatch(x, p) for p in patterns for x in (rel, Path(rel).name))
+    return any(fnmatch.fnmatch(x, p) for p in _patterns(pattern) for x in (rel, Path(rel).name))
+
+
+def neuron_order(cfg):
+    """How the scoring criteria tell the neurons apart (scoring.neuron_order, optional), or ""."""
+    said = cfg["scoring"].get("neuron_order")
+    return said.strip() if isinstance(said, str) else ""
+
+
+def only_numbered(cfg):
+    """True when the neurons' names differ only by a number (Neuron 1, Neuron 2) and the criteria do not say which
+    is which: the numbers are then the order the scorer chose."""
+    names = cfg["scoring"]["neurons"]
+    return len(names) > 1 and not neuron_order(cfg) and len({re.sub(r"\s*\d+$", "", n) for n in names}) == 1 \
+        and all(re.search(r"\d$", n) for n in names)
 
 
 def genotype_for(source, rel_path):

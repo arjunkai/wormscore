@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .config import DEFAULTS
 from .files import read_csv
 
 MADE_FROM = "made_from.json"
@@ -21,23 +22,41 @@ def _file(path):
     return _sha(path.read_bytes()) if path.is_file() else ""
 
 
+def _scores(path):
+    """The answers without the time each was saved: the same answers saved again change no result."""
+    if not path.is_file():
+        return ""
+    rows = [{k: v for k, v in r.items() if k != "saved"} for r in read_csv(path)]
+    return _sha(json.dumps(sorted(rows, key=lambda r: r.get("code") or ""), sort_keys=True).encode())
+
+
+def _set(value, default):
+    """Only what differs from wormscore's own defaults: a later version that adds a setting changes nothing here."""
+    if not isinstance(value, dict) or not isinstance(default, dict):
+        return value
+    out = {k: _set(v, default.get(k)) for k, v in value.items() if k not in default or v != default[k]}
+    return {k: v for k, v in out.items() if k in default or v not in ("", None, [], {})}
+
+
 def made_from(project, cfg):
     """{what, as the home page names it: checksum}."""
     p = Path(project)
     key = p / "key" / "key.csv"
     rows = sorted((r["code"], r.get("genotype", ""), r.get("repeat_of") or "") for r in read_csv(key)) if key.is_file() else []
-    settings = [cfg["scoring"], cfg["unblinding"], cfg["measurement"], cfg["reliability"],
+    settings = [*(_set(cfg[k], DEFAULTS[k]) for k in ("scoring", "unblinding", "measurement", "reliability")),
                 [[s.get("name"), s.get("exclude", [])] for s in cfg["sources"]]]
     others = sorted((p / "scorers").glob("*/scoring/scores.csv")) if (p / "scorers").is_dir() else []
-    return {"scores": _file(p / "scoring" / "scores.csv"),
+    return {"scores": _scores(p / "scoring" / "scores.csv"),
             "outlines": _file(p / "scoring" / "roi_measurements.csv"),
             "genotypes": _sha(json.dumps(rows).encode()),
             "criteria or analysis settings": _sha(json.dumps(settings, sort_keys=True).encode()),
-            "second scorer's scores": _sha("".join(f.parent.parent.name + _file(f) for f in others).encode())}
+            "second scorer's scores": _sha("".join(f.parent.parent.name + _scores(f) for f in others).encode())}
 
 
-def record(project, cfg, out):
-    (Path(out) / MADE_FROM).write_text(json.dumps(made_from(project, cfg), indent=1) + "\n", encoding="utf-8")
+def record(made, out):
+    """made: made_from() taken before the scores were read, so a score saved while the results are being made
+    shows as a change."""
+    (Path(out) / MADE_FROM).write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8")
 
 
 def changed_since(project, cfg):

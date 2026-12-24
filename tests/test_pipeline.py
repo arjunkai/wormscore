@@ -27,7 +27,7 @@ def test_key_traces_every_code_to_its_file(demo_project):
 
 META_KEYS = {"code", "n_z", "width", "height", "pixel_um", "z_step_um", "display_um_per_px", "frame_px",
              "has_brightfield", "full_range", "enhanced_range", "saturation_value", "flags", "candidates",
-             "same_field_as", "counted_by_default"}
+             "same_field_as", "counted_by_default", "faint_range", "outline_rule"}
 
 
 def test_blind_folder_reveals_no_genotype_or_file_name(demo_project):

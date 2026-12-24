@@ -4,6 +4,7 @@ second-scorer packages, and an existing project must rebuild to the same bytes."
 import errno
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import PIL
@@ -48,6 +49,11 @@ def test_saving_together_writes_the_same_bytes_as_one_at_a_time(tmp_path, monkey
 @pytest.mark.parametrize("kind", ("plain", "identity"))
 def test_the_blind_set_is_byte_for_byte_what_1_26_17_wrote(tmp_path, monkeypatch, kind):
     got = build(tmp_path, kind, kind == "identity", monkeypatch)
+    # a new blind set also notes its Faint range and its outline rule; without those two lines it is the same
+    for n in [n for n in got if n.endswith("meta.json")]:
+        meta = json.loads(got[n])
+        assert meta.pop("outline_rule") == "centre" and len(meta.pop("faint_range")) == 2
+        got[n] = json.dumps(meta, indent=1).replace("\n", os.linesep).encode()
     assert {n: hashlib.sha256(b).hexdigest() for n, b in got.items()} == STORED[kind]
 
 

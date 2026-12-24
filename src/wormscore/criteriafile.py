@@ -156,6 +156,7 @@ def load(project, text):
                      "The Methods draft will say the criteria were adapted.")
     source["sha256"] = declared
     m["source"] = source
+    m.setdefault("order", "")        # the page puts these over the criteria it holds: no rule must replace a rule
     return {"model": m, "source": source, "notes": notes}
 
 

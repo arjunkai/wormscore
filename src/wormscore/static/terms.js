@@ -11,8 +11,9 @@ const WS_TERMS = {
   unblind: "Links each code back to its genotype and writes the results tables and a draft Methods text. A score saved afterwards is no longer blind.",
   display: "Standard shows the detector's full range. Enhanced runs from background to a typical bright spot, so dim cells are easier to see. Both stay the same for every image from one microscope, so images are always shown alike.",
   display_one: "Standard shows the detector's full range, the same for every image from one microscope. Enhanced runs from background to a typical bright spot, so dim cells are easier to see. Here Enhanced is set from each image alone, so compare brightness between images with Standard.",
+  display_faint: "Faint has a lower top than Enhanced, so dim cells and thin processes show and bright cells look white: do not judge how bright a cell is with it.",
   roi: "ROI (region of interest): an outline you draw around a cell body so wormscore can measure its brightness. Optional: skip it if there is nothing to outline.",
-  suggested: "Spots wormscore found automatically, brightest first (S1). Use one as a neuron's outline or draw your own.",
+  suggested: "Spots wormscore found automatically, brightest first (S1). A spot can be empty background, and two touching cells can share one, so check it against the image. Use one as a neuron's outline or draw your own.",
   settings_group: "Images taken on the same microscope with the same settings. Brightness is compared only within one group.",
   hidden_repeats: "Images shown a second time under new codes (a share you set, at least one per genotype that has an image to repeat), so your own consistency can be measured (intra-rater agreement). They never count in the results.",
   primary_outcome: "The one result you choose in advance as the main test. Every other test is reported as secondary.",
@@ -30,9 +31,9 @@ const WS_TERMS = {
   confidence: "How sure you are about this image. It is saved with the score (scores.csv, and merged.csv after Unblind), so uncertain calls can be looked at again.",
 };
 
-function wsHelp(h, key, name) {
-  const text = WS_TERMS[key];
-  if (!text) return null;
+function wsHelp(h, key, name, more) {
+  if (!WS_TERMS[key]) return null;
+  const text = more ? `${WS_TERMS[key]} ${WS_TERMS[more]}` : WS_TERMS[key];
   const tip = h("span", { class: "tip-bubble", role: "status" });
   const btn = h("button", {
     type: "button", class: "tip-btn", "aria-label": `What is ${name || key.replace(/_/g, " ")}?`, "aria-expanded": "false",

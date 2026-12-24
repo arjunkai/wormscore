@@ -135,10 +135,14 @@ def browse_log_line(project):
 
 class Browse:
     single = False               # True for one file opened on its own (single.SingleImage)
+    centre = True                # outlines measured by pixel centres (server.roi_mask), as a new blind set's are
 
     def __init__(self, path):
         self.path = Path(path)
         self.cfg = C.load(self.path)
+        if (self.path / "blind").is_dir():       # its other images are measured as its coded ones are
+            from .pipeline import blind_set_marks
+            self.centre = blind_set_marks(self.path)["centre"]
         self.lock = threading.Lock()
         self.last_seen = time.time()
         self.can_start = False
@@ -298,6 +302,7 @@ class Browse:
         # there is none yet, so Enhanced uses the same formula on this image alone (and says so).
         lo = round(float(np.median(mip)))
         hi = round(float(np.percentile(mip, 99.9)))
+        faint = round(float(np.percentile(mip, 99)))
         cands = []
         for rank, c in enumerate(v["cands"], start=1):
             ys, xs = np.nonzero(c["mask"])
@@ -307,6 +312,7 @@ class Browse:
                 "pixel_um": s["pixel_um"], "z_step_um": s["z_step_um"],
                 "display_um_per_px": cfg["display"]["display_um_per_px"], "frame_px": cfg["display"]["frame_px"],
                 "has_brightfield": v["bf"] is not None, "full_range": [0, sat], "enhanced_range": [lo, max(hi, lo + 1)],
+                "faint_range": [lo, max(faint, lo + 1)], **({"outline_rule": "centre"} if self.centre else {}),
                 "enhanced_this_image": True, "saturation_value": sat, "flags": [], "candidates": cands,
                 "same_field_as": [], "counted_by_default": True}
         if cfg.get("identity"):

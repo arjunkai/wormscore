@@ -173,10 +173,38 @@ def heavy_imports():
     return numpy, Image, ImageDraw, measure
 
 
-def roi_mask(roi, h, w, cands):
+def centre_mask(roi, h, w):
+    """The pixels whose centre is inside a drawn region. Pixel x covers x to x + 1 on the page (its centre is
+    x + 0.5), as in ImageJ, which decides by the centre too (OvalRoi.contains, PolygonFiller)."""
+    np, _, _, _ = heavy_imports()
+    out = np.zeros((h, w), bool)
+    if roi["type"] == "ellipse":
+        cx, cy, rx, ry = (float(roi[k]) for k in ("cx", "cy", "rx", "ry"))
+        if rx <= 0 or ry <= 0:
+            return out
+        x, y = (np.arange(w) + 0.5 - cx) / rx, (np.arange(h) + 0.5 - cy) / ry
+        return x[None, :] ** 2 + y[:, None] ** 2 <= 1
+    pts = np.array(roi["points"], float).reshape(-1, 2)
+    xs = np.arange(w) + 0.5
+    for (x1, y1), (x2, y2) in zip(pts, np.roll(pts, -1, axis=0)):
+        if y1 == y2:
+            continue
+        ys = np.arange(h) + 0.5
+        rows = np.nonzero((ys >= min(y1, y2)) & (ys < max(y1, y2)))[0]     # each side crosses a row once
+        at = x1 + (ys[rows] - y1) * (x2 - x1) / (y2 - y1)
+        out[rows] ^= xs[None, :] >= at[:, None]
+    return out
+
+
+def roi_mask(roi, h, w, cands, rule=""):
+    """The pixels of a region. rule: the blind set's meta.json "outline_rule". A blind set built before the rule
+    has none: the pixels under the line count as inside too, so its regions are half a pixel larger all round
+    (a circle of radius 8 pixels: 10% more area), and a project never mixes the two."""
     np, Image, ImageDraw, _ = heavy_imports()
     if roi["type"] == "candidate":
         return cands[f"arr_{roi['rank'] - 1}"]
+    if rule == CENTRE:
+        return centre_mask(roi, h, w)
     im = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(im)
     if roi["type"] == "ellipse":
@@ -185,6 +213,9 @@ def roi_mask(roi, h, w, cands):
     else:
         d.polygon([tuple(p) for p in roi["points"]], fill=1)
     return np.array(im, bool)
+
+
+CENTRE = "centre"        # meta.json "outline_rule" of a blind set whose drawn regions hold the pixels centred in them
 
 
 def saturated_mask(d):
@@ -219,7 +250,7 @@ def measure_regions(code, raw, cands, meta, rois, cfg, sat_mask=None):
     suggested cells' masks. Used when a scorer saves regions, and by Browse images (not saved)."""
     np, _, _, M = heavy_imports()
     h, w = raw.shape[1:]
-    masks = {r["label"]: roi_mask(r, h, w, cands) for r in rois}
+    masks = {r["label"]: roi_mask(r, h, w, cands, meta.get("outline_rule")) for r in rois}
     cells = {k: m for k, m in masks.items() if k != "background" and m.any()}
     filt = filtered_near(raw, list(cells.values()), cfg["measurement"]["median_filter_px"])
     exclude = np.zeros((h, w), bool)

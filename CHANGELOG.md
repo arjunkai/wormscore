@@ -15,8 +15,9 @@ No test or *p*-value is worked out differently.
   card, in the scan's log, before the blind set is built, and in Project settings. The scan also gives the number
   of images per genotype. Until now their images took the next rule's genotype, or `UNKNOWN`, without a word.
   While a project is scored blind the home page still names no genotype: it says only that a rule needs a look.
-- **Square brackets in a rule also match themselves**, so `*Ex[flp-17p::GFP]*` finds a folder with that name.
-  They were read only as a set of letters. `*worm[12]*` still works.
+- **A transgene's square brackets in a rule match themselves**, so `*Ex[flp-17p::GFP]*` finds a folder with that
+  name. They were read as a set of letters, which missed it and could take `Experiment 1/w1.tif` instead.
+  `*worm[12]*`, `[0-9]` and `[a-c]` still work.
 - **The Methods draft says how many included images the results rest on**, and why the others are not in them
   (scored as not usable, with the reasons; not scored; left out later), with a column in its table. `summary.txt`
   and the Results card say how many were not usable.
@@ -26,10 +27,11 @@ No test or *p*-value is worked out differently.
 - **Unblind changes nothing while one of its files is open in Excel**, and names the file. It used to stop half
   way, with some tables new and some old.
 - **The Results card says when its numbers are old:** scores, outlines, genotypes, criteria or analysis settings
-  changed after they were made (checksums in `outputs/unblinded/made_from.json`). It also says when some scores
+  changed after they were made (checksums in `outputs/unblinded/made_from.json`), also when a score was saved while
+  Unblind ran. The same answers saved again, or a setting that only a newer wormscore has, change nothing. It also says when some scores
   were saved after the genotypes were revealed, as `summary.txt` does.
 - **Who is affected:** a project with square brackets in a genotype or exclusion rule: the rule can now match images
-  it did not. Before scoring began, that shows after the next Scan data and Build; after it, coded images keep the
+  it did not, or no longer match images it took by a single letter. Before scoring began, that shows after the next Scan data and Build; after it, coded images keep the
   genotype in the key unless the rules are changed in Project settings, but an exclusion rule applies at the next
   Unblind, which lists the images. Every project unblinded again gets the new sentences in `methods_text.md`. A
   project unblinded before this version shows no "old" note until it is unblinded again.
@@ -57,6 +59,22 @@ No test or *p*-value is worked out differently.
 - **Who is affected:** a project made with the template and scanned before gets the image folder in `original_path`
   in `merged.csv` at the next Unblind, and in `key.csv` at the next Scan data and Build. A demo made from the command
   line with a relative name keeps its relative folder: choose the folder again in Project settings.
+
+- **A drawn circle or outline is measured at the size it is drawn.** Pixels under the line were counted as inside, so
+  a circle of radius 8 pixels had 10% too much area and one of radius 3 had 31%. A pixel now counts when its centre
+  is inside, as in ImageJ. On two cells of about 12 pixels across, the mean above background had read 7 to 8% too low.
+- **Faint, a third brightness range** beside Standard and Enhanced, for dim cells and thin processes. It is one range per
+  microscope like the others, the view shown is recorded with each score, and the Methods draft names it. Key E goes
+  through all three.
+- **The scoring criteria can say how to tell Neuron 1 from Neuron 2** (Project settings, Scoring criteria). The scoring
+  page shows it, and `log.md`, the Methods draft and an exported criteria file hold it. Without it, `summary.txt` and
+  the draft say that the scorer chose the order. Calls and penetrance do not change.
+- **The "?" about suggested spots says** that a spot can be empty background and that two touching cells can share one.
+- **Who is affected:** only blind sets built with new codes from this version on get the new measuring rule and Faint. A
+  project already built keeps the old rule and its two ranges, also when it is built again with its codes or images
+  are added, so its outlines stay comparable with each other. Do not compare areas or brightness of drawn regions
+  between a project built before and one built after; accepted suggestions are measured as before. Browse images and
+  Open image measure by the new rule, except in a project that keeps the old one. The Methods draft says which rule was used.
 
 - **Every penetrance has its 95% interval** (Wilson 1927), as [SOURCES](docs/SOURCES.md) already said: in
   `summary.txt`, on the Results card, and in `penetrance.csv` and `question_outcomes.csv` (`ci95_low_pct`,
