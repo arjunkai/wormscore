@@ -288,6 +288,20 @@ def excused():
     return json.loads(EXCUSED.read_text(encoding="utf-8")) if EXCUSED.is_file() else {"controls": {}, "code": {}}
 
 
+def keep(rec):
+    """The record as JSON with one item on each line, so a change to it reads well in git."""
+    one = lambda x: json.dumps(x, ensure_ascii=False)
+    out = []
+    for k, v in rec.items():
+        if isinstance(v, dict):
+            out.append(f"{one(k)}: {{\n" + ",\n".join(f" {one(a)}: {one(b)}" for a, b in v.items()) + "\n}")
+        elif isinstance(v, list):
+            out.append(f"{one(k)}: [\n" + ",\n".join(f" {one(x)}" for x in v) + "\n]")
+        else:
+            out.append(f"{one(k)}: {one(v)}")
+    RECORD.write_text("{\n" + ",\n".join(out) + "\n}\n", encoding="utf-8")
+
+
 def write(code, controls):
     import datetime as dt
     rows, ex = items_of(code), excused()
@@ -333,11 +347,11 @@ def write(code, controls):
         L += ["## Code no test runs, and why", "", "| Where | What | Why |", "|---|---|---|"]
         L += [f"| `{r['where']}` | {r['what'].replace('|', '/')} | {w} |" for r, w in said] + [""]
     LIST.write_text("\n".join(L) + "\n", encoding="utf-8")
-    RECORD.write_text(json.dumps({
+    keep({
         "checked": today, "commit": commit, "controls": {k: r["used"][:3] for k, r in sorted(controls.items())},
         "code": [{"what": r["what"], "script": r["where"].split(":")[0], "line": int(r["where"].split(":")[1]), "end": r["end"],
                   "mark": r["mark"], "tests": r["tests"][:3]} for r in ran],
-        "files": {f: blob(ROOT / f) for f in WATCHED}}, indent=0) + "\n", encoding="utf-8")
+        "files": {f: blob(ROOT / f) for f in WATCHED}})
     print(f"controls: {pct(len(used) + len(c_ex), len(used) + len(waits))}; code: {pct(len(rows) - len(left), len(rows))}; "
           f"to do: {len(todo)} controls, {len(left)} places. Written: {LIST.relative_to(ROOT)}")
     return len(todo) + len(left)
