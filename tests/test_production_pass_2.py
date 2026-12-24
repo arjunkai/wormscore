@@ -277,9 +277,13 @@ def test_the_log_shown_is_the_projects_own_and_starts_again_at_the_blind_set():
 
 # ---------------------------------------------------------------- the pages, in a browser
 
-sync_api = pytest.importorskip("playwright.sync_api")
-from test_review_part3_page import chromium, make_project, opened, pick, serving  # noqa: E402, F401
-from test_scoring_page import playwright  # noqa: E402, F401
+try:
+    from test_review_part3_page import chromium, make_project, opened, pick, serving  # noqa: E402, F401
+    from test_scoring_page import playwright  # noqa: E402, F401
+except pytest.skip.Exception:          # no Playwright on this computer: only the tests in a browser are skipped
+    @pytest.fixture
+    def chromium():
+        pytest.skip("Playwright is not installed")
 
 
 @pytest.fixture

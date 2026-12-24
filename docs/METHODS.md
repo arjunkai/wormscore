@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,401 tests in 1.28.1; 1,314 after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,529 tests in 1.29.0, which press every button and box of the pages; 1,401 in 1.28.1; 1,314 after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -717,7 +717,7 @@ fixed ranges per microscope, the same for every image from that microscope:
   al. 2024). Bright cells all look equally bright in Faint, so it is for finding a dim cell, not for judging its brightness. The
   99th percentile is wormscore's own choice. The view shown when a score was saved is recorded with it.
 
-A blind set built before Faint existed has the first two ranges only, also after it is built again with its codes or
+A blind set built before 1.29.0 has the first two ranges only, also after it is built again with its codes or
 images are added, so every image of a project was scored with the same choices.
 
 Images are drawn at a common physical scale (`display_um_per_px`) so microscope zoom does not change
@@ -981,7 +981,7 @@ shorter side). The dim cutoff is set by the user.
 
 **Which pixels a drawn region holds.** Those whose centre is inside the line, as in ImageJ (`OvalRoi.contains`:
 "Tests whether the center of the specified pixel is inside the boundary"). Averaged over positions, a circle's area is
-then within 1% of the one drawn. Before this rule the pixels under the line counted too: 31% too much area at a radius
+then within 1% of the one drawn. Before 1.29.0 the pixels under the line counted too: 31% too much area at a radius
 of 3 pixels, 10% at 8, 3% at 25, with the circle half a pixel too far right and down. A blind set keeps the rule it was built with (`outline_rule` in each `meta.json`;
 absent: the earlier one) until it gets new codes, so one project never mixes them, and a second scorer's package
 follows its project. An accepted suggestion has its own pixels and is not affected.

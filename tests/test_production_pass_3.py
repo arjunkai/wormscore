@@ -20,9 +20,12 @@ from wormscore.unblind import unblind
 
 from test_home import call, desk  # noqa: F401
 from test_production_pass import draft, score
-from test_production_pass_2 import home, put, raw
-from test_review_part3_page import chromium  # noqa: E402, F401
-from test_scoring_page import playwright  # noqa: E402, F401
+from test_production_pass_2 import chromium, home, put, raw  # noqa: F401
+
+try:
+    from test_scoring_page import playwright  # noqa: F401
+except pytest.skip.Exception:
+    pass
 
 quiet = lambda *a, **k: None
 CIRCLE = {"type": "ellipse", "label": "Neuron 1", "cx": 100.3, "cy": 90.6, "rx": 8, "ry": 8, "source": "drawn"}
