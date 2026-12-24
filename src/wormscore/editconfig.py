@@ -403,7 +403,8 @@ def preview(project, body):
     for i, s in enumerate(sources):
         frm = _origin(body, i, len(old))
         old_name = old[frm].get("name") if frm is not None else None
-        item = {"name": s["name"], "folder_found": Path(s["path"]).is_dir(), "images": None, "genotypes": {}, "left_out": 0}
+        item = {"name": s["name"], "folder_found": Path(s["path"]).is_dir(), "images": None, "genotypes": {}, "left_out": 0,
+                "warnings": []}
         if rows is not None and old_name is not None:
             mine = [r for r in rows if r.get("source") == old_name]
             item["images"] = len(mine)
@@ -414,5 +415,7 @@ def preview(project, body):
                     continue
                 g = C.genotype_for(s, rel)
                 item["genotypes"][g] = item["genotypes"].get(g, 0) + 1
+            from .rulecheck import check
+            item["warnings"] = check([s], [{**r, "source": s["name"]} for r in mine])["warnings"]
         out.append(item)
     return {"ok": True, "scanned": rows is not None, "sources": out}

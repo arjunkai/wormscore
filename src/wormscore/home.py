@@ -198,9 +198,20 @@ def project_status(path):
     st["coded"] = (len([d for d in blind.iterdir() if d.is_dir() and CODE.match(d.name)])
                    if blind.is_dir() and (info or (p / "key" / "key.csv").is_file()) else None)
     st["second_scorers"] = [] if info else packages(p)
+    # how the genotype rules sort the scanned images: counts, and rules that match nothing
+    st["groups"], st["rule_warnings"] = {}, []         # "groups": this state never says genotype while blind
+    if not info:
+        from .rulecheck import of_project
+        try:
+            rules = of_project(p) or {}
+            st["groups"], st["rule_warnings"] = rules.get("genotypes", {}), rules.get("warnings", [])
+        except (Exception, SystemExit):
+            pass         # a config.json that cannot be read is reported elsewhere on the page
     scores = p / "scoring" / "scores.json"
+    saved = {}
     try:
-        st["scored"] = len(json.loads(scores.read_text(encoding="utf-8"))) if scores.is_file() else 0
+        saved = json.loads(scores.read_text(encoding="utf-8")) if scores.is_file() else {}
+        st["scored"] = len(saved)
     except (OSError, ValueError):
         st["scored"] = 0
     st["scoring_started"] = (p / "scoring").is_dir() and any((p / "scoring").iterdir())
@@ -208,6 +219,15 @@ def project_status(path):
     from .browse import browse_state
     st["browse"] = browse_state(p)[0]       # the wording is in home.js, so this state never names genotypes
     st["results"] = results_summary(p, st["scored"], st["coded"]) if st["unblinded"] else None
+    # beside the results, not in them: they hold only what the results tables say
+    st["results_changed"], st["unusable"] = [], 0
+    if st["results"]:
+        from . import freshness
+        try:
+            st["results_changed"] = freshness.changed_since(p, C.load(p))
+        except (Exception, SystemExit):
+            pass
+        st["unusable"] = sum(1 for s in saved.values() if isinstance(s, dict) and s.get("usable") == "no")
     # gut autofluorescence check (1.22.0): after unblinding, when the images have a channel without a label
     st["autofluor"] = None
     if st["unblinded"] and not info:
@@ -254,7 +274,12 @@ def results_summary(p, scored, coded):
                           "role": r.get("outcome_role", "")})
     except (OSError, KeyError, ValueError):
         return None
-    return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded} if pen else None
+    # scores saved after the genotypes were revealed are in these numbers: the card says so, as summary.txt does
+    try:
+        late = sum(r.get("score_saved_after_unblinding") == "yes" for r in _csv_rows(out / "merged.csv"))
+    except OSError:
+        late = 0
+    return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late} if pen else None
 
 
 # ------------------------------------------------------------------ background steps

@@ -169,6 +169,12 @@ def inventory(project, log=print, progress=None):
         rule,
     ])
     log(f"{len(manifest)} files, {len(rows)} raw images. See outputs/manifest.csv and outputs/inventory.csv.")
+    from .rulecheck import check, named_or_blind
+    sorted_by = named_or_blind(project, check(cfg["sources"], rows))
+    if sorted_by["genotypes"]:
+        log("Images per genotype: " + ", ".join(f"{g} {n}" for g, n in sorted_by["genotypes"].items()) + ".")
+    for w in sorted_by["warnings"]:
+        log(f"Warning: {w}")
     return rows
 
 

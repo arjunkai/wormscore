@@ -51,7 +51,9 @@ the copies read-only.
 - Choose each folder of images. Images do not need converting: wormscore reads the microscope files
   as they are.
 - Write the genotype rules: a pattern such as `*ctrl*` and the genotype it means. The page counts how
-  the rules sort the scanned images, so a typo shows before you build anything.
+  the rules sort the scanned images, so a typo shows before you build anything. A rule that matches no image, or
+  images that match no rule, are also named under Scan data and before the blind set is built. `*` stands for any
+  text; square brackets match themselves, so a transgene's name can be typed as it is.
 - Leave images out by pattern if you need to.
 - Choose the markers and the main analysis settings. The remaining settings are in `config.json`; see
   [`examples/config_example.json`](https://github.com/arjunkai/wormscore/blob/main/examples/config_example.json).
@@ -381,6 +383,10 @@ Unblinding writes to `outputs/unblinded/`:
 | `penetrance.csv` | animals with 0, 1, 2 ... affected neurons, and the share with at least one with its 95% interval |
 | `fisher_tests.csv` | Fisher's exact tests within each microscope, Bonferroni-corrected |
 | `methods_text.md` | a draft Methods paragraph on blinding, measurement and statistics |
+
+The Results card says when scores, outlines, genotypes or settings changed after the results were made: click
+**Unblind again...** to make them again. Close the results files in Excel first; Unblind changes nothing while
+one is open, and names it.
 
 To test against a control, choose it under **Analysis** in Project settings (**Compare each genotype
 with**; `unblinding.reference_genotype` in `config.json`).

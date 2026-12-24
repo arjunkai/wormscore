@@ -360,8 +360,11 @@ def load(project):
 
 
 def matches(pattern, rel_path):
+    """* and ? stand for any text or letter. Square brackets also match themselves: a transgene is written with
+    them (Ex[flp-17p::GFP]), and read only as a set of letters such a name matched no file."""
     rel = rel_path.replace("\\", "/")
-    return fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(Path(rel).name, pattern)
+    patterns = {pattern, pattern.replace("[", "[[]")}
+    return any(fnmatch.fnmatch(x, p) for p in patterns for x in (rel, Path(rel).name))
 
 
 def genotype_for(source, rel_path):
