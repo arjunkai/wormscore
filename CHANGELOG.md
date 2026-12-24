@@ -76,6 +76,15 @@ No test or *p*-value is worked out differently.
   between a project built before and one built after; accepted suggestions are measured as before. Browse images and
   Open image measure by the new rule, except in a project that keeps the old one. The Methods draft says which rule was used.
 
+- **Every button, box and message of the pages is now pressed by a test**, and each screen is looked at in dark and
+  light ([docs/COVERAGE.md](docs/COVERAGE.md) lists them). It found five faults, now fixed:
+  - Typing a number like 2.5 as the highest count of a tested question stopped the scoring criteria from drawing, so
+    every button seemed dead; a very large number could hang the window.
+  - Escape in Project settings with unsaved changes did nothing: the question it asks closed on the same key.
+  - Enter in the second scorer's name made the package and opened the same window again on top.
+  - A "?" text could stay on the page, over the buttons under it, when the page scrolled just as it opened.
+  - "Ask a count for each image" closed the section it is in at each tick.
+
 - **Every penetrance has its 95% interval** (Wilson 1927), as [SOURCES](docs/SOURCES.md) already said: in
   `summary.txt`, on the Results card, and in `penetrance.csv` and `question_outcomes.csv` (`ci95_low_pct`,
   `ci95_high_pct`). It was given only with a second definition or with pooling over microscopes. The Methods
