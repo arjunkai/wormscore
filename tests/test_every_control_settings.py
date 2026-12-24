@@ -80,7 +80,8 @@ def test_name_folders_and_rules(settings, tmp_path):
     page.get_by_role("button", name="Add image folder").click()
     assert "appears here once you choose the folder" in page.locator(".ps .pv").nth(1).inner_text()
     browse = page.get_by_role("button", name="Browse...").nth(1)
-    browse.click()                                             # closed without a folder
+    with desk.no_folder(page):
+        browse.click()
     more = tmp_path / "more images"
     more.mkdir()
     desk.picks.append(str(more))
@@ -432,7 +433,8 @@ def test_templates_export_and_import(settings, tmp_path):
     page.locator("#sfExName").fill("BAG fate")
     page.locator("#sfExVersion").fill("1.0")
     page.locator("#sfExCite").fill("Sun and Hobert 2021")
-    press(page, "Choose a folder...")                                 # closed without a folder
+    with desk.no_folder(page):
+        press(page, "Choose a folder...")
     page.wait_for_function("document.querySelector('#modal').hidden")
     page.get_by_role("button", name="Export criteria...").click()
     page.locator("#sfExName").fill("BAG fate")

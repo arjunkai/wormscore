@@ -101,8 +101,13 @@ class Desk:
     def __init__(self, project, tmp_path, monkeypatch):
         monkeypatch.setattr(home, "SETTINGS", tmp_path / "settings.json")
         self.picks, self.opened, self.project = [], [], project
-        self.app = home.HomeApp(open_windows=False, opener=lambda p: self.opened.append(str(p)),
-                                pick=lambda *a, **k: self.picks.pop(0) if self.picks else None)
+        self.asked = 0
+
+        def pick(*a, **k):
+            answer = self.picks.pop(0) if self.picks else None
+            self.asked += 1
+            return answer
+        self.app = home.HomeApp(open_windows=False, opener=lambda p: self.opened.append(str(p)), pick=pick)
         self.srv = home.make_home_server(self.app)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.srv.server_address[1]}/"
@@ -122,6 +127,18 @@ class Desk:
             self.app.job.start = real
         page.evaluate("refresh(true)")
         page.wait_for_timeout(200)
+
+    @contextmanager
+    def no_folder(self, page):
+        """Press what opens a folder window inside this: the window is closed without a choice. Waits until it was
+        asked for, or on a slow computer this press would take the folder meant for the next one."""
+        n, end = self.asked, time.time() + 60
+        assert not self.picks
+        yield
+        while self.asked == n and time.time() < end:
+            page.wait_for_timeout(30)
+        assert self.asked == n + 1
+        page.wait_for_timeout(150)
 
     def select(self, project=None):
         self.app.post("select", {"path": str(project or self.project)})

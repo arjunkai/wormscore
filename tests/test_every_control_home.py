@@ -59,8 +59,9 @@ def test_the_first_screen_and_the_project_list(bare, tmp_path, monkeypatch):
     desk, page = bare
     assert page.locator(".empty-side").inner_text() == "No projects yet."
     looks_right(page, "first screen", widths=(1280, 960))
-    page.locator("[data-k='tile:open-project']").click()          # the folder window is closed again
-    page.locator("[data-act=open-project]").click()
+    for sel in ("[data-k='tile:open-project']", "[data-act=open-project]"):
+        with desk.no_folder(page):
+            page.locator(sel).click()
     empty = tmp_path / "empty"
     empty.mkdir()
     desk.picks.append(str(empty))
@@ -73,8 +74,8 @@ def test_the_first_screen_and_the_project_list(bare, tmp_path, monkeypatch):
     page.locator("[data-k='tile:open-project']").click()
     page.wait_for_selector(".steps")
     # New project: made in the empty folder, and its settings open in the name box
-    page.locator("[data-act=new-project]").click()                 # closed without a folder
-    page.wait_for_timeout(300)
+    with desk.no_folder(page):
+        page.locator("[data-act=new-project]").click()
     desk.picks.append(str(empty))
     page.locator("[data-act=new-project]").click()
     page.wait_for_selector("#psName")
@@ -114,8 +115,8 @@ def test_the_demo_the_guide_and_open_image(bare, tmp_path, monkeypatch):
     from wormscore import realdemo
     monkeypatch.setattr(realdemo, "make_real_demo", lambda d, log=None: shutil.copytree(desk.project, d, dirs_exist_ok=True))
     page.locator("[data-k='tile:demo']").click()
-    press(page, "Real worm images")                                # no folder chosen: nothing happens
-    page.wait_for_timeout(300)
+    with desk.no_folder(page):
+        press(page, "Real worm images")
     desk.picks.append(str(tmp_path / "real"))
     page.locator("[data-act=demo]").click()
     with desk.step(page):
@@ -128,7 +129,8 @@ def test_the_demo_the_guide_and_open_image(bare, tmp_path, monkeypatch):
         press(page, "Simulated worms")
     assert (tmp_path / "sim" / "config.json").is_file() and guide
     # Open image: nothing chosen, a file that is none, one image, and one with two channels to choose from
-    page.locator("[data-act=open-image]").click()
+    with desk.no_folder(page):
+        page.locator("[data-act=open-image]").click()
     bad = tmp_path / "notes.tif"
     bad.write_bytes(b"no image")
     desk.picks.append(str(bad))
@@ -294,7 +296,8 @@ def test_the_five_steps_from_scan_to_results(opened, tmp_path):
     page.wait_for_function("st.data.project.scanned === null")
     looks_right(page, "before the scan", widths=(1280, 960))
     page.locator("[data-k=folder]").click()
-    page.locator("[data-k=checkReading]").click()                   # no file chosen
+    with desk.no_folder(page):
+        page.locator("[data-k=checkReading]").click()
     desk.picks.append(str(sorted((p / "data").glob("*.tif"))[0]))
     page.locator("[data-k=checkReading]").click()
     dialog(page)
