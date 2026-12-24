@@ -270,6 +270,13 @@ def test_images_left_out_after_coding_are_counted_per_reason(fresh_project):
 
 # ------------------------------------------------------------------ Measurement
 
+def outline_one_cell(project):
+    """The draft describes the measurement of outlined cells only when at least one was outlined."""
+    from wormscore.server import Project
+    Project(project).save_rois("W0001", [{"type": "ellipse", "label": "Neuron 1", "cx": 192, "cy": 192, "rx": 8, "ry": 8,
+                                          "source": "drawn"}])
+
+
 @pytest.mark.parametrize("px, gap, width", [(3, 2.0, 4.0), (5, 1.5, 3.0)])
 def test_the_measurement_sentence_gives_the_filter_and_ring_the_build_used(fresh_project, px, gap, width):
     if (px, gap, width) != (3, 2.0, 4.0):         # the defaults are what the demo was built with
@@ -277,6 +284,7 @@ def test_the_measurement_sentence_gives_the_filter_and_ring_the_build_used(fresh
             median_filter_px=px, background_ring_gap_um=gap, background_ring_width_um=width))
         prepare(fresh_project, **QUIET)
     score_every_image(fresh_project)
+    outline_one_cell(fresh_project)
     text = draft(unblind(fresh_project, finished=True, **QUIET))
     assert (f"Each plane was median-filtered ({px} x {px} pixels). For each scored region, background was the median "
             f"of a ring starting {gap} um outside the region and {width} um wide, excluding other regions.") in text
@@ -285,6 +293,7 @@ def test_the_measurement_sentence_gives_the_filter_and_ring_the_build_used(fresh
 def test_a_filter_size_changed_by_hand_after_scoring_is_not_reported_as_used(fresh_project):
     # review of 1.26.31: the draft read these from config.json at Unblind
     score_every_image(fresh_project)          # built and measured with 3 x 3 pixels and a 2 + 4 um ring
+    outline_one_cell(fresh_project)
     edit_config(fresh_project, lambda c: c.setdefault("measurement", {}).update(
         median_filter_px=5, background_ring_gap_um=1.5, background_ring_width_um=3.0))
     text = draft(unblind(fresh_project, finished=True, **QUIET))

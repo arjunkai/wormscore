@@ -344,6 +344,8 @@ function stepCard(n, state, title, desc, fact, actions, extra) {
 
 // After unblinding: the headline numbers, so the end of the work is visible here. The full tables,
 // the other outcomes and the draft Methods text are in the results folder.
+const listed = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
 function resultsCard(p) {
   const r = p.results;
   const systems = [...new Set(r.penetrance.map(x => x.system))];
@@ -353,7 +355,10 @@ function resultsCard(p) {
     h("div", { class: "r-top" },
       h("h3", { id: "resHead" }, "Results"),
       h("button", { class: "primary", "data-k": "results-top", onclick: () => act("/api/open", { what: "results" }) }, "Open results")),
-    h("p", { class: "r-sub" }, `Penetrance: the share of animals with at least one affected neuron. ${r.scored} of ${r.coded} images were scored.`),
+    h("p", { class: "r-sub" }, `Penetrance: the share of animals with at least one affected neuron. ${r.scored} of ${r.coded} images were scored`
+      + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")),
+    p.results_changed?.length ? warnNote(`These results are old: the ${listed(p.results_changed)} changed after they were made. Click Unblind again to make them again.`) : null,
+    r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     h("table", { class: "r-table" },
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
         h("th", { scope: "col" }, "Affected animals"))),
@@ -379,6 +384,14 @@ function formFact(f) {
     : f.recorded ? "" : " Check them and press Save.";
   return ask + status;
 }
+
+// "24 images found: N2 8, egl-13(ku194) 16." Counts per genotype only until the blind set is built.
+function scanFact(p, built) {
+  const found = `${plural(p.scanned, "image")} found`;
+  const g = Object.entries(p.groups || {});
+  return built || !g.length ? `${found}.` : [`${found}: `, ...genoCounts(g), "."];
+}
+const genoCounts = g => g.flatMap(([k, n], i) => [i ? ", " : "", ...wsGeno.nodes(h, k), ` ${n}`]);
 
 function renderMain(d) {
   const main = $("#main");
@@ -417,7 +430,7 @@ function renderMain(d) {
   const steps = h("ol", { class: "steps" },
     stepCard(1, s1, ["Scan data", wsHelp(h, "scan", "Scan data")], "Find every image in your folders.",
       needFolders ? "First tell wormscore where your images are and how file names show the genotype."
-        : scanned ? `${plural(p.scanned, "image")} found.` : null,
+        : scanned ? scanFact(p, built) : null,
       [needFolders && !p.scoring_started ? h("button", { class: "primary", "data-k": "folders", disabled: busy, onclick: () => openProjectSettings("folders") }, "Set image folders...") : null,
        h("button", { class: s1 === "next" && !needFolders ? "primary" : "btn", "data-k": "step1", disabled: busy || !ok || needFolders, onclick: scan },
         scanned ? "Scan again" : "Scan data"),
@@ -425,7 +438,8 @@ function renderMain(d) {
        built ? null : h("button", { class: "btn subtle", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
          onclick: checkReading }, "Check the reading...")],
       msScan && scanned && s1 !== "running" ? warnNote("The markers changed. Scan again to find their channels.")
-        : fsScan && scanned && s1 !== "running" ? warnNote("The image folders or rules changed. Scan again to use them.") : null),
+        : fsScan && scanned && s1 !== "running" ? warnNote("The image folders or rules changed. Scan again to use them.")
+        : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, p.rule_warnings.slice(0, 4).map(w => warnNote(w))) : null),
     stepCard(2, sF, ["Set scoring criteria", wsHelp(h, "criteria", "scoring criteria")], "Choose the calls and questions, and what counts as a defect.",
       f ? formFact(f) : null,
       [h("button", { class: sF === "next" ? "primary" : "btn", "data-k": "form", disabled: busy || !ok, onclick: () => openProjectSettings("form") },
@@ -494,13 +508,15 @@ function activityNow(job) {
   const done = !job.running;
   const pct = job.frac !== null && job.frac !== undefined ? Math.round(100 * job.frac) : null;
   // warnings stay with the finished step, so they do not depend on opening the log (1.21.2)
-  const warns = done && job.outcome === "done" ? job.warnings || [] : [];
+  // the Scan data card already shows what is wrong with the genotype rules
+  const warns = done && job.outcome === "done" ? (job.warnings || []).filter(w => !st.data?.project?.rule_warnings?.includes(w)) : [];
   const meta = job.running
     ? [pct !== null ? `${pct}%` : "working", job.eta_s ? `about ${duration(job.eta_s)} left` : null, `${duration(job.elapsed_s)} so far`].filter(Boolean).join(" · ")
     : job.outcome === "done" ? `Done in ${duration(job.elapsed_s)}` + (warns.length ? ` · ${plural(warns.length, "warning")}` : "")
     : job.outcome ? "Stopped. See the log." : "";
   const width = done ? 100 : pct ?? 0;
-  const last = [...st.log].reverse().find(l => l.trim() && !l.startsWith("---")) || "";
+  const shown = (st.data?.project?.rule_warnings || []).map(w => `Warning: ${w}`);      // on the Scan data card
+  const last = [...st.log].reverse().find(l => l.trim() && !l.startsWith("---") && !shown.includes(l)) || "";
   return { pct, warns, meta, width, last, indet: job.running && pct === null };
 }
 
@@ -1460,8 +1476,10 @@ function previewText(pv, scanned, src) {
   const g = Object.entries(pv.genotypes).sort((a, b) => a[0].localeCompare(b[0]));
   const parts = g.flatMap(([k, n], i) => [i ? ", " : "", ...wsGeno.nodes(h, k), ` ${n}`]);
   const unknown = pv.genotypes.UNKNOWN;
-  return [unknown ? "warn" : "ok", [`${plural(pv.images, "scanned image")}: `, ...(parts.length ? parts : ["none"]),
-    (pv.left_out ? `; ${pv.left_out} left out` : "") + (unknown ? `. ${unknown} match no rule.` : "")]];
+  const wrong = (pv.warnings || []).filter(w => /^The genotype rule/.test(w));
+  return [unknown || wrong.length ? "warn" : "ok", [`${plural(pv.images, "scanned image")}: `, ...(parts.length ? parts : ["none"]),
+    (pv.left_out ? `; ${pv.left_out} left out` : "") + (unknown ? `. ${unknown} match no rule.` : wrong.length ? "." : "")
+    + wrong.map(w => ` ${w.replace(" in Project settings", "")}`).join("")]];
 }
 
 async function openProjectSettings(section) {
@@ -2184,6 +2202,8 @@ async function build() {
     const saved = !!f && (f.recorded || !!f.locked);
     const go = await ask("Build the blind set?", h("div", { class: "m-list" },
       h("p", {}, `Each scanned image that passes the inclusion rules gets a random code (${plural(p.scanned || 0, "image")} scanned). The analysis plan and scoring criteria are written to log.md, and the key stays sealed until Unblind.`),
+      Object.keys(p.groups || {}).length ? h("p", {}, "Images per genotype: ", ...genoCounts(Object.entries(p.groups)), ".") : null,
+      ...(p.rule_warnings || []).slice(0, 4).map(w => h("p", { class: "m-warn" }, w)),
       saved ? null : h("p", { class: "m-warn" }, "You have not saved the scoring criteria yet, so the current ones will be used. You can change them until the first image is scored."),
       h("p", {}, "After this, ", h("b", {}, "Browse images"), " is off until you unblind.")),
       saved ? [{ value: "go", label: "Build blind set" }]

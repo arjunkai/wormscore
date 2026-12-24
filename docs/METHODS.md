@@ -1566,7 +1566,20 @@ and the rank tests' p-value is written `_p_-value`, as the _C. elegans_ nomencla
 alleles, transgenes, rearrangements, reporter fusions as a whole and species names are italic; stages,
 protein names (FLP-17), strain names (N2) and other words are not. Genotype names are typed freely, so a
 word that only looks like a gene name (lowercase letters, a hyphen, a number) is set in italics too.
+The draft also says how many of the included images the results rest on when some do not count (scored as not
+usable, with the reasons; not scored; set not to count; left out by a later rule), and its table gets a column for
+them. The side of a neuron is described only when at least one was given, the measurement of outlined cells
+only when at least one was outlined, and the brightness range is named from the view recorded with each score
+(both ranges, with the number of scores saved in each, when both were used). The view is the one shown when the
+score was saved: a scorer may have looked at the other one before.
 Check every sentence before use.
+
+### made_from.json
+
+SHA-256 checksums of what the results were made from: the saved scores, the outlines' measurements, each code's
+genotype, the scoring, analysis, measurement and exclusion settings, and second scorers' scores. The home page
+compares them to say when the results are older than a change. File times are not used, so copying or moving a
+project changes nothing.
 
 ## 9. Limits to state
 

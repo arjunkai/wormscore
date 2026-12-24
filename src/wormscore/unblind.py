@@ -12,7 +12,7 @@ from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import append_log, local_time, read_csv, recorded, write_csv  # noqa: F401  (recorded re-exported)
+from .files import append_log, local_time, plural, read_csv, recorded, refuse_if_open, write_csv  # noqa: F401  (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
 
@@ -225,6 +225,20 @@ def fmt_p(t):
     return f"p ({key[2:].replace('_', ' ')}) = {t[key]}, corrected p = {t['p_bonferroni']}"
 
 
+def not_in_results(originals):
+    """The coded images the results leave out: scored as not usable, set not to count, or not scored."""
+    done = [r for r in originals if r.get("score_saved")]
+    return {"unusable": [r for r in done if r.get("score_usable") != "yes"],
+            "not_counted": [r for r in done if r.get("score_usable") == "yes" and r.get("score_count_this_image") != "yes"],
+            "unscored": [r for r in originals if not r.get("score_saved")]}
+
+
+def reasons_text(rows):
+    """'damaged animal 3, out of focus or moving 1' for images scored as not usable."""
+    why = Counter(r.get("score_unusable_reason") or "no reason given" for r in rows)
+    return ", ".join(f"{w} {n}" for w, n in why.most_common())
+
+
 def unblind(project, finished=False, anyway=False, log=print):
     project = Path(project)
     if not finished:
@@ -288,6 +302,8 @@ def unblind(project, finished=False, anyway=False, log=print):
     if geno_marks and any(c in key for c in geno_marks):   # the column only when there are any
         for r in rows:
             r["genotype_changed_after_scoring"] = geno_marks.get(r["code"], "")
+    refuse_if_open([out / n for n in ("merged.csv", "summary.txt", "methods_text.md", *UNBLIND_FILES)]
+                   + [project / "log.md"], "unblind again")
     write_csv(out / "merged.csv", rows)
 
     # Hidden repeats are only for the consistency check; they never count as animals.
@@ -295,6 +311,16 @@ def unblind(project, finished=False, anyway=False, log=print):
     counted = [r for r in originals if r.get("score_count_this_image") == "yes" and r.get("score_usable") == "yes"]
     counted = [r for r in counted if r["code"] not in late_excl]
     lines = [f"Scored {len(scores)} of {len(rows)} images."]
+    left_out = not_in_results([r for r in originals if r["code"] not in late_excl])
+    unusable = left_out["unusable"]
+    if unusable:
+        per = Counter(r["genotype"] for r in unusable)
+        lines.append(f"Not usable, so left out of every table below: {plural(len(unusable), 'image')} "
+                     f"({reasons_text(unusable)}). By genotype: {', '.join(f'{g} {n}' for g, n in sorted(per.items()))}.")
+    unknown = sum(1 for r in counted if r["genotype"] == "UNKNOWN")
+    if unknown:
+        lines.append(f"WARNING: {plural(unknown, 'image')} matched no genotype rule and {'are' if unknown != 1 else 'is'} "
+                     "counted below as the genotype UNKNOWN. Write the rules in Project settings, then unblind again.")
     if after_unblinding:
         n = len(after_unblinding)
         lines.append(f"WARNING: {n} image{'s were' if n != 1 else ' was'} scored, or had {'their' if n != 1 else 'its'} "
@@ -755,11 +781,14 @@ def unblind(project, finished=False, anyway=False, log=print):
         after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
-        outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t]),
+        outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
+        counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable)),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
     (out / KEY_STAMP).write_text(key_checksum(project / "key" / "key.csv") + "\n", encoding="utf-8")
+    from . import freshness                          # what the home page compares, to say when results are old
+    freshness.record(project, cfg, out)
     append_log(project, "unblinded", [*([lines[-1]] if stale else []),
         f"{len(scores)} images scored at unblinding"
         + (f" (every coded image; fewer than the planned minimum of {need})" if len(scores) < need and all_scored

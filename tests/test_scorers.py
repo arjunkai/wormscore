@@ -297,7 +297,7 @@ def test_unblinding_compares_scorers_and_leaves_primary_results_alone(made, tmp_
     out = unblind(project, finished=True, log=quiet)
     files = unblinded_files(out)
     for name, data in out_plain.items():
-        if name not in ("methods_text.md", "summary.txt"):
+        if name not in ("methods_text.md", "summary.txt", "made_from.json"):     # the last: checksums, also of theirs
             assert files[name] == data, name           # every primary table is unchanged
     assert set(files) - set(out_plain) == {"between_scorers.csv", "scorer_disagreements.csv"}
     calls = {r["measure"]: r for r in read_csv(out / "between_scorers.csv")}["neuron call"]

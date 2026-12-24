@@ -42,6 +42,23 @@ def write_csv(path, rows, fields=None):
         w.writerows(rows)
 
 
+def refuse_if_open(paths, then):
+    """Stop before anything is written if another program holds one of the files (Excel locks a CSV it shows),
+    so a step that writes several files never leaves some new and some old."""
+    held = []
+    for p in map(Path, paths):
+        if p.is_file():
+            try:
+                with open(p, "r+b"):
+                    pass
+            except PermissionError:
+                held.append(p.name)
+    if held:
+        it = "it" if len(held) == 1 else "them"
+        raise SystemExit(f"Nothing was changed: {', '.join(held)} {'is' if len(held) == 1 else 'are'} open in another "
+                         f"program (Excel?). Close {it}, then {then}.")
+
+
 def read_csv(path):
     with open(path, encoding="utf-8") as fh:
         return list(csv.DictReader(fh))

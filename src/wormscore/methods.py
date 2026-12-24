@@ -245,10 +245,13 @@ def microscope_models(project):
     return {(r["local_path"], r["location_in_file"]): r["model"] for r in read_csv(path) if r.get("model")}
 
 
-def images_table(key_rows, excluded_rows, notes, models=None):
+def images_table(key_rows, excluded_rows, notes, models=None, counted=None):
     """Per genotype and microscope: objective, source, images included and excluded. models: the model each
     image's file names, where the microscope's name is shorter (microscope_models)."""
     models = models or {}
+    # a column for the images the results rest on, only when some included images are not among them
+    used = Counter((r["genotype"], r["system"]) for r in counted or ())
+    more = counted is not None and len(counted) != sum(1 for r in key_rows if not r.get("repeat_of"))
     inc = Counter((r["genotype"], r["system"]) for r in key_rows)
     exc = Counter((r["genotype"], r["system"]) for r in excluded_rows)
 
@@ -259,13 +262,16 @@ def images_table(key_rows, excluded_rows, notes, models=None):
         rows = mine(key_rows) or mine(excluded_rows)
         return "; ".join(sorted({models.get((r.get("local_path"), r.get("location_in_file"))) or s for r in rows})) or s
     rows = ["| Genotype | Microscope | Objective | Source | Included | Excluded |", "|---|---|---|---|---|---|"]
+    if more:
+        rows = [rows[0] + " In the results |", rows[1] + "---|"]
     for g, s in sorted(set(inc) | set(exc)):
         objs = sorted({r["objective"].strip() for r in key_rows if (r["genotype"], r["system"]) == (g, s)}) or ["[see excluded.csv]"]
         # 1.26.16: one objective the key holds in two wordings (images added after a 1.26.13 scan) is named once
         objs = [o for o in objs if same_reading("", o) == o or same_reading("", o) not in objs]
         srcs = sorted({r["source"] for r in key_rows if (r["genotype"], r["system"]) == (g, s)})
         src = "; ".join(x + ("*" if x in notes else "") for x in srcs) or "[source]"
-        rows.append(f"| {gmd(g)} | {named(g, s)} | {'; '.join(' '.join(o.split()) for o in objs)} | {src} | {inc[(g, s)]} | {exc[(g, s)]} |")
+        rows.append(f"| {gmd(g)} | {named(g, s)} | {'; '.join(' '.join(o.split()) for o in objs)} | {src} | {inc[(g, s)]} | {exc[(g, s)]} |"
+                    + (f" {used[(g, s)]} |" if more else ""))
     rows += [""] + [f"*{name}: {note}" for name, note in sorted(notes.items())]
     return rows
 
@@ -524,7 +530,57 @@ def interim_sentence(project):
     return methods_sentence(project)
 
 
-def questions_sentence(cfg):
+def results_rest_on(n_included, counted, left_out, reasons, late_excluded=None):
+    """How many of the included images the results rest on, and why the others are not in them; "" when all are.
+    The draft gave only the number included, also when images were scored as not usable or never scored."""
+    if counted is None or len(counted) == n_included:
+        return ""
+    left_out, late = left_out or {}, sum((late_excluded or {}).values())
+    why = [f"{left_out['unusable']} scored as not usable ({reasons})" if left_out.get("unusable") else "",
+           f"{left_out['unscored']} not scored" if left_out.get("unscored") else "",
+           f"{left_out['not_counted']} set not to count" if left_out.get("not_counted") else "",
+           f"{late} left out by the later exclusion rule" if late else ""]
+    return f" The results rest on {len(counted)} of the {n_included} included images: {_and([x for x in why if x])}."
+
+
+RANGES = {"full": "Standard", "enhanced": "Enhanced"}
+
+
+def shown_range(rows):
+    """The brightness range the images were shown at, from the view recorded with each score."""
+    seen = Counter(RANGES[r["score_display_preset_when_saved"]] for r in rows or ()
+                   if r.get("score_display_preset_when_saved") in RANGES)
+    if len(seen) < 2:
+        # named only when every score holds its view
+        return "the same fixed brightness range" + (
+            f" ({next(iter(seen))} when each score was saved)" if seen and sum(seen.values()) == len(rows) else "")
+    return ("the same two fixed brightness ranges, between which the scorer could switch ("
+            + _and([f"{n} score{'s were' if n != 1 else ' was'} saved with {name} shown" for name, n in sorted(seen.items())]) + ")")
+
+
+def cells_outlined(cfg, rows):
+    """(outlined neurons, images with one) among the images the results rest on."""
+    n = [sum(1 for i in range(1, len(cfg["scoring"]["neurons"]) + 1) if r.get(f"n{i}_roi_source")) for r in rows]
+    return sum(n), sum(1 for x in n if x)
+
+
+def region_sentences(cfg, rows, used_mc, mc_note):
+    """How outlined cells were measured. Written only when some were: the draft described a measurement also
+    when no cell had been outlined."""
+    cells, images = cells_outlined(cfg, rows) if rows is not None else (None, None)
+    if cells == 0:
+        return "No cell was outlined, so no brightness of a cell was measured."
+    return (f"Each plane was median-filtered ({used_mc['median_filter_px']} x {used_mc['median_filter_px']} pixels). For each "
+            "scored region, background was the median of a ring starting "
+            f"{used_mc['background_ring_gap_um']} um outside the region and {used_mc['background_ring_width_um']} um wide, "
+            "excluding other regions. Reported values are the background-subtracted mean in the sharpest plane "
+            "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
+            "compared only between images taken on the same microscope with the same settings." + mc_note
+            + (f" Regions were outlined for {cells} neuron{'s' if cells != 1 else ''} in {images} of the {len(rows)} images "
+               "in the results." if rows is not None and images < len(rows) else ""))
+
+
+def questions_sentence(cfg, rows=None):
     """1.26.31: everything asked besides the calls (the count for each image, each neuron's side and extra
     questions, each side's and the animal's questions, the confidence), with the answers offered, and which of
     them a planned outcome tests; every answer is counted in question_answers.csv. Until then the draft left
@@ -533,7 +589,11 @@ def questions_sentence(cfg):
     name = lambda q: '"' + (q.get("label") or q["id"]) + '"'
     asked = lambda q: f"{name(q)} ({_or(q['options']) if q.get('options') else 'a number'})"
     said = []
-    neuron = ([f"gave its side ({_or(sc['sides'])})"] if sc.get("sides") else [])         + ([f"answered {_and([asked(q) for q in sc['neuron_questions']])}"] if sc["neuron_questions"] else [])
+    # the side is optional on the page ("side ?"), so it is named only when some were given
+    sides = [r.get(f"score_n{i}_side") for r in rows or () for i in range(1, len(sc["neurons"]) + 1)]
+    given = sum(1 for s in sides if s and s != "unknown")
+    side = f"gave its side ({_or(sc['sides'])}" + (f"; given for {given} of {len(sides)}" if 0 < given < len(sides) else "") + ")" if sc.get("sides") else ""
+    neuron = ([side] if side and (rows is None or given) else [])         + ([f"answered {_and([asked(q) for q in sc['neuron_questions']])}"] if sc["neuron_questions"] else [])
     if neuron:
         said.append(f"For each neuron the scorer also {' and '.join(neuron)}.")
     for who, qs in (("For each side", sc.get("side_questions") or []), ("Once per animal", sc.get("animal_questions") or [])):
@@ -706,10 +766,11 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
-              saturation=(), day_sentence=""):
+              saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons=""):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
-    reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls."""
+    reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
+    counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -754,9 +815,9 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                   "shuffled among themselves, without changing any existing code. " for d, n in added)
         + "".join(rel_blind)
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
-        "brightness measurements, with every image from the same microscope shown at the same fixed "
-        f"brightness range. " + frame_sentence(project, cfg, key_rows) + f"Each neuron was called {calls}; "
-        f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
+        "brightness measurements, with every image from the same microscope shown at "
+        f"{shown_range(counted)}. " + frame_sentence(project, cfg, key_rows) + f"Each neuron was called {calls}; "
+        f"{' or '.join(sc['defect_calls'])} counted as affected. " + questions_sentence(cfg, counted) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
         # review of 1.26.31: unblinding again wrote that day as the day the codes were linked back
         + (f"first linked back to genotypes on {first_unblinding}; these results were computed again on "
            f"{dt.date.today():%Y-%m-%d}" if first_unblinding else f"linked back to genotypes on {dt.date.today():%Y-%m-%d}")
@@ -767,17 +828,13 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + (f" [{after_unblinding[0]} image{'s were' if after_unblinding[0] != 1 else ' was'} scored, or had "
            f"{'their' if after_unblinding[0] != 1 else 'its'} score changed, after the genotypes were first revealed on "
            f"{after_unblinding[1]}; those scores were not blind (merged.csv, column score_saved_after_unblinding). "
-           "Say so, and report them separately.]" if after_unblinding[0] else ""),
+           "Say so, and report them separately.]" if after_unblinding[0] else "")
+        + results_rest_on(n_included, counted, left_out, unusable_reasons, late_excluded),
         "",
         "**Measurement.** "
         + flat_field_sentence(project, cfg)
         + "".join(x + " " for x in identity_sentence(cfg))
-        + f"Each plane was median-filtered ({used_mc['median_filter_px']} x {used_mc['median_filter_px']} pixels). For each "
-        "scored region, background was the median of a ring starting "
-        f"{used_mc['background_ring_gap_um']} um outside the region and {used_mc['background_ring_width_um']} um wide, "
-        "excluding other regions. Reported values are the background-subtracted mean in the sharpest plane "
-        "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
-        "compared only between images taken on the same microscope with the same settings." + mc_note
+        + region_sentences(cfg, counted, used_mc, mc_note)
         # 1.27.0: how many spots and regions reached the detector maximum, by settings group and genotype
         + "".join(" " + x for x in [_saturation_sentence(saturation), day_sentence] if x)
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),
@@ -812,7 +869,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "## Images per genotype and microscope",
         "",
         *images_table(key_rows, excluded_rows, {s.get("name"): s["note"] for s in cfg["sources"] if s.get("note")},
-                      microscope_models(project)),
+                      microscope_models(project), counted),
         "",
         *([*params, ""] if params else []),
         "## Who knew the genotype at each stage (ARRIVE 2.0 item 5)",

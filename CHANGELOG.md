@@ -7,7 +7,32 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 
 ## Unreleased
 
-An interval beside every penetrance, and what scoring after Unblind means. No count, test or *p*-value changes.
+An interval beside every penetrance, what scoring after Unblind means, and what a check of the whole job from New
+project to the Methods draft found: genotype rules that match nothing, and a draft that said more than was done.
+No test or *p*-value is worked out differently.
+
+- **A genotype rule that matches no image is said**, and so are images that match no rule: on the Scan data
+  card, in the scan's log, before the blind set is built, and in Project settings. The scan also gives the number
+  of images per genotype. Until now their images took the next rule's genotype, or `UNKNOWN`, without a word.
+  While a project is scored blind the home page still names no genotype: it says only that a rule needs a look.
+- **Square brackets in a rule also match themselves**, so `*Ex[flp-17p::GFP]*` finds a folder with that name.
+  They were read only as a set of letters. `*worm[12]*` still works.
+- **The Methods draft says how many included images the results rest on**, and why the others are not in them
+  (scored as not usable, with the reasons; not scored; left out later), with a column in its table. `summary.txt`
+  and the Results card say how many were not usable.
+- **The Methods draft describes only what was done:** the side of each neuron when at least one was given, how
+  cells were measured when at least one was outlined, and which brightness range (Standard or Enhanced) was shown
+  when the scores were saved, or both with their counts.
+- **Unblind changes nothing while one of its files is open in Excel**, and names the file. It used to stop half
+  way, with some tables new and some old.
+- **The Results card says when its numbers are old:** scores, outlines, genotypes, criteria or analysis settings
+  changed after they were made (checksums in `outputs/unblinded/made_from.json`). It also says when some scores
+  were saved after the genotypes were revealed, as `summary.txt` does.
+- **Who is affected:** a project with square brackets in a genotype or exclusion rule: the rule can now match images
+  it did not. Before scoring began, that shows after the next Scan data and Build; after it, coded images keep the
+  genotype in the key unless the rules are changed in Project settings, but an exclusion rule applies at the next
+  Unblind, which lists the images. Every project unblinded again gets the new sentences in `methods_text.md`. A
+  project unblinded before this version shows no "old" note until it is unblinded again.
 
 - **Every penetrance has its 95% interval** (Wilson 1927), as [SOURCES](docs/SOURCES.md) already said: in
   `summary.txt`, on the Results card, and in `penetrance.csv` and `question_outcomes.csv` (`ci95_low_pct`,
