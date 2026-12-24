@@ -1,0 +1,18 @@
+{
+ "controls": {
+  "flag_new": "A made-up flag of a later version; the flags that exist are pressed in test_every_control_scoring.py."
+ },
+ "code": {
+  "home.js in (the script itself): ? \"Cmd\"": "The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml).",
+  "app.js in (the script itself): ? \"Cmd\"": "The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml).",
+  "app.js in (the script itself): else { window.addEventListener(\"resize\", refit); }": "Only a browser without ResizeObserver (before 2020). Read, not run.",
+  "app.js in checkReadback: catch": "The built-in test picture cannot fail to load: it is inside the script. Read, not run.",
+  "home.js in , had.selectionDirection] : null; return =>: catch { /* not a text box */ }": "A guard for a kind of box the page does not have. Read, not run.",
+  "home.js i/update\", { action: \"dismiss\" }).catch( =>": "The program goes away in the moment an update is confirmed; nothing is shown. Read, not run.",
+  "home.js nst now = await api(\"/api/state\").catch( =>": "The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run.",
+  "home.js .append(pick); pick.click(); setTimeout( =>": "Takes an unused file box off the page after a minute; no test waits that long. Read, not run.",
+  "home.js in keepPlace: : { name: null }": "A guard for a keyboard focus on something without a name; every control has one (tests/pagewalk.py). Read, not run.",
+  "home.js in , had.selectionDirection] : null; return =>: ? { top: 0, bottom: innerHeight }": "For a layout where the whole window scrolls; the page's middle part always does. Read, not run.",
+  "terms.js in add: prev.text += t;": "Joins two parts of one kind; a gene name always has another character before it, so two never meet. Read, not run."
+ }
+}

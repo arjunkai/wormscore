@@ -65,6 +65,20 @@ channel and plane of 11 files; the reading is the same), with a script kept outs
 
 Real images are never committed to this repository; keep sample files and the cache outside it.
 
+## page_coverage.py
+
+Says what has been checked on the pages, so nobody checks it twice. It runs the page tests in Chromium and writes
+[docs/COVERAGE.md](../docs/COVERAGE.md): every button, box, list and link that was on a page with a test that used it, and
+any page code that never ran.
+
+```
+python tools/page_coverage.py            run the page tests and write the list (about 4 minutes)
+python tools/page_coverage.py --check    what changed since, and the tests to run again (a second)
+```
+
+A control no test can press goes into `page_coverage_excused.json` with the reason and how it was checked instead.
+Needs `pip install playwright` and `python -m playwright install chromium`.
+
 ## demo_video.py
 
 Records the screen recording on wormscore.org: the real-worm demo project taken from Scan data

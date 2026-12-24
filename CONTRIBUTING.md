@@ -33,6 +33,8 @@ them on every push, together with the scoring-page tests in two browser engines.
 When you change something:
 
 - add a test that fails without the change;
+- if you changed a page, `python tools/page_coverage.py --check` names the tests that cover it, and a new button or
+  message needs a test that uses it ([docs/COVERAGE.md](docs/COVERAGE.md) lists them all);
 - add an entry to [CHANGELOG.md](CHANGELOG.md) under "Unreleased". If the change can alter what an existing
   project shows after its next Scan data, Build or Unblind, say who is affected;
 - if a statement in the docs or the Methods draft rests on a published source, cite the page or equation

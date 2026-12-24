@@ -626,7 +626,8 @@ async function makePackage() {
     check: () => SCORER_NAME.test(name.value.trim()) ? null
       : "Give the second scorer a short name: letters, digits, spaces, dots, dashes or underscores (up to 40)." });
   name.focus();
-  name.onkeydown = e => { if (e.key === "Enter") $("#mFootChoices button")?.click(); };
+  // without preventDefault the same Enter also pressed the button that opened this window, and it opened again
+  name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#mFootChoices button")?.click(); } };
   if (!(await asked)) return;
   st.log = []; st.since = 0; st.showLog = false;
   act("/api/second-scorer", { action: "export", scorer: name.value.trim(), percent: Number(pct.value) });
@@ -1174,7 +1175,8 @@ function formSection(info) {
   const cutoffSelect = (q, j) => {
     const answers = answersOf(q);
     const choices = q.type === "scale" ? answers.slice(1).map(a => [a, `${a} or worse`])
-      : [...Array(Math.max(Number(q.count?.max) || 0, 1)).keys()].map(k => [String(k + 1), `${k + 1} or more`]);
+      // a whole number, and no more than the box allows: 2.5 stopped the form from drawing, 99999999 hung the window
+      : [...Array(Math.min(Math.max(Math.floor(Number(q.count?.max)) || 0, 1), 999)).keys()].map(k => [String(k + 1), `${k + 1} or more`]);
     if (q.cutoff && !choices.some(([v]) => v === q.cutoff)) q.cutoff = "";
     return h("select", { class: "f-input sf-select", disabled: off, "aria-label": `Question ${j + 1}: cutoff`,
       onchange: e => { q.cutoff = e.target.value; } },
@@ -1285,7 +1287,8 @@ function formSection(info) {
           .map(([v, l]) => h("option", { value: v, selected: m.primary === v }, l))));
   };
 
-  const moreCard = () => h("details", { class: "s-card sf-card sf-more" },
+  let moreOpen = false;      // stays open when the form is drawn again: a tick inside it closed it
+  const moreCard = () => h("details", { class: "s-card sf-card sf-more", open: moreOpen ? true : null, ontoggle: e => { moreOpen = e.target.open; } },
     h("summary", {}, "Per-image questions and general rules"),
     // a form can ask no count for each image (1.14.0), for example when cells are counted for each side
     check(m.count.options.length, "Ask a count for each image", v => {
@@ -1874,7 +1877,8 @@ async function openProjectSettings(section) {
   st.settingsDirty = () => JSON.stringify(payload()) !== snapshot;
   const path = st.data.project.path;
   st.settingsOpen = path;
-  const page = h("div", { class: "wrap ps-page", onkeydown: e => { if (e.key === "Escape") tryLeave(); } },
+  const page = h("div", { class: "wrap ps-page", // stopped here: the question tryLeave asks listens for Escape too, and closed on the very key that opened it
+    onkeydown: e => { if (e.key === "Escape") { e.stopPropagation(); tryLeave(); } } },
     h("div", { class: "p-head" },
       h("div", {}, h("h2", { id: "psTitle", tabindex: "-1" }, criteria ? "Scoring criteria" : "Project settings"),
         h("div", { class: "p-path", title: path }, shortPath(path)))),

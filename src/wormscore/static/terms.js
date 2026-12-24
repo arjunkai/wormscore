@@ -47,6 +47,8 @@ function wsHelp(h, key, name, more) {
         tip.textContent = "";
         // set after a tick, so screen readers announce the new text
         setTimeout(() => {
+          // closed again meanwhile (a page still scrolling, a quick Escape): shown now, nothing could close it
+          if (btn.getAttribute("aria-expanded") !== "true") return;
           tip.textContent = text;
           tip.classList.add("on");
           // fixed to the window, so a scrolling panel never clips it; kept inside the window
