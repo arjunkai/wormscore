@@ -42,6 +42,25 @@ def write_csv(path, rows, fields=None):
         w.writerows(rows)
 
 
+# manifest.csv roles of image files Scan data could not read; here, not in readers.py, so the home screen can
+# name them without loading the image libraries
+DAMAGED = "damaged image (empty or cut off; not read)"
+UNREADABLE = ("unreadable file", "unreadable image", DAMAGED)
+
+
+def patiently(do, tries=20, wait=0.05):
+    """do(), tried again for up to a second while Windows says the file is in use: a virus scanner, a sync
+    program or a reader in another program holds a file only for a moment. The last error is raised."""
+    import time
+    for left in range(tries - 1, -1, -1):
+        try:
+            return do()
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(wait)
+
+
 def refuse_if_open(paths, then):
     """Stop before anything is written if another program holds one of the files (Excel locks a CSV it shows),
     so a step that writes several files never leaves some new and some old."""

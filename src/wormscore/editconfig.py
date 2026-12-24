@@ -9,7 +9,9 @@ Once scoring has started, the folders and rules that built the blind set are loc
 them would change which images belong to which genotype after someone has looked at them. New
 folders can still be added, for the Add new images step.
 """
+import hashlib
 import json
+import threading
 from pathlib import Path
 
 from . import config as C
@@ -41,11 +43,11 @@ def current(project):
     sources = []
     for s in raw.get("sources", []):
         sources.append({k: s.get(k, [] if k in ("genotypes", "exclude") else "") for k in FIELDS}
-                       | {"default_genotype": s.get("default_genotype", "UNKNOWN")})
+                       | {"default_genotype": s.get("default_genotype", "UNKNOWN"), "original_path": C.original_path(s)})
     from . import scoreform
     from . import analysis
     from . import markers
-    return {"project_name": raw.get("project_name", ""), "sources": sources,
+    return {"project_name": raw.get("project_name", ""), "sources": sources, "versions": versions(raw),
             "locked": len(sources) if scoring_started(project) else 0, "form": scoreform.current(project),
             "analysis": analysis.current(project, scoreform._cfg_from_raw(raw)), "markers": markers.current(project, raw)}
 
@@ -176,7 +178,7 @@ def folder_changes(project, old_raw, raw, reason):
     for o, n in pairs:
         name_o, name_n = o.get("name", ""), n.get("name", "")
         base_o, base_n = Path(o.get("path", "")), Path(n.get("path", ""))
-        orig_o, orig_n = o.get("original_path", ""), n.get("original_path", "")
+        orig_o, orig_n = C.original_path(o), C.original_path(n)
 
         def rel(local):
             try:
@@ -228,7 +230,7 @@ def folder_changes(project, old_raw, raw, reason):
 
 
 def _editable(s):
-    return {"name": s.get("name", ""), "path": s.get("path", ""), "original_path": s.get("original_path", ""),
+    return {"name": s.get("name", ""), "path": s.get("path", ""), "original_path": C.original_path(s),
             "genotypes": [{"match": r.get("match"), "genotype": r.get("genotype")} for r in s.get("genotypes", [])],
             "default_genotype": s.get("default_genotype", "UNKNOWN"),
             "exclude": [{"match": r.get("match"), "reason": r.get("reason")} for r in s.get("exclude", [])]}
@@ -243,6 +245,18 @@ def _origin(body, i, n_old):
 
 
 MAX_REASON = 500
+SAVING = threading.Lock()      # the check for another window's save and the save itself belong together
+
+
+def versions(raw):
+    """A short name for what each of the two settings pages edits: the criteria, and everything else. A page
+    sends back the one it loaded, so a save can tell that another window saved in between. flat_field is
+    measured, not typed on a page, so it is in neither."""
+    name = lambda part: hashlib.sha256(json.dumps(part, sort_keys=True).encode()).hexdigest()[:12]
+    return {"form": name(raw.get("scoring")),
+            "settings": name({k: v for k, v in raw.items() if k not in ("scoring", "flat_field")})}
+
+
 FOLDERS_TITLE = "image folders changed after scoring began"
 # 1.26.4: the time folders or rules last changed before scoring began. Genotypes are worked out at Scan
 # data and written to the key at Build, so the home page asks for both until they have run again.
@@ -310,6 +324,16 @@ def form_change(project, old_raw, raw, form, reason=""):
 
 
 def save(project, body):
+    """Saves unless another window saved the same page's settings since this one loaded them ("version"): then
+    nothing is written and the page asks. "replace": the user chose to save over them."""
+    with SAVING:
+        loaded, page = body.get("version"), "form" if "sources" not in body else "settings"
+        if isinstance(loaded, str) and body.get("replace") is not True and loaded != versions(_raw(project))[page]:
+            return {"ok": False, "conflict": True}
+        return _save(project, body)
+
+
+def _save(project, body):
     from . import scoreform as S
     from .files import append_log
     project = Path(project)
@@ -372,6 +396,7 @@ def save(project, body):
                     "ones unblinding checks.", f"Hidden repeats: {round(100 * C.repeat_fraction(cfg))}% of each "
                     "genotype's images (used when the blind set is built)."] + interaction_log_lines(cfg, project))
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
+            "folders_missing": [s["path"] for s in raw.get("sources", []) if s.get("path") and not Path(s["path"]).is_dir()],
             "after_lock": bool(form_changed and was_locked), "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}
 

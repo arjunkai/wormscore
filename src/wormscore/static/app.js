@@ -115,7 +115,7 @@ function setConnected(ok) {
   bar.classList.add("hidden");
   if (!st.ready) start();
   if (was && st.formDirty) {
-    saveDraft();
+    draftNow();
     saveMessage("Connected again. Click Save to save this image.");
   }
 }
@@ -200,6 +200,11 @@ $("#scoreForm").addEventListener("click", e => {
   if (t.tagName === "INPUT" && (t.type === "radio" || t.type === "checkbox") && document.activeElement !== t) t.focus({ preventScroll: true });
 });
 
+// The question that last had the keyboard, for a number key pressed on a "?".
+$("#scoreForm").addEventListener("focusin", e => {
+  if (e.target.type === "radio" || e.target.tagName === "FIELDSET") st.lastAsked = e.target;
+});
+
 // Notes is one line until it holds more; it grows with its text (CSS caps it, then it scrolls).
 function fitNotes() {
   const t = $("#scoreForm").elements.notes;
@@ -208,11 +213,41 @@ function fitNotes() {
   t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
 }
 
-function saveDraft() {
+async function saveDraft() {
   clearTimeout(st.draftTimer);
   if (!st.code || !st.formDirty) return;
-  const code = st.code, values = formValues();
-  api(`/api/worm/${code}/draft`, { values }).catch(() => {});
+  await api(`/api/worm/${st.code}/draft`, { values: formValues() });
+}
+
+// While the image stays open: a draft that could not be kept is said and tried again. Without a connection
+// the bar at the top says it, and the draft is sent once the window reconnects (setConnected).
+function draftNow() {
+  const code = st.code;
+  saveDraft().catch(err => {
+    if (st.code !== code || !st.formDirty || st.saving || err.message === LOST) return;
+    saveMessage(`Unsaved changes, and wormscore could not keep a copy of them: ${err.message} Trying again...`, "warn");
+    clearTimeout(st.draftTimer);
+    st.draftTimer = setTimeout(draftNow, 3000);
+  });
+}
+
+// Before another image opens: this image's unsaved answers are kept first. Resolves false to stay here,
+// because they could not be kept and the scorer chose to stay, or because another image was picked meanwhile.
+const LEAVE_ANSWERS = why => ({ title: "Leave without keeping your answers?", go: "Leave without them", stay: "Stay",
+  text: `Your answers for this image are not saved, and wormscore could not keep a copy of them: ${why} `
+    + "Stay, then click Save." });
+async function keepAnswers() {
+  const code = st.code, turn = (st.keepTurn = (st.keepTurn || 0) + 1);
+  let err, rev;
+  do {
+    rev = st.formRev;
+    err = await saveDraft().then(() => null, e => e);
+    if (turn !== st.keepTurn || st.code !== code) return false;
+  } while (!err && st.formRev !== rev);           // an answer changed while the copy was written
+  if (err && !(await confirmLeave(LEAVE_ANSWERS(err.message)))) return false;
+  const w = st.worms.find(x => x.code === code);
+  if (w && !err) w.draft = true;
+  return true;
 }
 
 function applyDraft(draft) {
@@ -397,10 +432,12 @@ function answerLabel(k) {
 function renderInfo(r) {
   const it = st.worms.find(w => w.code === st.code);
   const rec = st.cfg.recorded_in || [];
-  const note = !st.cfg.single ? "File names and genotypes are visible here. Nothing is saved."
+  const note = !st.cfg.single ? "File names and genotypes are visible here. " + (st.cfg.stage === "before"
+    ? "Nothing you do here changes the project; log.md records which images you opened." : "Nothing is saved.")
     : rec.length ? `Nothing is saved. This file is in ${rec.join(", ")}, so each image you view is recorded there.`
     : "Nothing is saved.";
   // amber only where genotypes are visible: a standing amber line elsewhere would teach that amber can be ignored
+  $("#rangeHelp").replaceChildren(wsHelp(h, r.meta.enhanced_this_image ? "display_one" : "display", "Standard and Enhanced") || "");
   const lines = [h("p", { class: st.cfg.single ? "small" : "browse-note" }, note),
     h("dl", {}, ...r.info.flatMap(x => [h("dt", {}, x.k, x.k === "Settings group" ? wsHelp(h, "settings_group", "a settings group") : null),
       // a folder breaks after a separator, never inside a folder name
@@ -558,11 +595,7 @@ async function openWorm(code) {
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
   // review of 1.26.31: no draft while this image's score saves; the draft would land after the score
-  if (st.formDirty && !st.saving) {
-    saveDraft();
-    const w = st.worms.find(x => x.code === st.code);
-    if (w) w.draft = true;
-  }
+  if (st.formDirty && !st.saving && !(await keepAnswers())) return;
   st.formDirty = st.roisDirty = false;
   // Clicking codes quickly starts several loads; only the latest may fill the page.
   const seq = (st.openSeq = (st.openSeq || 0) + 1);
@@ -638,6 +671,7 @@ function focusFirstQuestion() {
   const form = $("#scoreForm");
   let at = document.activeElement;
   if (at && !at.offsetParent && at !== document.body) at = document.body;      // on a control now hidden: nowhere
+  if (at && at.closest(".tip-btn")) at = document.body;                        // on a "?": read, and done with
   if (!form || form.classList.contains("hidden") || (at && at !== document.body && !form.contains(at))) return;
   if (at && at.tagName === "TEXTAREA") return;      // typing a note while the image loaded: stay there
   const group = form.querySelector("fieldset");
@@ -1426,7 +1460,7 @@ $("#scoreForm").addEventListener("input", e => {
   if (e.target.name === "notes") fitNotes();
   if (/^n\d+_call$/.test(e.target.name)) wsForm.syncSkips(e.currentTarget, st.cfg.scoring);
   clearTimeout(st.draftTimer);
-  st.draftTimer = setTimeout(saveDraft, 600);
+  st.draftTimer = setTimeout(draftNow, 600);
 });
 
 $("#scoreForm").addEventListener("submit", async e => {
@@ -1692,7 +1726,9 @@ document.addEventListener("keydown", e => {
   }
   // a number answers the focused question: from one of its answers, or from the question itself after the
   // next image opened (focusFirstQuestion)
-  const asked = t.type === "radio" ? t : t.tagName === "FIELDSET" ? t.querySelector("input[type=radio]") : null;
+  // or from a "?" opened with the keyboard: the question that had the keyboard before it
+  const on = t.classList?.contains("tip-btn") && st.lastAsked?.isConnected && st.lastAsked.offsetParent ? st.lastAsked : t;
+  const asked = on.type === "radio" ? on : on.tagName === "FIELDSET" ? on.querySelector("input[type=radio]") : null;
   if (asked && /^[1-9]$/.test(k) && !st.cfg.identity && asked.closest("#scoreForm") && answerByKey(asked, +k)) {
     e.preventDefault();
     return;

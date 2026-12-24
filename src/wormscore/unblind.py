@@ -259,7 +259,7 @@ def unblind(project, finished=False, anyway=False, log=print):
     # than the planned minimum no longer needs the override (and is not logged as having used it).
     all_scored = bool(key) and all(c in scores for c in key)
     if len(scores) < need and not anyway and not all_scored:
-        raise SystemExit(f"Only {len(scores)} images scored; the project plan says at least {need} before "
+        raise SystemExit(f"Only {len(scores)} images scored; {C.minimum_said(project, need, len(key))} before "
                          "comparing calls to numbers. Use --anyway to override (recorded in the log).")
     # 1.26.4: scores saved or changed after the genotypes were first revealed were not blind
     earlier = first_unblinded(project)
@@ -277,6 +277,8 @@ def unblind(project, finished=False, anyway=False, log=print):
     for code, k in sorted(key.items()):
         s = scores.get(code, {})
         row = {**k, **{f"score_{x}": v for x, v in s.items() if x != "code"}}
+        if str(row.get("original_path") or "").startswith(C.ORIGINAL_HINT):     # a key from 1.28.1 or before
+            row["original_path"] = row.get("local_path", "")
         for i, name in enumerate(sc["neurons"], start=1):
             for f in roi_cols:
                 row[f"n{i}_roi_{f}"] = rois[code].get(name, {}).get(f, "")
@@ -791,8 +793,11 @@ def unblind(project, finished=False, anyway=False, log=print):
     freshness.record(project, cfg, out)
     append_log(project, "unblinded", [*([lines[-1]] if stale else []),
         f"{len(scores)} images scored at unblinding"
-        + (f" (every coded image; fewer than the planned minimum of {need})" if len(scores) < need and all_scored
-           else " (below the planned minimum; override used)" if len(scores) < need else ""),
+        + ("" if len(scores) >= need else
+           (f" (every coded image; fewer than the planned minimum of {need})" if all_scored
+            else " (below the planned minimum; override used)") if C.minimum_set(project) else
+           " (every coded image)" if all_scored else
+           f" (below wormscore's minimum of {min(need, len(key))}; override used)"),
         *([f"{len(after_unblinding)} of them scored or changed after the first unblinding ({earlier}): not blind."]
           if after_unblinding else []),
         C.EXCLUDE_LOG + C.exclude_record(cfg),

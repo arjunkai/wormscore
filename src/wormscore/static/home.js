@@ -344,6 +344,9 @@ function stepCard(n, state, title, desc, fact, actions, extra) {
 
 // After unblinding: the headline numbers, so the end of the work is visible here. The full tables,
 // the other outcomes and the draft Methods text are in the results folder.
+// A chosen image folder that is not there now: most often a drive that is not plugged in.
+const missingText = xs => `${xs.length === 1 ? `The image folder ${xs[0]} was` : `The image folders ${listed(xs)} were`} not found. `
+  + "If a drive or a network folder holds it, connect it. If the folder was moved, choose it again in Project settings.";
 const listed = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
 function resultsCard(p) {
@@ -409,6 +412,7 @@ function renderMain(d) {
   const ok = p.has_config && !p.config_error;
   const needFolders = p.has_config && !scanned && p.folders_found === 0;
 
+  const missing = built ? [] : p.folders_missing || [];
   const building = stepRunning("build") || stepRunning("rebuild") || stepRunning("add new");
   const f = p.form;
   // checked = recorded in log.md (saved or checked on the form page, or at Build), or locked
@@ -429,7 +433,7 @@ function renderMain(d) {
 
   const steps = h("ol", { class: "steps" },
     stepCard(1, s1, ["Scan data", wsHelp(h, "scan", "Scan data")], "Find every image in your folders.",
-      needFolders ? "First tell wormscore where your images are and how file names show the genotype."
+      needFolders && !missing.length ? "First tell wormscore where your images are and how file names show the genotype."
         : scanned ? scanFact(p, built) : null,
       [needFolders && !p.scoring_started ? h("button", { class: "primary", "data-k": "folders", disabled: busy, onclick: () => openProjectSettings("folders") }, "Set image folders...") : null,
        h("button", { class: s1 === "next" && !needFolders ? "primary" : "btn", "data-k": "step1", disabled: busy || !ok || needFolders, onclick: scan },
@@ -437,7 +441,8 @@ function renderMain(d) {
        // for a new microscope, before the blind set exists; the command works at any time
        built ? null : h("button", { class: "btn subtle", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
          onclick: checkReading }, "Check the reading...")],
-      msScan && scanned && s1 !== "running" ? warnNote("The markers changed. Scan again to find their channels.")
+      missing.length && s1 !== "running" ? warnNote(missingText(missing))
+        : msScan && scanned && s1 !== "running" ? warnNote("The markers changed. Scan again to find their channels.")
         : fsScan && scanned && s1 !== "running" ? warnNote("The image folders or rules changed. Scan again to use them.")
         : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, p.rule_warnings.slice(0, 4).map(w => warnNote(w))) : null),
     stepCard(2, sF, ["Set scoring criteria", wsHelp(h, "criteria", "scoring criteria")], "Choose the calls and questions, and what counts as a defect.",
@@ -1811,7 +1816,19 @@ async function openProjectSettings(section) {
     if (rebuild && !(await ask("Rebuild the blind set with new codes?",
       "The share of hidden repeats decides the codes, so the blind set is built again with new codes. Nothing is scored yet, so nothing is lost.",
       [{ value: true, label: "Save and rebuild" }]))) return false;
-    try { r = await api("/api/project-settings", { action: "save", ...payload(), ...(rebuild ? { analysis: { ...model.analysis, rebuild: true } } : {}) }); }
+    const send = replace => api("/api/project-settings", { action: "save", ...payload(), version: cur.versions[criteria ? "form" : "settings"],
+      ...(replace ? { replace: true } : {}), ...(rebuild ? { analysis: { ...model.analysis, rebuild: true } } : {}) });
+    try {
+      r = await send(false);
+      if (r.conflict) {
+        // two windows: the second Save put back what the first had changed, without a word
+        if (!(await ask("Replace the other window's settings?",
+          `Another window saved ${criteria ? "the scoring criteria" : "these settings"} after you opened this page. Saving yours replaces them. `
+          + "The ones before each save are kept in the project's config_backups folder. To see them first, keep editing, then close this page and open it again.",
+          [{ value: true, label: "Replace them", danger: true }], "Keep editing"))) return false;
+        r = await send(true);
+      }
+    }
     catch (e) {
       err.textContent = e.message;
       err.hidden = false;
@@ -1820,7 +1837,8 @@ async function openProjectSettings(section) {
     }
     const foldersChanged = !criteria && JSON.stringify([model.project_name, model.sources]) !== foldersAtOpen;
     const builtNow = st.data.project?.coded !== null && st.data.project?.coded !== undefined;
-    toast(r.markers_changed && scanned ? (builtNow ? "Saved. Next: Scan data again, then rebuild keeping the codes."
+    if (!criteria && !scanned && r.folders_missing?.length) toast(`Saved. ${missingText(r.folders_missing)}`);
+    else toast(r.markers_changed && scanned ? (builtNow ? "Saved. Next: Scan data again, then rebuild keeping the codes."
         : "Saved. Next: Scan data again, so the new markers are used.")
       : r.after_lock ? "Saved. The change and your reason are in log.md."
       : r.form_changed ? "Saved and recorded in log.md."
@@ -2262,9 +2280,11 @@ async function unblind(again = false) {
   const counts = `${p.scored} of ${p.coded} images are scored.`;
   let anyway = false;
   if (p.scored < p.min_scored && left > 0) {
-    anyway = await ask("Fewer images scored than planned",
+    anyway = await ask("Fewer images scored than the minimum",
       h("div", { class: "m-list" }, h("p", {}, counts),
-        h("p", {}, `Your plan set a minimum of ${p.min_scored}. If you unblind anyway, log.md notes that you did.`)),
+        h("p", {}, (p.min_set ? `Your plan set a minimum of ${p.min_scored}${p.coded < p.min_scored ? `, so here all ${p.coded}` : ""}.`
+          : `wormscore asks for at least ${Math.min(p.min_scored, p.coded)} scored images before Unblind.`)
+          + " If you unblind anyway, log.md notes that you did.")),
       [{ value: true, label: "Unblind anyway", danger: true }]);
     if (!anyway) return;
   } else {
@@ -2330,7 +2350,9 @@ async function refresh(soon) {
     // wormscore now shows its pages in its own window; this one is left over from before.
     if (d.own_window && !OWN_WINDOW) return leftOverWindow();
     connectionBack();
-    if (d.job.next < st.since) { st.log = []; st.since = 0; }
+    // the program started again, or its log did (another project, a new blind set)
+    if (d.job.next < st.since || d.job.first !== st.logFirst) { st.log = []; st.since = 0; }
+    st.logFirst = d.job.first;
     st.log.push(...d.job.lines);
     st.since = d.job.next;
     if (st.lastRunning && !d.job.running && d.job.outcome !== "done") st.showLog = true;

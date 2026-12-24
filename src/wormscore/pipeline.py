@@ -79,7 +79,10 @@ def inventory(project, log=print, progress=None):
     ident = cfg.get("identity")
     # 1.26.8: progress covers both halves of the scan, the file checksums and then the pixel checksum of
     # each image. It used to cover the first only and stood at 100% for most of the run.
-    manifest, images = R.scan(cfg, log=log, progress=(lambda done, total: progress(done, 2 * total)) if progress else None)
+    from .browse import browse_state
+    blind = browse_state(project)[0] == "locked"
+    manifest, images = R.scan(cfg, log=log, progress=(lambda done, total: progress(done, 2 * total)) if progress else None,
+                              names=not blind)
     rows, by_pixels = [], {}
     weights = [max(1, int(img.get("n_z") or 1) * int(img.get("width") or 1) * int(img.get("height") or 1)) for img in images]
     read_so_far, to_read = 0, sum(weights) or 1
@@ -173,8 +176,10 @@ def inventory(project, log=print, progress=None):
     sorted_by = named_or_blind(project, check(cfg["sources"], rows))
     if sorted_by["genotypes"]:
         log("Images per genotype: " + ", ".join(f"{g} {n}" for g, n in sorted_by["genotypes"].items()) + ".")
-    for w in sorted_by["warnings"]:
-        log(f"Warning: {w}")
+    from .rulecheck import unread
+    for w in [unread(manifest, names=not blind)] + sorted_by["warnings"]:
+        if w:
+            log(f"Warning: {w}")
     return rows
 
 

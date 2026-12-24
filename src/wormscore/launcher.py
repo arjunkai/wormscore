@@ -268,10 +268,11 @@ class Launcher(tk.Tk):
         scores = p / "scoring" / "scores.json"
         n = len(json.loads(scores.read_text(encoding="utf-8"))) if scores.exists() else 0
         need = C.load(p)["unblinding"]["min_scored_worms"]
+        coded = sum(d.is_dir() for d in (p / "blind").iterdir()) if (p / "blind").is_dir() else 0
         anyway = False
         if n < need:
             anyway = messagebox.askyesno(
-                "wormscore", f"Only {n} images are scored; the project plan says at least {need}.\n\n"
+                "wormscore", f"Only {n} images are scored; {C.minimum_said(p, need, coded)}.\n\n"
                 "Unblind anyway? (Choosing Yes is recorded in log.md.)")
             if not anyway:
                 return

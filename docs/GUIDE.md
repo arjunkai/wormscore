@@ -137,7 +137,8 @@ focus. **Ctrl+Enter** saves and opens the next unscored image. **N** (or **Next 
 without saving. In a project with an identity channel, 1, 2 and 3 switch the channel, so answer with
 the mouse or the arrow keys.
 
-**Unsaved answers are kept.** They are stored as a draft (`scoring_drafts/`, never counted as scores).
+**Unsaved answers are kept.** They are stored as a draft (`scoring_drafts/`, never counted as scores), and the
+page asks before leaving an image whose answers could not be stored.
 After a crash or a restart, open the image again and click Save.
 
 **Interim totals...** on the Score step shows your answers so far, pooled over all images: images
