@@ -31,6 +31,7 @@ import tifffile
 from liffile import LifFile
 
 from . import config as C
+from .files import DAMAGED
 from .rescan import tidy_number
 
 OME_NS = {"o": "http://www.openmicroscopy.org/Schemas/OME/2016-06"}
@@ -2146,6 +2147,62 @@ IMAGEJ_ROLES = {"marker": "MARKER", "identity": "IDENTITY", "brightfield": "BF",
                 "identity2": "IDENTITY2", "identity3": "IDENTITY3", "identity4": "IDENTITY4"}
 
 
+def tiff_cut_short(path):
+    """Whether a .tif is empty, or ends before the pages or pixels it lists: a copy that stopped half way.
+    Such a file was listed as an "other image", as if it were a picture without microscope metadata. The list of
+    pages is walked here, because tifffile leaves out pages whose place lies beyond the end without an error."""
+    size = Path(path).stat().st_size
+    with open(path, "rb") as fh:
+        head = fh.read(16)
+        if len(head) < 4:
+            return any(x.startswith(head) for x in (b"II*\0", b"II+\0", b"MM\0*", b"MM\0+"))     # also an empty file
+        order = {b"II": "<", b"MM": ">"}.get(head[:2])
+        kind = struct.unpack(order + "H", head[2:4])[0] if order else None
+        if kind not in (42, 43):
+            return False                                    # another kind of file with this ending
+        big = kind == 43
+        off_f, off_n, count_f, count_n, entry = ("Q", 8, "Q", 8, 20) if big else ("I", 4, "H", 2, 12)
+        if len(head) < (16 if big else 8):
+            return True
+        whole = {3: "H", 4: "I", 16: "Q"}                   # SHORT, LONG, LONG8
+
+        def numbers(field):
+            """The whole numbers of one tag, or None when they lie beyond the end of the file."""
+            kind, n = struct.unpack(order + "H" + off_f, field[2:4 + off_n])
+            if kind not in whole:
+                return ()
+            length, data = n * struct.calcsize(whole[kind]), field[4 + off_n:]
+            if length > off_n:
+                at = struct.unpack(order + off_f, data)[0]
+                if at + length > size:
+                    return None
+                fh.seek(at)
+                data = fh.read(length)
+            return struct.unpack(f"{order}{n}{whole[kind]}", data[:length])
+
+        at, seen = struct.unpack(order + off_f, head[8:16] if big else head[4:8])[0], set()
+        if not at:
+            return True                                     # the first page was never written
+        while at and at not in seen:
+            seen.add(at)
+            fh.seek(at)
+            n = fh.read(count_n)
+            if len(n) < count_n:
+                return True
+            block = struct.unpack(order + count_f, n)[0] * entry + off_n
+            page = fh.read(block)
+            if len(page) < block:
+                return True
+            fields = {struct.unpack(order + "H", page[i:i + 2])[0]: page[i:i + entry] for i in range(0, block - off_n, entry)}
+            for where, how_long in ((273, 279), (324, 325)):            # the pixels, in strips or in tiles
+                if where in fields and how_long in fields:
+                    starts, lengths = numbers(fields[where]), numbers(fields[how_long])
+                    if starts is None or lengths is None or any(s + n > size for s, n in zip(starts, lengths)):
+                        return True
+            at = struct.unpack(order + off_f, page[-off_n:])[0]
+    return False
+
+
 def is_imagej_stack(path):
     try:
         with tifffile.TiffFile(str(path)) as f:
@@ -2292,9 +2349,10 @@ def _no_formula(text):
     return text
 
 
-def scan(cfg, log=print, progress=None):
+def scan(cfg, log=print, progress=None, names=True):
     """Walk every source folder. Returns (manifest rows for every file, image records).
-    progress, if given, is called with (bytes checksummed so far, total bytes)."""
+    progress, if given, is called with (bytes checksummed so far, total bytes). names=False: the log names no
+    folder or file, because a strain's name is often in it (a scan while the project is scored blind)."""
     manifest, images = [], []
     for src in cfg["sources"]:
         if not Path(src["path"]).is_dir():
@@ -2314,15 +2372,15 @@ def scan(cfg, log=print, progress=None):
                 hashes[p] = fut.result()
             except OSError as exc:      # 1.26.5: open in another program (acquisition software), or unreadable
                 hashes[p] = ""
-                log(f"  could not read {p.name}: {exc.strerror or type(exc).__name__}")
+                log(f"  could not read {p.name if names else 'one file'}: {exc.strerror or type(exc).__name__}")
             done += p.stat().st_size
             if progress:
                 progress(done, total)
-    for src in cfg["sources"]:
+    for number, src in enumerate(cfg["sources"], 1):
         root = Path(src["path"])
-        original = Path(src.get("original_path") or src["path"])
+        original = Path(C.original_path(src) or src["path"])
         files = all_files[src["path"]]
-        log(f"Scanning {root} ({len(files)} files)")
+        log(f"Scanning {root if names else f'image folder {number}'} ({len(files)} files)")
         by_hash = {}
         rows = []
         for p in files:
@@ -2339,6 +2397,8 @@ def scan(cfg, log=print, progress=None):
             if row["role"] == NOT_USED and src.get("imagej_tiff") and p.suffix.lower() in (".tif", ".tiff") \
                     and is_imagej_stack(p):
                 row["role"] = "raw image"
+            if row["role"] == NOT_USED and p.suffix.lower() in (".tif", ".tiff") and tiff_cut_short(p):
+                row["role"] = DAMAGED
             if row["role"] == "raw image":
                 by_hash.setdefault(h, []).append(row)
         prefs = cfg["duplicate_preference"]
@@ -2359,13 +2419,14 @@ def scan(cfg, log=print, progress=None):
             except Exception as exc:
                 row["role"] = "unreadable image"
                 row["note"] = _no_formula(str(exc)[:200])
-                log(f"  could not read {row['relative_path']}: {exc}")
+                log(f"  could not read {row['relative_path']}: {exc}" if names else
+                    f"  could not read one image file ({type(exc).__name__})")
                 continue
             if not found:
-                row["role"] = NOT_USED
+                row["role"] = DAMAGED if p.suffix.lower() in (".tif", ".tiff") and tiff_cut_short(p) else NOT_USED
                 if p.suffix.lower() == ".nd2":      # 1.26.13: say why (nikon_images gives nothing only for these)
                     row["note"] = COLOUR_CAMERA
-                    log(f"  not used: {row['relative_path']}: {COLOUR_CAMERA}")
+                    log(f"  not used: {row['relative_path'] if names else 'one file'}: {COLOUR_CAMERA}")
                 continue
             for img in found:
                 img.update({"source": row["source"], "file": p.name, "relative_path": row["relative_path"],

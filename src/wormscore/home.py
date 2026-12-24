@@ -141,9 +141,15 @@ def project_status(path):
     try:
         cfg = C.load(p)
         C.check(cfg)
-        st.update(name=cfg["project_name"], min_scored=cfg["unblinding"]["min_scored_worms"], config_error=None)
+        st.update(name=cfg["project_name"], min_scored=cfg["unblinding"]["min_scored_worms"], config_error=None,
+                  min_set=C.minimum_set(p))         # set in config.json, or wormscore's own default
         # how many image folders exist, so a new project is sent to Set image folders first
-        st["folders_found"] = sum(1 for s in cfg["sources"] if isinstance(s.get("path"), str) and Path(s["path"]).is_dir())
+        folders = {s["path"]: Path(s["path"]).is_dir() for s in cfg["sources"] if isinstance(s.get("path"), str)}
+        st["folders_found"] = sum(folders.values())
+        # folders that were chosen and are not there now (a drive not plugged in); config.json's example is not one
+        from .browse import browse_state
+        st["folders_missing"] = [] if browse_state(p)[0] == "locked" else [
+            f for f, there in folders.items() if f.strip() and f != C.TEMPLATE_FOLDER and not there]
         from .scoreform import form_summary
         st["form"] = form_summary(p, cfg)
     except (Exception, SystemExit) as exc:
@@ -201,10 +207,13 @@ def project_status(path):
     # how the genotype rules sort the scanned images: counts, and rules that match nothing
     st["groups"], st["rule_warnings"] = {}, []         # "groups": this state never says genotype while blind
     if not info:
-        from .rulecheck import of_project
+        from .rulecheck import of_project, unread_of
         try:
             rules = of_project(p) or {}
             st["groups"], st["rule_warnings"] = rules.get("genotypes", {}), rules.get("warnings", [])
+            missed = unread_of(p)            # image files the scan could not read, before the rules' own notes
+            if missed:
+                st["rule_warnings"] = [missed, *st["rule_warnings"]]
         except (Exception, SystemExit):
             pass         # a config.json that cannot be read is reported elsewhere on the page
     scores = p / "scoring" / "scores.json"
@@ -284,6 +293,11 @@ def results_summary(p, scored, coded):
 
 # ------------------------------------------------------------------ background steps
 
+BUILD_TITLES = {"new": "Build blind set", "keep": "Rebuild, keeping codes",
+                "reassign": "Rebuild with new codes", "add": "Add new images"}
+BLINDING = set(BUILD_TITLES.values())
+
+
 class Job:
     """One step at a time, run on a thread; the page polls its log and progress."""
 
@@ -293,6 +307,7 @@ class Job:
         self.title = ""
         self.project = ""
         self.lines = []
+        self.first = 0               # where the log shown now starts (see start)
         self.frac = None
         self.started = 0.0
         self.ended = 0.0
@@ -321,6 +336,10 @@ class Job:
             why = self.refuse()
             if why:
                 raise ValueError(why)
+            # Show log lists the steps of the project at hand, not of the one before it. It starts again when the
+            # blind set is built: a scan before it, and Unblind, name genotypes in their lines.
+            if str(project) != self.project or title in BLINDING:
+                self.first = len(self.lines)
             self.running, self.title, self.project = True, title, str(project)
             self.frac, self.started, self.ended, self.outcome = None, time.time(), 0.0, ""
             self.warnings = []
@@ -349,7 +368,7 @@ class Job:
         elapsed = ((self.ended if not self.running and self.ended else time.time()) - self.started) if self.started else 0
         eta = elapsed * (1 - self.frac) / self.frac if self.running and self.frac and self.frac > 0.02 else None
         return {"running": self.running, "title": self.title, "project": self.project, "outcome": self.outcome,
-                "lines": self.lines[since:], "next": len(self.lines), "frac": self.frac,
+                "lines": self.lines[max(since, self.first):], "first": self.first, "next": len(self.lines), "frac": self.frac,
                 "elapsed_s": round(elapsed), "eta_s": None if eta is None else round(eta),
                 "warnings": list(self.warnings)}
 
@@ -877,8 +896,7 @@ class HomeApp:
             if self.scoring and self.scoring[0] == str(p):
                 self.stop_scoring()   # no scoring while the blind set is rebuilt
             fn = lambda: prepare(p, reassign=mode == "reassign", add=mode == "add", log=self.job.say)
-            title = {"new": "Build blind set", "keep": "Rebuild, keeping codes",
-                     "reassign": "Rebuild with new codes", "add": "Add new images"}[mode]
+            title = BUILD_TITLES[mode]
         elif step == "unblind":
             if body.get("finished") is not True:
                 raise ValueError("Tick 'I have finished scoring' first. Unblinding reveals genotypes.")

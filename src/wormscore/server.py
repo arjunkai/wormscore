@@ -17,6 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
+from .files import patiently
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -246,6 +247,9 @@ class Project:
         self.blind = self.path / "blind"
         self.scoring = self.path / "scoring"
         self.lock = threading.Lock()
+        # Windows cannot replace a file while it is read. The page reads scores and drafts while they are
+        # saved, so reading and replacing a file take turns (a draft was lost in 2 of 1,200 moves).
+        self.files = threading.RLock()
         # The order in which requests to save outlines arrived, and per code the latest one written.
         # Outlines are measured outside the lock, so two saves of one code (two scoring windows) can
         # finish in the other order; the one that arrived earlier is then not written over the later one.
@@ -264,9 +268,10 @@ class Project:
 
     def load(self, name, default):
         p = self.scoring / name
-        if name == "scores.json" and not p.exists():
-            return self.scores_from_csv()
-        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+        with self.files:
+            if name == "scores.json" and not p.exists():
+                return self.scores_from_csv()
+            return json.loads(patiently(lambda: p.read_text(encoding="utf-8"))) if p.exists() else default
 
     def scores_from_csv(self):
         """1.26.3: scores.json is gone (deleted, or lost by a file-sync program) but scores.csv is still
@@ -292,29 +297,41 @@ class Project:
     def save(self, name, obj):
         self.scoring.mkdir(exist_ok=True)
         tmp = self.scoring / (name + ".tmp")
-        tmp.write_text(json.dumps(obj, indent=1), encoding="utf-8")
-        tmp.replace(self.scoring / name)
+        with self.files:
+            tmp.write_text(json.dumps(obj, indent=1), encoding="utf-8")
+            patiently(lambda: tmp.replace(self.scoring / name))
+
+    def read_drafts(self):
+        """The drafts file. A file that is there and cannot be opened is an error, not "no drafts": writing
+        after it would drop every other image's draft."""
+        f = self.path / DRAFTS / "drafts.json"
+        with self.files:
+            try:
+                return json.loads(patiently(lambda: f.read_text(encoding="utf-8")))
+            except (FileNotFoundError, ValueError):
+                return {}
 
     def drafts(self):
         try:
-            return json.loads((self.path / DRAFTS / "drafts.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            return self.read_drafts()
+        except OSError:
             return {}
 
     def set_draft(self, code, values):
         """Keep (values) or drop (None) the unsaved answers for one image."""
-        d = self.drafts()
-        if values is None:
-            if code not in d:
-                return
-            d.pop(code)
-        else:
-            d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-        folder = self.path / DRAFTS
-        folder.mkdir(exist_ok=True)
-        tmp = folder / "drafts.json.tmp"
-        tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
-        tmp.replace(folder / "drafts.json")
+        with self.files:
+            d = self.read_drafts()
+            if values is None:
+                if code not in d:
+                    return
+                d.pop(code)
+            else:
+                d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+            folder = self.path / DRAFTS
+            folder.mkdir(exist_ok=True)
+            tmp = folder / "drafts.json.tmp"
+            tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
+            patiently(lambda: tmp.replace(folder / "drafts.json"))
 
     def meta(self, code):
         return json.loads((self.blind / code / "meta.json").read_text())

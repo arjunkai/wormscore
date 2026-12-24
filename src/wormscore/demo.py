@@ -76,7 +76,7 @@ def refuse_existing_project(project):
 def make_demo(project, n_per_group=10, seed=7, log=print, identity=False):
     """identity=True adds an mCherry identity channel that marks every cell, whatever its GFP level,
     and sets the project up to find cells on it."""
-    project = Path(project)
+    project = Path(project).absolute()        # config.json is read from any folder later
     refuse_existing_project(project)
     data = project / "data"
     data.mkdir(parents=True, exist_ok=True)

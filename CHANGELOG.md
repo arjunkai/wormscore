@@ -34,6 +34,30 @@ No test or *p*-value is worked out differently.
   Unblind, which lists the images. Every project unblinded again gets the new sentences in `methods_text.md`. A
   project unblinded before this version shows no "old" note until it is unblinded again.
 
+- **Unsaved answers are no longer lost when another image is opened** while Windows holds the draft file for a
+  moment (2 of 1,200 moves). Reading and replacing the file now take turns, and a busy file is tried again. If the
+  answers still cannot be kept, the page says why and asks before it leaves the image.
+- **Image files that cannot be read are named** on the Scan data card and in the scan's log: a cut-off or empty
+  `.tif`, an empty `.lif`, a file in use. A cut-off `.tif` was listed in `manifest.csv` as an "other image" and
+  named nowhere; its role is now "damaged image (empty or cut off; not read)".
+- **A scan while a project is scored blind names no folder or file** in its log, since a strain's name is often in
+  it. The log shown on the home page starts again when the blind set is built.
+- **`original_path` no longer holds the settings template's hint** ("where the files first came from (for the
+  record)") as if it were a folder. Without an answer it is the image folder.
+- **The number keys go on answering after a "?" is clicked** on the scoring page, also on the next image.
+- **One minimum before Unblind:** the question names the number the scoring page gives (every image, when there are
+  fewer than 30), and calls it your plan's only if `config.json` sets it. `log.md` says the same.
+- **`wormscore demo my_demo` works from any folder:** it saved its image folder as a relative path.
+- **An image folder that is not there is named**, for example on a drive that is not plugged in, on the Scan data
+  card and when Project settings are saved. The page said that no folder had been chosen.
+- **Project settings in two windows:** the second Save asks before it replaces what the first one changed.
+- **Show log lists only the steps of the project at hand**, not of the one opened before it.
+- **Browse images says what it records:** before the build, `log.md` records each image you open, and the "?" about
+  Enhanced says that it is set from each image alone. They said "Nothing is saved" and "the same for every image".
+- **Who is affected:** a project made with the template and scanned before gets the image folder in `original_path`
+  in `merged.csv` at the next Unblind, and in `key.csv` at the next Scan data and Build. A demo made from the command
+  line with a relative name keeps its relative folder: choose the folder again in Project settings.
+
 - **Every penetrance has its 95% interval** (Wilson 1927), as [SOURCES](docs/SOURCES.md) already said: in
   `summary.txt`, on the Results card, and in `penetrance.csv` and `question_outcomes.csv` (`ci95_low_pct`,
   `ci95_high_pct`). It was given only with a second definition or with pooling over microscopes. The Methods

@@ -359,6 +359,24 @@ def load(project):
     return apply_identity(cfg, raw.get("identity"))
 
 
+def minimum_set(project):
+    """Whether this project's config.json sets the number of scored images Unblind asks for, or it is
+    wormscore's own default: what is said to the user must not call a default their plan."""
+    try:
+        raw = json.loads((Path(project) / "config.json").read_text(encoding="utf-8"))
+        return "min_scored_worms" in (raw.get("unblinding") or {})
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def minimum_said(project, need, coded):
+    """The minimum as a sentence part: "the project plan says at least 5", or wormscore's own number, which is
+    every image when there are fewer."""
+    if minimum_set(project):
+        return f"the project plan says at least {need}"
+    return f"wormscore asks for at least {min(need, coded) if coded else need}"
+
+
 def matches(pattern, rel_path):
     """* and ? stand for any text or letter. Square brackets also match themselves: a transgene is written with
     them (Ex[flp-17p::GFP]), and read only as a set of letters such a name matched no file."""
@@ -623,14 +641,24 @@ FATE_SCORING = {
 }
 
 
+# The template held this hint as a value until 1.28.1, and the key and results gave it as each image's folder.
+ORIGINAL_HINT = "where the files first came from (for the record)"
+TEMPLATE_FOLDER = "C:/path/to/read-only/copy/of/images"
+
+
+def original_path(source):
+    """Where a source's files first came from, or "" when it was not filled in."""
+    given = source.get("original_path") or ""
+    return "" if given == ORIGINAL_HINT else given
+
+
 def template(name="My project"):
     return {
         "project_name": name,
         "sources": [
             {
                 "name": "my images",
-                "path": "C:/path/to/read-only/copy/of/images",
-                "original_path": "where the files first came from (for the record)",
+                "path": TEMPLATE_FOLDER,
                 "genotypes": [
                     {"match": "*control*", "genotype": "control"},
                     {"match": "*mutant*", "genotype": "mutant"},

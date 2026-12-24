@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import config as C
-from .files import plural, read_csv
+from .files import UNREADABLE, plural, read_csv
 
 UNKNOWN = "UNKNOWN"
 WHILE_BLIND = ("The rules in Project settings leave some images without a match, or hold one that matches nothing. "
@@ -45,6 +45,32 @@ def check(sources, rows):
                                "Project settings." if taken else
                                "matches no image. Check its spelling in Project settings."))
     return {"genotypes": dict(sorted(genotypes.items())), "warnings": warnings}
+
+
+def unread(manifest, names=True):
+    """One sentence on the image files Scan data could not read, or "". names=False: how many, not which."""
+    files = [r.get("relative_path") or "" for r in manifest if r.get("role") in UNREADABLE]
+    if not files:
+        return ""
+    one = len(files) == 1
+    which = (": " + ", ".join(files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")) if names else ""
+    return (f"{plural(len(files), 'image file')} could not be read (empty, cut off, damaged or in use) and "
+            f"{'is' if one else 'are'} left out{which}. Copy {'it' if one else 'them'} again from the microscope, then scan "
+            "again. " + ("Each is listed" if not one else "It is listed") + " in outputs/manifest.csv.")
+
+
+@lru_cache(maxsize=32)
+def _unread_in(manifest, _time, names):
+    return unread(read_csv(manifest), names)
+
+
+def unread_of(project):
+    """unread() for a project's last scan; names no file while it is scored blind."""
+    from .browse import browse_state
+    f = Path(project) / "outputs" / "manifest.csv"
+    if not f.is_file():
+        return ""
+    return _unread_in(str(f), f.stat().st_mtime_ns, browse_state(project)[0] != "locked")
 
 
 def named_or_blind(project, found):

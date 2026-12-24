@@ -79,7 +79,7 @@ def download(name, md5, size, cache, log=print):
 
 
 def make_real_demo(project, log=print, fetch=download, cache=None):
-    project = Path(project)
+    project = Path(project).absolute()        # config.json is read from any folder later
     from .demo import refuse_existing_project
     refuse_existing_project(project)
     data = project / "data"
