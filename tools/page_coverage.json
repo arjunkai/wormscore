@@ -1,6 +1,6 @@
 {
 "checked": "2026-12-24",
-"commit": "701aa28",
+"commit": "de5583c",
 "controls": {
 "All fields page |  | button | copyFields": [
 "test_every_control_rest.py::test_the_rest_of_browse_and_the_fields_page"
@@ -944,6 +944,7 @@
 "test_every_control_rest.py::test_small_things_of_the_home_page",
 "test_home.py::test_check_now_in_settings_gives_the_keyboard_back"
 ],
+"Home | window: Settings | button | Checking...": [],
 "Home | window: Settings | button | Copy citation": [
 "test_every_control_home.py::test_app_preferences"
 ],
@@ -1515,8 +1516,8 @@
 "mark": "85ca379b58a2",
 "tests": [
 "test_every_control_home.py::test_the_five_steps_from_scan_to_results",
-"test_review_part5_pages.py::test_a_double_click_on_save_saves_the_criteria_once",
-"test_review_part5_pages.py::test_a_new_question_does_not_take_the_id_of_one_removed_after_scoring_began"
+"test_review_part5_pages.py::test_a_count_up_to_5_5_is_refused_not_saved_as_5",
+"test_review_part5_pages.py::test_a_double_click_on_save_saves_the_criteria_once"
 ]
 },
 {
@@ -2142,8 +2143,7 @@
 "mark": "f71f04a176e4",
 "tests": [
 "test_every_control_home.py::test_the_five_steps_from_scan_to_results",
-"test_every_control_rest.py::test_the_rest_of_the_settings",
-"test_every_control_settings.py::test_name_folders_and_rules"
+"test_every_control_rest.py::test_the_rest_of_the_settings"
 ]
 },
 {
@@ -2154,8 +2154,7 @@
 "mark": "1cff5f30ec28",
 "tests": [
 "test_every_control_home.py::test_the_five_steps_from_scan_to_results",
-"test_every_control_rest.py::test_the_rest_of_the_settings",
-"test_every_control_settings.py::test_name_folders_and_rules"
+"test_every_control_rest.py::test_the_rest_of_the_settings"
 ]
 },
 {
@@ -2538,8 +2537,7 @@
 "end": 657,
 "mark": "d77fc8df3b0b",
 "tests": [
-"test_every_control_home.py::test_interim_totals_with_everything_in_them",
-"test_every_control_home.py::test_the_five_steps_from_scan_to_results"
+"test_every_control_home.py::test_interim_totals_with_everything_in_them"
 ]
 },
 {
@@ -6748,8 +6746,8 @@
 "mark": "0ef08139ccd6",
 "tests": [
 "test_every_control_rest.py::test_saving_while_something_else_happens",
-"test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image",
-"test_production_pass_2.py::test_browse_says_what_it_records_and_how_enhanced_is_set"
+"test_every_control_rest.py::test_the_connection_while_scoring",
+"test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image"
 ]
 },
 {
@@ -7611,7 +7609,8 @@
 "end": 714,
 "mark": "e36019099765",
 "tests": [
-"test_production_pass_2.py::test_browse_says_what_it_records_and_how_enhanced_is_set"
+"test_production_pass_2.py::test_browse_says_what_it_records_and_how_enhanced_is_set",
+"test_production_pass_2.py::test_the_next_image_waits_until_the_answers_are_kept"
 ]
 },
 {
@@ -8086,8 +8085,8 @@
 "mark": "b72f96903b9e",
 "tests": [
 "test_every_control_rest.py::test_every_control_of_browse",
-"test_every_control_rest.py::test_images_built_long_ago_and_quick_changes",
-"test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned"
+"test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned",
+"test_every_control_rest.py::test_the_last_corners"
 ]
 },
 {
@@ -8893,7 +8892,7 @@
 "script": "app.js",
 "line": 1601,
 "end": 1646,
-"mark": "dd156adf507c",
+"mark": "7a6a74e67a9c",
 "tests": [
 "test_every_control_rest.py::test_every_control_of_browse",
 "test_every_control_rest.py::test_images_built_long_ago_and_quick_changes",
@@ -9854,7 +9853,7 @@
 "script": "terms.js",
 "line": 1,
 "end": 144,
-"mark": "e9c8c83d01cc",
+"mark": "e0b7e62316ec",
 "tests": [
 "test_every_control_home.py::test_a_practice_set",
 "test_every_control_home.py::test_a_second_scorers_package",
@@ -10056,11 +10055,11 @@
 ],
 "files": {
 "src/wormscore/static/home.js": "0a315d6dfacb3a4b6158674b8a63660489d49b88",
-"src/wormscore/static/app.js": "aecd621c50308d6eeb3a10093fd8fde58eabb2ec",
+"src/wormscore/static/app.js": "394db19f6809bd56a9df1b55cef369b56c133673",
 "src/wormscore/static/form.js": "620ad5f26b5c37f5f342a74b525959f8971e9652",
-"src/wormscore/static/terms.js": "7a8853562b5191802e49b9a7ed68ca357b378024",
+"src/wormscore/static/terms.js": "6583403f2cc10e1f72685e772a562e5401079e36",
 "src/wormscore/static/home.html": "9f55dd0f5b8f971671682da4e02b4f27daddf436",
-"src/wormscore/static/index.html": "16c5ab97b0280d70f532e3b86db734f86c90a892",
+"src/wormscore/static/index.html": "734e56ffa07718f620aa75b76cde6b013c683d59",
 "src/wormscore/static/home.css": "554aa240dbbc7114bf2f07ab36dede3b8a7e104d",
 "src/wormscore/static/style.css": "dfb9493777f32edaee9f7bc2e0c30921f5aa7af9",
 "src/wormscore/report.py": "9ecd77dcb63b2a6f32282fa81e06106880b8548c",

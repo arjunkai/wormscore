@@ -1611,8 +1611,8 @@ function syncButtons() {
   const own = !!st.meta?.enhanced_this_image;
   $("[data-range=enhanced]").title = own ? "Background to typical bright spot of this image only: the blind set will use one range per microscope"
     : "Background to typical bright spot, same for every image from this microscope";
-  faint.title = own ? "For dim cells and thin processes: bright spots of this image look white"
-    : "For dim cells and thin processes: bright spots look white. Same for every image from this microscope";
+  faint.title = own ? "For dim cells and thin processes: the bright spots of this image all look equally bright"
+    : "For dim cells and thin processes: bright spots all look equally bright. Same for every image from this microscope";
   $$("[data-zoom]").forEach(b => setOn(b, +b.dataset.zoom === st.zoom));
   $("#zSlider").disabled = st.view !== "plane";
   const last = st.worms.findIndex(w => w.code === st.code) === st.worms.length - 1;
