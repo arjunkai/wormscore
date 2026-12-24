@@ -897,7 +897,8 @@ def leica_images(path, cfg):
             "location_in_file": f"series {i} ({im['name']})",
             "objective": objective,
             "n_z": im["z"], "n_t": im["t"], "width": im["x"], "height": im["y"],
-            "pixel_um": round(1 / sx, 4) if sx else 0.0, "z_step_um": round(abs(1 / sz), 3) if sz else 0.0,
+            "pixel_um": round(1 / sx, 4) if sx else 0.0, "pixel_um_exact": 1 / sx if sx else 0.0,
+            "z_step_um": round(abs(1 / sz), 3) if sz else 0.0,
             "bits": bits, "channel_roles": roles, "channel_names": luts,
             "settings": (f"{g.get('kind', 'HyD')} gain {g['gain']:.1f}; " + ";".join(f"{ln}nm@{p:.1f}%" for ln, p in g["lasers"])
                          + f"; line avg {g['line_avg']}") if g else "",
@@ -1023,6 +1024,7 @@ def _zeiss_meta(md, cfg):
     # a scan zoom equal to the old value keeps the old text ("1.0"), so its session does not move (found by review)
     zoom = before if not scan or _num(before) == round(scan, 4) else f"{round(scan, 4):g}"
     return {"system": system, "objective": objective, "pixel_um": round(scale.get("X", 0), 4),
+            "pixel_um_exact": scale.get("X", 0),
             "z_step_um": round(scale.get("Z", 0), 3), "bits": int(bits), "channel_roles": roles, "channel_names": names,
             "settings": _zeiss_settings(chans[mi], md) if mi is not None else "",
             "zoom": zoom, "acquired": text("AcquisitionDateAndTime"),      # ISO, as written
@@ -1046,7 +1048,7 @@ def zeiss_images(path, cfg):
             "n_z": shape[dims.index("Z")] if "Z" in dims else 1,
             "n_t": shape[dims.index("T")] if "T" in dims else 1,
             "width": shape[dims.index("X")], "height": shape[dims.index("Y")],
-            "pixel_um": meta["pixel_um"], "z_step_um": meta["z_step_um"],
+            "pixel_um": meta["pixel_um"], "pixel_um_exact": meta["pixel_um_exact"], "z_step_um": meta["z_step_um"],
             "bits": meta["bits"], "channel_roles": meta["channel_roles"], "channel_names": meta["channel_names"],
             "settings": meta["settings"], "zoom": meta["zoom"],
             **({"_zoom_before": meta["_zoom_before"]} if "_zoom_before" in meta else {}),
@@ -1667,7 +1669,8 @@ def nikon_images(path, cfg):
             "location_in_file": "whole file" if len(positions) == 1 else f"position {p}",
             "objective": objective,
             "n_z": sizes.get("Z", 1), "n_t": sizes.get("T", 1), "width": sizes["X"], "height": sizes["Y"],
-            "pixel_um": round(vox.x, 4), "z_step_um": round(vox.z, 3) if "Z" in sizes else 0.0,
+            "pixel_um": round(vox.x, 4), "pixel_um_exact": vox.x,
+            "z_step_um": round(vox.z, 3) if "Z" in sizes else 0.0,
             "bits": bits, "channel_roles": list(roles), "channel_names": names,
             "settings": settings, "zoom": f"{mic.zoomMagnification:g}" if mic.zoomMagnification else "",
             **({"scan_settings": scan} if scan else {}),
@@ -1762,7 +1765,8 @@ def olympus_images(path, cfg):
         "format": "Olympus FluoView", "system": f"Olympus {system}".strip(),
         "location_in_file": "whole file", "objective": objective,
         "n_z": size.get("Z", 1), "n_t": size.get("T", 1), "width": size["X"], "height": size["Y"],
-        "pixel_um": round(_olympus_number(ref.get("WidthConvertValue", 0)), 4), "z_step_um": round(z_step, 3),
+        "pixel_um": round(_olympus_number(ref.get("WidthConvertValue", 0)), 4),
+        "pixel_um_exact": _olympus_number(ref.get("WidthConvertValue", 0)), "z_step_um": round(z_step, 3),
         "bits": int(ref.get("ValidBitCounts") or 16), "channel_roles": roles, "channel_names": names,
         "settings": settings, "zoom": zoom, **({"_zoom_before": ""} if zoom else {}),
         "acquired": str(acq.get("ImageCaputreDate", "")),
@@ -1980,7 +1984,8 @@ def _oir_meta(xml, frames, cfg):
                if _said(a, "axis") == "ZSTACK" and a.get("enable") == "true" and a.get("paramEnable") != "false"]
     zoom = _num(_said(root, "acquisition/imagingParam/area/zoom"))
     return {"system": f"Olympus {system}".strip(), "objective": objective,
-            "pixel_um": round(pixel_um * scale, 4), "z_step_um": round(abs(z_um) * scale, 3),
+            "pixel_um": round(pixel_um * scale, 4), "pixel_um_exact": pixel_um * scale,
+            "z_step_um": round(abs(z_um) * scale, 3),
             "bits": max(bits) if bits else 0,
             "channel_roles": roles, "channel_names": [f"{c['name']} {c['dye'] or ('TD' if c['transmitted'] else '')}".strip() for c in chans],
             "channel_ids": [c["id"] for c in chans], "settings": settings,
@@ -2132,7 +2137,8 @@ def oir_images(path, cfg):
     return [_with_acquired({
         "format": "Olympus OIR", "system": meta["system"], "location_in_file": "whole file", "objective": meta["objective"],
         "n_z": n_z, "n_t": sizes.get("T", 1), "width": sizes["X"], "height": sizes["Y"],
-        "pixel_um": meta["pixel_um"], "z_step_um": meta["z_step_um"] if n_z > 1 else 0.0,
+        "pixel_um": meta["pixel_um"], "pixel_um_exact": meta["pixel_um_exact"],
+        "z_step_um": meta["z_step_um"] if n_z > 1 else 0.0,
         "bits": int(bits), "channel_roles": roles, "channel_names": names,
         "settings": meta["settings"] if roles == meta["channel_roles"] else "", "zoom": meta["zoom"],
         **({"scan_settings": meta["scan_settings"]} if meta["scan_settings"] and roles == meta["channel_roles"] else {}),
@@ -2227,11 +2233,12 @@ def imagej_images(path, cfg, setting):
     if len(wanted) != n_c:
         flags.append(f"config.json lists {len(wanted)} channels, the file has {n_c}")
         wanted = ["UNRESOLVED"] * n_c
-    pixel_um = 0.0
+    pixel_um = exact = 0.0
     in_um = str(ij.get("unit", "")).lower() in ("micron", "um", "\u00b5m", "microns")
     if res and in_um:
         num, den = res.value
-        pixel_um = round(den / num, 4) if num else 0.0
+        exact = den / num if num else 0.0
+        pixel_um = round(exact, 4)
     if not pixel_um:
         flags.append("pixel size unknown (no calibration in micrometres)")
     z_step_um = round(float(ij.get("spacing", 0) or 0), 3) if "Z" in size else 0.0
@@ -2244,7 +2251,7 @@ def imagej_images(path, cfg, setting):
         "format": "ImageJ TIFF", "system": setting.get("system") or "ImageJ TIFF (instrument not named)",
         "location_in_file": "whole file", "objective": setting.get("objective", ""),
         "n_z": size.get("Z", 1), "n_t": size.get("T", 1), "width": size["X"], "height": size["Y"],
-        "pixel_um": pixel_um, "z_step_um": z_step_um,
+        "pixel_um": pixel_um, "pixel_um_exact": exact, "z_step_um": z_step_um,
         "bits": bits, "channel_roles": wanted, "channel_names": list(setting["channels"])[:n_c] if not flags else [""] * n_c,
         "settings": "", "zoom": "", "acquired": "",
         "stage_x": None, "stage_y": None, "flags": flags, "_reader": ("ij", str(path), 0, axes),

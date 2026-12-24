@@ -999,6 +999,24 @@ found automatically:
 3. Each is grown to every connected pixel at or above half of its height above the local background
    (median of a ring 6 to 10 um away), within 8 um (full width at half maximum).
 4. Regions of at least 4 um^2 are kept.
+5. From 1.29.1, a maximum that fails step 3 or 4 is tried once more on the projection smoothed with a Gaussian of
+   0.5 um, and kept if its region there is also at least 4 um^2 and holds a disc of 0.9 um radius (a scan line or a
+   dendrite does not). Peak, background and prominence are still read from the unsmoothed projection.
+
+Why step 5: in an image counted in single photons a dim cell is a cloud of specks. Half of its brightest speck cut it
+into pieces under 4 um^2, so the cell was passed over and smooth background was suggested instead. On 83 images of
+one lab (Leica SP8, HyD, 8-bit), 125 cell bodies were marked by eye (by Claude, an AI model, not by a worm
+biologist), with spots from several methods mixed and unlabelled. The four suggestions held 106 of them before and
+113 after; every marked cell of an image was suggested in 64 of 79 images before and 70 after. One image lost a cell
+it had, as there are only four places. The 0.5 and 0.9 um were chosen on those same images; 0.4 to 0.75 and 0.8 to
+1.0 gave almost the same. On made-up grainy worms with cells at least 6 um apart, both cells were suggested in 5 to
+57% before and 86 to 91% after, by brightness. Two cells closer than that still often get one suggestion.
+
+**Pixel size.** From 1.29.1 the size the file gives is used as it is (`pixel_um_exact` in `inventory.csv`). It was
+rounded to 4 decimals before, which put areas up to 0.04% off on those images.
+
+A blind set built before 1.29.1 keeps its suggestions and its rounded pixel size, also after it is built again with its
+codes or images are added, until it gets new codes (`spot_rule` in each `meta.json`; absent: the earlier way).
 
 Suggestions are measured too (`outputs/auto_measurements.csv`); they only point at places to look.
 

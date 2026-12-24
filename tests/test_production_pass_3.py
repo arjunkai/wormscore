@@ -38,7 +38,7 @@ def metas(project):
 def made_before(project):
     """The project as a wormscore without the outline rule and the Faint range built it."""
     for code, m in metas(project).items():
-        m = {k: v for k, v in m.items() if k not in ("outline_rule", "faint_range")}
+        m = {k: v for k, v in m.items() if k not in ("outline_rule", "faint_range", "spot_rule")}
         (project / "blind" / code / "meta.json").write_text(json.dumps(m, indent=1))
     f = project / "outputs" / "display_ranges.csv"
     write_csv(f, [{k: v for k, v in r.items() if not k.startswith("faint")} for r in read_csv(f)])
@@ -185,9 +185,11 @@ def test_a_new_blind_set_measures_by_pixel_centres_and_an_older_one_as_before(fr
 
 def test_a_project_never_mixes_the_two_rules(demo_project, tmp_path):
     old = shutil.copytree(demo_project, tmp_path / "old")
-    assert blind_set_marks(old) == {"centre": True, "faint": True}
+    assert blind_set_marks(old) == {"centre": True, "faint": True, "grainy": True}
     made_before(old)
+    prepare(old, log=quiet)                                     # its suggestions as they were then, too (1.29.1)
     before = metas(old)
+    assert not any(k in m for m in before.values() for k in ("outline_rule", "faint_range", "spot_rule"))
     prepare(old, log=quiet)                                     # rebuilt with its codes kept
     assert metas(old) == before
     score(old)
@@ -195,7 +197,7 @@ def test_a_project_never_mixes_the_two_rules(demo_project, tmp_path):
     assert Browse(old).centre is False and Browse(demo_copy(demo_project, tmp_path)).centre is True
     fresh = made_before(shutil.copytree(demo_project, tmp_path / "again"))
     prepare(fresh, reassign=True, log=quiet)                    # new codes: nothing saved to stay comparable with
-    assert blind_set_marks(fresh) == {"centre": True, "faint": True}
+    assert blind_set_marks(fresh) == {"centre": True, "faint": True, "grainy": True}
 
 
 def demo_copy(project, tmp_path):

@@ -94,7 +94,12 @@ def _median9(plane, out):
     out[...] = v[4]
 
 
-def candidate_spots(mip_filtered, px_um, cfg):
+# 1.29.1: the second try of candidate_spots. wormscore's own choices, set on real photon-counting images and made-up ones.
+GRAINY_SMOOTH_UM = 0.5       # Gaussian sigma that joins the specks of a dim cell counted in single photons
+GRAINY_DISC_UM = 0.9         # a region found that way must hold a disc of this radius: a scan line or a dendrite does not
+
+
+def candidate_spots(mip_filtered, px_um, cfg, grainy=False):
     """Automatic suggestions for where a cell body might be. Never a decision.
 
     1. Smooth the median-filtered projection with a Gaussian about the size of a soma.
@@ -104,6 +109,10 @@ def candidate_spots(mip_filtered, px_um, cfg):
     4. The region is every connected pixel at or above half of the way from the
        background to the peak (full width at half maximum), within max_radius_um.
     5. Regions smaller than min_object_area_um2 are skipped (too small for a soma).
+    grainy (1.29.1, blind sets with new codes): a maximum skipped at step 4 or 5 is tried once more on the
+    projection smoothed by GRAINY_SMOOTH_UM. In an image counted in single photons a dim cell is a cloud of
+    specks; half of the brightest speck cut it into pieces "too small for a soma", and it was not suggested
+    while even background was. Peak, background and prominence are still read from the unsmoothed projection.
     An image with no cell still returns its brightest spot; its prominence will be small."""
     mc = cfg["measurement"]
     img = mip_filtered.astype(float)
@@ -120,7 +129,14 @@ def candidate_spots(mip_filtered, px_um, cfg):
     # with whole-image passes.
     reach = int(np.ceil(max(r_out, mc["max_radius_um"], 1.0) / px_um)) + 1
     h, w = img.shape
+    soft = ndimage.gaussian_filter(img, GRAINY_SMOOTH_UM / px_um) if grainy else None
     found = []
+
+    def region(part, bg, peak, d_um, at):
+        labels, _ = ndimage.label((part >= bg + 0.5 * (peak - bg)) & (d_um <= mc["max_radius_um"]))
+        grown = labels == labels[at] if labels[at] else None
+        return grown if grown is not None and grown.sum() >= min_px else None
+
     for k in order:
         y, x = int(ys[k]), int(xs[k])
         y0, y1, x0, x1 = max(0, y - reach), min(h, y + reach + 1), max(0, x - reach), min(w, x + reach + 1)
@@ -129,13 +145,18 @@ def candidate_spots(mip_filtered, px_um, cfg):
         part = img[y0:y1, x0:x1]
         bg = float(np.median(part[(d_um > r_in) & (d_um <= r_out)]))
         peak = float(part[d_um <= 1.0].max())
-        half = bg + 0.5 * (peak - bg)
-        labels, _ = ndimage.label((part >= half) & (d_um <= mc["max_radius_um"]))
-        lab = labels[y - y0, x - x0]
-        if not lab or (labels == lab).sum() < min_px:
+        grown = region(part, bg, peak, d_um, (y - y0, x - x0))
+        if grown is None and grainy:
+            again = soft[y0:y1, x0:x1]
+            grown = region(again, float(np.median(again[(d_um > r_in) & (d_um <= r_out)])),
+                           float(again[d_um <= 1.0].max()), d_um, (y - y0, x - x0))
+            if grown is not None and \
+                    ndimage.distance_transform_edt(np.pad(grown, 1)).max() * px_um < GRAINY_DISC_UM:
+                grown = None
+        if grown is None:
             continue
         mask = np.zeros(img.shape, bool)
-        mask[y0:y1, x0:x1] = labels == lab
+        mask[y0:y1, x0:x1] = grown
         found.append({"y": y, "x": x, "peak": peak, "local_bg": bg,
                       "prominence": peak - bg, "mask": mask})
         if len(found) == mc["n_candidates"]:

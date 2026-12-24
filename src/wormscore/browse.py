@@ -136,13 +136,15 @@ def browse_log_line(project):
 class Browse:
     single = False               # True for one file opened on its own (single.SingleImage)
     centre = True                # outlines measured by pixel centres (server.roi_mask), as a new blind set's are
+    grainy = True                # suggested cells and pixel size as in a new blind set (pipeline.blind_set_marks)
 
     def __init__(self, path):
         self.path = Path(path)
         self.cfg = C.load(self.path)
         if (self.path / "blind").is_dir():       # its other images are measured as its coded ones are
             from .pipeline import blind_set_marks
-            self.centre = blind_set_marks(self.path)["centre"]
+            marks = blind_set_marks(self.path)
+            self.centre, self.grainy = marks["centre"], marks["grainy"]
         self.lock = threading.Lock()
         self.last_seen = time.time()
         self.can_start = False
@@ -281,12 +283,12 @@ class Browse:
 
     def render(self, item_id, s):
         np, Image, _, M = heavy_imports()
-        from .pipeline import encode_images, read_for_viewer, saturation_for, viewer_images
+        from .pipeline import encode_images, measuring_px, read_for_viewer, saturation_for, viewer_images
         if s.get("marker_channel") is None:
             raise ValueError(f"The {self.cfg['marker']['label']} channel of this image could not be identified, "
                              "so it cannot be shown.")
         cfg = self.cfg
-        v = read_for_viewer(s, cfg, self.corr)
+        v = read_for_viewer(s, cfg, self.corr, self.grainy)
         raw, mip = v["raw"], v["mip"]
         sat = saturation_for(s, cfg)
 
@@ -309,7 +311,7 @@ class Browse:
             cands.append({"rank": rank, "y": c["y"], "x": c["x"],
                           "r": float(max(np.hypot(ys - c["y"], xs - c["x"]).max(), 2.0))})
         meta = {"code": item_id, "n_z": int(raw.shape[0]), "width": int(raw.shape[2]), "height": int(raw.shape[1]),
-                "pixel_um": s["pixel_um"], "z_step_um": s["z_step_um"],
+                "pixel_um": measuring_px(s, self.grainy), "z_step_um": s["z_step_um"],
                 "display_um_per_px": cfg["display"]["display_um_per_px"], "frame_px": cfg["display"]["frame_px"],
                 "has_brightfield": v["bf"] is not None, "full_range": [0, sat], "enhanced_range": [lo, max(hi, lo + 1)],
                 "faint_range": [lo, max(faint, lo + 1)], **({"outline_rule": "centre"} if self.centre else {}),

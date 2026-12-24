@@ -50,6 +50,7 @@ def test_a_day_first_date_with_am_pm_gets_no_day_today():
 import hashlib                                                 # noqa: E402
 import json                                                    # noqa: E402
 import os                                                      # noqa: E402
+import shutil                                                  # noqa: E402
 from pathlib import Path                                       # noqa: E402
 
 import numpy as np                                             # noqa: E402
@@ -61,6 +62,7 @@ from wormscore.demo import make_demo                           # noqa: E402
 from wormscore.files import read_csv, write_csv                # noqa: E402
 
 from test_flatfield import slides                              # noqa: E402
+from test_grainy_cells import built_by_1_29_0                 # noqa: E402
 
 QUIET = {"log": lambda *a: None}
 SCORE = {"usable": "yes", "count_this_image": "yes", "n1_call": "normal", "n2_call": "normal", "flag_answers": {}}
@@ -127,7 +129,7 @@ def fingerprint(p, root):
             data = f.read_bytes()
             if f.name == "meta.json":       # new codes: the Faint range and the outline rule are noted too, nothing else
                 meta = json.loads(data)
-                assert meta.pop("outline_rule") == "centre" and len(meta.pop("faint_range")) == 2
+                assert meta.pop("outline_rule") == "centre" and meta.pop("spot_rule", "grainy") == "grainy" and len(meta.pop("faint_range")) == 2
                 data = json.dumps(meta, indent=1).replace("\n", os.linesep).encode()
             data = data.replace(code.encode(), b"CODE")
         per.setdefault(name[code], []).append(rest + ":" + sha(data))
@@ -174,7 +176,8 @@ def test_an_existing_project_builds_as_1_26_17_did_until_it_scans_again(tmp_path
     keeps the codes and one with new codes, and its slide images are read the old way as well."""
     p = existing_project(tmp_path)
     if SAME_LIBRARIES:
-        assert fingerprint(p, tmp_path) == BUILT_BY_1_26_17
+        # suggestions of a blind set with new codes are 1.29.1's; one built before keeps its own, to the byte
+        assert fingerprint(built_by_1_29_0(shutil.copytree(p, tmp_path / "before")), tmp_path) == BUILT_BY_1_26_17
     key, blind = (p / "key" / "key.csv").read_bytes(), blind_files(p)
     sessions = (p / "outputs" / "flat_field" / "sessions.csv").read_bytes()
     pipeline.prepare(p, **QUIET)                                     # keeping the codes
@@ -182,7 +185,7 @@ def test_an_existing_project_builds_as_1_26_17_did_until_it_scans_again(tmp_path
     assert (p / "outputs" / "flat_field" / "sessions.csv").read_bytes() == sessions
     pipeline.prepare(p, reassign=True, **QUIET)                      # new codes
     if SAME_LIBRARIES:
-        assert fingerprint(p, tmp_path) == BUILT_BY_1_26_17
+        assert fingerprint(built_by_1_29_0(shutil.copytree(p, tmp_path / "again")), tmp_path) == BUILT_BY_1_26_17
     assert rescan.scan_changes(p)["lines"] == []
     FF.measure(p, tmp_path / "ref", **QUIET)                         # slide images chosen again: read the old way too
     assert (p / "outputs" / "flat_field" / "sessions.csv").read_bytes() == sessions

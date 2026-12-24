@@ -43,6 +43,8 @@ INVENTORY_FIELDS = [
     "pixel_sha256", "scanned_with", "model", "scan_settings",
     # 1.26.24: NIS-Elements' names of a Nikon image's camera values (labels only; readers._nikon_camera_fields)
     "camera_fields",
+    # 1.29.1: the pixel size as the file gives it. pixel_um is rounded to 4 decimals, which made areas up to 0.04% off
+    "pixel_um_exact",
 ]
 
 
@@ -488,12 +490,19 @@ def saturation_for(img, cfg):
     return cfg["saturation_value"].get(img["system"], 2 ** img["bits"] - 1)
 
 
-def read_for_viewer(s, cfg, corr=None):
+def measuring_px(s, exact=True):
+    """The pixel size measurements use: the file's own (1.29.1), or the one rounded to 4 decimals for a blind set
+    built before, and for an inventory that does not have the other."""
+    return float(s.get("pixel_um_exact") or s["pixel_um"]) if exact else s["pixel_um"]
+
+
+def read_for_viewer(s, cfg, corr=None, grainy=True):
     """Read one image and make what the viewer shows and measures: the marker stack (raw and
     median-filtered), its projection, brightfield, the identity channel and the suggested cells.
     Build blind set saves these as the coded image; Browse images shows them without saving.
     corr: the project's flat-field correction (1.21.0), applied to the marker stack before anything
-    else, or None (the stack as recorded, as before)."""
+    else, or None (the stack as recorded, as before).
+    grainy: False for a blind set built before 1.29.1 (blind_set_marks), whose suggestions stay as they are."""
     mc, ident = cfg["measurement"], cfg.get("identity")
     raw = R.read(s, s["marker_channel"])
     sat_mask = None
@@ -534,7 +543,7 @@ def read_for_viewer(s, cfg, corr=None):
                              f"channel has shape {xraw.shape}, the marker {raw.shape}.")
         extra.append(M.identity_display(xraw, cfg))
         del xraw
-    cands = M.candidate_spots(spot_mip, s["pixel_um"], cfg)
+    cands = M.candidate_spots(spot_mip, measuring_px(s, grainy), cfg, grainy)
     return {"raw": raw, "filt": filt, "mip": mip, "bf": bf, "has_identity": has_identity,
             "id_planes": id_planes, "id_mip": id_mip, "cands": cands, "sat_mask": sat_mask, "extra": extra}
 
@@ -741,15 +750,18 @@ def prepare(project, reassign=False, add=False, log=print):
 
 
 def blind_set_marks(project):
-    """{"centre", "faint"}: whether the blind set was built with the outline rule by pixel centres and the Faint
-    range. One built before them has neither, and keeps it so while its codes are kept: scores and outlines
-    already saved then stay comparable with the ones still to come."""
+    """{"centre", "faint", "grainy"}: whether the blind set was built with the outline rule by pixel centres, the
+    Faint range (1.29.0), and the second try for grainy cells with the exact pixel size (1.29.1). One built before
+    them has none, and keeps it so while its codes are kept: scores and outlines already saved then stay
+    comparable with the ones still to come."""
     for f in sorted((Path(project) / "blind").glob("*/meta.json")):
         meta = json.loads(f.read_text(encoding="utf-8"))
-        return {"centre": bool(meta.get("outline_rule")), "faint": "faint_range" in meta}
+        return {"centre": bool(meta.get("outline_rule")), "faint": "faint_range" in meta,
+                "grainy": bool(meta.get("spot_rule"))}
     f = Path(project) / "outputs" / "display_ranges.csv"          # blind/ is gone: the table says which it was
-    new = f.is_file() and any(r.get("faint_high") for r in read_csv(f))
-    return {"centre": new, "faint": new}
+    rows = read_csv(f) if f.is_file() else []
+    new = any(r.get("faint_high") for r in rows)
+    return {"centre": new, "faint": new, "grainy": any(r.get("spot_rule") for r in rows)}
 
 
 def _build(project, reassign, add, log, run):
@@ -760,7 +772,7 @@ def _build(project, reassign, add, log, run):
     cfg = C.load(project)
     C.check(cfg)
     tidy_unfinished_build(project, log)
-    marks = {"centre": True, "faint": True} if reassign or not (project / "key" / "key.csv").is_file() \
+    marks = {"centre": True, "faint": True, "grainy": True} if reassign or not (project / "key" / "key.csv").is_file() \
         else blind_set_marks(project)
     images, excluded = [], []
     # 1.26.23: a coded image is not left out for its magnification when the codes are kept
@@ -950,10 +962,10 @@ def _build(project, reassign, add, log, run):
         code, d = s["code"], blind / s["code"]
         (d / "planes").mkdir(parents=True)
         sat = saturation_for(s, cfg)
-        v = read_for_viewer(s, cfg, corr)
+        v = read_for_viewer(s, cfg, corr, marks["grainy"])
         sat_mask = v["sat_mask"]          # None unless corrected: then saturation is read from this mask
         raw, filt, mip, bf_disp, cands, has_identity = v["raw"], v["filt"], v["mip"], v["bf"], v["cands"], v["has_identity"]
-        px = s["pixel_um"]
+        px = measuring_px(s, marks["grainy"])
         stats.setdefault(s["system"], []).append((float(np.median(mip)), float(np.percentile(mip, 99.9)),
                                                     float(np.percentile(mip, 99))))
 
@@ -1021,7 +1033,7 @@ def _build(project, reassign, add, log, run):
             "original_path": s["original_path"], "local_path": s["local_path"],
             "location_in_file": s["location_in_file"], "file_sha256": s["file_sha256"], "file": s["file"],
             "objective": s["objective"], "settings_group": letters[(s["system"], s["settings"])],
-            "settings": s["settings"], "pixel_um": px, "z_step_um": s["z_step_um"], "n_z": s["n_z"],
+            "settings": s["settings"], "pixel_um": s["pixel_um"], "z_step_um": s["z_step_um"], "n_z": s["n_z"],
             "acquired": corr.recorded_acquired(s) if corr is not None else s["acquired"], "stage_x_um": "" if s["stage_x"] is None else round(s["stage_x"], 1),
             "stage_y_um": "" if s["stage_y"] is None else round(s["stage_y"], 1),
             "same_field_group": s["field_group"], "counted_by_default": s["counted_by_default"],
@@ -1063,7 +1075,7 @@ def _build(project, reassign, add, log, run):
             if bf_disp is not None:
                 Image.fromarray(M.overlay(g, bf_disp)).save(d / f"overlay_{name}.png")
         meta = {"code": s["code"], "n_z": int(shape[0]), "width": int(shape[2]), "height": int(shape[1]),
-                "pixel_um": s["pixel_um"], "z_step_um": s["z_step_um"], "display_um_per_px": cfg["display"]["display_um_per_px"],
+                "pixel_um": measuring_px(s, marks["grainy"]), "z_step_um": s["z_step_um"], "display_um_per_px": cfg["display"]["display_um_per_px"],
                 "frame_px": cfg["display"]["frame_px"], "has_brightfield": bf_disp is not None,
                 "full_range": r["full"], "enhanced_range": r["enhanced"], "saturation_value": sat,
                 "flags": flags, "candidates": cand_meta, "same_field_as": others,
@@ -1073,6 +1085,8 @@ def _build(project, reassign, add, log, run):
             meta["faint_range"] = r["faint"]
         if marks["centre"]:
             meta["outline_rule"] = "centre"
+        if marks["grainy"]:
+            meta["spot_rule"] = "grainy"
         if ident:      # only in projects with an identity channel, so other blind sets stay byte-identical
             meta["has_identity"] = s["_has_identity"]
         if cfg.get("identity_extra"):
@@ -1165,7 +1179,8 @@ def _build(project, reassign, add, log, run):
     write_csv(out / "auto_measurements.csv", auto_rows or [{"code": "none"}])
     write_csv(out / "display_ranges.csv", [{"system": k, "standard_low": v["full"][0], "standard_high": v["full"][1],
                                             "enhanced_low": v["enhanced"][0], "enhanced_high": v["enhanced"][1],
-                                            **({"faint_low": v["faint"][0], "faint_high": v["faint"][1]} if "faint" in v else {})}
+                                            **({"faint_low": v["faint"][0], "faint_high": v["faint"][1]} if "faint" in v else {}),
+                                            **({"spot_rule": "grainy"} if marks["grainy"] else {})}
                                            for k, v in ranges.items()])
     if add:
         added = dict(Counter(s["system"] for s in todo))

@@ -5,6 +5,21 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.29.1
+
+What a lab's own images showed that made-up ones had not: two faults in how cells are suggested and measured.
+
+- **Dim, grainy cells are suggested.** In images counted in single photons (such as Leica HyD), a dim cell is a cloud
+  of specks. It was taken for pieces too small to be a cell and passed over, while smooth background was suggested.
+  On 83 real images the suggestions now hold 113 of 125 cell bodies marked by eye; they held 106.
+- **The pixel size is no longer rounded to 4 decimals before measuring.** Areas were up to 0.04% off. The scan keeps
+  the file's own value beside the rounded one (`pixel_um_exact` in `inventory.csv`). All 6,657 numbers for the
+  suggested cells of those images were worked out again from the raw files by separate code, and are the same.
+- **Who is affected:** only blind sets built with new codes. One built before keeps its suggestions, pixel size and
+  numbers, also when it is built again with its codes or images are added. A project scanned before this version
+  needs Scan data again to have the exact pixel size. Scores are not changed. If you used the numbers of
+  `auto_measurements.csv` for dim cells (the second spot, for example), know that a dim cell could be missing there.
+
 ## 1.29.0
 
 What a check of the whole job, from New project to the Methods draft, found: genotype rules that match nothing or the
