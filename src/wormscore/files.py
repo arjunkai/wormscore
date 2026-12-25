@@ -61,6 +61,16 @@ def patiently(do, tries=20, wait=0.05):
             time.sleep(wait)
 
 
+def text_of(path):
+    """A small file's text, read patiently (see patiently)."""
+    return patiently(lambda: Path(path).read_text(encoding="utf-8"))
+
+
+def bytes_of(path):
+    """A file's bytes, read patiently (see patiently)."""
+    return patiently(lambda: Path(path).read_bytes())
+
+
 def refuse_if_open(paths, then):
     """Stop before anything is written if another program holds one of the files (Excel locks a CSV it shows),
     so a step that writes several files never leaves some new and some old."""
@@ -79,7 +89,7 @@ def refuse_if_open(paths, then):
 
 
 def read_csv(path):
-    with open(path, encoding="utf-8") as fh:
+    with patiently(lambda: open(path, encoding="utf-8")) as fh:
         return list(csv.DictReader(fh))
 
 
@@ -115,7 +125,7 @@ def plural(n, word, many=None):
 
 
 def append_log(project, title, lines, cfg=None):
-    with open(Path(project) / "log.md", "a", encoding="utf-8") as fh:
+    with patiently(lambda: open(Path(project) / "log.md", "a", encoding="utf-8")) as fh:
         fh.write(f"\n## {now()} {title}\n")
         for line in lines:
             fh.write(f"- {line}\n")

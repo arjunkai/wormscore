@@ -18,7 +18,7 @@ import shutil
 from pathlib import Path
 
 from . import config as C
-from .files import append_log, read_csv, read_scores, write_csv
+from .files import append_log, read_csv, read_scores, text_of, write_csv
 
 PACKAGE_FILE = "package.json"
 # Raw config sections a scorer needs: the form, what the images look like and how drawn regions
@@ -30,7 +30,7 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")
 def package_info(project):
     """The scorer_package block of a package's config.json, or None for a normal project."""
     try:
-        raw = json.loads((Path(project) / "config.json").read_text(encoding="utf-8"))
+        raw = json.loads(text_of(Path(project) / "config.json"))
     except (OSError, ValueError):
         return None
     info = raw.get("scorer_package")

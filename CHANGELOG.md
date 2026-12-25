@@ -17,6 +17,8 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
   made-up worms), so look at each outline before you save it.
 - `roi_measurements.csv` and the results say `click` as the source of such a region, and the Methods draft says how many
   regions were made that way and how.
+- **A project file held for a moment by another program** (a virus scanner, OneDrive) is waited for, up to a second. An image then
+  failed to open, and Browse images could say that the project was being scored blind when it was not.
 - **Open image** says when a file gives no pixel size. It said "division by zero".
 - **Who is affected:** nobody who does not use the tool. Existing outlines, suggestions and numbers stay as they are. It also
   works in a blind set built with an earlier version.
