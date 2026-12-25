@@ -72,9 +72,10 @@ def test_requests_from_other_sites_are_refused(desk):
     port = desk["port"]
     body = {"path": str(desk["project"])}
     assert call(port, "GET", "/api/state", headers={"Host": "evil.example"})[0] == 403
-    assert call(port, "POST", "/api/select", body, headers={"Host": "evil.example"})[0] == 403
-    assert call(port, "POST", "/api/select", body, headers={"Origin": "https://evil.example"})[0] == 403
-    assert call(port, "POST", "/api/select", body, headers={"Content-Type": "text/plain"})[0] == 403
+    from test_app import refused
+    assert refused(call, port, "POST", "/api/select", body, headers={"Host": "evil.example"})
+    assert refused(call, port, "POST", "/api/select", body, headers={"Origin": "https://evil.example"})
+    assert refused(call, port, "POST", "/api/select", body, headers={"Content-Type": "text/plain"})
     assert state(port)["project"] is None
 
 
