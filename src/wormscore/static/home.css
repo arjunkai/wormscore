@@ -441,7 +441,7 @@ code { font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; f
 /* ---------------------------------------------------------------- second scorer */
 .extra {
   margin-top: 6px; padding: 12px 18px; background: transparent;
-  border: 1px solid var(--line); border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
 }
 /* optional, so quieter than the steps, and set apart from them */
 .steps + .extra { margin-top: var(--space-xl); }
