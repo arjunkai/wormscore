@@ -90,9 +90,9 @@ def test_the_first_screen_and_the_project_list(bare, tmp_path, monkeypatch):
     # the list: choose another, take one off it
     page.locator(".pick").nth(1).click()
     page.wait_for_function("p => st.data.project.path === p", arg=str(desk.project))
-    page.locator(".recent .x").first.click()
+    page.locator(".recent .x").nth(1).click()                       # the list kept its order: the open one is still second
     press(page, "Cancel")
-    page.locator(".recent .x").first.click()
+    page.locator(".recent .x").nth(1).click()
     looks_right(page, "remove from list")
     dialog(page).locator("#mFootChoices button").click()
     page.wait_for_function("document.querySelectorAll('.pick').length === 1")
@@ -395,10 +395,11 @@ def test_the_five_steps_from_scan_to_results(opened, tmp_path):
     page.wait_for_selector(".results-card")
     done(page)
     looks_right(page, "results", widths=(1280, 960))
-    for k in ("results-top", "results", "folder"):
+    assert page.locator("[data-k=results]").count() == 0            # Open results stands once, on the Results card
+    for k in ("results-top", "folder"):
         page.locator(f"[data-k={k}]").click()
     page.wait_for_timeout(200)
-    assert [x.endswith("unblinded") for x in desk.opened[-3:]] == [True, True, False]
+    assert [x.endswith("unblinded") for x in desk.opened[-2:]] == [True, False]
     page.locator("[data-k=step4]").click()
     with desk.step(page):
         press(page, "Unblind", exact=False)

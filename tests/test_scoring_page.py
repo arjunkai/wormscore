@@ -285,7 +285,7 @@ def test_two_windows_that_save_outlines_one_after_the_other_both_say_so(playwrig
         two.keyboard.press("Enter")
         two.wait_for_function("document.querySelector('#roiMsg').classList.contains('warn')")
         assert two.evaluate(WARNING_BOX)["said"] == \
-            "Not saved. Another window saved outlines for this image: open it again to see them."
+            "Not saved. Another window saved outlines for this image: open it again."
         assert srv.project.load("rois.json", {})[code] == one.evaluate("st.rois")
         assert two.evaluate("st.roisDirty") is True
         two.locator("#saveRois").click()                             # asked again: Replace them
@@ -300,7 +300,7 @@ def test_two_windows_that_save_outlines_one_after_the_other_both_say_so(playwrig
         one.evaluate("window.dispatchEvent(new Event('focus'))")     # the first window is looked at again
         one.wait_for_function("document.querySelector('#roiMsg').classList.contains('warn')")
         v = one.evaluate(WARNING_BOX)
-        assert v["said"] == "Another window changed this image's outlines. Open the image again to see them, or save yours."
+        assert v["said"] == "Another window changed these outlines. Open the image again, or save yours."
         for box in (w, v):
             assert box["sr"] == "Warning: " and box["role"] == "status"
             assert box["lines"] <= 2                                 # at most two lines
@@ -345,8 +345,8 @@ def test_the_outline_warnings_keep_to_two_lines_in_a_narrow_window(playwright, f
                       ".then(() => openWorm(st.code))")
         page.wait_for_function("document.querySelector('#markTab').getAttribute('aria-disabled') !== 'true'")
         page.locator("#markTab").click()
-        for text in ("Another window changed this image's outlines. Open the image again to see them, or save yours.",
-                     "Not saved. Another window saved outlines for this image: open it again to see them.",
+        for text in ("Another window changed these outlines. Open the image again, or save yours.",
+                     "Not saved. Another window saved outlines for this image: open it again.",
                      "Saved 12 outlines, replacing those from another window. Use one scoring window at a time."):
             page.evaluate("t => roiMessage(t, 'warn')", text)
             assert page.evaluate(WARNING_BOX)["lines"] <= 2, text
@@ -411,7 +411,7 @@ def test_two_windows_that_save_a_score_one_after_the_other_both_say_so(playwrigh
         one.evaluate("window.dispatchEvent(new Event('focus'))")     # the first window is looked at again
         one.wait_for_function("document.querySelector('#saveMsg').classList.contains('warn')")
         v = one.evaluate(SAVE_WARNING)
-        assert v["said"] == "Another window changed this image's score. Open the image again to see it, or save yours."
+        assert v["said"] == "Another window changed this score. Open the image again, or save yours."
         for box in (w, v):
             assert box["sr"] == "Warning: " and box["role"] == "status" and box["lines"] <= 2
             assert box["icon"]["right"] > box["icon"]["left"] >= box["msg"]["left"]
@@ -516,7 +516,7 @@ def test_the_score_warnings_show_for_a_usable_image(playwright, fresh_project):
         one.wait_for_function("document.querySelector('#saveMsg').classList.contains('warn')")
         assert one.evaluate("st.tab") == "score" and one.locator("#saveMsg").is_visible()
         assert one.evaluate(SAVE_WARNING)["said"] == \
-            "Another window changed this image's score. Open the image again to see it, or save yours."
+            "Another window changed this score. Open the image again, or save yours."
     finally:
         context.close()
         browser.close()

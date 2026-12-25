@@ -35,7 +35,7 @@
   --radius: 6px;           /* controls (the scoring page is denser than the home screen) */
   --radius-lg: 8px;        /* notices and dialogs */
   /* type scale, shared with the home screen */
-  --text-xs: 12px;
+  --text-xs: 13px;
   --text-sm: 13px;
   --text-md: 14px;
   --text-lg: 16px;
@@ -144,7 +144,7 @@ main { flex: 1; display: grid; grid-template-columns: 150px 1fr 360px; min-heigh
 #canvasWrap { flex: 1; overflow: auto; display: grid; background: #000; min-height: 0; }
 /* margin: auto centres the canvas but, unlike place-items, keeps all of it reachable by scrolling when zoomed */
 #cv { display: block; margin: auto; cursor: crosshair; image-rendering: auto; }
-.hint { padding: 6px 12px; color: var(--muted); font-size: var(--text-xs); border-top: 1px solid var(--line); position: relative; }
+.hint { padding: 6px 12px; color: var(--muted); font-size: var(--text-xs); line-height: 17.4px; border-top: 1px solid var(--line); position: relative; }
 
 #panel { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 12px 14px; }
 .code { font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -161,13 +161,13 @@ main { flex: 1; display: grid; grid-template-columns: 150px 1fr 360px; min-heigh
 /* an answer's number key, shown only while its group has the keyboard focus. It sits in the gap
    after the answer and takes no room, so nothing moves when it appears. */
 #scoreForm fieldset label { position: relative; }
-.opt-k { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 3px; visibility: hidden; color: var(--muted); font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+.opt-k { position: absolute; left: 100%; top: 50%; transform: translateY(calc(-50% - 1px)); margin-left: 4px; visibility: hidden; color: var(--muted); font-size: var(--text-xs); line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
 :is(.calls, .nq-opts, #countOptions, fieldset.radio-set):focus-within .opt-k { visibility: visible; }
 .no-answer-keys .opt-k { display: none; }
 /* a question answered with buttons: its text, then the answers under it */
 div.nq { margin: 8px 0 0; }
 div.nq .nq-text { display: block; color: var(--muted); line-height: 1.4; }
-.nq-opts label { margin-right: 14px; }
+.nq-opts label { margin-right: 18px; }
 /* an extra question with a long list: its text, then the list on the same line */
 /* a question asked for each side (1.14.0): its text once, then a Left and a Right row of answers */
 div.nq-side .nq-row { display: flex; align-items: flex-start; gap: 10px; }
@@ -178,11 +178,13 @@ fieldset label.nq { display: flex; margin: 8px 0 0; gap: 10px; line-height: 1.4;
 .nq-req { color: var(--warn); }
 fieldset .nq select { display: block; width: auto; max-width: 55%; margin: 0; flex: none; }
 
-fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md) var(--space-md); }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 10px; padding: 6px var(--space-md); }
 /* the section's own border changes colour, so it keeps the gap around its title */
 fieldset.missing, .flag.missing { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
-legend { color: var(--muted); padding: 0 4px; font-size: var(--text-xs); }
-fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; line-height: 1.9; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+legend { color: var(--muted); padding: 0 4px; margin-left: -4px; font-size: var(--text-xs); }
+/* the browser's own margin put the circle below its word and 5 px in from the question */
+fieldset input[type="radio"], .flag input { margin: 0; }
+fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 20px; line-height: 1.9; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
 fieldset select { display: block; width: 100%; margin-top: 10px; }
 fieldset select + select { margin-top: 8px; }
 select, textarea {
@@ -226,20 +228,23 @@ fieldset.neuron > select.side { position: absolute; top: -19px; right: 10px; wid
 .neuron.n4 legend { color: var(--l4); }
 .calls label { font-weight: 500; }
 
-.flag { border: 1px solid var(--warn); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 10px; }
+.flag { border: 1px solid var(--warn); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
 .flag p { margin: 0 0 6px; }
 .flag .q { color: var(--warn); font-size: var(--text-xs); margin-bottom: 4px; }
-.flag label { margin-right: 12px; cursor: pointer; }
+.flag label { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; cursor: pointer; }
+.faint-note { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 var(--space-md); font-size: var(--text-sm); line-height: 1.4; }
+.faint-note svg { flex: none; color: var(--warn); margin-top: 2px; }
 
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; }
 .primary {
-  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--radius);
+  background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: var(--radius);
   padding: 7px 14px; font-weight: 600; cursor: pointer; flex: none;
 }
 .primary:hover:not(:disabled) { filter: brightness(1.08); }
 .primary:disabled { opacity: .5; cursor: not-allowed; }
 .btn { padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--raised); cursor: pointer; }
 .btn:hover { background: var(--hover); }
+.btn.primary { background: var(--accent); border-color: var(--accent); }     /* Next image, once this one is saved */
 /* soft red, as on the home screen: only for what cannot be undone */
 .btn.danger { color: var(--danger-text); font-weight: 600;
   background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
@@ -277,7 +282,7 @@ fieldset.neuron > select.side { position: absolute; top: -19px; right: 10px; wid
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* the question the keyboard is at after the next image opens: marked, but quietly */
-#scoreForm fieldset:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 2px; }
+#scoreForm fieldset:focus-visible { outline: 0; border-color: var(--line-input); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* narrower windows keep the answers beside the image; only a small window stacks them */
@@ -322,8 +327,9 @@ body.browse main { grid-template-columns: 180px 1fr 350px; }
   width: 100%; margin: 0 0 var(--space-sm); padding: 6px 8px; font: inherit; color: var(--text);
   background: var(--raised); border: 1px solid var(--line-input); border-radius: var(--radius);
 }
-#list button.brow { flex-direction: column; align-items: flex-start; gap: 0; padding: 5px 8px; line-height: 1.3; }
-#list button.brow.coded { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+#list button.brow { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; line-height: 1.3; }
+#list button.brow + button.brow { margin-top: 6px; }   /* one image is set apart from the next more than its own lines are */
+#list button.brow.coded { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
 .b-main { font-weight: 600; overflow-wrap: anywhere; }
 .b-sub { color: var(--muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .b-note { color: var(--warn); font-size: var(--text-xs); }
@@ -340,7 +346,7 @@ a.btn { color: var(--text); text-decoration: none; display: inline-block; }
   text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 5px; }
 .b-link:hover { text-decoration-color: currentColor; }
 .new-tab { flex: none; color: var(--muted); }
-.b-report { margin-left: auto; padding: 5px 10px; font-size: var(--text-sm); white-space: nowrap; flex: none;
+a.b-report { margin-left: auto; padding: 5px 10px; font-size: var(--text-sm); white-space: nowrap; flex: none;
   display: inline-flex; align-items: center; gap: 6px; }
 body.browse .b-report + .defs { margin-left: 0; }
 .b-head { font-size: var(--text-md); font-weight: 600; margin: var(--space-lg) 0 var(--space-sm); }

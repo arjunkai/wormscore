@@ -287,7 +287,17 @@ function shortPath(path) {
   return parts.length > 2 ? "\u2026" + sep + parts.slice(-2).join(sep) : path;
 }
 
+// The list keeps the order it opened with while this window is open, with new projects on top. It moved the project
+// that was clicked to the top, so the second press of a double click opened whichever one had come under the pointer.
+let sideOrder = [];
+function inOrder(recent) {
+  const paths = recent.map(p => p.path);
+  sideOrder = [...paths.filter(p => !sideOrder.includes(p)), ...sideOrder.filter(p => paths.includes(p))];
+  return [...recent].sort((a, b) => sideOrder.indexOf(a.path) - sideOrder.indexOf(b.path));
+}
+
 function renderSide(d) {
+  d = { ...d, recent: inOrder(d.recent) };
   const cur = d.project?.path;
   const names = d.recent.map(p => p.name || p.path.split(/[\\/]/).pop());
   const list = d.recent.map((p, i) => {
@@ -315,7 +325,7 @@ function welcome() {
   return h("div", { class: "welcome" },
     h("img", { src: "/static/icon.svg", width: 48, height: 48, alt: "" }),
     h("h2", {}, "Blind scoring for fluorescent neurons"),
-    h("p", {}, "Start a new project, open one, look at one image, or try the demo with simulated or real worm images."),
+    h("p", {}, "Every image gets a random code, so you score it without knowing its genotype. The key is opened when you have finished."),
     h("div", { class: "tiles" },
       tile("new-project", "New project", "Start in an empty folder, then choose your image folders."),
       tile("open-project", "Open project", "A folder you set up with wormscore before."),
@@ -330,6 +340,7 @@ function stepCard(n, state, title, desc, fact, actions, extra) {
   // the check already says done; a waiting step says so by being quiet
   const chip = { next: ["next", "Next"], running: ["running", "Running"], changed: ["changed", "Changed"] }[state];
   const quiet = state === "done" || state === "wait";
+  const bar = extra?.classList.contains("mini");     // the share scored stays by its words; warnings get a row of their own
   return h("li", { class: `step ${state}${quiet ? " compact" : ""}` },
     // the step's state as text for screen readers (an aria-label on a plain div is not read)
     h("div", { class: "num" }, state === "done" ? icon("check", 16) : h("span", { "aria-hidden": "true" }, String(n)),
@@ -338,7 +349,8 @@ function stepCard(n, state, title, desc, fact, actions, extra) {
       h("div", { class: "s-title" }, title, chip ? h("span", { class: `chip ${chip[0]}` }, chip[1]) : null),
       quiet ? null : h("div", { class: "s-desc" }, desc),
       fact && state !== "wait" ? h("div", { class: "s-fact" }, fact) : null,
-      extra || null),
+      bar ? extra : null),
+    extra && !bar ? h("div", { class: "s-note" }, extra) : null,
     h("div", { class: "s-act" }, actions));
 }
 
@@ -353,7 +365,8 @@ function resultsCard(p) {
   const r = p.results;
   const systems = [...new Set(r.penetrance.map(x => x.system))];
   const many = systems.length > 1;
-  const share = x => `${x.affected}/${x.animals}` + (x.share ? ` (${x.share})` : "");
+  // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
+  const cells = x => [`${x.affected}/${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
   return h("section", { class: "results-card", "aria-labelledby": "resHead" },
     h("div", { class: "r-top" },
       h("h3", { id: "resHead" }, "Results"),
@@ -364,9 +377,9 @@ function resultsCard(p) {
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     h("table", { class: "r-table" },
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
-        h("th", { scope: "col" }, "Affected animals"))),
+        ["Affected animals", "Penetrance", "95% CI"].map(t => h("th", { scope: "col", class: "n" }, t)))),
       h("tbody", {}, ...r.penetrance.map(x => h("tr", {}, many ? h("td", {}, x.system) : null,
-        h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), h("td", {}, share(x)))))),
+        h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), cells(x).map(t => h("td", { class: "n" }, t)))))),
     // one test reads as a sentence; several as a list
     r.tests.length ? h(r.tests.length > 1 ? "ul" : "div", { class: "r-tests" + (r.tests.length > 1 ? "" : " one") },
       ...r.tests.map(t => h(r.tests.length > 1 ? "li" : "p", {},
@@ -439,7 +452,7 @@ function renderMain(d) {
        h("button", { class: s1 === "next" && !needFolders ? "primary" : "btn", "data-k": "step1", disabled: busy || !ok || needFolders, onclick: scan },
         scanned ? "Scan again" : "Scan data"),
        // for a new microscope, before the blind set exists; the command works at any time
-       built ? null : h("button", { class: "btn subtle", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
+       built ? null : h("button", { class: "btn", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
          onclick: checkReading }, "Check the reading...")],
       missing.length && s1 !== "running" ? warnNote(missingText(missing))
         : msScan && scanned && s1 !== "running" ? warnNote("The markers changed. Scan again to find their channels.")
@@ -465,14 +478,14 @@ function renderMain(d) {
          title: !built && !building ? "Build the blind set first."
            : p.unblinded ? "Scores saved now are marked as not blind" : null },
         allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring"),
-       p.scored && !p.unblinded && !p.package ? h("button", { class: "btn subtle", "data-k": "interim", disabled: busy,
+       p.scored && !p.unblinded && !p.package ? h("button", { class: "btn", "data-k": "interim", disabled: busy,
          title: "Totals of your answers so far, all images together", onclick: interimReport }, "Interim totals...") : null],
-      built && p.coded && !building ? h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * p.scored / p.coded)}%` })) : null),
+      built && p.coded && !building && !allScored ? h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * p.scored / p.coded)}%` })) : null),
     stepCard(5, s4, ["Unblind", wsHelp(h, "unblind", "Unblind")], "Reveal the genotypes and write the results. Do this when scoring is finished.",
       p.unblinded ? "Results are in outputs\\unblinded." : null,
       p.unblinded
-        ? [h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results"),
-           h("button", { class: "btn subtle", "data-k": "step4", disabled: busy || !built || !p.scored,
+        ? [p.results && !busy ? null : h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results"),     // else on the Results card
+           h("button", { class: "btn", "data-k": "step4", disabled: busy || !built || !p.scored,
              title: "Run the results again, for example after more images were scored", onclick: () => unblind(true) }, "Unblind again...")]
         : [h("label", { class: "check" },
             h("input", { type: "checkbox", "data-k": "finished", checked: st.finished, onchange: e => { st.finished = e.target.checked; render(); } }),
@@ -532,6 +545,13 @@ function activity(job) {
   const done = !job.running;
   const cls = done ? (job.outcome === "done" ? " ok" : job.outcome ? " bad" : "") : "";
   const { warns, meta, width, last, indet } = activityNow(job);
+  const logBtn = h("button", { class: "btn subtle log-toggle", "data-k": "log", onclick: () => { st.showLog = !st.showLog; render(); } },
+    st.showLog ? "Hide log" : "Show log");
+  const logBox = st.showLog ? h("pre", { class: "log", id: "log", "data-n": st.log.length }, st.log.join("\n")) : null;
+  // finished with nothing to say: one line, so the next step is not pushed down
+  if (done && job.outcome === "done" && !warns.length) return h("section", { class: "activity ok brief" },
+    h("div", { class: "a-head" }, h("span", { class: "a-title" }, `Last step: ${job.title}`), h("div", { class: "a-last", title: last }, last),
+      h("span", { class: "a-meta" }, meta), logBtn), logBox);
   return h("section", { class: "activity" + cls },
     h("div", { class: "a-head" }, h("span", { class: "a-title" }, job.running ? job.title : `Last step: ${job.title}`),
       h("span", { class: "a-meta" }, meta)),
@@ -539,9 +559,7 @@ function activity(job) {
     warns.length ? null : h("div", { class: "a-last", title: last }, last),
     warns.length ? h("ul", { class: "warn-list" }, warns.slice(0, 3).map(w => h("li", {}, warnNote(w))),
       warns.length > 3 ? h("li", { class: "a-meta" }, `${warns.length - 3} more in the log.`) : null) : null,
-    h("button", { class: "btn subtle log-toggle", "data-k": "log", onclick: () => { st.showLog = !st.showLog; render(); } },
-      st.showLog ? "Hide log" : "Show log"),
-    st.showLog ? h("pre", { class: "log", id: "log", "data-n": st.log.length }, st.log.join("\n")) : null);
+    logBtn, logBox);
 }
 
 // Between rebuilds: the running step's numbers, last line and new log lines, in place. The log
@@ -1445,6 +1463,7 @@ function formSection(info) {
     off = false;
     drawBanner();
     drawAll();
+    root.dispatchEvent(new Event("unlocked"));       // Close becomes Cancel and Save
     edit.querySelector("input, button")?.focus();   // the link that opened the dialog is gone
   };
   const banner = h("div", {});
@@ -1877,15 +1896,19 @@ async function openProjectSettings(section) {
   st.settingsDirty = () => JSON.stringify(payload()) !== snapshot;
   const path = st.data.project.path;
   st.settingsOpen = path;
+  // locked criteria cannot be saved, so their page has one button; it said "Saved." when nothing had been
+  const foot = h("div", { class: "ps-foot" });
+  const drawFoot = () => foot.replaceChildren(err, h("span", { class: "grow" }), ...(criteria && !form.payload()
+    ? [h("button", { class: "btn", onclick: () => tryLeave() }, "Close")]
+    : [h("button", { class: "btn subtle", onclick: () => tryLeave() }, "Cancel"), h("button", { class: "primary", onclick: save }, "Save")]));
+  drawFoot();
+  form?.el.addEventListener("unlocked", drawFoot);
   const page = h("div", { class: "wrap ps-page", // stopped here: the question tryLeave asks listens for Escape too, and closed on the very key that opened it
     onkeydown: e => { if (e.key === "Escape") { e.stopPropagation(); tryLeave(); } } },
     h("div", { class: "p-head" },
       h("div", {}, h("h2", { id: "psTitle", tabindex: "-1" }, criteria ? "Scoring criteria" : "Project settings"),
         h("div", { class: "p-path", title: path }, shortPath(path)))),
-    box,
-    h("div", { class: "ps-foot" }, err, h("span", { class: "grow" }),
-      h("button", { class: "btn subtle", onclick: () => tryLeave() }, "Cancel"),
-      h("button", { class: "primary", onclick: save }, "Save")));
+    box, foot);
   $("#main").replaceChildren(page);
   $("#main").scrollTop = 0;
   // Only a new project starts in its name box (cursor at the end). Otherwise the page opens
@@ -2144,7 +2167,7 @@ function render() {
   $("#ver").textContent = d.version;
   // "I have finished scoring" is about one project: switching projects clears it.
   const path = d.project?.path ?? null;
-  if (path !== st.tickedFor) { st.tickedFor = path; st.finished = false; }
+  if (path !== st.tickedFor) { st.tickedFor = path; st.finished = false; $("#main").scrollTop = 0; }
   // The state is polled every few seconds. Rebuilding the page each time would throw keyboard
   // focus back to the top and make screen readers read it again, so only redraw on a change.
   // the step's share done, times and log lines change every poll while it runs: they are updated in

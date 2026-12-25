@@ -140,7 +140,7 @@ async function checkOutlines() {
   try { now = (await api(`/api/worm/${code}/rois-version`)).version; } catch { return; }
   if (!now || st.code !== code || st.roisV !== had || st.roisSaving || now === had || now === st.roisElsewhere) return;
   st.roisElsewhere = now;
-  roiMessage("Another window changed this image's outlines. Open the image again to see them, or save yours.", "warn");
+  roiMessage("Another window changed these outlines. Open the image again, or save yours.", "warn");
 }
 
 for (const ev of ["focus", "online"]) window.addEventListener(ev, checkIn);
@@ -441,6 +441,7 @@ function renderInfo(r) {
     h("dl", {}, ...r.info.flatMap(x => [h("dt", {}, x.k, x.k === "Settings group" ? wsHelp(h, "settings_group", "a settings group") : null),
       // a folder breaks after a separator, never inside a folder name
       h("dd", {}, x.k === "Folder" ? (x.v.match(/[^\\/]*[\\/]?/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")])
+        : x.k === "File" ? (x.v.match(/[^_.-]*[_.-]*/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")])
         : x.k === "Genotype" ? wsGeno.nodes(h, x.v) : x.v)]),
       // 1.27.0: every field of the original file, on a page of its own (metadata.py). The last row of the image's
       // details, as OMERO.web keeps Original Metadata at the end of the image's Acquisition panel
@@ -1106,7 +1107,8 @@ function draw() {
   ctx.shadowBlur = 0;
 
   if (st.tab === "mark" && !in3d) {
-    if ($("#sugToggle").checked) for (const c of m.candidates) drawCandidate(c);
+    if ($("#sugToggle").checked) for (const c of m.candidates)
+      if (!st.rois.some(r => r.type === "candidate" && r.rank === c.rank)) drawCandidate(c);     // in use: it has its neuron's name
     for (const r of st.rois) drawRoi(r);
     if (st.drawing) drawRoi(st.drawing, true);
   }
@@ -1180,6 +1182,7 @@ function showMessage(msg, text, err) {
   msg.textContent = warn ? "" : text;
   msg.className = warn ? "warn" : err ? "err" : "";
   msg.parentElement.classList.toggle("warned", warn);
+  syncNext();
   if (!warn) return;
   const icon = $("#readbackWarn svg").cloneNode(true);
   icon.setAttribute("width", "14");
@@ -1403,7 +1406,7 @@ $("#saveRois").onclick = async () => {
         keyboard = had;          // keys pressed in the dialog are not a move elsewhere
         if (had) for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, moved, { capture: true, once: true });
         if (!replace) {
-          if (st.code === code) roiMessage("Not saved. Another window saved outlines for this image: open it again to see them.", "warn");
+          if (st.code === code) roiMessage("Not saved. Another window saved outlines for this image: open it again.", "warn");
           return;
         }
         roiMessage("Saving...");
@@ -1466,7 +1469,7 @@ async function checkScore() {
   if (!now || st.code !== code || st.scoreV !== had || st.saving || now === had || now === st.scoreElsewhere) return;
   st.scoreElsewhere = now;
   if (st.tab !== "score") setTab("score");      // the message sits on the Score tab: show it
-  saveMessage("Another window changed this image's score. Open the image again to see it, or save yours.", "warn");
+  saveMessage("Another window changed this score. Open the image again, or save yours.", "warn");
 }
 
 function fillForm() {
@@ -1630,7 +1633,17 @@ function setTab(t) {
   $$(".tab").forEach(el => el.classList.toggle("hidden", el.dataset.tab !== t));
   st.drawing = null;
   syncCursor();
+  syncNext();
   draw();
+}
+
+// One green button at a time: Save while something here is unsaved, Next image once it is saved.
+function syncNext() {
+  if (browsing()) return;
+  const unsaved = { score: st.formDirty || !st.score, mark: st.roisDirty };
+  $("#scoreForm button[type=submit]").className = unsaved.score ? "primary" : "btn";
+  $("#saveRois").className = unsaved.mark ? "primary" : "btn";
+  $("#nextBtn").classList.toggle("primary", !unsaved[st.tab] && !$("#nextBtn").disabled);
 }
 
 function syncCursor() {
@@ -1654,6 +1667,7 @@ function syncButtons() {
   }
   if (st.meta && st.range === "faint" && !hasFaint(st.meta)) st.range = "enhanced";
   $$("[data-range]").forEach(b => setOn(b, b.dataset.range === st.range));
+  $("#faintNote").classList.toggle("hidden", st.range !== "faint");
   const own = !!st.meta?.enhanced_this_image;
   $("[data-range=enhanced]").title = own ? "Background to typical bright spot of this image only: the blind set will use one range per microscope"
     : "Background to typical bright spot, same for every image from this microscope";

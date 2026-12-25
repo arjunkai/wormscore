@@ -5,6 +5,24 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## Unreleased
+
+Small repairs to the pages. No saved value, no result and nothing about how an image is shown or measured changes.
+
+- **The project list keeps its order.** The project you clicked jumped to the top, so a double click could open another one. A
+  project now also opens at its top.
+- **One green button while scoring:** Save while something is unsaved, then Next image.
+- **Faint says so beside the calls:** "Faint is on: don't judge how bright a cell is." It stood only behind the "?".
+- **The scoring form is 40 px shorter.** At 1440 x 830 all of it fits; Notes was half under the Save bar.
+- **Results** have a column each for affected animals, penetrance and its interval, with the same figures, and Open results
+  stands once.
+- **Home:** a finished step takes one line, a step's warnings have the card's whole width under its name and buttons, buttons of
+  one kind look alike, and the optional cards are quieter than the steps.
+- **Locked criteria** have one button, Close. Save said "Saved." with nothing to save.
+- **Browse images:** the images in the list stand further apart, and long file names break between their parts.
+- A suggested spot you used is drawn once, under its neuron's name. No text is smaller than 13 px. The first screen says what
+  wormscore does.
+
 ## 1.30.0
 
 - **Click a cell** is a new tool on the Outline step, and in Browse images and Open image. Click once on a cell and its edge is
