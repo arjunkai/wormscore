@@ -39,6 +39,17 @@ def request(port, method, path, body=None, headers=None):
     return res.status, data
 
 
+def refused(ask, *args, **headers):
+    """Whether a request that must not come through got the answer 403, or no answer at all. The server answers a request
+    from elsewhere without reading its body and closes; Windows then sometimes resets the connection before the 403 has
+    arrived (WinError 10053, seen twice on GitHub's computers). It is refused either way: the callers check that
+    nothing was changed."""
+    try:
+        return ask(*args, **headers)[0] == 403
+    except (ConnectionAbortedError, ConnectionResetError):
+        return True
+
+
 def test_pages_and_api_never_reveal_genotype(app):
     project, port = app
     status, _ = request(port, "GET", "/")
@@ -64,14 +75,15 @@ def test_key_and_raw_files_cannot_be_fetched(app):
 
 
 def test_requests_from_other_sites_are_refused(app):
-    _, port = app
+    project, port = app
     score = {"usable": "no", "unusable_reason": "x", "flag_answers": {}}
     # DNS-rebinding style request: the browser sends the attacker's host name
     assert request(port, "GET", "/api/worms", headers={"Host": "evil.example:8765"})[0] == 403
-    assert request(port, "POST", "/api/worm/W0001/score", score, headers={"Host": "evil.example"})[0] == 403
+    assert refused(request, port, "POST", "/api/worm/W0001/score", score, headers={"Host": "evil.example"})
     # cross-site form post: wrong content type, or a foreign Origin
-    assert request(port, "POST", "/api/worm/W0001/score", score, headers={"Content-Type": "text/plain"})[0] == 403
-    assert request(port, "POST", "/api/worm/W0001/score", score, headers={"Origin": "https://evil.example"})[0] == 403
+    assert refused(request, port, "POST", "/api/worm/W0001/score", score, headers={"Content-Type": "text/plain"})
+    assert refused(request, port, "POST", "/api/worm/W0001/score", score, headers={"Origin": "https://evil.example"})
+    assert not (project / "scoring" / "scores.json").exists()
     assert request(port, "POST", "/api/worm/W0001/score", score,
                    headers={"Origin": f"http://127.0.0.1:{port}"})[0] == 200
 
