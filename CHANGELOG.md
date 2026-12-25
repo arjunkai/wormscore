@@ -7,12 +7,13 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 
 ## Unreleased
 
-Small repairs to the pages. No saved value, no result and nothing about how an image is shown or measured changes.
+Small repairs to the pages. No saved value and no result changes, nor how a range draws an image.
 
 - **The project list keeps its order.** The project you clicked jumped to the top, so a double click could open another one. A
   project now also opens at its top.
 - **One green button while scoring:** Save while something is unsaved, then Next image.
 - **Faint says so beside the calls:** "Faint is on: don't judge how bright a cell is." It stood only behind the "?".
+  The next image opens on Enhanced again; press Faint there too if you need it.
 - **The scoring form is 40 px shorter.** At 1440 x 830 all of it fits; Notes was half under the Save bar.
 - **Results** have a column each for affected animals, penetrance and its interval, with the same figures, and Open results
   stands once.

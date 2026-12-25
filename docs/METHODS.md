@@ -715,7 +715,8 @@ fixed ranges per microscope, the same for every image from that microscope:
   Enhanced can be nearly as wide as Standard (on the four real worms of the demo it ended at 57,617 of 65,535), and a
   dendrite then stays black. "Too wide an intensity range results in 'faded' images that lack details" (Schmied et
   al. 2024). Bright cells all look equally bright in Faint, so it is for finding a dim cell, not for judging its brightness. The
-  99th percentile is wormscore's own choice. The view shown when a score was saved is recorded with it.
+  99th percentile is wormscore's own choice. The view shown when a score was saved is recorded with it. While scoring, the next
+  image opens on Enhanced again, so that no image is judged on Faint by oversight.
 
 A blind set built before 1.29.0 has the first two ranges only, also after it is built again with its codes or
 images are added, so every image of a project was scored with the same choices.

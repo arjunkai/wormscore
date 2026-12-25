@@ -610,6 +610,8 @@ async function openWorm(code) {
     return;
   }
   if (seq !== st.openSeq) return;
+  // Faint is for finding a dim cell in one image: the next one is judged on Enhanced again, unless it is chosen there too.
+  if (!browsing() && st.code !== code && st.range === "faint") st.range = "enhanced";
   Object.assign(st, {
     code, meta: r.meta, imgV: r.img_v, score: r.score, rois: r.rois || [], roisDirty: false, formDirty: false,
     roisV: r.rois_v || null, roisElsewhere: null, scoreV: r.score_v || null, scoreElsewhere: null,

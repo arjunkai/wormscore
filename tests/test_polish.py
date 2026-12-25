@@ -65,6 +65,24 @@ def test_one_green_button_at_a_time_and_faint_says_so_by_the_calls(chromium, fre
         page.close()
 
 
+def test_the_next_image_opens_on_enhanced_after_faint(chromium, fresh_project):  # noqa: F811
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url)
+        assert page.locator("[data-range=faint]").is_visible()
+        page.locator("[data-range=faint]").click()
+        first = page.evaluate("st.code")
+        page.locator("#nextBtn").click()
+        page.wait_for_function("c => st.code !== c && !st.loading", arg=first)
+        assert page.evaluate("st.range") == "enhanced" and page.locator("[data-range=enhanced]").get_attribute("aria-pressed") == "true"
+        assert not page.locator("#faintNote").is_visible()
+        page.locator("[data-range=full]").click()               # Standard stays: only Faint hides how bright a cell is
+        second = page.evaluate("st.code")
+        page.locator("#nextBtn").click()
+        page.wait_for_function("c => st.code !== c && !st.loading", arg=second)
+        assert page.evaluate("st.range") == "full"
+        page.close()
+
+
 def test_images_in_browse_stand_apart(chromium, fresh_project):  # noqa: F811
     """The gap between two images is more than the gap between one image's own lines."""
     score(fresh_project)
