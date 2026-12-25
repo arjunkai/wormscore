@@ -17,7 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import patiently
+from .files import bytes_of, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -220,11 +220,18 @@ def roi_mask(roi, h, w, cands, rule=""):
 CENTRE = "centre"        # meta.json "outline_rule" of a blind set whose drawn regions hold the pixels centred in them
 
 
+def picture_of(path):
+    """A picture file's pixels. The file is read patiently: one held for a moment by a virus scanner or a sync program
+    failed the image, or the saving of its outlines (1.30.0)."""
+    import io
+    np, Image, _, _ = heavy_imports()
+    return np.array(Image.open(io.BytesIO(bytes_of(path))))
+
+
 def saturated_mask(d):
     """A flat-field corrected image's saturated pixels (saturated.png, 1.21.0), or None."""
-    np, Image, _, _ = heavy_imports()
     f = Path(d) / "saturated.png"
-    return np.array(Image.open(f)) > 0 if f.is_file() else None
+    return picture_of(f) > 0 if f.is_file() else None
 
 
 def click_asked(body, meta):
@@ -413,7 +420,7 @@ class Project:
             patiently(lambda: tmp.replace(folder / "drafts.json"))
 
     def meta(self, code):
-        return json.loads((self.blind / code / "meta.json").read_text())
+        return json.loads(text_of(self.blind / code / "meta.json"))
 
     def image_version(self, code):
         """Part of every image address: a new build or another project on this port gets new
@@ -458,21 +465,23 @@ class Project:
         return body["saved"]
 
     def measure_rois(self, code, rois):
-        np, Image, _, M = heavy_imports()
+        import io
+        np, _, _, M = heavy_imports()
         meta = self.meta(code)
         d = self.blind / code
-        raw = np.stack([M.unpack16(np.array(Image.open(d / "planes" / f"z{z:02d}.png"))) for z in range(meta["n_z"])])
-        return measure_regions(code, raw, np.load(d / "candidates.npz"), meta, rois, self.cfg, saturated_mask(d))
+        raw = np.stack([M.unpack16(picture_of(d / "planes" / f"z{z:02d}.png")) for z in range(meta["n_z"])])
+        cands = np.load(io.BytesIO(bytes_of(d / "candidates.npz")))
+        return measure_regions(code, raw, cands, meta, rois, self.cfg, saturated_mask(d))
 
     def cell_clicked(self, code, body):
         """cell_clicked for a coded image; "bad" when the request names no place in it."""
-        np, Image, _, M = heavy_imports()
+        M = heavy_imports()[3]
         meta, d = self.meta(code), self.blind / code
         asked = click_asked(body, meta)
         if asked is None:
             return "bad"
-        return cell_clicked(lambda ch, z: np.array(Image.open(d / "identity" / f"z{z:02d}.png")) if ch == "identity"
-                            else M.unpack16(np.array(Image.open(d / "planes" / f"z{z:02d}.png"))), meta, asked, self.cfg)
+        return cell_clicked(lambda ch, z: picture_of(d / "identity" / f"z{z:02d}.png") if ch == "identity"
+                            else M.unpack16(picture_of(d / "planes" / f"z{z:02d}.png")), meta, asked, self.cfg)
 
     ROI_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
 
@@ -548,7 +557,7 @@ def make_handler(project):
             self.wfile.write(body)
 
         def send_file(self, path, ctype):
-            data = path.read_bytes()
+            data = bytes_of(path)
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Cache-Control", "no-store" if ctype.startswith("text") else "max-age=3600")
@@ -643,7 +652,7 @@ def make_handler(project):
                 for d in sorted(project.blind.iterdir(), key=lambda d: (rank.get(d.name, len(rank)), d.name)):
                     if not (d / "meta.json").exists():
                         continue
-                    meta = json.loads((d / "meta.json").read_text())
+                    meta = json.loads(text_of(d / "meta.json"))
                     answered = scores.get(d.name, {}).get("flag_answers", {})
                     worms.append({"code": d.name, "scored": d.name in scores, "has_roi": bool(rois.get(d.name)),
                                   "draft": d.name in drafts,

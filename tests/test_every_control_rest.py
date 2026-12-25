@@ -588,7 +588,9 @@ def test_every_control_of_browse(chromium, fresh_project):  # noqa: F811
             page.locator(".b-link").first.click()
         m = pop.value
         m.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        m.wait_for_url("**/metadata/*")                                  # a new window starts on an empty page
         m.wait_for_load_state()
+        assert m.locator("#copyFields").count() == 1, (m.url, m.locator("body").inner_text()[:400])
         m.evaluate("() => { window.print = () => { window.__printed = 1; }; }")
         for b in ("copyFields", "copySummary", "print"):
             m.locator(f"#{b}").click()

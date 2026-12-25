@@ -26,9 +26,9 @@ from pathlib import Path
 
 from . import __version__
 from . import config as C
-from .files import append_log, read_csv
+from .files import append_log, bytes_of, patiently, read_csv, text_of
 from .server import (LOCAL_HOSTS, STATIC, STATIC_FILES, LocalServer, cell_clicked, click_asked, heavy_imports,
-                     measure_regions, read_body_first, saturated_mask)
+                     measure_regions, picture_of, read_body_first, saturated_mask)
 
 ITEM = re.compile(r"^[WF]\d{4,6}$")        # W = a code (after unblinding), F = a scanned image
 BROWSED = "browsed_images.csv"
@@ -63,11 +63,16 @@ def browse_state(project):
     # compared only for projects unblinded before (a copy that changes times could open or close browsing).
     stamp = p / "outputs" / "unblinded" / KEY_STAMP
     if stamp.is_file():
+        # 1.30.0: a file held for a moment by a virus scanner or a sync program is waited for, up to a second; it read
+        # as "scored blind", or failed the request. One held for longer keeps browsing off, and is named.
         try:
-            same = stamp.read_text(encoding="utf-8").strip() == key_checksum(key)
-        except OSError:
-            same = False
-        return ("after", "") if same and summary.is_file() and not built_since_unblinding(p) else ("locked", LOCKED_WHY)
+            same = text_of(stamp).strip() == key_checksum(key)
+            built = built_since_unblinding(p)
+        except OSError as exc:
+            name = Path(exc.filename).name if exc.filename else "a file of the project"
+            return "locked", (f"Browsing is off for now: {name} could not be read. If another program has it open, close it "
+                              "there, then try again.")
+        return ("after", "") if same and summary.is_file() and not built else ("locked", LOCKED_WHY)
     if summary.is_file() and summary.stat().st_mtime_ns >= key.stat().st_mtime_ns:
         return "after", ""
     return "locked", LOCKED_WHY
@@ -81,7 +86,7 @@ def built_since_unblinding(project):
     the key came out the same. Read in the log's order, which copying a project does not change."""
     log_path = Path(project) / "log.md"
     last = ""
-    for line in (log_path.read_text(encoding="utf-8").splitlines() if log_path.is_file() else []):
+    for line in (text_of(log_path).splitlines() if log_path.is_file() else []):
         if line.startswith("## "):
             title = line[20:].strip()
             if title == "unblinded":
@@ -93,7 +98,7 @@ def built_since_unblinding(project):
 
 def key_checksum(key):
     """SHA-256 of key.csv's bytes."""
-    return hashlib.sha256(Path(key).read_bytes()).hexdigest()
+    return hashlib.sha256(bytes_of(key)).hexdigest()
 
 
 def browsed_summary(project):
@@ -267,7 +272,7 @@ class Browse:
         # 1.27.0: a coded image whose blind set folder is gone (deleted after unblinding to save space) is shown from its
         # original file, as images not in the blind set are; it opened nothing before
         if it["coded"] and ((d / "meta.json").is_file() or it["img"] is None):
-            meta = json.loads((d / "meta.json").read_text())
+            meta = json.loads(text_of(d / "meta.json"))
             v = hashlib.sha256(f"{self.id}:{(d / 'meta.json').stat().st_mtime_ns}".encode()).hexdigest()[:12]
             return {"meta": meta, "dir": d, "v": v}
         with self.lock:
@@ -333,7 +338,7 @@ class Browse:
             return got["files"].get(name)
         p = (got["dir"] / name)
         if p.suffix == ".png" and p.is_file() and got["dir"].resolve() in p.resolve().parents:
-            return p.read_bytes()
+            return bytes_of(p)
         return None
 
     def measure(self, item_id, rois):
@@ -348,8 +353,8 @@ class Browse:
                         if "saturated.png" in got["files"] else None)
         else:
             d = got["dir"]
-            raw = np.stack([M.unpack16(np.array(Image.open(d / "planes" / f"z{z:02d}.png"))) for z in range(meta["n_z"])])
-            cands = np.load(d / "candidates.npz")
+            raw = np.stack([M.unpack16(picture_of(d / "planes" / f"z{z:02d}.png")) for z in range(meta["n_z"])])
+            cands = np.load(io.BytesIO(bytes_of(d / "candidates.npz")))
             sat_mask = saturated_mask(d)
         return measure_regions(item_id, raw, cands, meta, rois, self.cfg, sat_mask)
 
@@ -363,7 +368,7 @@ class Browse:
 
         def read_plane(channel, z):
             name = f"{'identity' if channel == 'identity' else 'planes'}/z{z:02d}.png"
-            a = np.array(Image.open(io.BytesIO(got["files"][name]) if "files" in got else got["dir"] / name))
+            a = np.array(Image.open(io.BytesIO(got["files"][name]))) if "files" in got else picture_of(got["dir"] / name)
             return a if channel == "identity" else M.unpack16(a)
         return cell_clicked(read_plane, got["meta"], asked, self.cfg)
 
@@ -373,7 +378,7 @@ class Browse:
             return None, []
         def load(name):
             try:
-                return json.loads((self.path / "scoring" / name).read_text(encoding="utf-8"))
+                return json.loads(text_of(self.path / "scoring" / name))
             except (OSError, ValueError):
                 return {}
         score = load("scores.json").get(item_id)
@@ -424,7 +429,7 @@ def write_view(project, session, s, state, logged, title, line):
         logged.add(state)
     f = out / BROWSED
     new = not f.exists()
-    with open(f, "a", newline="", encoding="utf-8") as fh:
+    with patiently(lambda: open(f, "a", newline="", encoding="utf-8")) as fh:
         w = csv.DictWriter(fh, fieldnames=BROWSED_FIELDS, extrasaction="ignore")
         if new:
             w.writeheader()
@@ -484,7 +489,9 @@ def make_handler(b):
             return False
 
         def failed(self, exc):
-            msg = str(exc) if isinstance(exc, (ValueError, SystemExit)) else type(exc).__name__
+            name = Path(exc.filename).name if isinstance(exc, OSError) and exc.filename else ""
+            msg = str(exc) if isinstance(exc, (ValueError, SystemExit)) else \
+                f"{exc.strerror}: {name}" if name and exc.strerror else type(exc).__name__
             self.send_json({"ok": False, "error": f"wormscore could not do that ({msg})."}, 500)
 
         def do_GET(self):
