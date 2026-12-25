@@ -236,3 +236,28 @@ def test_browse_measures_a_cell_that_was_clicked(chromium, fresh_project):  # no
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_an_image_that_does_not_load_in_browse_can_be_tried_again(chromium, fresh_project):  # noqa: F811
+    from wormscore import browse
+    score(fresh_project)
+    unblind(fresh_project, finished=True, log=quiet)
+    srv = browse.make_server(fresh_project, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        page = opened(chromium, f"http://127.0.0.1:{srv.server_address[1]}")
+        ready(page)
+        code = page.evaluate("st.worms[1].code")
+        page.route(f"**/api/worm/{code}", lambda r: r.fulfill(status=500, json={"ok": False, "error": "wormscore could not do that (busy)."}))
+        page.evaluate("c => { openWorm(c); }", code)
+        page.wait_for_selector("#loadErr:not(.hidden)")
+        assert page.locator("#loadErrText").inner_text() == f"Could not load {code}: wormscore could not do that (busy)."      # one full stop
+        looks_right(page, "an image that did not load", DARK)
+        page.unroute(f"**/api/worm/{code}")
+        page.locator("#loadErrRetry").click()
+        page.wait_for_function("c => st.code === c && !st.loading && st.drawn", arg=code)
+        assert page.locator("#loadErr").is_hidden()
+        page.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
