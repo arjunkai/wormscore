@@ -109,7 +109,7 @@ larval heads with the BAG neurons marked (_flp-17::GFP_) from [Sun and Hobert 20
    reporter, axon guidance, neurodegeneration, dendrite length, counts) or build your own.
 3. **Build blind set:** gives every image a random code and writes the sealed key.
 4. **Score:** answer the questions for each coded image, from the keyboard if you like, and optionally
-   outline cells to measure them.
+   outline cells to measure them: click a cell and its edge is found.
 5. **Unblind:** when scoring is finished, reveals the genotypes and writes the results.
 
 Unblinding writes one row per image with scores, measurements and genotype, penetrance per genotype,

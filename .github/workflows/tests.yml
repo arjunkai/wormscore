@@ -54,7 +54,7 @@ jobs:
           - tests/test_every_control_home.py tests/test_every_control_scoring.py
           - tests/test_every_control_settings.py tests/test_every_control_rest.py
           - tests/test_review_part3_entry.py tests/test_review_part5_pages.py tests/test_settings_report.py
-          - tests/test_production_pass_2.py tests/test_production_pass_3.py tests/test_nomenclature.py tests/test_shares.py
+          - tests/test_production_pass_2.py tests/test_production_pass_3.py tests/test_nomenclature.py tests/test_shares.py tests/test_click_a_cell_page.py
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7

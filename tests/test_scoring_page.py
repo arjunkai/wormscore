@@ -741,3 +741,25 @@ def test_browse_search_and_list_keep_the_keyboard(browser, tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_a_cell_is_outlined_from_one_click(browser, url):
+    """In Safari's engine too, which the Mac app's window has."""
+    page = open_page(browser, url)
+    page.evaluate("() => { st.score = {}; markAvailable(true); setTab('mark'); }")
+    page.locator("[data-tool=cell]").click()
+    x, y = page.evaluate("""() => { const c = st.meta.candidates[0], r = cv.getBoundingClientRect(), [x, y] = toScreen(c.x + .5, c.y + .5);
+      return [r.left + x * r.width / cv.width, r.top + y * r.height / cv.height]; }""")
+    page.mouse.click(x, y)
+    page.wait_for_function("st.rois.length === 1 && !st.finding")
+    assert page.evaluate("[st.rois[0].source, st.rois[0].label]") == ["click", "Neuron 1"]
+    assert page.locator("#roiMsg").inner_text() == "Unsaved changes"
+
+
+def test_the_next_image_opens_when_loading_it_ahead_failed(browser, url):
+    page = open_page(browser, url)
+    page.route("**/api/worm/W0002", lambda r: r.fulfill(status=500, json={"ok": False, "error": "busy"}))
+    assert page.evaluate("async () => { loadNext('W0001'); return [st.next.code, await st.next.ready]; }") == ["W0002", None]
+    page.unroute("**/api/worm/W0002")
+    page.evaluate("openWorm(st.worms[1].code)")
+    page.wait_for_function("st.code === st.worms[1].code && !st.loading && st.drawn")

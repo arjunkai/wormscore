@@ -613,7 +613,7 @@ async function openWorm(code) {
     code, meta: r.meta, imgV: r.img_v, score: r.score, rois: r.rois || [], roisDirty: false, formDirty: false,
     roisV: r.rois_v || null, roisElsewhere: null, scoreV: r.score_v || null, scoreElsewhere: null,
     view: "mip", z: Math.floor(r.meta.n_z / 2), planes: new Array(r.meta.n_z), planeFailed: new Set(),
-    drawing: null, mip: null, bfVals: null, angle: 0, tilt: 0, rot: new Map(), mipDepth: null, planesDone: false,
+    drawing: null, finding: null, mip: null, bfVals: null, angle: 0, tilt: 0, rot: new Map(), mipDepth: null, planesDone: false,
     rendering: null, vol: null,
     idMip: null, idPlanes: new Array(r.meta.n_z),
     xMip: [], xPlanes: (r.meta.identity_extra || []).map(on => on ? new Array(r.meta.n_z) : null),
@@ -682,7 +682,7 @@ function focusFirstQuestion() {
 // An image that cannot be loaded says so and offers to try again; saving stays locked.
 function loadFailed(code, err) {
   st.failedCode = code;
-  $("#loadErrText").textContent = `Could not load ${code}: ${err?.message || "the image file could not be read"}.`;
+  $("#loadErrText").textContent = `Could not load ${code}: ${(err?.message || "the image file could not be read").replace(/\.$/, "")}.`;
   $("#loadErr").classList.remove("hidden");
   draw();
 }
@@ -1152,6 +1152,7 @@ function drawRoi(r, live = false) {
     });
     if (!live) ctx.closePath();
     [lx, ly] = toScreen(...r.points[0]);
+    if (r.clicked) ly -= 4 * st.zoom;      // its first point is the top of the cell: the name stands clear of the line
   }
   ctx.stroke();
   ctx.fillStyle = st.colors[r.label] || "#fff";
@@ -1230,7 +1231,7 @@ function showDepth(z) {
   // shown in the keys line, so nothing covers the image; the keys stay in place (unseen) so the
   // line keeps its height and the image does not move while the cursor crosses it
   $("#keysText").style.visibility = z ? "hidden" : "";
-  if (z) el.textContent = `Brightest here: plane ${z} of ${st.meta.n_z} · double-click to open it`;
+  if (z) el.textContent = `Brightest here: plane ${z} of ${st.meta.n_z}${clicking() ? "" : " · double-click to open it"}`;
 }
 cv.addEventListener("pointermove", e => {
   if (st.turnDrag || !st.meta || st.drawing) return showDepth(0);
@@ -1239,7 +1240,7 @@ cv.addEventListener("pointermove", e => {
 });
 cv.addEventListener("pointerleave", () => showDepth(0));
 cv.addEventListener("dblclick", e => {
-  if (st.drawing || !st.meta) return;
+  if (st.drawing || !st.meta || clicking()) return;      // two clicks on a cell find it, and leave the view as it is
   const [x, y] = toRaw(e);
   const z = st.depthShown || depthAt(x, y);       // the plane the keys line shows, so the two agree
   if (!z) return;
@@ -1290,6 +1291,46 @@ cv.addEventListener("dblclick", () => {
   draw();
 });
 
+// Click a cell (1.30.0): wormscore finds the edge of the cell on the picture shown (measure.cell_at) and answers with an
+// outline, never a brightness. The newest click counts: an answer that comes after another click, Esc or another image
+// is dropped. "Draw as" is read at the click, so changing it meanwhile does not move the outline to another neuron.
+const clicking = () => st.tab === "mark" && st.tool === "cell" && st.view !== "3d";
+const NO_CELL = "No cell stands out there. Click the middle of a cell, or draw it with Circle or Outline.";
+async function findCell(e) {
+  const [x, y] = toRaw(e), m = st.meta, code = st.code, label = st.label;
+  if (x < 0 || y < 0 || x >= m.width || y >= m.height) return roiMessage("That is outside the image. Click on a cell.", true);
+  if (label === "background") return roiMessage("Click a cell finds cells. Draw the background with Circle or Outline.", true);
+  const mine = (st.finding = {});
+  roiMessage("Finding its edge...");
+  mine.done = (async () => {
+    let region = null, failed = "";
+    try {
+      region = (await api(`/api/worm/${code}/cell`, { x, y, view: st.view, z: st.z, ...(m.has_identity ? { channel: st.chan } : {}) })).region;
+    } catch (err) {
+      failed = `Could not find its edge: ${err.message}`;
+    }
+    if (st.finding !== mine || st.code !== code) return;
+    st.finding = null;
+    if (region) commitRoi({ ...region, label });
+    else roiMessage(failed || NO_CELL, true);
+  })();
+  return mine.done;
+}
+let pressed = null;
+cv.addEventListener("mousedown", e => { pressed = [e.clientX, e.clientY]; });
+cv.addEventListener("click", e => {
+  if (!clicking() || !st.meta) return;
+  if (pressed && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 6) {
+    return roiMessage("Click once on the cell, without dragging. To draw it yourself, choose Circle.", true);
+  }
+  findCell(e);
+});
+function stopFinding() {
+  if (!st.finding) return;
+  st.finding = null;
+  roiMessage(st.roisDirty ? "Unsaved changes" : "");
+}
+
 function renderSuggestions() {
   const box = $("#sugList");
   if (!st.meta.candidates.length) {
@@ -1334,7 +1375,12 @@ function renderRoiList() {
 // 1.26.9: says "Saving..." at once (measuring a large stack takes a few seconds, and nothing showed
 // meanwhile). The button is off until the save has answered, so one click saves once; a score can be
 // saved meanwhile. The message is only for the image the outlines belong to.
-$("#saveRois").onclick = () => {
+$("#saveRois").onclick = async () => {
+  if (st.finding) {      // a cell clicked a moment ago is saved, or measured, too
+    const here = st.code;
+    await st.finding.done;
+    if (st.code !== here) return;
+  }
   if (browsing()) return measure();
   if (st.roisSaving) return;
   const code = st.code, sent = JSON.stringify(st.rois), n = st.rois.length, btn = $("#saveRois");
@@ -1711,6 +1757,7 @@ function markAvailable(on) {
 $$("#toolSeg button").forEach(b => (b.onclick = () => {
   st.tool = b.dataset.tool;
   st.drawing = null;
+  stopFinding();
   $$("#toolSeg button").forEach(x => setOn(x, x === b));
   draw();
 }));
@@ -1765,7 +1812,7 @@ document.addEventListener("keydown", e => {
   else if (k === "b" && st.meta.has_brightfield) { st.bf = !st.bf; syncButtons(); draw(); }
   else if (["1", "2", "3"].includes(k) && st.cfg.identity) setChan(["reporter", "identity", "both"][+k - 1]);
   else if (k === "n" && !e.repeat) nextImage();
-  else if (k === "escape") { st.drawing = null; draw(); }
+  else if (k === "escape") { st.drawing = null; stopFinding(); draw(); }
 });
 
 // The scoring rules box closes when you click elsewhere, so it never sits over the questions.

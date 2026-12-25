@@ -199,11 +199,13 @@ def centre_mask(roi, h, w):
 def roi_mask(roi, h, w, cands, rule=""):
     """The pixels of a region. rule: the blind set's meta.json "outline_rule". A blind set built before the rule
     has none: the pixels under the line count as inside too, so its regions are half a pixel larger all round
-    (a circle of radius 8 pixels: 10% more area), and a project never mixes the two."""
+    (a circle of radius 8 pixels: 10% more area), and a project never mixes the two.
+    An outline found from a click ("clicked", 1.30.0) follows the pixels' edges and holds exactly the pixels found,
+    in any blind set, as an accepted suggestion does."""
     np, Image, ImageDraw, _ = heavy_imports()
     if roi["type"] == "candidate":
         return cands[f"arr_{roi['rank'] - 1}"]
-    if rule == CENTRE:
+    if rule == CENTRE or roi.get("clicked"):
         return centre_mask(roi, h, w)
     im = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(im)
@@ -223,6 +225,52 @@ def saturated_mask(d):
     np, Image, _, _ = heavy_imports()
     f = Path(d) / "saturated.png"
     return np.array(Image.open(f)) > 0 if f.is_file() else None
+
+
+def click_asked(body, meta):
+    """What the page asked with a click, checked: {"x", "y", "view", "z", "channel"}, or None when it is not a place in
+    this image (the page sends no such thing)."""
+    x, y, view, z = body.get("x"), body.get("y"), body.get("view", "mip"), body.get("z", 0)
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if not number(x) or not number(y) or not (0 <= x < meta["width"] and 0 <= y < meta["height"]):
+        return None                                  # not a number (NaN) fails both comparisons
+    if view not in ("mip", "plane") or isinstance(z, bool) or not isinstance(z, int) or not 0 <= z < meta["n_z"]:
+        return None
+    if body.get("channel", "reporter") not in ("reporter", "identity", "both"):
+        return None
+    return {"x": x, "y": y, "view": view, "z": z, "channel": body.get("channel", "reporter")}
+
+
+def cell_clicked(read_plane, meta, asked, cfg):
+    """The outline of the cell at a click (measure.cell_at), as a region the page can keep, or None when no cell stands
+    out there. It is found on what the page shows: the projection or the plane, of the reporter or of the identity
+    channel (with both shown, the one suggested cells are found on). read_plane(channel, z) gives one plane.
+    Only the planes' pixels around the click are filtered. No brightness is sent to the page."""
+    from concurrent.futures import ThreadPoolExecutor
+    np, _, _, M = heavy_imports()
+    size = cfg["measurement"]["median_filter_px"]
+    ident, channel = cfg.get("identity"), asked["channel"]
+    if channel == "both":
+        channel = "identity" if ident and ident.get("spots_from") == "identity" else "reporter"
+    if not meta.get("has_identity"):
+        channel = "reporter"
+    y, x = int(asked["y"]), int(asked["x"])
+    pad = int(np.ceil(M.click_window_um(cfg) / meta["pixel_um"])) + 2 + int(size)
+    y0, x0 = max(0, y - pad), max(0, x - pad)
+    near = lambda z: np.array(read_plane(channel, z)[y0:y + pad + 1, x0:x + pad + 1])
+    if asked["view"] == "plane":
+        stack = near(asked["z"])[None]
+    else:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            stack = np.stack(list(pool.map(near, range(meta["n_z"]))))
+    mask, _ = M.cell_at(M.median_filter_stack(stack, size).max(0), meta["pixel_um"], y - y0, x - x0, cfg)
+    if mask is None:
+        return None
+    clicked = {"x": round(float(asked["x"]), 1), "y": round(float(asked["y"]), 1), "view": asked["view"],
+               **({"z": asked["z"]} if asked["view"] == "plane" else {}),
+               **({"channel": channel} if meta.get("has_identity") else {})}
+    return {"type": "polygon", "points": [[px + x0, py + y0] for px, py in M.outline_of(mask)], "source": "click",
+            "clicked": clicked}
 
 
 def filtered_near(raw, masks, size):
@@ -415,6 +463,16 @@ class Project:
         d = self.blind / code
         raw = np.stack([M.unpack16(np.array(Image.open(d / "planes" / f"z{z:02d}.png"))) for z in range(meta["n_z"])])
         return measure_regions(code, raw, np.load(d / "candidates.npz"), meta, rois, self.cfg, saturated_mask(d))
+
+    def cell_clicked(self, code, body):
+        """cell_clicked for a coded image; "bad" when the request names no place in it."""
+        np, Image, _, M = heavy_imports()
+        meta, d = self.meta(code), self.blind / code
+        asked = click_asked(body, meta)
+        if asked is None:
+            return "bad"
+        return cell_clicked(lambda ch, z: np.array(Image.open(d / "identity" / f"z{z:02d}.png")) if ch == "identity"
+                            else M.unpack16(np.array(Image.open(d / "planes" / f"z{z:02d}.png"))), meta, asked, self.cfg)
 
     ROI_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
 
@@ -634,6 +692,10 @@ def make_handler(project):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             except json.JSONDecodeError:
                 return self.send_error(400)
+            if what == "cell":
+                # 1.30.0: the outline of the cell clicked. Read only, so no lock; the answer is a shape, never a number
+                found = project.cell_clicked(code, body) if isinstance(body, dict) else "bad"
+                return self.send_error(400) if found == "bad" else self.send_json({"ok": True, "region": found})
             if what == "rois":
                 # 1.26.9: measured before the lock is taken (reading and measuring a large stack takes
                 # seconds), so saving a score or a draft never waits for it. Only the writing is locked.
