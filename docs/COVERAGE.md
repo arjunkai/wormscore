@@ -5,17 +5,16 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-24, on top of commit b7ab496.
+Last run: 2026-12-24, on top of commit 6de3a84.
 
 | | Done |
 |---|---|
-| Controls used by a test, or checked another way | 389 of 389 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 772 of 774 (99.7%) |
+| Controls used by a test, or checked another way | 390 of 390 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 773 of 773 (100.0%) |
 
 ## Still to do
 
-- [ ] `app.js:714` ls => ({ v: r.img_v, pixels }))) .catch( =>
-- [ ] `app.js:1331` in stopFinding: ? "Unsaved changes"
+Nothing.
 
 ## Every control
 
@@ -43,6 +42,7 @@ Last run: 2026-12-24, on top of commit b7ab496.
 | x | an image in the list (button) | `test_every_control_rest.py::test_every_control_of_browse` and 1 more |
 | x | cv (canvas) | `test_click_a_cell_page.py::test_browse_measures_a_cell_that_was_clicked` and 1 more |
 | x | listFind (input:search) | `test_every_control_rest.py::test_every_control_of_browse` and 3 more |
+| x | loadErrRetry (button) | `test_click_a_cell_page.py::test_an_image_that_does_not_load_in_browse_can_be_tried_again` |
 
 ### Browse: Outline cells
 
@@ -544,6 +544,7 @@ Last run: 2026-12-24, on top of commit b7ab496.
 | | Control | Checked by |
 |---|---|---|
 | x | Check now (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 2 more |
+| - | Checking... (button) | only ever shown switched off |
 | x | Citation (pre) | `test_every_control_rest.py::test_small_things_of_the_home_page` |
 | x | Copy citation (button) | `test_every_control_home.py::test_app_preferences` |
 | x | Go back to #.#.# (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 1 more |
@@ -650,7 +651,7 @@ Last run: 2026-12-24, on top of commit b7ab496.
 | x | Scoring rules (summary) | `test_every_control_rest.py::test_saving_while_something_else_happens` |
 | x | an image in the list (button) | `test_click_a_cell_page.py::test_one_click_outlines_a_cell_and_save_keeps_it` and 4 more |
 | x | connStart (button) | `test_every_control_rest.py::test_the_connection_while_scoring` |
-| x | cv (canvas) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 18 more |
+| x | cv (canvas) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 19 more |
 | x | loadErrRetry (button) | `test_every_control_scoring.py::test_images_that_do_not_load_say_so_and_can_be_tried_again` |
 
 ### Scoring: Outline cells
@@ -666,7 +667,7 @@ Last run: 2026-12-24, on top of commit b7ab496.
 | x | label=background (button) | `test_click_a_cell_page.py::test_what_is_not_a_cell_is_said` and 3 more |
 | x | saveRois (button) | `test_click_a_cell_page.py::test_one_click_outlines_a_cell_and_save_keeps_it` and 10 more |
 | x | sugToggle (input:checkbox) | `test_every_control_scoring.py::test_every_outline_tool_and_leaving_with_unsaved_ones` and 1 more |
-| x | tool=cell (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 4 more |
+| x | tool=cell (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 5 more |
 | x | tool=ellipse (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 3 more |
 | x | tool=polygon (button) | `test_click_a_cell_page.py::test_only_the_newest_click_counts` and 3 more |
 
