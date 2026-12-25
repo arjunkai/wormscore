@@ -5,16 +5,17 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-24, on top of commit de5583c.
+Last run: 2026-12-24, on top of commit b7ab496.
 
 | | Done |
 |---|---|
-| Controls used by a test, or checked another way | 387 of 387 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 767 of 767 (100.0%) |
+| Controls used by a test, or checked another way | 389 of 389 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 772 of 774 (99.7%) |
 
 ## Still to do
 
-Nothing.
+- [ ] `app.js:714` ls => ({ v: r.img_v, pixels }))) .catch( =>
+- [ ] `app.js:1331` in stopFinding: ? "Unsaved changes"
 
 ## Every control
 
@@ -40,7 +41,7 @@ Nothing.
 | x | Scoring rules (summary) | `test_every_control_scoring.py::test_browse_after_unblind_and_its_pages` |
 | x | Settings report (a) | `test_every_control_scoring.py::test_browse_after_unblind_and_its_pages` |
 | x | an image in the list (button) | `test_every_control_rest.py::test_every_control_of_browse` and 1 more |
-| x | cv (canvas) | `test_every_control_scoring.py::test_browse_after_unblind_and_its_pages` |
+| x | cv (canvas) | `test_click_a_cell_page.py::test_browse_measures_a_cell_that_was_clicked` and 1 more |
 | x | listFind (input:search) | `test_every_control_rest.py::test_every_control_of_browse` and 3 more |
 
 ### Browse: Outline cells
@@ -53,8 +54,9 @@ Nothing.
 | x | What is suggested spots? (button) | `test_every_control_rest.py::test_every_control_of_browse` |
 | x | label=Neuron # (button) | `test_every_control_rest.py::test_every_control_of_browse` |
 | x | label=background (button) | `test_every_control_rest.py::test_every_control_of_browse` |
-| x | saveRois (button) | `test_every_control_rest.py::test_every_control_of_browse` and 2 more |
+| x | saveRois (button) | `test_click_a_cell_page.py::test_browse_measures_a_cell_that_was_clicked` and 3 more |
 | x | sugToggle (input:checkbox) | `test_every_control_rest.py::test_every_control_of_browse` |
+| x | tool=cell (button) | `test_click_a_cell_page.py::test_browse_measures_a_cell_that_was_clicked` |
 | x | tool=ellipse (button) | `test_every_control_rest.py::test_every_control_of_browse` |
 | x | tool=polygon (button) | `test_every_control_rest.py::test_every_control_of_browse` |
 
@@ -512,7 +514,7 @@ Nothing.
 | | Control | Checked by |
 |---|---|---|
 | x | Replace them (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` and 1 more |
-| x | mCancel (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
+| x | mCancel (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` |
 
 ### Home: window: Save your changes?
 
@@ -542,7 +544,6 @@ Nothing.
 | | Control | Checked by |
 |---|---|---|
 | x | Check now (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 2 more |
-| - | Checking... (button) | only ever shown switched off |
 | x | Citation (pre) | `test_every_control_rest.py::test_small_things_of_the_home_page` |
 | x | Copy citation (button) | `test_every_control_home.py::test_app_preferences` |
 | x | Go back to #.#.# (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 1 more |
@@ -647,9 +648,9 @@ Nothing.
 |---|---|---|
 | x | Close (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` |
 | x | Scoring rules (summary) | `test_every_control_rest.py::test_saving_while_something_else_happens` |
-| x | an image in the list (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 2 more |
+| x | an image in the list (button) | `test_click_a_cell_page.py::test_one_click_outlines_a_cell_and_save_keeps_it` and 4 more |
 | x | connStart (button) | `test_every_control_rest.py::test_the_connection_while_scoring` |
-| x | cv (canvas) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 13 more |
+| x | cv (canvas) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 18 more |
 | x | loadErrRetry (button) | `test_every_control_scoring.py::test_images_that_do_not_load_say_so_and_can_be_tried_again` |
 
 ### Scoring: Outline cells
@@ -661,32 +662,33 @@ Nothing.
 | x | Use S# as Neuron # (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 8 more |
 | x | What is an ROI? (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` |
 | x | What is suggested spots? (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` |
-| x | label=Neuron # (button) | `test_every_control_scoring.py::test_every_outline_tool_and_leaving_with_unsaved_ones` and 2 more |
-| x | label=background (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 2 more |
-| x | saveRois (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 8 more |
+| x | label=Neuron # (button) | `test_click_a_cell_page.py::test_one_click_outlines_a_cell_and_save_keeps_it` and 5 more |
+| x | label=background (button) | `test_click_a_cell_page.py::test_what_is_not_a_cell_is_said` and 3 more |
+| x | saveRois (button) | `test_click_a_cell_page.py::test_one_click_outlines_a_cell_and_save_keeps_it` and 10 more |
 | x | sugToggle (input:checkbox) | `test_every_control_scoring.py::test_every_outline_tool_and_leaving_with_unsaved_ones` and 1 more |
-| x | tool=ellipse (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 2 more |
-| x | tool=polygon (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 2 more |
+| x | tool=cell (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 4 more |
+| x | tool=ellipse (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 3 more |
+| x | tool=polygon (button) | `test_click_a_cell_page.py::test_only_the_newest_click_counts` and 3 more |
 
 ### Scoring: Score
 
 | | Control | Checked by |
 |---|---|---|
-| x | Save score (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 25 more |
+| x | Save score (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 30 more |
 | x | Show the reference image for (each answer) (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` |
 | x | What each answer means (#) (summary) | `test_every_control_rest.py::test_the_last_corners` and 1 more |
 | x | What is a usable image? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` |
 | x | What is confidence? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` |
-| x | cells_seen (its answers) (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 22 more |
+| x | cells_seen (its answers) (input:radio) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 27 more |
 | x | confidence=fairly sure (input:radio) | `test_scoring_page.py::test_a_replaced_score_is_said_when_an_answer_changed_while_it_saved` and 1 more |
-| x | confidence=sure (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 22 more |
+| x | confidence=sure (input:radio) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 27 more |
 | x | confidence=unsure (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 3 more |
 | x | flag_edge (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_new (its answers) (input:checkbox) | A made-up flag of a later version; the flags that exist are pressed in test_every_control_scoring.py. |
 | x | flag_repeat (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_saturation (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_streak (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
-| x | n#_call (its answers) (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 26 more |
+| x | n#_call (its answers) (input:radio) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 31 more |
 | x | n#_side (select) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` |
 | x | notes (textarea) | `test_every_control_rest.py::test_the_connection_while_scoring` and 8 more |
 | x | reasonSelect (select) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 6 more |
@@ -699,14 +701,14 @@ Nothing.
 | x | the answer to a question asked once per animal (input:radio) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 8 more |
 | x | the answer to a question asked once per animal (select) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 14 more |
 | x | usable=no (input:radio) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 7 more |
-| x | usable=yes (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 28 more |
+| x | usable=yes (input:radio) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 33 more |
 
 ### Scoring: side panel
 
 | | Control | Checked by |
 |---|---|---|
-| x | markTab (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 10 more |
-| x | nextBtn (button) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 2 more |
+| x | markTab (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 15 more |
+| x | nextBtn (button) | `test_click_a_cell_page.py::test_only_the_newest_click_counts` and 3 more |
 | x | tab=score (button) | `test_every_control_scoring.py::test_every_outline_tool_and_leaving_with_unsaved_ones` and 8 more |
 
 ### Scoring: toolbar
@@ -717,17 +719,17 @@ Nothing.
 | x | What is Standard, Enhanced and Faint? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` and 1 more |
 | x | aSlider (input:range) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 2 more |
 | x | bfToggle (input:checkbox) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` |
-| x | chan=both (button) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 1 more |
-| x | chan=identity (button) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 1 more |
-| x | chan=reporter (button) | `test_every_control_scoring.py::test_every_view_button_slider_and_key` |
+| x | chan=both (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 2 more |
+| x | chan=identity (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 2 more |
+| x | chan=reporter (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 1 more |
 | x | range=enhanced (button) | `test_every_control_scoring.py::test_every_view_button_slider_and_key` and 19 more |
 | x | range=faint (button) | `test_production_pass_3.py::test_the_page_shows_faint_and_records_it` |
 | x | range=full (button) | `test_every_control_scoring.py::test_every_view_button_slider_and_key` |
 | x | tSlider (input:range) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 1 more |
-| x | view#d (button) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 3 more |
-| x | view=mip (button) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 2 more |
-| x | view=plane (button) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 2 more |
-| x | zSlider (input:range) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 2 more |
+| x | view#d (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 4 more |
+| x | view=mip (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 3 more |
+| x | view=plane (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 3 more |
+| x | zSlider (input:range) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 3 more |
 | x | zoom=# (button) | `test_every_control_scoring.py::test_every_view_button_slider_and_key` |
 
 ### Scoring: window: Leave without keeping your answers?
@@ -763,7 +765,7 @@ Nothing.
 | `home.js:1937` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
 | `home.js:2081` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
 | `app.js:9` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
-| `app.js:1793` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
+| `app.js:1840` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
 | `app.js:309` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
 | `terms.js:124` | in add: prev.text += t; | Joins two parts of one kind; a gene name always has another character before it, so two never meet. Read, not run. |
 

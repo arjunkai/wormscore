@@ -127,7 +127,9 @@ For each coded image:
 1. Answer any yellow questions. They ask you to confirm something about the image.
 2. Give each neuron its call and answer the other questions.
 3. Click **Save score**.
-4. Optional: outline each cell body, or accept a suggestion, and click **Save outlines**. A suggested spot can be
+4. Optional: outline each cell body and click **Save outlines**. The quickest way is **Click a cell**: click once on a cell and
+   its edge is found, wherever on the cell you click. Look at the outline; if it is not the cell you mean, click again or draw
+   it with **Circle** or **Outline**. Use one way for all cells you compare. You can also accept a suggestion. A suggested spot can be
    empty background, and two touching cells can share one, so check it against the image first.
 
 <img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/scoring.png" alt="The scoring page: a coded image of a worm head with the questions for each cell on the right" width="820">

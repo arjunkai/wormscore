@@ -27,8 +27,8 @@ from pathlib import Path
 from . import __version__
 from . import config as C
 from .files import append_log, read_csv
-from .server import (LOCAL_HOSTS, STATIC, STATIC_FILES, LocalServer, heavy_imports, measure_regions, read_body_first,
-                     saturated_mask)
+from .server import (LOCAL_HOSTS, STATIC, STATIC_FILES, LocalServer, cell_clicked, click_asked, heavy_imports,
+                     measure_regions, read_body_first, saturated_mask)
 
 ITEM = re.compile(r"^[WF]\d{4,6}$")        # W = a code (after unblinding), F = a scanned image
 BROWSED = "browsed_images.csv"
@@ -287,6 +287,9 @@ class Browse:
         if s.get("marker_channel") is None:
             raise ValueError(f"The {self.cfg['marker']['label']} channel of this image could not be identified, "
                              "so it cannot be shown.")
+        if not float(s.get("pixel_um") or 0) > 0:      # 1.30.0: it said "division by zero"
+            raise ValueError("This image gives no pixel size, and without one nothing in it can be found or measured. "
+                             "Save it again with its pixel size in micrometres, then open it")
         cfg = self.cfg
         v = read_for_viewer(s, cfg, self.corr, self.grainy)
         raw, mip = v["raw"], v["mip"]
@@ -349,6 +352,20 @@ class Browse:
             cands = np.load(d / "candidates.npz")
             sat_mask = saturated_mask(d)
         return measure_regions(item_id, raw, cands, meta, rois, self.cfg, sat_mask)
+
+    def cell_clicked(self, item_id, body):
+        """The outline of the cell clicked (server.cell_clicked), read from the pictures shown; "bad" as there."""
+        np, Image, _, M = heavy_imports()
+        got = self.get(item_id)
+        asked = click_asked(body, got["meta"])
+        if asked is None:
+            return "bad"
+
+        def read_plane(channel, z):
+            name = f"{'identity' if channel == 'identity' else 'planes'}/z{z:02d}.png"
+            a = np.array(Image.open(io.BytesIO(got["files"][name]) if "files" in got else got["dir"] / name))
+            return a if channel == "identity" else M.unpack16(a)
+        return cell_clicked(read_plane, got["meta"], asked, self.cfg)
 
     def saved(self, item_id):
         """After unblinding: the scorer's saved answers and regions for a code (read only)."""
@@ -561,13 +578,17 @@ def make_handler(b):
                 return
             b.last_seen = time.time()
             parts = [p for p in self.path.split("/") if p]
-            # Measuring is the only thing this page can ask for; nothing is saved.
-            if len(parts) != 4 or parts[:2] != ["api", "worm"] or parts[2] not in b.items or parts[3] != "measure":
+            # Measuring, and the outline of a cell clicked, are all this page can ask for; nothing is saved.
+            if len(parts) != 4 or parts[:2] != ["api", "worm"] or parts[2] not in b.items \
+                    or parts[3] not in ("measure", "cell"):
                 return self.send_error(404)
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             except json.JSONDecodeError:
                 return self.send_error(400)
+            if parts[3] == "cell":
+                found = b.cell_clicked(parts[2], body) if isinstance(body, dict) else "bad"
+                return self.send_error(400) if found == "bad" else self.send_json({"ok": True, "region": found})
             rois = body.get("rois")
             if not isinstance(rois, list) or len(rois) > 20:
                 return self.send_error(400)

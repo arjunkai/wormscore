@@ -583,6 +583,24 @@ def neuron_order_sentence(cfg):
     return ""
 
 
+def click_sentence(cfg, rows, used_mc):
+    """How regions found from a click were made (measure.cell_at), when some were (1.30.0), with how many of each kind."""
+    from . import measure as M
+    made = [v for r in rows or () for i in range(1, len(cfg["scoring"]["neurons"]) + 1) if (v := r.get(f"n{i}_roi_source"))]
+    n = sum(v == "click" for v in made)
+    if not n:
+        return ""
+    drawn = sum(v == "drawn" for v in made)
+    others = [f"{k} {said}" for k, said in ((drawn, "drawn by hand"), (len(made) - n - drawn, "accepted from suggested spots")) if k]
+    r_in, r_out = used_mc["spot_ring_um"]
+    return (f"{'The region was' if n == len(made) == 1 else 'All regions were' if n == len(made) else f'{n} of the {len(made)} regions ' + ('was' if n == 1 else 'were')} "
+            "found by wormscore from the scorer's click on the cell"
+            + (f" ({_and(others)})" if others else "") + ": every connected pixel at least half as high above the local background "
+            f"(the median of a ring {r_in:g} to {r_out:g} um away) as the cell's brightest part, on the image smoothed with a "
+            f"Gaussian of {M.CLICK_EDGE_UM:g} um; a cell touching another was divided from it at the narrowing or the dip in "
+            "brightness between them, and processes thinner than half the cell body were left out. ")
+
+
 def region_sentences(cfg, rows, used_mc, mc_note, centre=None):
     """How outlined cells were measured. Written only when some were: the draft described a measurement also
     when no cell had been outlined."""
@@ -595,6 +613,7 @@ def region_sentences(cfg, rows, used_mc, mc_note, centre=None):
             "excluding other regions. "
             + ("" if centre is None else "A pixel belonged to a drawn region if its centre was inside the line. " if centre else
                "Pixels under the line of a drawn region were counted as part of it. ")
+            + click_sentence(cfg, rows, used_mc)
             + "Reported values are the background-subtracted mean in the sharpest plane "
             "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
             "compared only between images taken on the same microscope with the same settings." + mc_note

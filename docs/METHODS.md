@@ -71,7 +71,7 @@ microscope under `saturation_value` in `config.json`.
 
 ### How the reading was checked
 
-- **Automated tests.** The test suite (`tests/`, 1,529 tests in 1.29.0, which press every button and box of the pages; 1,401 in 1.28.1; 1,314 after the review of 1.26.31; 786 in
+- **Automated tests.** The test suite (`tests/`, 1,574 tests in 1.30.0, which press every button and box of the pages; 1,529 in 1.29.0; 1,401 in 1.28.1; 1,314 after the review of 1.26.31; 786 in
   1.26.23) runs on GitHub for every push ([tests.yml](../.github/workflows/tests.yml)): on Windows,
   macOS and Linux with Python 3.12 and 3.13, and in a second job the scoring-page and home-page tests
   in Chromium and WebKit and the reading of real Nikon, Olympus, Leica and Zeiss files (public OME
@@ -1021,6 +1021,55 @@ codes or images are added, until it gets new codes (`spot_rule` in each `meta.js
 Suggestions are measured too (`outputs/auto_measurements.csv`); they only point at places to look.
 
 With flat-field correction on (section 5), every measurement is made on the corrected reporter.
+
+### Click a cell
+
+From 1.30.0 the tool **Click a cell** finds the edge of the cell clicked (`measure.cell_at`). It reads what is shown: the
+median-filtered projection, or the plane, of the reporter or the identity channel (with both shown, the one suggestions are
+found on). The scorer gets an outline and no number.
+
+1. From the click it climbs, on the picture smoothed with a Gaussian of 1 um, to the top the pixel belongs to, at most 2 um away.
+2. The region is every connected pixel at or above half the height of that top over the local background (median of a ring
+   6 to 10 um away), on the picture smoothed with a Gaussian of 0.5 um.
+3. If the region has more than one top, it is divided between them. Tops are found by curvature: the smaller of the two
+   downward curvatures at each pixel, read at 0.7 of the half width of the brightest cell in the region (0.75 to 2.5 um).
+   It is high on a cell, and about zero along a process and between two cells. Two parts are joined again when their border
+   is at least 85% as long as the narrower part is wide, the brightness between them dips by less than 10%, and the lower
+   one is at least half as high as the other.
+4. Processes thinner than half the cell body are left out, and nothing is further than 8 um from the top.
+5. No outline is given when the top stands out by less than 5 robust SDs of the ring, or the region is under 2 um^2 or holds
+   no disc of 0.6 um radius.
+
+The steps and their numbers are wormscore's own choices. That touching cells are told apart by curvature follows Toyoshima et
+al. (2016, PLoS Comput Biol 12:e1004970, doi:10.1371/journal.pcbi.1004970), on neurons in the head of *C. elegans*: a dark
+nucleus beside a bright one "no longer formed a peak", and the smaller principal curvature "is negative around the border of
+two Gaussian distributions". Their method is another one: it works in 3D and fits a mixture of Gaussians, and is not used here.
+
+**How it was checked**
+
+- *Made-up worms* with photon noise, dendrites, and round, stretched and saturated cells of known shape, not used while
+  choosing the numbers (200 worms of two cells for each of the first two rows, 40 to 120 for the others):
+
+| | Outlined | Area, of the true one: median (10 to 90%) | Mean brightness, of the true one | Takes in the other cell |
+|---|---|---|---|---|
+| Apart, 0.25 um pixels | 100% | 0.99 (0.86 to 1.24) | 1.01 (0.95 to 1.05) | 0% |
+| Touching, 0.25 um pixels | 99.2% | 1.02 (0.87 to 1.34) | 1.01 (0.94 to 1.06) | 3.5% |
+| Apart, 0.1 um pixels | 100% | 0.97 (0.87 to 1.16) | 1.02 (0.97 to 1.05) | 0% |
+| Touching, 0.5 um pixels | 99.6% | 1.06 (0.90 to 1.45) | 0.99 (0.93 to 1.05) | 4.2% |
+| Apart, 16 bit | 100% | 0.99 (0.87 to 1.20) | 1.01 (0.96 to 1.05) | 0% |
+
+- *A lab's own images* (83, Leica SP8, HyD, 8-bit): 124 of 125 cell bodies marked by eye got an outline (the marks are those
+  of "Regions and suggestions"; the one refused lies between two cells), and none of 332 places in the darker part of the
+  image. Of 332 places anywhere else, 7 did: a click on the gut or the pharynx can give an outline. There is no true outline
+  to compare with there; they were looked at one by one. Clicks 0.6 um away in four directions all gave the same outline for
+  108 of the 124. The rest are mostly two lobes joined at a waist, where the click decides which one is meant.
+- *The saved numbers* of 24 cells clicked in the page were worked out again from the raw `.lif` bytes by separate code: 384
+  numbers, no difference.
+
+Look at the outline before saving it. If it holds two cells, or half of one, draw it with Circle or Outline. A clicked outline
+follows the pixels' edges and holds exactly the pixels found, in any blind set. It is saved with `source` "click", the place
+clicked, and the view and channel shown (`rois.json`), and the Methods draft says how many regions were made each way. Regions
+made in different ways are not the same size, so outline the cells you compare in one way.
 
 ### Saving outlines
 

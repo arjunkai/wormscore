@@ -65,12 +65,14 @@ kappa is undefined in more than 10% of resamples.
 | Johnson 2012, Mol Biol Cell 23:754, [doi:10.1091/mbc.E11-09-0824](https://doi.org/10.1091/mbc.E11-09-0824) | The same transformation for all comparable images, so differences in brightness are not artificial | "Nonlinear transformations"; Table 1 | Full text | |
 | ImageJ 1.54g source code, `OvalRoi.java` and `PolygonFiller.java`, https://sources.debian.org/src/imagej/1.54g-1/ij/gui/OvalRoi.java | A pixel belongs to a selection when its centre is inside; pixel (0,0) covers (0,0) to (1,1) | `contains`, `getMask`; the class comment of `PolygonFiller` | Cited page | `test_production_pass_3.py` |
 | Waters 2009, J Cell Biol 185:1135, [doi:10.1083/jcb.200903097](https://doi.org/10.1083/jcb.200903097) | Saturated images "cannot be used for quantitation"; imaging at the same exposure, gain and binning | Throughout | Full text | |
+| Toyoshima et al. 2016, PLoS Comput Biol 12:e1004970, [doi:10.1371/journal.pcbi.1004970](https://doi.org/10.1371/journal.pcbi.1004970) | That a dark nucleus beside a bright one in the worm's head forms no peak of brightness, and that the smaller curvature tells the border between two cells (the idea behind how Click a cell divides touching cells; their own method is not used) | Results, "Overlooking of nuclei by blob detection" and "Using areas of negative curvature" | Cited page | `test_click_a_cell.py` |
 | Yemini et al. 2021, Cell 184:272, [doi:10.1016/j.cell.2020.12.012](https://doi.org/10.1016/j.cell.2020.12.012) | NeuroPAL as a multi-colour identity channel | Throughout | Full text | |
 
 wormscore's own choices here: the regression through the origin for bleed-through, 10 as the cut-off
 for the uncentred VIF, falling back to another objective or session for flat-fields, adding mean(dark)
 back after the division, not correcting brightness between settings groups, the 99th percentile as the top of
-Faint, showing every suggested spot, and telling neurons apart by position and not by brightness.
+Faint, showing every suggested spot, every step and number of Click a cell, and telling neurons apart by position and not by
+brightness.
 
 ## Study design and reporting
 

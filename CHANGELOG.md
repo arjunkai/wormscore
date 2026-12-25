@@ -5,6 +5,22 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.30.0
+
+- **Click a cell** is a new tool on the Outline step, and in Browse images and Open image. Click once on a cell and its edge is
+  found, so no cell depends on being suggested. Where on the cell you click makes no difference on most cells. A dim cell
+  touching a bright one gets an outline of its own. Where no cell stands out it says so and outlines nothing.
+- It works on what is shown: the projection or a plane, the reporter or the identity channel. While you score, you see the
+  outline and no number.
+- How it finds the edge, and how it was checked on made-up worms with known cells and on 83 real images, is in
+  [METHODS.md](docs/METHODS.md) under "Click a cell". Two cells pressed together are sometimes taken as one (3.5% in the
+  made-up worms), so look at each outline before you save it.
+- `roi_measurements.csv` and the results say `click` as the source of such a region, and the Methods draft says how many
+  regions were made that way and how.
+- **Open image** says when a file gives no pixel size. It said "division by zero".
+- **Who is affected:** nobody who does not use the tool. Existing outlines, suggestions and numbers stay as they are. It also
+  works in a blind set built with an earlier version.
+
 ## 1.29.1
 
 What a lab's own images showed that made-up ones had not: two faults in how cells are suggested and measured.
