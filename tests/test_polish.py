@@ -47,6 +47,18 @@ def test_a_steps_warnings_have_the_cards_width_and_its_buttons_look_alike(chromi
     page.close()
 
 
+def test_locked_criteria_have_one_button_and_it_closes(chromium, walk_desk):  # noqa: F811
+    """Save stood there and said "Saved." with nothing to save."""
+    score(walk_desk.project, leave=("W0005", "W0006"))
+    page = open_home(chromium, walk_desk)
+    page.locator("[data-k=form]").click()
+    page.wait_for_selector(".ps-foot")
+    assert page.locator(".ps-foot button").all_inner_texts() == ["Close"]
+    page.locator(".ps-foot button").click()
+    page.wait_for_selector(".steps")
+    page.close()
+
+
 def test_one_green_button_at_a_time_and_faint_says_so_by_the_calls(chromium, fresh_project):  # noqa: F811
     with serving(fresh_project) as (srv, url):
         page = opened(chromium, url)
