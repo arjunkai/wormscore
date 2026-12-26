@@ -767,11 +767,13 @@ def _unblind(project, out, finished, anyway, log):
         lines.append("")
         lines.append("Agreement between scorers (outputs/unblinded/between_scorers.csv; the primary results above "
                      "use only the primary scorer's answers):")
+        named = Counter(s["scorer"] for s in second)       # with the package's name for a person who had more than one
+        which = {s["id"]: s["scorer"] + (f" ({s['id']})" if named[s["scorer"]] > 1 else "") for s in second}
         for s in second:
-            lines.append(f"  {s['scorer']}: {s['n_pairs']} images scored by both (package of {s['n_package']}, "
+            lines.append(f"  {which[s['id']]}: {s['n_pairs']} images scored by both (package of {s['n_package']}, "
                          f"{round(100 * s['fraction'])}% of each genotype)")
         for x in between:
-            lines.append(f"  {x['second_scorer']} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
+            lines.append(f"  {which[x['package']]} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
                          f"({x['percent_agreement']}%), kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} "
                          f"({x['kappa_type']})")
     weights = analysis.weights_change(project, cfg, history)

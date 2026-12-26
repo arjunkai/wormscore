@@ -404,3 +404,31 @@ def test_differences_go_by_number_when_the_sides_do_not_settle_it(made):
     out = unblind(project, finished=True, log=quiet)
     assert [r["answer"] for r in read_csv(out / "scorer_disagreements.csv")] == [
         "Neuron 1 call", "Neuron 1 side", "Neuron 1: dendrite visible?", "Neuron 2 call", "Neuron 2 side", "Neuron 2: dendrite visible?"]
+
+
+# ---------------------------------------------------------------- two packages for one person
+
+def test_two_packages_for_one_person_each_give_their_own_numbers(made, tmp_path):
+    """The draft gave each package the numbers of both: "given 4 of the included images... usable 4/4... usable 6/6"."""
+    project, first = made
+    write_scores(project, primary_rows(read_csv(project / "key" / "key.csv")))
+    scorers.export_package(project, "Sam K", tmp_path / "all", fraction=1.0, log=quiet)
+    for pkg in (first, tmp_path / "all"):
+        score_package(pkg)
+        scorers.import_scores(project, pkg, log=quiet)
+    out = unblind(project, finished=True, log=quiet)
+    draft, summary = [(out / n).read_text(encoding="utf-8") for n in ("methods_text.md", "summary.txt")]
+    assert draft.count("usable 4/4") == draft.count("usable 6/6") == 1
+    # one sentence for each package, in the order of their names (which hold a random part)
+    said = draft[draft.index("A second scorer (Sam K) was given"):].splitlines()[0].split("A second scorer (Sam K")[1:]
+    assert [s.startswith(", in another package) was given ") for s in said] == [False, True]
+    for s in said:
+        n = 4 if "was given 4 of the included images (50% of each genotype" in s else 6
+        assert s.count("usable ") == 1 and f"usable {n}/{n}" in s and f"was given {n} of" in s and "neuron call " in s
+    ids = scorers.scorer_ids(project)
+    assert len(ids) == 2 and all(f"  Sam K ({i}) | usable: " in summary for i in ids)
+    # one package needs no such name, as before
+    shutil.rmtree(project / "scorers" / ids[1])
+    unblind(project, finished=True, log=quiet)
+    summary, draft = [(out / n).read_text(encoding="utf-8") for n in ("summary.txt", "methods_text.md")]
+    assert "  Sam K | usable: " in summary and "in another package" not in draft

@@ -472,9 +472,12 @@ def reliability_sentences(cfg, n_repeats, reliability, project=None):
 
 def second_scorer_sentences(second, between):
     """Agreement with second scorers, who scored a package of the blind set (no key) on their own."""
-    out = []
+    out, met = [], set()
     for s in second:
-        rows = [r for r in between if r["second_scorer"] == s["scorer"] and r["pairs"]]
+        # by the package, not the name: two packages for one person each got the numbers of both
+        rows = [r for r in between if r["package"] == s["id"] and r["pairs"]]
+        again = ", in another package" if s["scorer"] in met else ""
+        met.add(s["scorer"])
         when = ("[dates]" if not s["first"] else f"on {s['first']}" if s["first"] == s["last"]
                 else f"between {s['first']} and {s['last']}")
         parts = "; ".join(f"{r['measure']} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
@@ -482,7 +485,7 @@ def second_scorer_sentences(second, between):
                              if r["kappa"] != "" else "") + ")" for r in rows)
         # review of 1.26.31: the package's size was given as the number scored
         scored = s.get("n_scored", s["n_package"])
-        out.append(f"A second scorer ({s['scorer']}) was given {s['n_package']} of the included images "
+        out.append(f"A second scorer ({s['scorer']}{again}) was given {s['n_package']} of the included images "
                    f"({round(100 * s['fraction'])}% of each genotype, chosen at random) and scored "
                    f"{'all of them' if scored == s['n_package'] else f'{scored} of them'} {when}, blind to genotype, "
                    "from a copy of the coded images without the key, in a different random order and without "

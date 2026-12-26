@@ -43,6 +43,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **Lists of differences between two people go by the neuron's side**, as the agreement beside them always did. If you called the
   left cell Neuron 1 and a second scorer the right one, `scorer_disagreements.csv` and the practice page listed calls that were
   the same as different. A difference now names the neuron, its side and the other person's number for it.
+- **Two packages for the same person each give their own numbers** in the Methods draft. Each sentence had the numbers of both, so
+  "given 4 of the included images" was followed by "usable 4/4" and "usable 6/6".
 - **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
   kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
   the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the
@@ -59,7 +61,7 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   now: open them, then save or put the answers back. If you renamed a neuron after its cells were outlined, Unblind again: summary.txt
   says how its outlines come back. If you moved a neuron in the list after scoring began, change the criteria back to the old order:
   its calls count for another neuron until then. If a second scorer numbered the neurons the other way round, Unblind again for a
-  true list of differences; the agreement figures stay the same.
+  true list of differences; the agreement figures stay the same. Unblind again also if one person had two packages.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 
