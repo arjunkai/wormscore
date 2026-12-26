@@ -200,6 +200,44 @@ def test_reconnecting_goes_when_the_connection_is_back(chromium, fresh_project):
         page.close()
 
 
+def boxes(page):
+    return page.evaluate("""() => { const b = s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, width: r.width, height: r.height }; };
+      return { area: b('#canvasWrap'), panel: b('#panel'), picture: st.meta.width * st.geom.s * cv.getBoundingClientRect().width / cv.width }; }""")
+
+
+def test_the_picture_has_room_at_200_percent(chromium, fresh_project):  # noqa: F811
+    """A laptop's 1440 x 900 at 200% is 720 x 450, and less with a browser's own bars: the picture was a stamp above the answers."""
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        for (w, h), least in (((720, 450), 160), ((720, 380), 160), ((800, 600), 200), ((640, 400), 120)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_function("([w, h]) => innerWidth === w && innerHeight === h && st.geom", arg=[w, h])
+            page.wait_for_timeout(120)
+            b = boxes(page)
+            assert b["picture"] >= least and b["panel"]["left"] >= b["area"]["right"] - 1 and b["panel"]["top"] < b["area"]["top"], (w, h, b)
+            looks_right(page, f"scoring at {w} x {h}")
+        # an image is scored in it from the first question to the next image, and the plane slider is there when it does something
+        page.set_viewport_size({"width": 720, "height": 450})
+        assert not page.locator("#zSlider").is_visible() and not page.locator("#keysText").is_visible()
+        page.locator("[data-view=plane]").click()
+        assert page.locator("#zSlider").is_visible()
+        page.locator("[data-view=mip]").click()
+        fill(page)
+        save_score(page)
+        page.locator(NEXT).click()
+        page.wait_for_function("st.code === 'W0002' && !st.loading")
+        # a tall window has the answers under the image, as before, and one of a usual size the line of keys
+        page.set_viewport_size({"width": 720, "height": 800})
+        page.wait_for_timeout(120)
+        b = boxes(page)
+        assert b["panel"]["top"] > b["area"]["top"] + b["area"]["height"] and b["panel"]["width"] == 720
+        page.set_viewport_size({"width": 1440, "height": 830})
+        page.wait_for_timeout(120)
+        b = boxes(page)
+        assert (b["panel"]["width"], b["area"]["left"]) == (360, 150) and page.locator("#keysText").is_visible() and page.locator("#zSlider").is_visible()
+        page.close()
+
+
 def test_notes_is_a_line_high_after_the_first_image_too(chromium, fresh_project):  # noqa: F811
     """Its height was read while the Outline tab was open: from the second image on it was a strip 10 px high without a word."""
     with serving(fresh_project) as (_, url):

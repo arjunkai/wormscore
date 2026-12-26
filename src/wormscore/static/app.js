@@ -343,7 +343,7 @@ function buildForm() {
   addHelp();
   const sc = st.cfg.scoring;
   document.title = `Scoring: ${st.cfg.project_name} - wormscore`;   // the app finds its scoring windows by "Scoring"
-  $("#projectName").textContent = st.cfg.project_name;
+  $("#projectName").textContent = $("#projectName").parentElement.title = st.cfg.project_name;      // cut with "..." in a small window
   if (browsing()) setupBrowse();
   $("#rules").replaceChildren(...sc.rules.map(r => h("li", {}, r)));
   // review of 1.26.31: each option has its value, so a reason with two spaces is sent as spelled
@@ -567,7 +567,7 @@ function renderList() {
   const marked = st.worms.filter(w => w.scored && w.has_roi).length;
   const changed = st.worms.filter(w => w.scored && w.draft).length;
   $("#progFill").style.transform = `scaleX(${n / Math.max(st.worms.length, 1)})`;
-  $("#progText").textContent = `${n} of ${st.worms.length} scored` +
+  $("#progText").textContent = $("#progText").title = `${n} of ${st.worms.length} scored` +
     (n < Math.min(st.cfg.min_scored, st.worms.length) ? ` (at least ${Math.min(st.cfg.min_scored, st.worms.length)} to unblind)` : "") + (changed ? ` \u00b7 ${changed} with changes not saved` : "") + ` \u00b7 cells outlined on ${marked}`;
 }
 

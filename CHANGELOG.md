@@ -101,6 +101,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
   Faint, so a note added later is not saved as judged on Enhanced.
 - **The scoring form is 40 px shorter.** At 1440 x 830 all of it fits; Notes was half under the Save bar.
 - **Notes is a line high on every image.** From the second image on it was an empty strip, 10 px high.
+- **The picture has room at 200%.** On a 1440 x 900 screen it was as small as a stamp, above the answers. In a small, low window
+  the answers now stay beside it. Windows of a usual size look as before.
 - **"Reconnecting to wormscore..." goes when the connection is back,** at the next answer and within 2 seconds. It stayed for up to
   20, over the brightness buttons, also after a score had been saved.
 - **Ctrl+Enter works on the Outline tab too,** as the line under the picture says: it saves what is not saved and opens the next

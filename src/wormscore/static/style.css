@@ -299,6 +299,13 @@ fieldset.neuron > select.side { position: absolute; top: -19px; right: 10px; wid
   #panel { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
   .progress .bar { display: none; }
 }
+/* small and low, as 200% on a laptop's screen gives (720 x 450): the answers stay beside the image, which was a stamp above them. The line
+   of keys, and the plane slider while it does nothing, make room for it */
+@media (max-width: 800px) and (max-height: 600px) {
+  main { grid-template-columns: 94px 1fr 300px; }
+  #panel { grid-column: auto; border-left: 1px solid var(--line); border-top: 0; }
+  .hint, .dial:has(> #planeCtl:not(.off) input:disabled) { display: none; }
+}
 .nowrap { white-space: nowrap; }
 
 /* this browser window changes the image data it hands back (1.26.7): stays above the image */
@@ -364,6 +371,7 @@ body.browse .b-report + .defs { margin-left: 0; }
 }
 @media (max-width: 1100px) { body.browse main { grid-template-columns: 170px 1fr 320px; } }
 @media (max-width: 800px) { body.browse main { grid-template-columns: 150px 1fr; } }
+@media (max-width: 800px) and (max-height: 600px) { body.browse main { grid-template-columns: 130px 1fr 290px; } }
 
 /* "?" next to a term: a short definition on click (terms.js). Fixed to the window so no panel clips it. */
 .tip { display: inline-flex; vertical-align: middle; margin-left: 4px; font-weight: 400; }
