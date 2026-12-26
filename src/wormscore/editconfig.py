@@ -421,12 +421,13 @@ def _save(project, body):
     checked = (not form_changed and body.get("form_checked") is True and body.get("form") is not None
                and not S.locked(project) and not S.form_recorded(project, cfg))
     work, outlined, files = {}, 0, {}
-    if form_changed and was_locked:
+    if form_changed:                 # also before the first score: an image can have answers that are not saved yet
         from . import neurons
         was, now = S._cfg_from_raw(old_raw)["scoring"]["neurons"], cfg["scoring"]["neurons"]
         if was != now or swapped(body["form"]):
             work = neurons.follow(project, was, now, neurons_from(body, len(was), len(now)))
         files = saved_work(project, cfg, work)
+    renamed = {a: b for a, b in work["now"].items() if a != b} if work.get("said") else {}
     try:
         if files:
             refuse_if_open(files, "save again")
@@ -454,14 +455,14 @@ def _save(project, body):
                     *([f"Images were scored with answers these criteria do not have: {', '.join(left)}. The saved answers "
                        "are kept. Unblinding gives the genotypes of such images no percentage until the images are scored "
                        "again or the criteria are changed back."] if left else []),
-                    *(["Neurons renamed: " + ", ".join(f'"{a}" is now "{b}"' for a, b in work["renamed"].items()) + ". The saved calls"
+                    *(["Neurons renamed: " + ", ".join(f'"{a}" is now "{b}"' for a, b in renamed.items()) + ". The saved calls"
                        + (f" and the outlines of {plural(outlined, 'image')}" if outlined else "") + " go with the new names."]
-                      if work.get("renamed") else []),
+                      if renamed else []),
                     S.AFTER_LOG + S.record_text(cfg), *([work["said"]] if work else [])] + S.criteria_log_lines(cfg, project))
     elif form_changed:
         append_log(project, "score form saved in Project settings",
                    ["Saved before the first score; the last form recorded before the first score is the one "
-                    "unblinding checks."] + S.form_log_lines(cfg, project))
+                    "unblinding checks."] + S.form_log_lines(cfg, project) + ([work["said"]] if work.get("said") else []))
     elif checked:
         append_log(project, "score form checked in Project settings",
                    ["Checked before the first score and kept as it was."] + S.form_log_lines(cfg, project))
@@ -490,7 +491,7 @@ def _save(project, body):
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
             "folders_missing": [s["path"] for s in raw.get("sources", []) if s.get("path") and not Path(s["path"]).is_dir()],
             "after_lock": bool(form_changed and was_locked), "answers_left": left,
-            "neurons_renamed": [list(x) for x in work.get("renamed", {}).items()],
+            "neurons_renamed": [list(x) for x in renamed.items()], "neurons_called": work.get("now", {}),
             "genotypes_renamed": [list(x) for x in sorted(new_names.items())],
             "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}

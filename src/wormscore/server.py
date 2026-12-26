@@ -14,11 +14,13 @@ import socket
 import sys
 import threading
 import time
+from functools import cached_property
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
 from .files import DRAFTS, OUTLINED_LATE, bytes_of, differs_from_saved, patiently, text_of
+from .neurons import list_id, still_asked
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -381,6 +383,7 @@ class Project:
         self.roi_order = threading.Lock()
         self.last_seen = time.time()   # the desktop app closes only after the page has gone quiet
         self.unsaved = {}              # what the page says is not saved on its image: {"answers", "outlines"} (desktop.py asks)
+        self.called = {}               # {neurons.list_id of a page that was open while they changed: {neuron: its name now}} (home.py)
         # Sent back by the page with every request, so a scoring window left open from another
         # project can never save into this one (both would use the same port).
         self.id = hashlib.sha256(str(self.path.resolve()).lower().encode()).hexdigest()[:16]
@@ -389,6 +392,20 @@ class Project:
             (self.path / "blind_previous").rename(self.blind)
         if not self.blind.is_dir():
             raise SystemExit(f"No blind/ folder in {self.path}. Run 'wormscore prepare' first.")
+
+    def shown(self):
+        """What the page shows of the settings, and which neurons it has."""
+        return {"neurons_id": list_id(self.cfg["scoring"]["neurons"], self.called), "marker": self.cfg["marker"]["label"], "marker_color": C.marker_color(self.cfg),
+                "identity": ({"label": self.cfg["identity"]["label"], "color": C.identity_color(self.cfg)}
+                             if self.cfg.get("identity") else None),
+                **C.identity_extra_page(self.cfg), "scoring": self.cfg["scoring"]}
+
+    @cached_property
+    def edition(self):
+        """What a page has of this project, by a short name: the criteria, what the channels are called, the images built. A page that
+        was open while they changed (a browser tab stays open, and connects again by itself) has another one: nothing is saved from
+        it, and it loads the new ones."""
+        return hashlib.sha256(json.dumps([self.shown(), self.blind.stat().st_mtime_ns], sort_keys=True).encode()).hexdigest()[:12]
 
     def load(self, name, default):
         p = self.scoring / name
@@ -572,6 +589,11 @@ class Project:
                 w.writerows(meas[c])
 
 
+def relabelled(rois, names):
+    """The outlines with other names for their neurons ({name: new name})."""
+    return [{**r, "label": names.get(r["label"], r["label"])} for r in rois] if names else rois
+
+
 def make_handler(project):
     class Handler(SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -645,7 +667,7 @@ def make_handler(project):
             project.last_seen = time.time()
             parts = [p for p in self.path.split("?")[0].split("/") if p]
             if parts == ["api", "ping"]:
-                return self.send_json({"ok": True})
+                return self.send_json({"ok": True, "edition": project.edition})
             if not parts:
                 return self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
             if parts[0] == "static" and len(parts) == 2 and parts[1] in STATIC_FILES:
@@ -663,16 +685,8 @@ def make_handler(project):
                 if f is not None and f.is_file():
                     return self.send_file(f, "image/png" if f.suffix == ".png" else "image/jpeg")
             if parts == ["api", "config"]:
-                sc = project.cfg["scoring"]
                 return self.send_json({"project_name": project.cfg["project_name"], "project_id": project.id,
-                                       "can_start": getattr(project, "can_start", False),
-                                       "marker": project.cfg["marker"]["label"],
-                                       "marker_color": C.marker_color(project.cfg),
-                                       "identity": ({"label": project.cfg["identity"]["label"],
-                                                     "color": C.identity_color(project.cfg)}
-                                                    if project.cfg.get("identity") else None),
-                                       **C.identity_extra_page(project.cfg),
-                                       "scoring": sc,
+                                       "can_start": getattr(project, "can_start", False), "edition": project.edition, **project.shown(),
                                        "min_scored": project.cfg["unblinding"]["min_scored_worms"]})
             if parts == ["api", "worms"]:
                 scores, rois, drafts = project.load("scores.json", {}), project.load("rois.json", {}), project.drafts()
@@ -725,7 +739,7 @@ def make_handler(project):
             parts = [p for p in self.path.split("/") if p]
             if parts == ["api", "unsaved"]:
                 said = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-                project.unsaved = {k: said.get(k) is True for k in ("answers", "outlines")}
+                project.unsaved.update({k: said.get(k) is True for k in ("answers", "outlines")})
                 return self.send_json({"ok": True})
             if len(parts) != 4 or parts[:2] != ["api", "worm"] or not CODE.match(parts[2]) \
                     or not (project.blind / parts[2]).is_dir():
@@ -735,6 +749,10 @@ def make_handler(project):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             except json.JSONDecodeError:
                 return self.send_error(400)
+            if self.headers.get("X-Wormscore-Edition", project.edition) != project.edition:
+                return self.send_json({"ok": False, "error": "changed"}, 409)
+            # what was not saved in such a page comes with the neurons it had: {neuron: its name now}
+            now = project.called.get(str(body.get("neurons_id")), {}) if isinstance(body, dict) else {}
             if what == "cell":
                 # 1.30.0: the outline of the cell clicked. Read only, so no lock; the answer is a shape, never a number
                 found = project.cell_clicked(code, body) if isinstance(body, dict) else "bad"
@@ -742,7 +760,8 @@ def make_handler(project):
             if what == "rois":
                 # 1.26.9: measured before the lock is taken (reading and measuring a large stack takes
                 # seconds), so saving a score or a draft never waits for it. Only the writing is locked.
-                rois = body.get("rois", [])
+                sent = body.get("rois", [])
+                rois = relabelled(sent, now)
                 ticket = project.roi_ticket()       # before measuring: the order of the clicks
                 check_writable(*(project.scoring / n for n in project.ROI_FILES))
                 rows = project.measure_rois(code, rois) if rois else []
@@ -753,9 +772,10 @@ def make_handler(project):
                 # score_history.csv, so a score is saved and told instead.
                 loaded, told = body.get("loaded"), {}
                 with project.lock:
-                    before = project.rois_version(code) if isinstance(loaded, str) else None
+                    there = relabelled(project.load("rois.json", {}).get(code) or [], {b: a for a, b in now.items()})
+                    before = project.rois_version(code, there) if isinstance(loaded, str) else None
                     # a later click already saved (overlapping saves): that is said as before, not asked
-                    conflict = before is not None and before not in (loaded, project.rois_version(code, rois)) \
+                    conflict = before is not None and before not in (loaded, project.rois_version(code, sent)) \
                         and body.get("replace") is not True and project.roi_written.get(code, 0) <= ticket
                     written = not conflict and project.save_rois_in_order(code, rois, rows, ticket)
                     if written and before is not None:
@@ -786,6 +806,8 @@ def make_handler(project):
                     return self.send_json({"ok": True, "saved": saved, **told})
                 if what == "draft":
                     values, kept = body.get("values"), False
+                    if now and isinstance(values, dict):
+                        values = still_asked(values, [*now.values()], project.cfg["scoring"]["neurons"])
                     if body.get("discard") is True:
                         project.set_draft(code, None)
                     elif isinstance(values, dict) and len(values) <= 200 and all(

@@ -63,10 +63,11 @@ const offCtx = off.getContext("2d", { willReadFrequently: true });
 
 const LOST = "lost connection to wormscore";
 
-async function api(path, body) {
+async function api(path, body, edition = st.cfg?.edition) {
   // Every request names this window's project: a window left open from another project is
-  // refused (409) instead of saving into the project now being scored on this port.
-  const headers = st.projectId ? { "X-Wormscore-Project": st.projectId } : {};
+  // refused (409) instead of saving into the project now being scored on this port. So is a window
+  // that has old criteria or old images (outOfDate).
+  const headers = st.projectId ? { "X-Wormscore-Project": st.projectId, ...(edition ? { "X-Wormscore-Edition": edition } : {}) } : {};
   let res;
   try {
     res = await fetch(path, body === undefined ? { headers } : {
@@ -78,6 +79,10 @@ async function api(path, body) {
     throw new Error(LOST);
   }
   if (res.status === 409) {
+    if ((await res.json().catch(() => ({}))).error === "changed") {
+      outOfDate();
+      throw new Error("the project changed, and this window loads it again.");
+    }
     otherProject();
     throw new Error("this window belongs to another project");
   }
@@ -125,9 +130,11 @@ function setConnected(ok) {
 
 async function checkIn() {
   clearTimeout(st.checkTimer);
-  let ok = true;
-  try { await api("/api/ping"); } catch { ok = false; }
+  let ok = true, now;
+  try { now = await api("/api/ping"); } catch { ok = false; }
+  if (ok) st.otherProject = false;             // wormscore's own window: its project was opened again
   if (ok) setConnected(true);
+  if (now?.edition && st.cfg?.edition && now.edition !== st.cfg.edition) return outOfDate();
   if (ok) checkOutlines();
   if (ok) checkScore();
   if (ok) tellUnsaved();
@@ -150,6 +157,62 @@ async function checkOutlines() {
   if (!now || st.code !== code || st.roisV !== had || st.roisSaving || now === had || now === st.roisElsewhere) return;
   st.roisElsewhere = now;
   roiMessage("Another window changed these outlines. Open the image again, or save yours.", "warn");
+}
+
+// The criteria, the channels or the images were changed on the home page while this window was open. A browser tab stays open then, and
+// connects again by itself: it asked the old questions, gave outlines a neuron's old name, and saved answers under a code that had
+// another picture by then. Nothing is saved from it any more, and it loads the new ones, after offering to keep what is not saved yet:
+// outlines are saved, and answers open again with the image, each with its neuron. After a new build nothing is kept, whether or not this
+// image's picture changed: saying so would tell which code a replaced file has. Answers the app has a copy of open with the image again.
+async function outOfDate() {
+  if (st.renewing) return;
+  st.renewing = true;
+  const later = ms => { st.renewing = false; checkAgain(ms); };
+  const code = st.code, page = { neurons_id: st.cfg.neurons_id };
+  let now, r;
+  try {
+    await st.finding?.done;
+    await st.roisSaving;
+    now = await api("/api/config");
+    r = code && await api(`/api/worm/${code}`);
+  } catch (err) {
+    if (!now || !err.message.startsWith("404")) return later(2000);      // 404: no image has this code any more
+  }
+  if (st.dialogOpen) return later(2000);           // a question that is open is answered first
+  const u = unsaved(), same = r && r.img_v === st.imgV;
+  if (u.answers || u.outlines) {
+    const what = `${u.answers ? "Your answers" : "The outlines you drew"}${u.answers && u.outlines ? " and the outlines you drew" : ""} on ${code} are not saved`;
+    const drop = await confirmLeave(same
+      ? { title: "The project changed", stay: "Keep them", go: "Load without them",
+        text: `This window has the old scoring criteria or settings, and loads the new ones now. ${what} yet.`
+          + (u.answers ? " Kept answers open again with the image, to check and save." : "") }
+      : { title: "The images were built again", stay: "Not yet", go: "Load the new images",
+        text: `This window has the old ones, so nothing can be saved from it any more. ${what}.` });
+    if (!drop && !same) return later(20000);
+    try {
+      if (!drop && u.outlines) await saveOutlines(page, now.edition);
+      if (!drop && st.roisDirty) return later(20000);        // not saved: the message says why
+      if (same && u.answers) await api(`/api/worm/${code}/draft`, drop ? { discard: true } : { values: formValues(), range: st.range, ...page }, now.edition);
+    } catch (err) {
+      saveMessage(`Not kept: ${err.message}`, true);
+      return later(2000);
+    }
+  }
+  Object.assign(st, { formDirty: false, roisDirty: false, finding: null });
+  try { sessionStorage.setItem("wormscore.open", code || ""); } catch { /* storage blocked: the first image opens */ }
+  location.reload();
+}
+
+// wormscore's own window has one address for all it shows: the app calls this when it opened something there. What is not saved stays on
+// screen in its own project; before another one opens, outlines are asked about, as before another image (answers are kept as a draft).
+async function loadAgain() {
+  const u = unsaved();
+  if (u.answers || u.outlines) {
+    await checkIn();
+    if (!st.otherProject || st.dialogOpen || (u.outlines && !(await confirmLeave()))) return;
+  }
+  Object.assign(st, { formDirty: false, roisDirty: false, finding: null });
+  location.reload();
 }
 
 for (const ev of ["focus", "online"]) window.addEventListener(ev, checkIn);
@@ -246,7 +309,7 @@ async function saveDraft() {
 function draftNow() {
   const code = st.code;
   saveDraft().catch(err => {
-    if (st.code !== code || !st.formDirty || st.saving || err.message === LOST) return;
+    if (st.code !== code || !st.formDirty || st.saving || st.renewing || err.message === LOST) return;
     saveMessage(`Unsaved changes, and wormscore could not keep a copy of them: ${err.message} Trying again...`, "warn");
     clearTimeout(st.draftTimer);
     st.draftTimer = setTimeout(draftNow, 3000);
@@ -1416,7 +1479,9 @@ function renderRoiList() {
 // 1.26.9: says "Saving..." at once (measuring a large stack takes a few seconds, and nothing showed
 // meanwhile). The button is off until the save has answered, so one click saves once; a score can be
 // saved meanwhile. The message is only for the image the outlines belong to.
-$("#saveRois").onclick = async () => {
+$("#saveRois").onclick = () => saveOutlines();
+// page, edition: from a window that is out of date (outOfDate)
+async function saveOutlines(page = {}, edition) {
   if (st.finding) {      // a cell clicked a moment ago is saved, or measured, too
     const here = st.code;
     await st.finding.done;
@@ -1435,7 +1500,7 @@ $("#saveRois").onclick = async () => {
   st.roisSaving = (async () => {
     try {
       const send = replace => api(`/api/worm/${code}/rois`,
-        { rois: JSON.parse(sent), ...(st.roisV ? { loaded: st.roisV } : {}), ...(replace ? { replace: true } : {}) });
+        { rois: JSON.parse(sent), ...(st.roisV ? { loaded: st.roisV } : {}), ...(replace ? { replace: true } : {}), ...page }, edition);
       let r = await send(false);
       if (r.conflict) {
         // another window saved other outlines for this image since this one loaded: nothing is replaced unless the scorer says so
@@ -1473,7 +1538,7 @@ $("#saveRois").onclick = async () => {
     }
   })();
   return st.roisSaving;
-};
+}
 
 // ---------------------------------------------------------------- score form
 
@@ -1948,7 +2013,9 @@ async function start() {
     await loadList();
     if (st.readbackAltered === undefined) await checkReadback();      // before the first image is shown
     st.ready = true;
-    const first = browsing() ? st.worms[0] : st.worms.find(w => !w.scored) || st.worms[0];
+    let open = null;                          // the image that was on screen when the project changed
+    try { open = sessionStorage.getItem("wormscore.open"); sessionStorage.removeItem("wormscore.open"); } catch { /* storage blocked */ }
+    const first = browsing() ? st.worms[0] : st.worms.find(w => w.code === open) || st.worms.find(w => !w.scored) || st.worms[0];
     if (first) openWorm(first.code);
     else $("#codeTitle").textContent = "No images";
   } catch (err) {

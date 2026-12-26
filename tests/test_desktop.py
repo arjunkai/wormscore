@@ -34,8 +34,8 @@ class FakeWindow:
         self.url = url
 
     def run_js(self, script):
-        if script == "location.reload()":
-            self.loaded.append(self.url)
+        assert script == "typeof loadAgain === 'function' ? loadAgain() : location.reload()"
+        self.loaded.append(self.url)
 
     def set_title(self, title):
         self.title = title
@@ -193,7 +193,7 @@ def test_closing_the_scoring_window_with_something_unsaved_asks_first(shell, fre
     d, app, asked = shell
     app.need_project = lambda: fresh_project
     url = app.start_scoring()["url"]
-    app.viewed.id = "x"
+    app.scoring[1].project.id = "x"
 
     def said(**unsaved):
         r = urllib.request.Request(url + "/api/unsaved", json.dumps(unsaved).encode(), {"Content-Type": "application/json", "X-Wormscore-Project": "x"})
@@ -213,7 +213,7 @@ def test_closing_the_scoring_window_with_something_unsaved_asks_first(shell, fre
     assert len(asked) == 1 and "scoring" not in d.windows
     # the next window starts with nothing unsaved; and so does one whose work was saved
     url = app.start_scoring()["url"]
-    app.viewed.id = "x"
+    app.scoring[1].project.id = "x"
     w = d.open("scoring", url, "Scoring: A - wormscore", (1500, 900))
     said(outlines=True)
     said(answers=False, outlines=False)

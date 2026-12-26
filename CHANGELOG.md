@@ -79,6 +79,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   and the outline was gone. It now waits for the edge, then asks as for any outline that is not saved.
 - **wormscore's own window asks before it closes on something unsaved.** On Windows the scoring window closed at once, and outlines
   that were drawn and not saved were gone; answers came back with the image. It now asks for both, as a browser tab does.
+- **A scoring page left open takes over what you change on the home page.** A browser tab, as on a Mac, went on with what it had. It
+  did not ask a new required question, gave an outline a neuron's old name, and after a build with new codes saved the answers for
+  the picture on screen under another animal's code. It now loads the new criteria and images, and first asks whether to keep what
+  is not saved: each answer and outline with its neuron. After a new build it says what is not saved, and cannot save it any more.
 - **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
   "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
   too, and when an image was changed the message names the file.
@@ -99,17 +103,19 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   after images were scored or outlined, and an earlier version rebuilt the set, nothing marks them: score them and save their
   outlines again, or say so (merged.csv has the time of each score, `log.md` that of the rebuild). If you changed answers and did
   not press Save, the images are marked now: open them, then save or put the answers back. If you renamed a neuron after its cells
-  were outlined, Unblind again: summary.txt says how its outlines come back. If you moved a neuron in the list after scoring
-  began, took one out from between others, or took the last one out and added another one, calls count for another neuron: put the
-  old list back (`log.md` has it), save, and Unblind again. Images you scored since are put right too. You can then make the
-  change again. If Unblind stopped with "IndexError", Unblind again. If you ticked a call under "Skip when" to get past it, untick
-  it first: it counts as a change, and the planned tests do not run until then. If a second scorer numbered the neurons the other
-  way round, Unblind again for a true list of differences; the agreement figures stay the same. Unblind again also if one person
-  had two packages, if images were added to a set with a second scorer or hidden repeats, or if a set with hidden repeats was
-  scored again after Unblind: only sentences change, no result does. If you renamed a genotype after scoring and its planned test
-  did not run, give the rule its old name, save, then the new name again, and Unblind. If you changed outlines after a gut
-  autofluorescence check, run it again: a check made by an earlier version kept no record of its outlines, so only ones that were
-  removed show.
+  were outlined, Unblind again: summary.txt says how its outlines come back. If you scored in a browser tab that was open before
+  you added a question, the images saved in it have no answer to it (an empty cell in scores.csv): open them, answer it and save.
+  If the tab was open before a build with new codes, look again at the first image you saved in it: the answers can be for another
+  picture. If you moved a neuron in the list after scoring began, took one out from between others, or took the last one out and
+  added another one, calls count for another neuron: put the old list back (`log.md` has it), save, and Unblind again. Images you
+  scored since are put right too. You can then make the change again. If Unblind stopped with "IndexError", Unblind again. If you
+  ticked a call under "Skip when" to get past it, untick it first: it counts as a change, and the planned tests do not run until
+  then. If a second scorer numbered the neurons the other way round, Unblind again for a true list of differences; the agreement
+  figures stay the same. Unblind again also if one person had two packages, if images were added to a set with a second scorer or
+  hidden repeats, or if a set with hidden repeats was scored again after Unblind: only sentences change, no result does. If you
+  renamed a genotype after scoring and its planned test did not run, give the rule its old name, save, then the new name again,
+  and Unblind. If you changed outlines after a gut autofluorescence check, run it again: a check made by an earlier version kept
+  no record of its outlines, so only ones that were removed show.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

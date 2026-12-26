@@ -142,7 +142,8 @@ the mouse or the arrow keys.
 
 **Unsaved answers are kept.** They are stored as a draft (`scoring_drafts/`, never counted as scores), and the
 page asks before leaving an image whose answers could not be stored.
-After a crash or a restart, open the image again and click Save.
+After a crash or a restart, open the image again and click Save. If the criteria change while the scoring window is open, it loads the
+new ones and asks whether to keep what you had not saved.
 
 **Interim totals...** on the Score step shows your answers so far, pooled over all images: images
 scored and not usable (and why), the calls, the share of animals with a defect call, confidence, time

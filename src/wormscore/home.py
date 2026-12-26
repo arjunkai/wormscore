@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlparse
 from . import __version__
 from . import update as U
 from .shares import share
+from .neurons import list_id
 from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports, read_body_first
 
 SETTINGS = Path.home() / ".wormscore.json"
@@ -742,7 +743,8 @@ class HomeApp:
         self.job = Job()
         self.scoring = None          # (project path, server, url): the scoring or browse window's server
         self.viewer = "score"        # what that server is: "score", "browse" (Browse images) or "image" (Open image)
-        self.viewed = None           # its project, kept after the server stopped: the window can still hold unsaved work
+        self.unsaved = {}            # what the scoring window has that is not saved, also once its server stopped (server.py)
+        self.called = {}             # {project: {neurons.list_id of a page: {neuron: its name now}}}, for each time the neurons changed
         self.last_seen = time.time()
         self.open_windows = open_windows
         self.pick = pick
@@ -1094,9 +1096,10 @@ class HomeApp:
             except SystemExit as exc:
                 raise ValueError(str(exc))
             srv.project.can_start = self.can_start
+            srv.project.unsaved, srv.project.called = self.unsaved, self.called.get(key, {})
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             self.scoring = (key, srv, f"http://127.0.0.1:{srv.server_address[1]}")
-            self.viewer, self.viewed = viewer, srv.project
+            self.viewer = viewer
         if self.open_windows:
             self.show_scoring_window(started, new_server=not same)
         return {"ok": True, "url": self.scoring[2]}
@@ -1250,7 +1253,14 @@ class HomeApp:
                 if self.job.running:
                     raise ValueError("A step is still running. Save when it is done.")
                 r = editconfig.save(p, body)
-                if r.get("changed") and self.scoring and self.scoring[0] == str(p):
+                now = r.pop("neurons_called", None)
+                if now:                  # a page that is open meanwhile can have answers and outlines that are not saved
+                    pages = self.called.setdefault(str(p), {})
+                    last = list_id([*now], pages)
+                    for names in pages.values():
+                        names.update({a: now.get(b, b) for a, b in names.items()})
+                    pages[last] = now
+                if (r.get("changed") or r.get("after_lock")) and self.scoring and self.scoring[0] == str(p):
                     # 1.30.1: also before the first score. The window read the settings once, when it opened: criteria
                     # edited after a look at the form were not asked, and the old analysis plan was recorded.
                     if r.get("form_changed") or r.get("after_lock"):

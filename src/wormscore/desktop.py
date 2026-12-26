@@ -120,7 +120,8 @@ class Desktop:
                         # 1.26.24: every project's scoring server has the same address, and WebView2 does not
                         # load the address it already shows, so the window kept the last project's page (the
                         # server refused it, but the page asked to be closed). Found in the app's own window.
-                        w.run_js("location.reload()")
+                        # The page asks first when something on it is not saved.
+                        w.run_js("typeof loadAgain === 'function' ? loadAgain() : location.reload()")
                     else:
                         w.load_url(url)
                 if w.title != title:
@@ -170,8 +171,8 @@ class Desktop:
         that is running."""
         if self.leaving:
             return True
-        unsaved = getattr(self.app.viewed, "unsaved", {}) if kind == "scoring" else {}
-        what = [x for k, x in (("answers", "your answers"), ("outlines", "the outlines you drew")) if unsaved.get(k)]
+        what = [x for k, x in (("answers", "your answers"), ("outlines", "the outlines you drew"))
+                if kind == "scoring" and self.app.unsaved.get(k)]
         if what and not self.ask(self.windows.get(kind), f"{' and '.join(what).capitalize()} on this image are not saved yet. Close the window "
                                  "without saving them?\n\nChoose No to go back and save them."):
             return False
@@ -204,6 +205,7 @@ class Desktop:
         if last:
             self.remember(kind, last)
         if kind == "scoring":
+            self.app.unsaved.clear()
             self.app.stop_scoring()
         self.log(f"{kind} window closed")
 

@@ -11,6 +11,7 @@ stay with the neuron:
 Up to 1.30.1 nothing followed: calls stayed at their place, outlines at their name. What was saved with those versions belongs to
 the neurons that log.md gives for the time each image was scored.
 """
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -36,6 +37,15 @@ def called_now(names, old, new, sent=None):
     now = {was[j]: n for n, j in zip(new, sent) if j is not None}
     back = {n.lower(): n for n, j in zip(new, sent) if j is None}
     return [now.get(n.lower()) or back.get(n.lower()) or n for n in names]
+
+
+def list_id(names, called):
+    """A short name for the list of neurons that a scoring page has. called: {such a name: {neuron: what it is called now}}, of the
+    pages that were open while the list changed (home.py). Once two neurons have each other's names, a list that reads the same has
+    another one."""
+    of = lambda *x: hashlib.sha256(json.dumps(x).encode()).hexdigest()[:12]
+    mixed = [(a, b) for a, b in called.get(of(names), {}).items() if a != b]
+    return of(names, mixed) if mixed else of(names)
 
 
 def _lists(project, now):
@@ -104,10 +114,16 @@ def placed(answers, names, new):
     return answers if [*out] == [*answers] and len(order) == len(new) else {**out, WHOSE: order}
 
 
+def still_asked(values, names, new):
+    """The same for answers not saved yet: those of a neuron that is not in the list cannot be saved any more."""
+    return {k: v for k, v in placed(values, names, new).items() if k != WHOSE and not ((m := ANSWER.fullmatch(k)) and int(m[1]) > len(new))}
+
+
 def follow(project, old, new, sent=None):
     """What changes in the saved work when the list `old` becomes `new` (sent: see called_now), so that each neuron keeps its calls
     and outlines: {"scores", "drafts": what scores.json and drafts.json hold then, "moved": whether calls change places, "outlines":
-    {an outline's name: its new one}, "renamed": {name: new name}, "said": the line for log.md}. Writes nothing."""
+    {an outline's name: its new one}, "now": {name: its name now}, "said": the line for log.md, "" when nothing is saved yet}. Writes
+    nothing."""
     from .server import scores_of
     read = lambda *name: json.loads(text_of(f)) if (f := Path(project).joinpath(*name)).is_file() else {}
     scores, rois = scores_of(project), read("scoring", "rois.json")
@@ -129,17 +145,16 @@ def follow(project, old, new, sent=None):
     after = {c: placed(s, [now[n] for n in calls[c]], new) if c in calls else s for c, s in scores.items()}
     asked = lambda answers: [k for k in answers if k != WHOSE]
     moved = any(asked(after[c]) != asked(s) for c, s in scores.items())
-    for c, d in drafts.items():              # answers not saved yet: those of a neuron taken out cannot be saved any more
+    for c, d in drafts.items():
         values = d.get("values") or {}
-        got = placed(values, [now.get(n, n) for n in past.whose(values, d.get("at"))], new)
-        drafts[c] = {**d, "values": {k: got[k] for k in asked(got) if not (m := ANSWER.fullmatch(k)) or int(m[1]) <= len(new)}}
+        drafts[c] = {**d, "values": still_asked(values, [now.get(n, n) for n in past.whose(values, d.get("at"))], new)}
     gone, added = [n for n in old if now[n] not in new], [n for n in new if n not in now.values()]
     back = [n for n in new if n in now.values() and n not in [now[o] for o in old]]
     quoted = lambda xs: ", ".join(f'"{x}"' for x in xs)
     return {"scores": after, "drafts": drafts, "moved": moved, "outlines": {x: now[n] for x, n in drawn.items() if now[n] != x},
-            "renamed": {n: now[n] for n in old if now[n] != n},
+            "now": {n: now[n] for n in old},
             "said": " ".join([KEPT_LOG, *([f"Taken out: {quoted(gone)}. What was saved is kept, and comes back when a neuron gets that name."] if gone else []),
                               *([f"Back, with its calls and outlines: {quoted(back)}."] if back else []),
                               *([f"Added, without calls until the images are scored again: {quoted(added)}."] if added else []),
                               *(["The saved calls went to their neurons' places (n1_, n2_, ... in scores.csv); score_history.csv has "
-                                 "every save as it was."] if moved else [])])}
+                                 "every save as it was."] if moved else [])]) if scores or drafts or any(rois.values()) else ""}

@@ -485,6 +485,9 @@ settings still gave them.
   another project or an earlier build is never shown.
 - Each scoring window sends its project's ID with every request, so a window left open from another
   project cannot save into the one being scored.
+- It also sends a short name for the criteria, the channels and the build it was loaded with. Once one of them changes, nothing more is
+  saved from it, and it loads the new ones. After a change of the criteria, answers and outlines that were not saved can be kept, and
+  go with their neuron. After a new build they cannot, whether or not this image's picture changed: only a draft made before opens again.
 
 New codes are given only while nothing is scored and no second scorer has a package: their scores are checked against the
 codes and images of the package, so with new codes they could not be imported.
