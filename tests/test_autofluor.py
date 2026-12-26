@@ -200,6 +200,20 @@ def test_what_makes_a_check_older(checked):
     assert old(s) == [code]
 
 
+def test_a_table_without_every_column_is_read(checked):
+    """Browse lists the images with this table: one it cannot read must not keep it from opening."""
+    from wormscore import browse as B
+    from wormscore.files import write_csv
+    p, (code,) = checked
+    (p / "outputs" / "unblinded" / AF.SUMMARY).unlink()
+    write_csv(p / "outputs" / "unblinded" / AF.RESULTS, [
+        {"code": code, "region": "Neuron 1", "possibly_gut_autofluorescence": "True", "channel": "DAPI"}, {"region": "Neuron 2"}])
+    b = B.Browse(p)
+    assert AF.older(p, {}) == [] and b.summary(b.items[code])["autofluor"] == 1
+    write_csv(p / "outputs" / "unblinded" / AF.RESULTS, [{"code": code, "region": "Neuron 7", "possibly_gut_autofluorescence": "True"}])
+    assert AF.older(p, {}) == [code] and "autofluor" not in B.Browse(p).summary(b.items[code])
+
+
 def test_a_check_of_suggested_cells_is_older_once_cells_are_outlined(project, tmp_path):
     import shutil
     from wormscore.server import Project

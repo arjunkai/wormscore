@@ -87,9 +87,13 @@ def older(project, s, counted=None):
     rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
     labels = {c: {r.get("label") for r in got} - {"background"} for c, got in rois.items()}
     f = p / "outputs" / "unblinded" / RESULTS
-    return sorted({r["code"] for r in (read_csv(f) if f.is_file() else [])
-                   if counted.get(r["code"]) != r["genotype"]
-                   or (labels.get(r["code"]) if r["source"] == "suggested" else r["region"] not in labels.get(r["code"], ()))})
+
+    def gone(r):
+        c, region = r.get("code"), r.get("region") or ""
+        if c not in counted or (r.get("genotype") or counted[c]) != counted[c]:
+            return True
+        return bool(labels.get(c)) if region.startswith("suggested cell") else region not in labels.get(c, ())
+    return sorted({r["code"] for r in (read_csv(f) if f.is_file() else []) if r.get("code") and gone(r)})
 
 
 _available = {}
