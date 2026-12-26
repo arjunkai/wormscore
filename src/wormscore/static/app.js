@@ -1657,13 +1657,17 @@ function setTab(t) {
   draw();
 }
 
-// One green button at a time: Save while something here is unsaved, Next image once it is saved.
+// One green button at a time: Save while something is unsaved, Next image once this image is saved, on both tabs. What is
+// unsaved on the tab that is not open is said on that tab.
 function syncNext() {
   if (browsing()) return;
   const unsaved = { score: st.formDirty || !st.score, mark: st.roisDirty || !!st.finding };
   $("#scoreForm button[type=submit]").className = unsaved.score ? "primary" : "btn";
   $("#saveRois").className = unsaved.mark ? "primary" : "btn";
-  $("#nextBtn").classList.toggle("primary", !unsaved[st.tab] && !$("#nextBtn").disabled);
+  $("#nextBtn").classList.toggle("primary", !unsaved.score && !unsaved.mark && !$("#nextBtn").disabled);
+  $("#scoreSaved").classList.toggle("hidden", st.formDirty);
+  const said = { score: st.formDirty, mark: unsaved.mark };
+  $$(".tabs button").forEach(b => b.querySelector(".tab-mark").classList.toggle("hidden", !said[b.dataset.tab] || b.dataset.tab === st.tab));
 }
 
 function syncCursor() {

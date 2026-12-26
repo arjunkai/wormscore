@@ -18,6 +18,57 @@ def tab(page, name):
     page.locator(f".tabs button[data-tab={name}]").click()
 
 
+SAVE, NEXT, OUTLINES = "#scoreForm button[type=submit]", "#nextBtn", "#saveRois"
+
+
+def green(page):
+    """The green buttons in sight."""
+    return page.evaluate("""s => s.filter(x => { const b = document.querySelector(x); return b.checkVisibility() && b.classList.contains('primary'); })""",
+                         [SAVE, NEXT, OUTLINES])
+
+
+def unsaved(page):
+    """The tabs that say "unsaved"."""
+    return page.evaluate("[...document.querySelectorAll('.tab-mark')].filter(x => x.checkVisibility()).map(x => x.closest('button').dataset.tab)")
+
+
+def test_next_image_is_green_once_both_tabs_are_saved(chromium, fresh_project):  # noqa: F811
+    """It was green as soon as the open tab had nothing unsaved: an answer changed on the other one was then left behind."""
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        assert green(page) == [SAVE] and unsaved(page) == []
+        fill(page)
+        save_score(page)
+        assert green(page) == [NEXT] and unsaved(page) == []
+        assert "Skip this step; your score is saved." in page.locator("#markIntro").inner_text()
+        # an answer changed, then the Outline tab opened
+        tab(page, "score")
+        page.locator("[name=n1_call][value=dim]").check()
+        assert green(page) == [SAVE] and unsaved(page) == []              # here its own button says it
+        tab(page, "mark")
+        assert green(page) == [] and unsaved(page) == ["score"]
+        assert "Nothing to outline? Skip this step." in page.locator("#markIntro").inner_text()
+        looks_right(page, "an answer that is not saved, seen from the Outline tab", widths=(1536, 1000))
+        tab(page, "score")
+        save_score(page)
+        assert green(page) == [NEXT] and unsaved(page) == []
+        # an outline drawn, then the Score tab opened
+        page.evaluate("commitRoi({ type: 'ellipse', label: 'Neuron 1', source: 'drawn', cx: 60, cy: 60, rx: 6, ry: 6 })")
+        assert green(page) == [OUTLINES] and unsaved(page) == []
+        one_line = page.locator("#markTab").bounding_box()["height"]
+        tab(page, "score")
+        assert green(page) == [] and unsaved(page) == ["mark"]
+        assert page.get_by_role("button", name="2. Outline cells (optional) unsaved").bounding_box()["height"] == one_line
+        looks_right(page, "an outline that is not saved, seen from the Score tab", widths=(1536, 1000))
+        tab(page, "mark")
+        page.locator(OUTLINES).click()
+        page.wait_for_function("document.querySelector('#roiMsg').textContent === 'Saved 1 outline'")
+        assert green(page) == [NEXT]
+        tab(page, "score")
+        assert green(page) == [NEXT] and unsaved(page) == []
+        page.close()
+
+
 def test_notes_is_a_line_high_after_the_first_image_too(chromium, fresh_project):  # noqa: F811
     """Its height was read while the Outline tab was open: from the second image on it was a strip 10 px high without a word."""
     with serving(fresh_project) as (_, url):

@@ -154,6 +154,7 @@ main { flex: 1; display: grid; grid-template-columns: 150px 1fr 360px; min-heigh
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
 .tabs button:hover:not(.on):not([aria-disabled="true"]) { color: var(--text); }
+.tab-mark { margin-left: 6px; }
 .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 .tabs button:disabled, .tabs button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .hidden { display: none !important; }

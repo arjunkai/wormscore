@@ -94,7 +94,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
 
 - **The project list keeps its order.** The project you clicked jumped to the top, so a double click could open another one. A
   project now also opens at its top.
-- **One green button while scoring:** Save while something is unsaved, then Next image.
+- **One green button while scoring:** Save while something is unsaved, then Next image. The tab you are not on says "unsaved" when
+  something on it is.
 - **Faint says so beside the calls:** "Faint is on: don't judge how bright a cell is." It stood only behind the "?".
   The next image opens on Enhanced again; press Faint there too if you need it. An image you answered on Faint opens on
   Faint, so a note added later is not saved as judged on Enhanced.

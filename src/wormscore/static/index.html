@@ -62,8 +62,8 @@
     <!-- two buttons that each show their panel; not a tab list, whose arrow keys would take over
          the arrow keys that move through the planes -->
     <div class="tabs" role="group" aria-label="Steps for this image">
-      <button type="button" data-tab="score" class="on" aria-pressed="true" aria-controls="scoreForm">1. Score</button>
-      <button type="button" data-tab="mark" id="markTab" aria-pressed="false" aria-controls="markPanel">2. Outline cells (optional)</button>
+      <button type="button" data-tab="score" class="on" aria-pressed="true" aria-controls="scoreForm">1. Score<span class="flagmark tab-mark hidden"> unsaved</span></button>
+      <button type="button" data-tab="mark" id="markTab" aria-pressed="false" aria-controls="markPanel">2. Outline cells (optional)<span class="flagmark tab-mark hidden"> unsaved</span></button>
     </div>
 
     <form id="scoreForm" class="tab" data-tab="score" autocomplete="off">
@@ -103,7 +103,7 @@
 
     <div class="tab hidden" data-tab="mark" id="markPanel">
       <p class="small note3d hidden" id="mark3d">Draw outlines in Projection or Planes.</p>
-      <p class="small" id="markIntro">Outline each cell body so it can be measured. The numbers go to a file and are not shown here. Nothing to outline? Skip this step; your score is saved.</p>
+      <p class="small" id="markIntro">Outline each cell body so it can be measured. The numbers go to a file and are not shown here. Nothing to outline? Skip this step<span id="scoreSaved">; your score is saved</span>.</p>
       <div class="row">
         <span>Draw as</span>
         <div class="seg" id="labelSeg"></div>
