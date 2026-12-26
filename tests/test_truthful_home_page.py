@@ -11,6 +11,7 @@ from pagewalk import dialog, looks_right, press, toast, walk_desk  # noqa: E402,
 from test_answers_left_behind import score_as_seen  # noqa: E402
 from test_every_control_home import open_home, opened, step  # noqa: E402, F401
 from test_review_part3_page import chromium  # noqa: E402, F401
+from test_scorers import score_package  # noqa: E402
 from test_scoring_page import playwright  # noqa: E402, F401
 
 quiet = lambda *a, **k: None
@@ -145,6 +146,16 @@ def test_new_codes_are_not_offered_while_a_second_scorer_has_a_package(opened, t
     assert "Add new images" in said and "NEW codes" not in said
     looks_right(page, "rebuild with a package out")
     press(page, "Cancel")
+    # both choices leave the codes as they are, so the second scorer's work can still come back
+    codes = (desk.project / "key" / "key.csv").read_text(encoding="utf-8")
+    for choice in ("Rebuild, keeping the current codes", "Add new images"):
+        page.locator(button).click()
+        with desk.step(page):
+            press(page, choice)
+    assert (desk.project / "key" / "key.csv").read_text(encoding="utf-8") == codes
+    score_package(tmp_path / "pack")
+    scorers.import_scores(desk.project, tmp_path / "pack", log=quiet)
+    assert scorers.packages(desk.project)[0]["imported"]
 
 
 # ---------------------------------------------------------------- files that hold another image now

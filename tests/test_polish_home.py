@@ -138,8 +138,14 @@ def test_every_warning_about_a_rule_can_be_read(scanning):
     page.locator("[data-k=step2]").click()
     assert "2 more warnings" in dialog(page).inner_text()
     looks_right(page, "six rules that match nothing, before the build")
+    dialog(page).locator("summary").click()
+    assert "*nothing6* for g6" in dialog(page).inner_text()
+    dialog(page).locator("summary").click()
     press(page, "Cancel")
     fake = Pretend(page, page.evaluate("st.data"))
     for n, words in ((5, "1 more warning"), (4, None)):
         fake.show(rule_warnings=[f"The genotype rule *nothing{i}* for g{i} matches no image." for i in range(1, n + 1)])
         assert (words in scan.inner_text()) if words else "more warning" not in scan.inner_text()
+        if words:
+            scan.locator("summary").click()
+            assert "*nothing5* for g5" in scan.inner_text()

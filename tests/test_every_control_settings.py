@@ -488,6 +488,17 @@ def test_another_windows_save_is_not_lost(settings):
     press(page, "Replace them")
     page.wait_for_selector(".steps")
     assert cfg(desk.project)["project_name"] == "Mine"
+    # the scoring criteria are a page of their own, and say so
+    page = go("form")
+    page.locator("[aria-label='Neuron 1 name']").fill("AWA")
+    raw = cfg(desk.project)
+    raw["scoring"]["neurons"] = ["ASE", "Neuron 2"]
+    (desk.project / "config.json").write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    page.locator(".ps-foot .primary").click()
+    assert "Another window saved the scoring criteria after you opened this page." in dialog(page).inner_text()
+    press(page, "Replace them")
+    page.wait_for_selector(".steps")
+    assert cfg(desk.project)["scoring"]["neurons"] == ["AWA", "Neuron 2"]
 
 
 def test_pictures_are_what_the_page_sends():
