@@ -51,3 +51,24 @@ def test_a_renamed_call_is_said_before_after_and_on_the_results_card(opened):
     page.evaluate("""() => { const r = st.data.project.results.penetrance; r[1].left = 1; document.body.append(resultsCard(st.data.project)); }""")
     assert "1 animal was scored with a call the criteria no longer have (missing), so its genotype has no percentage. " \
            "Change the criteria back, or score it again" in page.locator(".results-card").last.inner_text()
+
+
+# ---------------------------------------------------------------- files that hold another image now
+
+def shown_with(page, **results):
+    """The Results card drawn again with other counts, as a project with them would show it; its text."""
+    page.evaluate("""x => { const p = structuredClone(st.data.project); Object.assign(p.results, x);
+      document.querySelectorAll(".extra-card").forEach(e => e.remove());
+      const e = document.createElement("div"); e.className = "extra-card"; e.append(resultsCard(p)); document.body.append(e); }""", results)
+    return page.locator(".extra-card").inner_text()
+
+
+def test_the_results_card_says_when_files_hold_another_image_now(opened):
+    desk, page = opened
+    score_as_seen(desk.project)
+    finish(page, desk.project)
+    assert "another image" not in card(page).inner_text()
+    assert "The files of 2 coded images hold another image now than when they were coded, so their genotypes may be wrong. " \
+           "summary.txt names them." in shown_with(page, files_changed=2)
+    assert "The file of 1 coded image holds another image now than when it was coded, so its genotype may be wrong. " \
+           "summary.txt names it." in shown_with(page, files_changed=1)

@@ -336,6 +336,12 @@ def _unblind(project, out, finished, anyway, log):
     if geno_marks and any(c in key for c in geno_marks):   # the column only when there are any
         for r in rows:
             r["genotype_changed_after_scoring"] = geno_marks.get(r["code"], "")
+    from .rescan import replaced_images              # files that hold another image than the one coded, at the last scan
+    replaced = [r for r in replaced_images(project) if r["code"] in originals_now]
+    if replaced:           # the column only when there are any
+        moved = {r["code"] for r in replaced}
+        for r in rows:
+            r["file_holds_another_image_now"] = "yes" if r["code"] in moved or r.get("repeat_of") in moved else ""
     refuse_if_open([final / n for n in ("merged.csv", "summary.txt", "methods_text.md", *UNBLIND_FILES)]
                    + [project / "log.md"], "unblind again")
     write_csv(out / "merged.csv", rows)
@@ -361,6 +367,16 @@ def _unblind(project, out, finished, anyway, log):
                      f"score changed, after this project was first unblinded ({earlier}): {', '.join(after_unblinding)}. "
                      "Those scores were not blind. They are counted below and marked in merged.csv "
                      "(score_saved_after_unblinding); report them as not blind.")
+    if replaced:
+        n = len(replaced)
+        lines.append(f"WARNING: the file{'s' if n != 1 else ''} of {plural(n, 'coded image')} hold{'' if n != 1 else 's'} another "
+                     f"image now than when {'they were' if n != 1 else 'it was'} coded, or {'have' if n != 1 else 'has'} another "
+                     "name (found by the last Scan data): " + "; ".join(
+                         f"{r['code']} was made from {Path(r['local_path']).name}"
+                         + (f", and that image is now {r['coded_image_is_now']}" if r["coded_image_is_now"] else "") for r in replaced)
+                     + ". These results use the genotypes the files' names gave when the images were coded. If those names were "
+                     "wrong, give the files their old names back, put the right genotype in the rules (Project settings, with "
+                     "a reason) and unblind again.")
     behind, behind_codes = left_behind(counted, cfg)
     if behind:
         n = len(behind_codes)
@@ -837,7 +853,7 @@ def _unblind(project, out, finished, anyway, log):
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
         counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable),
-        behind=(len(behind_codes), left_text(behind, cfg))),
+        behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced)),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
@@ -854,6 +870,8 @@ def _unblind(project, out, finished, anyway, log):
           if after_unblinding else []),
         *([f"{plural(len(behind_codes), 'image')} with saved answers the scoring criteria no longer have "
            f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
+        *([f"{plural(len(replaced), 'image')} whose file holds another image now than when it was coded, or has another name "
+           "(merged.csv, file_holds_another_image_now)."] if replaced else []),
         C.EXCLUDE_LOG + C.exclude_record(cfg),
         "Merged table: outputs/unblinded/merged.csv; summary: outputs/unblinded/summary.txt; "
         "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv, question_answers.csv; "

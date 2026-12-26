@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import config as C
-from .files import read_csv
+from .files import read_csv, write_csv
 
 
 def _saturation(row, cfg):
@@ -153,6 +153,65 @@ def locked_codes(project):
     return scored, packaged
 
 
+# The coded images whose file holds another image now than when they were coded: two files that swapped names, or a
+# file that was replaced. Written by Scan data, only while there are any, and in the key folder: to whoever renamed
+# two files, the codes would tell which images they are.
+REPLACED_FILE = "replaced_images.csv"
+
+
+def note_replaced(project, before, rows):
+    """Called by Scan data with the inventory it replaces and the new one. An image is known by the checksum of its
+    pixels, so a file that only got more images (a Leica .lif), or was saved again with other details, is not one of
+    these. Where the coded pixels' checksum is not known (the scan the codes were made from is gone), the file's own
+    checksum tells it if the file holds a single image, and nothing is said otherwise. Until this record existed two
+    files that swapped names after scoring kept their old genotypes, and a rebuild put each other's picture under the
+    saved scores, without a word."""
+    project = Path(project)
+    key_path, record = project / "key" / "key.csv", project / "key" / REPLACED_FILE
+    if not key_path.is_file():
+        return []
+    place = lambda r: (r.get("local_path"), r.get("location_in_file"))
+    known = {r["code"]: r for r in read_csv(record)} if record.is_file() else {}
+    was, now = {place(r): r for r in before}, {place(r): r for r in rows}
+    in_file = Counter(r.get("local_path") for r in rows)
+    at = {r["pixel_sha256"]: f"{r.get('relative_path')} {r.get('location_in_file')}" for r in rows if r.get("pixel_sha256")}
+    out = []
+    for r in read_csv(key_path):
+        if r.get("repeat_of"):
+            continue
+        old, s = was.get(place(r), {}), now.get(place(r))
+        coded = known.get(r["code"], {}).get("coded_pixel_sha256") or (
+            old.get("pixel_sha256", "") if old.get("file_sha256") == r.get("file_sha256") else "")
+        if s is None:                  # not at its place: only known to be renamed when its pixels are found elsewhere
+            other = bool(coded) and coded in at
+        elif not r.get("file_sha256") or s.get("file_sha256") == r["file_sha256"] or not s.get("pixel_sha256"):
+            other = False
+        else:
+            other = coded != s["pixel_sha256"] if coded else in_file[r.get("local_path")] == 1
+        if other:
+            out.append({"code": r["code"], "local_path": r.get("local_path"), "location_in_file": r.get("location_in_file"),
+                        "coded_file_sha256": r.get("file_sha256"), "coded_pixel_sha256": coded,
+                        "coded_image_is_now": at.get(coded, ""), "place_is": "empty" if s is None else "another image"})
+    if out:
+        write_csv(record, out)
+    else:
+        record.unlink(missing_ok=True)
+    return out
+
+
+def replaced_images(project):
+    """note_replaced's record: [{code, local_path, coded_image_is_now, ...}], [] when there is none."""
+    f = Path(project) / "key" / REPLACED_FILE
+    return read_csv(f) if f.is_file() else []
+
+
+def replaced_and_locked(project, codes):
+    """How many of these coded images are already scored, and how many are in a second scorer's package. A rebuild
+    would put other pictures under those scores."""
+    scored, packaged = locked_codes(project)
+    return len(set(codes) & scored), len(set(codes) & packaged)
+
+
 _scan_changes = {}
 
 
@@ -167,13 +226,14 @@ def scan_changes(project, cfg=None):
     that really change group are named. It holds counts and group letters only, never a genotype."""
     project = Path(project)
     key_path, inv_path = project / "key" / "key.csv", project / "outputs" / "inventory.csv"
-    none = {"lines": [], "kinds": [], "letters": None, "changed": False, "reworded": {}, "channel_codes": {}}
+    none = {"lines": [], "kinds": [], "letters": None, "changed": False, "reworded": {}, "channel_codes": {}, "replaced": []}
     if not key_path.is_file() or not inv_path.is_file():
         return none
     # the files' contents, not only their times: two writes within one tick of the clock (GitHub's Windows
     # machines; FAT32 and exFAT keep times to 2 seconds) kept the result of the first (1.26.18)
     stamp = tuple((p.stat().st_mtime_ns, hashlib.blake2b(p.read_bytes(), digest_size=16).digest())
-                  for p in (key_path, inv_path, project / "config.json", project / "key" / CHANNELS_FILE) if p.is_file())
+                  for p in (key_path, inv_path, project / "config.json", project / "key" / CHANNELS_FILE,
+                            project / "key" / REPLACED_FILE) if p.is_file())
     chan_file = project / "key" / CHANNELS_FILE
     if _scan_changes.get(str(project), (None,))[0] == stamp:
         return _scan_changes[str(project)][1]
@@ -278,6 +338,14 @@ def scan_changes(project, cfg=None):
     except (KeyError, ValueError, TypeError):
         left = Counter()            # an inventory the build could not read either: the build says so
     out["kinds"] = ["rebuild"] * len(out["lines"])      # each of these a rebuild that keeps the codes applies
+    replaced = replaced_images(project)
+    if replaced:
+        n = len(replaced)
+        out["lines"].append(f"the file{'s' if n != 1 else ''} of {n} coded image{'s' if n != 1 else ''} hold{'' if n != 1 else 's'} "
+                            f"another image now than when {'they were' if n != 1 else 'it was'} coded, or "
+                            f"{'have' if n != 1 else 'has'} another name (two files that swapped names, or a file that was replaced)")
+        out["kinds"].append("replaced")
+        out["replaced"] = sorted(r["code"] for r in replaced)
     out["lines"] += [f"{n} coded image{'s' if n != 1 else ''} no longer pass{'' if n != 1 else 'es'} the inclusion "
                      f"rules: {reason}" for reason, n in sorted(left.items())]
     out["kinds"] += ["left"] * len(left)
@@ -461,6 +529,15 @@ def scan_change_lines(project, changes):
             if lefts:
                 out.append(f"{line[:1].upper()}{line[1:]}.")
                 continue
+        if kind == "replaced":
+            ns, np_ = replaced_and_locked(project, changes["replaced"])
+            held = [f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in
+                    ((ns, "already scored"), (np_, "in a second scorer's package")) if k]
+            out.append(f"{line[:1].upper()}{line[1:]}. " + (
+                f"{' and '.join(held)}: a rebuild would put other pictures under those scores, so it stops. Give the files "
+                "their old names back and Scan data again. If the names were wrong, put the right genotype in the rules "
+                "instead (Project settings, with a reason)." if held else steps["rebuild"]))
+            continue
         if kind.startswith("channels"):
             # 1.26.22: a rebuild always uses the new reading; the line says how many of these images are already
             # scored or in a second scorer's package (counts only), as those would change

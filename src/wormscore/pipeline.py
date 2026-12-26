@@ -28,8 +28,9 @@ from . import __version__
 from . import config as C
 from . import measure as M
 from . import readers as R
-from .files import append_log, now, read_csv, write_csv  # noqa: F401  (re-exported)
+from .files import append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
 from .browse import browse_log_line
+from .rescan import REPLACED_FILE, note_replaced, replaced_and_locked, replaced_images
 from .rescan import CHANNEL_COLUMNS, CHANNELS_FILE, channel_record, next_letter, same_reading, scan_changes  # noqa: F401  (re-exported)
 from .scoreform import form_log_lines
 from .inclusion import INCOMPLETE, below_minimum, include_reason  # noqa: F401  (moved in 1.26.23; re-exported)
@@ -158,7 +159,10 @@ def inventory(project, log=print, progress=None):
     for r in rows:
         r["flags"] = "; ".join(r["flags"])
     write_csv(project / "outputs" / "manifest.csv", manifest)
-    write_csv(project / "outputs" / "inventory.csv", rows, inventory_fields(cfg))
+    inv_file = project / "outputs" / "inventory.csv"
+    before = read_csv(inv_file) if inv_file.is_file() else []
+    write_csv(inv_file, rows, inventory_fields(cfg))
+    replaced = len(note_replaced(project, before, rows))
     roles = Counter(m["role"] for m in manifest)
     rule = ("Channel rule: marker = channel whose metadata matches the configured excitation line, emission "
             "band, dye or channel name (and Leica LUT, if set); if several match, the one channel named by a "
@@ -172,8 +176,15 @@ def inventory(project, log=print, progress=None):
         f"{len(rows)} raw images listed in outputs/inventory.csv; "
         f"{sum(1 for r in rows if r['flags'])} with flags",
         rule,
+        *([f"The file{'s' if replaced != 1 else ''} of {plural(replaced, 'coded image')} hold{'' if replaced != 1 else 's'} another "
+           f"image now than when {'they were' if replaced != 1 else 'it was'} coded, or {'have' if replaced != 1 else 'has'} "
+           f"another name (codes in key/{REPLACED_FILE}, kept from the scorer)."] if replaced else []),
     ])
     log(f"{len(manifest)} files, {len(rows)} raw images. See outputs/manifest.csv and outputs/inventory.csv.")
+    if replaced:
+        log(f"Warning: the file{'s' if replaced != 1 else ''} of {plural(replaced, 'coded image')} hold{'' if replaced != 1 else 's'} "
+            f"another image now than when {'they were' if replaced != 1 else 'it was'} coded, or {'have' if replaced != 1 else 'has'} "
+            "another name. See the Build step before you go on.")
     from .rulecheck import check, named_or_blind
     sorted_by = named_or_blind(project, check(cfg["sources"], rows))
     if sorted_by["genotypes"]:
@@ -772,6 +783,18 @@ def _build(project, reassign, add, log, run):
     cfg = C.load(project)
     C.check(cfg)
     tidy_unfinished_build(project, log)
+    if not add and not reassign and replaced_images(project):
+        # a score belongs to the picture it was given on
+        codes = [r["code"] for r in replaced_images(project)]
+        ns, np_ = replaced_and_locked(project, codes)
+        if ns or np_:
+            raise SystemExit(f"Nothing was changed. The files of {plural(len(codes), 'coded image')} hold other images now than "
+                             "when they were coded, or have other names, and "
+                             + " and ".join(f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in
+                                            ((ns, "already scored"), (np_, "in a second scorer's package")) if k)
+                             + ". A rebuild would put other pictures under those scores. Give the files their old names back, "
+                             "then Scan data again. If the names were wrong, put the right genotype in the rules instead "
+                             "(Project settings, with a reason).")
     marks = {"centre": True, "faint": True, "grainy": True} if reassign or not (project / "key" / "key.csv").is_file() \
         else blind_set_marks(project)
     images, excluded = [], []
@@ -918,11 +941,15 @@ def _build(project, reassign, add, log, run):
             # Sorted order (as on a first build) could swap the letters on the rebuild after a warned change.
             letters = dict(ch["letters"])
         # 1.26.22: channel lines get a warning of their own (channel_warning), which names the codes
-        said = [l for l, k in zip(ch["lines"], ch["kinds"]) if not k.startswith("channels") and k != "ruled"]
+        said = [l for l, k in zip(ch["lines"], ch["kinds"]) if not k.startswith("channels") and k not in ("ruled", "replaced")]
         if not add and said:
             scan_lines = ["Warning: this build changes what was recorded for coded images, because Scan data now reads "
                           f"them differently: {'; '.join(said)}. Scores are unchanged. Compare brightness only "
                           "within the new settings groups."]
+        if not add and ch["replaced"]:       # none of them scored (checked at the start)
+            n = len(ch["replaced"])
+            scan_lines.append(f"Warning: {plural(n, 'coded image')} {'are' if n != 1 else 'is'} built from the image that is in "
+                              f"{'their files' if n != 1 else 'its file'} now, which is another one than before. None was scored.")
         for line in scan_lines:
             log(line)
     key_changes = []          # the old key set aside, the new seed: made once the images are rendered
@@ -1164,6 +1191,7 @@ def _build(project, reassign, add, log, run):
         run["phase"] = "saving"
         shutil.rmtree(previous, ignore_errors=True)
         write_csv(key_file, key_rows)
+        (project / "key" / REPLACED_FILE).unlink(missing_ok=True)      # the key records the files as they are now
     # 1.26.22: the channels each coded image was built from, right after the key. Adding keeps the record of the
     # coded ones; adding to a project without a record starts none (it would cover the new images only, and the
     # coded ones would lose the identity-channel comparison rescan.scan_changes makes without a record)

@@ -807,12 +807,14 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
-              saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, "")):
+              saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
+              replaced=0):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
     counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why.
-    behind: (images, which answers) with saved answers the criteria no longer have."""
+    behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
+    another image now than when they were coded."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -850,6 +852,10 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
             for (why, when), n in sorted(late_excluded.items())) if late_excluded else "")
         + kept_below_minimum(project, cfg, key_rows)
         + genotype_change_phrase(genotype_changes, first_unblinding)
+        + (f". [The file{'s' if replaced != 1 else ''} of {replaced} coded image{'s' if replaced != 1 else ''} "
+           f"hold{'' if replaced != 1 else 's'} another image now than when {'they were' if replaced != 1 else 'it was'} coded, or "
+           f"{'have' if replaced != 1 else 'has'} another name (summary.txt names them): check their genotypes before you "
+           "report these results]" if replaced else "")
         + f". On {coded_date(project)}, "
         f"{who('coded_by', '[name]')} assigned every included image a random code; the key linking codes to "
         "files and genotypes was kept in a separate folder that the scoring software does not read. "

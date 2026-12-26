@@ -292,10 +292,13 @@ def results_summary(p, scored, coded):
         return None
     # scores saved after the genotypes were revealed are in these numbers: the card says so, as summary.txt does
     try:
-        late = sum(r.get("score_saved_after_unblinding") == "yes" for r in _csv_rows(out / "merged.csv"))
+        merged = _csv_rows(out / "merged.csv")
     except OSError:
-        late = 0
-    return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late} if pen else None
+        merged = []
+    late = sum(r.get("score_saved_after_unblinding") == "yes" for r in merged)
+    moved = sum(r.get("file_holds_another_image_now") == "yes" and not r.get("repeat_of") for r in merged)
+    return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
+            "files_changed": moved} if pen else None
 
 
 # ------------------------------------------------------------------ background steps

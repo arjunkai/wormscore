@@ -14,8 +14,14 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   "missing" dropped out of the affected ones when "missing" became "off". Genotypes with such an animal now get no percentage
   and no test, and the Results card, `summary.txt`, `log.md` and the Methods draft name the answers. Changing the criteria back,
   or scoring those images again, brings the numbers back.
+- **Image files that swapped names, were replaced or were renamed after the build are noticed**, at the next Scan data, by
+  the checksum of each image's pixels. A .lif that only got more images is not one of them. Two mislabelled files that were
+  swapped kept their old genotypes, and a rebuild put each other's picture under the saved scores. The Build step now gives
+  their number (never which ones), a rebuild stops when one of them is scored or in a second scorer's package, and Unblind
+  names them in `summary.txt`, on the Results card and in the Methods draft.
 - **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
-  percentages were too low, so Unblind again.
+  percentages were too low, so Unblind again. Projects where an image file was renamed or replaced after the build: Scan data
+  again, then read the Build step before you rebuild.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

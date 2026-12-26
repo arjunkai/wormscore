@@ -1,0 +1,168 @@
+"""Image files that swapped names, were replaced or were renamed after the blind set was built are noticed.
+
+Two mislabelled files that swapped names after scoring kept their old genotypes, and a rebuild that keeps the codes put
+each other's picture under the saved scores. No step said a word."""
+import hashlib
+import json
+
+import pytest
+import tifffile
+
+from wormscore import editconfig as E
+from wormscore.files import read_csv
+from wormscore.home import project_status
+from wormscore.pipeline import inventory, prepare
+from wormscore.rescan import REPLACED_FILE, note_replaced, replaced_images, scan_changes
+from wormscore.unblind import unblind
+from test_answers_left_behind import penetrance, score_as_seen
+
+quiet = lambda *a, **k: None
+
+
+def data(project):
+    from wormscore import config as C
+    from pathlib import Path
+    return Path(C.load(project)["sources"][0]["path"])
+
+
+@pytest.fixture
+def own_files(fresh_project, tmp_path):
+    """The project with image files of its own (the session's demo files are shared), scanned and built on them."""
+    import shutil
+    mine = tmp_path / "images"
+    shutil.copytree(data(fresh_project), mine)
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["sources"][0].update(path=str(mine), original_path=str(mine))
+    f.write_text(json.dumps(c), encoding="utf-8")
+    inventory(fresh_project, log=quiet)
+    prepare(fresh_project, reassign=True, log=quiet)
+    return fresh_project
+
+
+def swap(a, b):
+    t = a.with_name("t.tif")
+    a.rename(t)
+    b.rename(a)
+    t.rename(b)
+
+
+def picture(project, code):
+    return hashlib.sha256((project / "blind" / code / "mip.png").read_bytes()).hexdigest()
+
+
+def code_of(project, name):
+    return next(r["code"] for r in read_csv(project / "key" / "key.csv") if r["file"] == name)
+
+
+def test_two_files_that_swapped_names_after_scoring(own_files):
+    p = own_files
+    score_as_seen(p)
+    unblind(p, finished=True, log=quiet)
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    codes = {code_of(p, a.name), code_of(p, b.name)}
+    pictures, key = {c: picture(p, c) for c in codes}, (p / "key" / "key.csv").read_bytes()
+    before = (p / "log.md").read_text(encoding="utf-8")
+    swap(a, b)
+    heard = []
+    inventory(p, log=heard.append)
+    assert any("the files of 2 coded images hold another image now" in x for x in heard)
+    (line,) = project_status(p)["scan_changes"]
+    assert "2 of them are already scored: a rebuild would put other pictures under those scores, so it stops" in line
+    said = line + "".join(heard) + (p / "log.md").read_text(encoding="utf-8")[len(before):]
+    assert not any(x in said for x in (*codes, "demo_control_01", "demo_mutant_01"))       # which ones would tell their genotype
+    with pytest.raises(SystemExit, match="Nothing was changed. The files of 2 coded images hold other images now"):
+        prepare(p, log=quiet)
+    assert {c: picture(p, c) for c in codes} == pictures and (p / "key" / "key.csv").read_bytes() == key
+    out = unblind(p, finished=True, log=quiet)
+    summary = (out / "summary.txt").read_text(encoding="utf-8")
+    assert f"{code_of(p, a.name)} was made from {a.name}, and that image is now {b.name}" in summary
+    assert {r["code"] for r in read_csv(out / "merged.csv") if r["file_holds_another_image_now"] == "yes"} == codes
+    assert "[The files of 2 coded images hold another image now" in (out / "methods_text.md").read_text(encoding="utf-8")
+    assert project_status(p)["results"]["files_changed"] == 2
+
+    # the way out the message gives: the old names back, and the right genotypes in the rules, with a reason
+    swap(a, b)
+    inventory(p, log=quiet)
+    assert project_status(p)["scan_changes"] == [] and not (p / "key" / REPLACED_FILE).exists()
+    cur = E.current(p)
+    sources = [dict(s, **{"from": i}) for i, s in enumerate(cur["sources"])]
+    sources[0]["genotypes"] = [{"match": "*control_01*", "genotype": "mutant"}, {"match": "*mutant_01*", "genotype": "control"},
+                               *sources[0]["genotypes"]]
+    E.save(p, {"project_name": cur["project_name"], "sources": sources, "folders_reason": "two files were mislabelled"})
+    unblind(p, finished=True, log=quiet)
+    got = {g: (r["animals_any_affected"], r["animals"]) for g, r in penetrance(p).items()}
+    assert got == {"control": ("1", "3"), "mutant": ("2", "3")}
+    assert "file_holds_another_image_now" not in read_csv(out / "merged.csv")[0]
+
+
+def test_before_the_first_score_a_rebuild_uses_the_files_as_they_are(own_files):
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    ca, cb = code_of(p, a.name), code_of(p, b.name)
+    was = picture(p, ca), picture(p, cb)
+    swap(a, b)
+    inventory(p, log=quiet)
+    (line,) = project_status(p)["scan_changes"]
+    assert line.endswith("Rebuild, keeping the current codes, to use it.")
+    heard = []
+    prepare(p, log=heard.append)
+    assert any("2 coded images are built from the image that is in their files now" in x for x in heard)
+    assert (picture(p, cb), picture(p, ca)) == was and not (p / "key" / REPLACED_FILE).exists()
+
+
+def test_one_file_that_got_another_name_is_noticed_and_said_in_the_singular(own_files):
+    p = own_files
+    score_as_seen(p)
+    f = data(p) / "demo_control_02.ome.tif"
+    f.rename(f.with_name("demo_mutant_09.ome.tif"))
+    inventory(p, log=quiet)
+    (one,) = replaced_images(p)
+    assert one["place_is"] == "empty" and one["coded_image_is_now"].startswith("demo_mutant_09.ome.tif")
+    assert any(x.startswith("The file of 1 coded image holds another image now than when it was coded, or has another name")
+               and "1 of them is already scored" in x for x in project_status(p)["scan_changes"])
+    summary = (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")
+    assert "the file of 1 coded image holds another image now" in summary and "that image is now demo_mutant_09.ome.tif" in summary
+
+
+def test_the_same_image_saved_again_is_not_another_image(own_files):
+    f = data(own_files) / "demo_control_01.ome.tif"
+    with tifffile.TiffFile(f) as t:
+        stack, meta = t.asarray(), t.ome_metadata
+    before = f.read_bytes()
+    tifffile.imwrite(f, stack, photometric="minisblack", description=meta.encode(), compression="zlib", metadata=None)
+    assert f.read_bytes() != before
+    inventory(own_files, log=quiet)
+    assert replaced_images(own_files) == [] and scan_changes(own_files)["replaced"] == []
+
+
+def row(**more):
+    return {"local_path": "a.lif", "location_in_file": "Series001", "relative_path": "a.lif", "file_sha256": "one",
+            "pixel_sha256": "p1", **more}
+
+
+@pytest.mark.parametrize("before, rows, found", [
+    # a .lif that got more images: another file checksum, the same pixels at each place
+    ([row()], [row(file_sha256="two"), row(file_sha256="two", location_in_file="Series002", pixel_sha256="p2")], 0),
+    # the images of a .lif in another order: another image at the place
+    ([row()], [row(file_sha256="two", pixel_sha256="p2"), row(file_sha256="two", location_in_file="Series002")], 1),
+    # the coded pixels are not known (an earlier scan is gone): told by the file's checksum only for a file of one image
+    ([], [row(file_sha256="two", pixel_sha256="p2")], 1),
+    ([], [row(file_sha256="two", pixel_sha256="p2"), row(file_sha256="two", location_in_file="Series002", pixel_sha256="p3")], 0),
+    # not there, and not found under another name (a drive that is not connected): not this message's business
+    ([row()], [], 0),
+    # pixels that cannot be read now
+    ([row()], [row(file_sha256="two", pixel_sha256="")], 0),
+])
+def test_what_counts_as_another_image(tmp_path, before, rows, found):
+    (tmp_path / "key").mkdir()
+    (tmp_path / "key" / "key.csv").write_text("code,local_path,location_in_file,file_sha256,repeat_of\n"
+                                              "W0001,a.lif,Series001,one,\nW0002,a.lif,Series001,one,W0001\n", encoding="utf-8")
+    assert len(note_replaced(tmp_path, before, rows)) == found == len(replaced_images(tmp_path))
+    if found and before:        # the next scan still knows what was coded, and forgets it once it is back
+        assert len(note_replaced(tmp_path, rows, rows)) == 1
+        assert note_replaced(tmp_path, rows, [row()]) == [] and not (tmp_path / "key" / REPLACED_FILE).exists()
+
+
+def test_a_project_without_a_key_has_none(tmp_path):
+    assert note_replaced(tmp_path, [], [row()]) == [] and replaced_images(tmp_path) == []
