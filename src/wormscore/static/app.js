@@ -1553,7 +1553,8 @@ function nextUnscored() {
 // Ctrl+Enter on the Outline tab: what is not saved is saved, on both tabs, then the next unscored image opens.
 async function saveAllAndNext() {
   const code = st.code;
-  if (st.roisDirty || st.finding) await (st.roisSaving || $("#saveRois").onclick());
+  if (st.finding && await st.finding.done === false) return;      // no cell stands out there: the message is read, as with Next image
+  if (st.roisDirty) await (st.roisSaving || $("#saveRois").onclick());
   if (st.code !== code || st.roisDirty) return;       // not saved: the message says why
   if (st.formDirty) {
     setTab("score");

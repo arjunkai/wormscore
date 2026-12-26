@@ -158,6 +158,31 @@ def test_ctrl_enter_on_the_outline_tab_saves_and_goes_on(chromium, fresh_project
         page.close()
 
 
+def test_ctrl_enter_waits_for_a_cell_that_was_clicked(chromium, fresh_project):  # noqa: F811
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url)
+        fill(page)
+        save_score(page)
+        page.locator("[data-tool=cell]").click()
+        held = []
+        page.route("**/cell", lambda r: held.append(r))
+        middle = page.evaluate("() => { const r = cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+        for region in (None, {"type": "polygon", "points": [[50, 50], [62, 50], [62, 62], [50, 62]], "source": "click"}):
+            page.mouse.click(*middle)
+            page.wait_for_function("!!st.finding")
+            page.keyboard.press("Control+Enter")
+            page.wait_for_timeout(100)
+            assert page.evaluate("st.code") == "W0001" and len(held) == 1
+            held.pop().fulfill(json={"ok": True, "region": region})
+            if not region:                       # nothing was found: it stays and says so, and saves nothing
+                page.wait_for_function("document.querySelector('#roiMsg').textContent.startsWith('No cell stands out there.')")
+                page.wait_for_timeout(200)
+                assert page.evaluate("st.code") == "W0001" and srv.project.load("rois.json", {}) == {}
+        at(page, "W0002")
+        assert [r["source"] for r in srv.project.load("rois.json", {})["W0001"]] == ["click"]
+        page.close()
+
+
 def test_ctrl_enter_on_the_outline_tab_after_the_last_image(chromium, fresh_project):  # noqa: F811
     score_as_seen(fresh_project)
     with serving(fresh_project) as (_, url):
