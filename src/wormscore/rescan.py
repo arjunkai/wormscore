@@ -211,7 +211,7 @@ def replaced_images(project):
     return read_csv(f) if f.is_file() else []
 
 
-def blind(project):
+def scored_blind(project):
     """Whether the project is scored blind now. Then no line may change with which image was just scored: "1 of them is already
     scored" came up on the Build card on saving an image, so that code was the one whose file had been replaced."""
     from .browse import browse_state
@@ -222,7 +222,7 @@ def held_by(project, codes):
     """What a rebuild would put other pictures under, of these codes: "1 of them is already scored", "" for nothing. While the
     project is scored blind only that scoring has begun, or that a second scorer has a package, whichever images it is."""
     scored, packaged = locked_codes(project)
-    if blind(project):
+    if scored_blind(project):
         return "scoring has begun" if scored else "a second scorer has a package" if packaged else ""
     return " and ".join(f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in (
         (len(set(codes) & scored), "already scored"), (len(set(codes) & packaged), "in a second scorer's package")) if k)
@@ -564,7 +564,7 @@ def scan_change_lines(project, changes):
             ns, np_ = len(codes & scored), len(codes & packaged)
             step = steps["rebuild"]
             one = len(codes) == 1
-            if blind(project):
+            if scored_blind(project):
                 ns, np_ = 0, 0
                 step += (" Images already scored could look different then." if scored else "") + (
                     " A second scorer's package could then no longer be imported." if packaged else "") + (

@@ -863,7 +863,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               form_changes=(), late_excluded=None, after_unblinding=(0, "", ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0, new_names=None):
+              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0, new_names=None, scored_on=()):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later.
@@ -872,8 +872,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
     behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
     another image now than when they were coded. outlined_late: (codes, in words) outlined, or whose outlines were changed,
     after the genotypes were first revealed. other_channel: (codes, in words, channel) whose outlines were measured on another
-    channel than the reporter the blind set was last built with. no_neuron: (codes, in words, names) with outlines of a neuron
-    the criteria do not have."""
+    channel than the reporter the blind set was last built with; scored_on: the same for scores. no_neuron: (codes, in words,
+    names) with outlines of a neuron the criteria do not have."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -938,6 +938,9 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
            f"{'their' if after_unblinding[0] != 1 else 'its'} score changed, after the genotypes were first revealed on "
            f"{after_unblinding[1]}; those scores were not blind (merged.csv, column score_saved_after_unblinding). "
            "Say so, and report them separately.]" if after_unblinding[0] else "")
+        + "".join(f" [{said} {'were' if n != 1 else 'was'} scored while the {channel} channel was shown, before the reporter was changed and "
+                  f"the blind set was built again (merged.csv, column calls_given_on). Say so, and report {'them' if n != 1 else 'it'} separately.]"
+                  for n, said, channel in scored_on)
         + results_rest_on(n_included, counted, left_out, unusable_reasons, late_excluded),
         "",
         "**Measurement.** "

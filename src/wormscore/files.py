@@ -211,6 +211,7 @@ FIRST_SCORE_TITLE = "first score: score form locked"
 REVEALED_LOG = "Genotypes revealed at "
 OUTLINED_LATE = "outlined_after_unblinding.json"      # in scoring/, only when there are any: {code: when}
 OTHER_CHANNEL = "outlines_measured_on.json"      # in scoring/, only when a rebuild changed the reporter: {code: the reporter then}
+CALLS_ON = "calls_given_on.json"                 # the same for the scores
 
 
 def first_revealed(project):

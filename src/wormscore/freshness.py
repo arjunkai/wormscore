@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from .config import DEFAULTS
-from .files import read_csv
+from .files import CALLS_ON, read_csv
 
 MADE_FROM = "made_from.json"
 BLEED = "bleed-through measurement"            # in the Methods draft only: no result is made from it
@@ -79,7 +79,7 @@ def made_from(project, cfg):
                 [[s.get("name"), s.get("exclude", [])] for s in cfg["sources"]]]
     others = sorted((p / "scorers").glob("*/scoring/scores.csv")) if (p / "scorers").is_dir() else []
     bleed = _bleed(p)
-    return {"scores": _scores(p / "scoring" / "scores.csv"),
+    return {"scores": _scores(p / "scoring" / "scores.csv") + _file(p / "scoring" / CALLS_ON),    # scored again on the reporter there is now
             "outlines": _file(p / "scoring" / "roi_measurements.csv"),
             "genotypes": _genotypes(read_csv(key) if key.is_file() else []),
             "criteria or analysis settings": _sha(json.dumps(settings, sort_keys=True).encode()),

@@ -15,7 +15,7 @@ from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import (OTHER_CHANNEL, OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
+from .files import (CALLS_ON, OTHER_CHANNEL, OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
                     recorded, refuse_if_open, saved_after, unsaved_changes, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
@@ -311,8 +311,9 @@ def _unblind(project, out, finished, anyway, log):
     after_unblinding = sorted(c for c, s in scores.items() if c in key and saved_after(s.get("saved"), revealed))
     f = project / "scoring" / OUTLINED_LATE              # outlines drawn, changed or removed since then
     outlined_late = sorted(c for c in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}) if c in key)
-    f = project / "scoring" / OTHER_CHANNEL              # outlines measured on the reporter before the last rebuild
-    other_channel = {c: v for c, v in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}).items() if c in key}
+    # outlines measured, and scores given, on the reporter before the last rebuild
+    other_channel, scored_on = ({c: v for c, v in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}).items() if c in key}
+                                for f in (project / "scoring" / n for n in (OTHER_CHANNEL, CALLS_ON)))
     rois = defaultdict(dict)
     for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
@@ -365,6 +366,9 @@ def _unblind(project, out, finished, anyway, log):
     if other_channel:
         for r in rows:
             r["outlines_measured_on"] = other_channel.get(r["code"], "")
+    if scored_on:
+        for r in rows:
+            r["calls_given_on"] = scored_on.get(r["code"], "")
     if no_neuron:
         for r in rows:
             r["outlines_of_no_neuron"] = "; ".join(no_neuron.get(r["code"], ()))
@@ -419,6 +423,11 @@ def _unblind(project, out, finished, anyway, log):
                      f"Project settings ({methods.markers_said(methods._markers_of(cfg))}): the blind set was not built again after they "
                      "were changed. The Methods draft describes what was shown. To use the new markers, run Scan data, rebuild "
                      "keeping the codes, and unblind again.")
+    for channel in sorted(set(scored_on.values())):
+        mine = sorted(c for c, v in scored_on.items() if v == channel)
+        lines.append(f"WARNING: {images_said(mine, key)} {'were' if len(mine) != 1 else 'was'} scored while {channel} was shown, the reporter before "
+                     f"the blind set was built again: {', '.join(mine)}. They are counted below with the ones scored on {cfg['marker']['label']} "
+                     "(merged.csv, calls_given_on). Report them apart. Scores given from now on are not blind.")
     for channel in sorted(set(other_channel.values())):
         mine = sorted(c for c, v in other_channel.items() if v == channel)
         lines.append(f"WARNING: the outlines of {images_said(mine, key)} were measured on {channel}, the reporter before the "
@@ -928,8 +937,9 @@ def _unblind(project, out, finished, anyway, log):
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
         counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable),
         behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced), outlined_late=(len(outlined_late), images_said(outlined_late, key)),
-        other_channel=sorted((len(mine), images_said(mine, key), channel) for channel in set(other_channel.values())
-                             for mine in [[c for c, v in other_channel.items() if v == channel]]),
+        **{name: sorted((len(mine), images_said(mine, key), channel) for channel in set(on.values())
+                        for mine in [[c for c, v in on.items() if v == channel]])
+           for name, on in (("other_channel", other_channel), ("scored_on", scored_on))},
         no_neuron=(len(no_neuron), images_said(no_neuron, key), no_names)),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -953,6 +963,7 @@ def _unblind(project, out, finished, anyway, log):
            f"{methods.markers_said(methods._markers_of(cfg))}."] if built_with else []),
         *([f"{images_said(other_channel, key)} with outlines measured on the reporter before the last build "
            "(merged.csv, outlines_measured_on)."] if other_channel else []),
+        *([f"{images_said(scored_on, key)} scored while another reporter was shown (merged.csv, calls_given_on)."] if scored_on else []),
         *([f"{images_said(no_neuron, key)} with outlines named {no_names}, which the scoring criteria do not have: not in the "
            "results (merged.csv, outlines_of_no_neuron)."] if no_neuron else []),
         *([f"{images_said(outlined_late, key)} with cells outlined, or outlines changed, after the first unblinding "

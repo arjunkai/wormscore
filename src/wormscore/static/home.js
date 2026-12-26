@@ -386,6 +386,8 @@ function resultsCard(p) {
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     r.outlines_left ? warnNote(`${plural(r.outlines_left, "image")} ${r.outlines_left === 1 ? "has" : "have"} outlines named ${listed(r.outlines_named)}, `
       + "and the scoring criteria have no such neuron, so their brightness is not in the results. summary.txt says what to do if you only renamed it.") : null,
+    ...(r.scored_on || []).map(([reporter, n]) => warnNote(`${plural(n, "image")} ${n === 1 ? "was" : "were"} scored while ${reporter} was shown, the reporter `
+      + `before the blind set was built again. ${n === 1 ? "It counts" : "They count"} here with the others. summary.txt names ${n === 1 ? "it" : "them"}.`)),
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
     h("table", { class: "r-table" },
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),

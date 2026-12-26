@@ -1224,9 +1224,10 @@ This one stops the tests and takes the percentages out:
 
 The markers named in the Methods draft (the reporter, the identity channel, and where the suggested cells came from) are the ones
 Build wrote to `log.md`, because those are what the scorer saw. When `config.json` names others, the summary warns. A rebuild that
-gives a coded image another reporter channel leaves the outlines' numbers as they were measured, on the channel before it; those
-images are listed in `scoring/outlines_measured_on.json` until their outlines are saved again, and marked in merged.csv
-(`outlines_measured_on`).
+gives a coded image another reporter channel leaves its calls and its outlines' numbers as they were, made on the channel before it.
+Those images are listed in `scoring/calls_given_on.json` until they are scored again and in `scoring/outlines_measured_on.json` until
+their outlines are saved again, or until a rebuild gives them that channel back. merged.csv marks them (`calls_given_on`,
+`outlines_measured_on`), and the summary and the Methods draft name them. They stay in every table and test.
 
 A saved call belongs to a place in the list of neurons (`n1_call`), a saved outline to a neuron's name. When the list changes after
 scoring began, both stay with the neuron. The outlines of a renamed neuron get the new name. The calls of a neuron that moves, also

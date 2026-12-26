@@ -1,7 +1,8 @@
 """The results describe the markers the images were built and shown with, not the ones chosen since.
 
 A marker chosen in Project settings and never built with was described in the Methods draft as shown during scoring; and
-after a rebuild with another reporter the outlines' brightness was still the old channel's, without a word."""
+after a rebuild with another reporter the outlines' brightness was still the old channel's, and the calls had been given on
+it, without a word."""
 import json
 import shutil
 
@@ -11,6 +12,7 @@ from wormscore import editconfig as E
 from wormscore import methods
 from wormscore.demo import make_demo
 from wormscore.files import read_csv
+from wormscore.home import project_status
 from wormscore.pipeline import inventory, prepare
 from wormscore.server import Project
 from wormscore.unblind import unblind
@@ -89,6 +91,105 @@ def test_outlines_measured_on_the_reporter_before_a_rebuild_are_named(project):
     assert {r["code"] for r in read_csv(out / "merged.csv") if r["outlines_measured_on"]} == {repeat["code"]}
     p.save_rois(repeat["code"], [circle()])
     assert "outlines_measured_on" not in read_csv(unblind(project, finished=True, log=quiet) / "merged.csv")[0]
+
+
+def reporter(project, name, heard=quiet):
+    """Another reporter, scanned and built with, keeping the codes."""
+    E.save(project, body(project, reporter=name, unlock_reason="the other channel"))
+    inventory(project, log=quiet)
+    prepare(project, log=heard)
+
+
+def score_again(project, codes):
+    p = Project(project)
+    for c in codes:
+        p.save_score(c, dict(p.load("scores.json", {})[c]))
+
+
+def given_on(out):
+    """{code: the reporter its calls were given on}, as merged.csv marks them."""
+    return {r["code"]: r["calls_given_on"] for r in read_csv(out / "merged.csv") if r.get("calls_given_on")}
+
+
+def test_calls_given_while_another_reporter_was_shown_are_named(project):
+    """All images scored on GFP, then half of them again on mCherry: both halves stood in one table and one test, and nothing said so."""
+    score_as_seen(project)
+    before = unblind(project, finished=True, log=quiet)
+    shares, codes = (before / "penetrance.csv").read_bytes(), [r["code"] for r in read_csv(project / "key" / "key.csv")]
+    assert not given_on(before)
+    heard = []
+    reporter(project, "mCherry", heard.append)
+    said = f"Warning: {len(codes)} images were scored while GFP was shown, the reporter before this build."
+    assert any(x.startswith(said) for x in heard) and said in text(project, "log.md")
+    again, left = codes[:4], codes[4:]
+    score_again(project, again)
+    out = unblind(project, finished=True, log=quiet)
+    assert given_on(out) == {c: "GFP" for c in left} and (out / "penetrance.csv").read_bytes() == shares
+    repeats = [c for c in left if next(r for r in read_csv(project / "key" / "key.csv") if r["code"] == c).get("repeat_of")]
+    images = len(left) - len(repeats)
+    who = f"{images} image{'s' if images != 1 else ''}" + (f" and {len(repeats)} hidden repeat{'s' if len(repeats) != 1 else ''}" if repeats else "")
+    assert f"WARNING: {who} {'were' if len(left) != 1 else 'was'} scored while GFP was shown, the reporter before the blind set was built again: " \
+           f"{', '.join(left)}." in text(out, "summary.txt")
+    assert f"[{who} {'were' if len(left) != 1 else 'was'} scored while the GFP channel was shown, before the reporter was changed" in text(out, "methods_text.md")
+    assert f"{who} scored while another reporter was shown (merged.csv, calls_given_on)." in text(project, "log.md")
+    assert project_status(project)["results"]["scored_on"] == [["GFP", images]] and project_status(project)["results_changed"] == []
+    score_again(project, left)                       # looked at on the reporter there is now, with the same answers
+    assert project_status(project)["results_changed"] == ["scores"]
+    out = unblind(project, finished=True, log=quiet)
+    assert "calls_given_on" not in read_csv(out / "merged.csv")[0] and "was shown" not in text(out, "summary.txt") + text(out, "methods_text.md")
+    assert project_status(project)["results"]["scored_on"] == []
+
+
+def test_a_reporter_that_was_changed_and_changed_back(project):
+    """What was made on GFP is on the reporter there is: it said that the brightness is "GFP's, not GFP's"."""
+    score_as_seen(project)
+    p, codes = Project(project), [r["code"] for r in read_csv(project / "key" / "key.csv")]
+    for c in codes[:3]:
+        p.save_rois(c, [circle()])
+    reporter(project, "mCherry")
+    score_again(project, codes[:2])                  # one image scored, and one outlined, on mCherry
+    Project(project).save_rois(codes[2], [circle()])
+    heard = []
+    reporter(project, "GFP", heard.append)
+    assert [x for x in heard if "the reporter before this build" in x] == [
+        "Warning: 2 images were scored while mCherry was shown, the reporter before this build. That stays so until they are scored again; unblinding says which.",
+        "Warning: the outlines of 1 image were measured on mCherry, the reporter before this build. They stay so until they are saved again; "
+        "unblinding says which."]
+    out = unblind(project, finished=True, log=quiet)
+    marked = read_csv(out / "merged.csv")
+    assert given_on(out) == {c: "mCherry" for c in codes[:2]} and {r["code"]: r["outlines_measured_on"] for r in marked if r["outlines_measured_on"]} \
+        == {codes[2]: "mCherry"}
+    assert "GFP's, not GFP's" not in text(out, "summary.txt") and "measured on the GFP channel" not in text(out, "methods_text.md")
+    # nothing was made while mCherry was shown: nothing to say
+    score_again(project, codes[:2])
+    Project(project).save_rois(codes[2], [circle()])
+    reporter(project, "mCherry")
+    reporter(project, "GFP")
+    first = read_csv(unblind(project, finished=True, log=quiet) / "merged.csv")[0]
+    assert not {"calls_given_on", "outlines_measured_on"} & set(first)
+
+
+def test_a_newer_reading_of_some_images_does_not_tell_which_was_scored(project):
+    """A reading changes for the images of one microscope. How many of them are scored would tell that the one just scored is one."""
+    from test_channel_record import swap_reporter_and_identity
+    codes = [r["code"] for r in read_csv(project / "key" / "key.csv") if not r.get("repeat_of")]
+    f = project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    f.write_text(json.dumps({**c, "identity": {"preset": "mCherry"}}), encoding="utf-8")
+    inventory(project, log=quiet)
+    prepare(project, log=quiet)
+    said = []
+    for i, scored in enumerate((codes[0], codes[1])):          # the same rebuild after one image was scored: a changed one, or another
+        shutil.copytree(project, there := project.with_name(f"p{i}"))
+        Project(there).save_score(scored, {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "n1_call": "normal",
+                                           "n2_call": "normal", "flag_answers": {}, "notes": ""})
+        swap_reporter_and_identity(there, codes[0])
+        heard = []
+        prepare(there, log=heard.append)
+        said.append([x for x in heard if x.startswith("Warning")])
+        out = unblind(there, finished=True, anyway=True, log=quiet)
+        assert given_on(out) == ({codes[0]: "GFP"} if i == 0 else {})
+    assert said[0] == said[1] and any("other channels than before" in x for x in said[0])
 
 
 def build(title, reporter="GFP", identity=None):

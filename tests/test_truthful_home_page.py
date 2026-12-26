@@ -113,6 +113,11 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
     assert "6 images have outlines named Neuron 1 and Neuron 2, and the scoring criteria have no such neuron, so their brightness is not in " \
            "the results. summary.txt says what to do if you only renamed it." in shown_with(page, outlines_left=6, outlines_named=["Neuron 1", "Neuron 2"])
     assert "1 image has outlines named Neuron 2, and the" in shown_with(page, outlines_left=1, outlines_named=["Neuron 2"])
+    # scored on the reporter there was before a rebuild
+    assert "5 images were scored while GFP was shown, the reporter before the blind set was built again. They count here with the others. " \
+           "summary.txt names them." in shown_with(page, scored_on=[["GFP", 5]])
+    assert "1 image was scored while GFP was shown, the reporter before the blind set was built again. It counts here with the others. " \
+           "summary.txt names it." in shown_with(page, scored_on=[["GFP", 1]])
 
 
 # ---------------------------------------------------------------- a genotype renamed after scoring began

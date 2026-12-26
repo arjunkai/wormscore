@@ -18,7 +18,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import DRAFTS, OTHER_CHANNEL, OUTLINED_LATE, bytes_of, differs_from_saved, patiently, text_of
+from .files import CALLS_ON, DRAFTS, OTHER_CHANNEL, OUTLINED_LATE, bytes_of, differs_from_saved, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -480,7 +480,14 @@ class Project:
             if new:
                 w.writeheader()
             w.writerow(score_row(code, body))
+        self.on_this_reporter(CALLS_ON, code)
         return body["saved"]
+
+    def on_this_reporter(self, name, code):
+        """Takes a code off the list of those scored, or measured, on the reporter before the last rebuild."""
+        other = self.load(name, {})
+        if other.pop(code, None):
+            self.save(name, other)
 
     def measure_rois(self, code, rois):
         import io
@@ -569,9 +576,7 @@ class Project:
             w.writeheader()
             for c in sorted(meas):
                 w.writerows(meas[c])
-        other = self.load(OTHER_CHANNEL, {})       # measured on the reporter there is now
-        if other.pop(code, None):
-            self.save(OTHER_CHANNEL, other)
+        self.on_this_reporter(OTHER_CHANNEL, code)
 
 
 def make_handler(project):

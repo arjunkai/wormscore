@@ -33,8 +33,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **The Methods draft describes the markers the images were built with.** An identity channel chosen in Project settings, with
   no new build after it, was described as shown during scoring, and images without it as left out. Unblind now says when the
   settings name other markers than the build used.
-- **Outlines measured before the reporter was changed are named** when the blind set was built again: their brightness stays the
-  old channel's until they are saved again. `summary.txt`, `merged.csv` (`outlines_measured_on`), `log.md` and the draft say so.
+- **What was made before the reporter was changed is named** when the blind set was built again. Images scored on the old channel
+  stood in one table and one test with the ones scored on the new one, without a word, and the brightness of outlines stays the old
+  channel's until they are saved again. `summary.txt`, `merged.csv` (`calls_given_on`, `outlines_measured_on`), `log.md` and the draft
+  say so, and the Results card for the scores. No number changes.
 - **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
   the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
 - **A neuron you rename or move after scoring keeps its calls and outlines.** Calls are saved by the neuron's place in the list and
@@ -89,8 +91,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   between two images. A project first unblinded by an earlier version keeps that first Unblind to the minute: if you changed a
   score within it, say so yourself. Outlines changed after Unblind with an earlier version cannot be told from the others: say so
   if there are any. Projects whose markers were changed after the build: Unblind again for a true draft; if the reporter changed
-  after cells were outlined, and an earlier version rebuilt the set, save those outlines again. If you changed answers and did not
-  press Save, the images are marked now: open them, then save or put the answers back. If you renamed a neuron after its cells
+  after images were scored or outlined, and an earlier version rebuilt the set, nothing marks them: score them and save their
+  outlines again, or say so (merged.csv has the time of each score, `log.md` that of the rebuild). If you changed answers and did
+  not press Save, the images are marked now: open them, then save or put the answers back. If you renamed a neuron after its cells
   were outlined, Unblind again: summary.txt says how its outlines come back. If you moved a neuron in the list after scoring
   began, took one out from between others, or took the last one out and added another one, calls count for another neuron: put the
   old list back (`log.md` has it), save, and Unblind again. Images you scored since are put right too. You can then make the
