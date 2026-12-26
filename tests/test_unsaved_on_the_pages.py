@@ -27,6 +27,11 @@ def test_the_list_marks_an_image_with_changes_that_were_not_saved(chromium, fres
         assert abs(row.bounding_box()["height"] - others) < 1                                # on one line, as every other row
         assert "6 of 6 scored · 1 with changes not saved · cells outlined on 0" == page.locator("#progText").inner_text()
         looks_right(page, "an image with changes that were not saved")
+        for width in (1000, 760):                           # under the code where both do not fit; the list never scrolls sideways
+            page.set_viewport_size({"width": width, "height": 700})
+            assert page.evaluate("(() => { const n = document.querySelector('#list'); return n.scrollWidth - n.clientWidth; })()") <= 0, width
+            assert row.locator(".flagmark").bounding_box()["y"] > row.locator(".dot").bounding_box()["y"] + 8
+        page.set_viewport_size({"width": 1536, "height": 785})
         page.reload()                                       # the same after a reload, from the server's list
         page.wait_for_function("typeof st !== 'undefined' && st.code && st.drawn && !st.loading")
         assert row.inner_text().split() == ["W0001", "unsaved"]

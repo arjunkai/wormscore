@@ -554,7 +554,7 @@ function renderList() {
       title: said, onclick: () => openWorm(w.code) },
       h("span", { class: w.scored ? "dot done" : w.draft ? "dot draft" : "dot", "aria-hidden": "true" }), w.code,
       w.unanswered_flags ? h("span", { class: "flagmark", title: "questions to confirm" }, `${w.unanswered_flags}?`) : null,
-      changed ? h("span", { class: "flagmark" }, "unsaved") : null);
+      changed ? h("span", { class: "flagmark late" }, "unsaved") : null);
   }));
   keep();
   // A new image opened (Next, Ctrl+Enter, the N key) is scrolled into view in a long list; a list
