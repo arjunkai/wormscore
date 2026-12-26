@@ -5,6 +5,7 @@ carries the original path, local copy, location in file and checksum of its imag
 and writes a summary, results tables and Fisher's exact tests (see stats.py). It never
 classifies a cell; every call in these tables is the scorer's.
 """
+import datetime as dt
 import json
 import os
 import shutil
@@ -14,7 +15,8 @@ from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import append_log, local_time, patiently, plural, read_csv, recorded, refuse_if_open, write_csv  # noqa: F401  (recorded re-exported)
+from .files import (REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
+                    recorded, refuse_if_open, saved_after, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
 
@@ -90,6 +92,10 @@ def rule_added(project, history, source, match, earlier):
 
     def at(when, title):
         upto = [r for r in recs if r[0] <= when]
+        # log times are to the minute: within it the log's own order decides, and what stands after that moment's
+        # section came after it (a rule added in the minute after Unblind read as added before)
+        there = next((i for i, r in enumerate(upto) if r[0] == when and r[1].startswith(title)), None)
+        upto = upto if there is None else upto[:there + 1]
         if upto and has(upto[-1]):
             return "before"
         if upto and upto[-1][1].startswith(title):     # recorded at that moment, without the rule
@@ -294,8 +300,8 @@ def _unblind(project, out, finished, anyway, log):
         raise SystemExit(f"Only {len(scores)} images scored; {C.minimum_said(project, need, len(key))} before "
                          "comparing calls to numbers. Use --anyway to override (recorded in the log).")
     # 1.26.4: scores saved or changed after the genotypes were first revealed were not blind
-    earlier = first_unblinded(project)
-    after_unblinding = sorted(c for c, s in scores.items() if c in key and earlier and local_time(s.get("saved"))[:16] > earlier)
+    earlier, revealed = first_unblinded(project), first_revealed(project)
+    after_unblinding = sorted(c for c, s in scores.items() if c in key and saved_after(s.get("saved"), revealed))
     rois = defaultdict(dict)
     for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
@@ -876,6 +882,7 @@ def _unblind(project, out, finished, anyway, log):
         "Merged table: outputs/unblinded/merged.csv; summary: outputs/unblinded/summary.txt; "
         "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv, question_answers.csv; "
         "draft Methods text: methods_text.md",
+        f"{REVEALED_LOG}{dt.datetime.now():%Y-%m-%d %H:%M:%S}. A score saved later is not blind.",
     ])
     final.mkdir(parents=True, exist_ok=True)
     for made_file in sorted(out.iterdir()):

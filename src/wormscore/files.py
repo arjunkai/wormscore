@@ -154,3 +154,24 @@ def recorded(project, first_score, prefix):
 
 
 FIRST_SCORE_TITLE = "first score: score form locked"
+REVEALED_LOG = "Genotypes revealed at "
+
+
+def first_revealed(project):
+    """When the genotypes were first revealed: to the second as that unblinding wrote it in log.md
+    ("YYYY-MM-DD HH:MM:SS"), to the minute for one made before it did, "" when they never were. A log heading gives
+    the minute only: a call changed within the minute after Unblind, with the genotypes on screen, counted as blind."""
+    log_path = Path(project) / "log.md"
+    found, ts = [], None
+    for line in (text_of(log_path).splitlines() if log_path.is_file() else []):
+        if line.startswith("## "):
+            ts = line[3:19] if line[19:].strip() == "unblinded" else None
+            found += [ts] if ts else []
+        elif ts and line.startswith("- " + REVEALED_LOG) and line[2 + len(REVEALED_LOG):][:16] == ts:
+            found[-1] = line[2 + len(REVEALED_LOG):][:19]
+    return min(found) if found else ""
+
+
+def saved_after(saved, revealed):
+    """Whether something saved at this time was saved after the genotypes were revealed (first_revealed)."""
+    return bool(revealed) and local_time(saved)[:len(revealed)] > revealed

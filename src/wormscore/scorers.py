@@ -18,7 +18,7 @@ import shutil
 from pathlib import Path
 
 from . import config as C
-from .files import append_log, read_csv, read_scores, text_of, write_csv
+from .files import append_log, first_revealed, read_csv, read_scores, saved_after, text_of, write_csv
 
 PACKAGE_FILE = "package.json"
 # Raw config sections a scorer needs: the form, what the images look like and how drawn regions
@@ -341,8 +341,7 @@ def between_scorers(project, rows, cfg):
     project = Path(project)
     by_code = {r["code"]: r for r in rows if not r.get("repeat_of") and r.get("score_saved")}
     agree, differ, about = [], [], []
-    log_text = (project / "log.md").read_text(encoding="utf-8") if (project / "log.md").is_file() else ""
-    unblinded = sorted(re.findall(r"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) unblinded$", log_text, re.M))
+    revealed = first_revealed(project)
     for sid in scorer_ids(project):
         rec = json.loads((project / "scorers" / sid / PACKAGE_FILE).read_text(encoding="utf-8"))
         path = project / "scorers" / sid / "scoring" / "scores.csv"
@@ -364,7 +363,7 @@ def between_scorers(project, rows, cfg):
                       "n_package": len(rec["originals"]), "n_pairs": len(pairs),
                       "n_scored": sum(1 for c in rec["originals"] if second.get(c, {}).get("score_saved")),
                       "first": saved[0][:10] if saved else "", "last": saved[-1][:10] if saved else "",
-                      "after_unblinding": bool(unblinded and saved and saved[0][:16] > unblinded[0])})
+                      "after_unblinding": bool(saved) and saved_after(saved[0], revealed)})
     return agree, differ, about
 
 
