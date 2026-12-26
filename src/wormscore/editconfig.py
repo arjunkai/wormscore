@@ -147,6 +147,30 @@ def folders_reason(body):
     return " ".join(r.split())[:MAX_REASON] if isinstance(r, str) else ""
 
 
+def renamed_genotypes(project, old_raw, raw):
+    """{old name: new name} for each genotype of which only the name changes with the new rules: every coded image that had
+    it gets the new name, and no other image has or had that name. An image moved to another genotype is no renaming."""
+    from .files import read_csv
+    key = Path(project) / "key" / "key.csv"
+    folders = {o.get("name", ""): (Path(o.get("path", "")), n) for o, n in zip(old_raw.get("sources", []), raw.get("sources", []))}
+    before, after = {}, {}
+    for r in read_csv(key) if key.is_file() else []:
+        before[r["code"]] = after[r["code"]] = r.get("genotype", "")
+        base, rules = folders.get(r.get("source"), (None, None))
+        try:
+            rel = str(Path(r.get("local_path", "")).relative_to(base)).replace("\\", "/")
+        except (ValueError, TypeError):
+            continue
+        after[r["code"]] = C.genotype_for(rules, rel)
+    out = {}
+    for name in sorted(set(before.values())):
+        codes = {c for c, g in before.items() if g == name}
+        new = {after[c] for c in codes}
+        if len(new) == 1 and not new & {"UNKNOWN", *before.values()} and codes == {c for c, g in after.items() if g in new}:
+            out[name] = new.pop()
+    return out
+
+
 def folder_changes(project, old_raw, raw, reason):
     """After scoring began (1.21.2): apply changed folders and rules to the coded images and record them.
     - A moved or renamed folder: key.csv and inventory.csv follow (backups in key/backups/), so Browse,
@@ -214,8 +238,9 @@ def folder_changes(project, old_raw, raw, reason):
         if orig_n != orig_o:
             what.append("original path changed")
         if genos or o.get("genotypes") != n.get("genotypes") or o.get("default_genotype") != n.get("default_genotype"):
-            what.append(f"genotype rules changed: {genos} coded image(s) now have another genotype "
-                        "(key/changes_after_scoring.csv)")
+            # no number while the project is scored blind: it tells genotypes, once images were added
+            what.append("genotype rules changed: " + (f"{genos} coded image(s) now have another genotype" if after_unblinding == "yes"
+                                                      else "the coded images follow") + " (key/changes_after_scoring.csv)")
         if o.get("exclude", []) != n.get("exclude", []):
             what.append("exclusion rules changed: unblinding leaves matching coded images out and lists them")
         lines.append(f"Image folder {name_n!r}: " + "; ".join(what or ["changed"]) + ".")
@@ -346,6 +371,9 @@ def _save(project, body):
     raw, analysis_changed = analysis.change(project, old_raw, raw, body.get("analysis"))
     from . import markers
     raw, marker_lines = markers.change(project, old_raw, raw, body.get("markers"))
+    new_names = {}
+    if was_locked and folders_reason(body):
+        raw, new_names = analysis.follow_names(raw, renamed_genotypes(project, old_raw, raw))
     try:
         cfg = S._cfg_from_raw(raw)
         C.check(cfg)
@@ -398,7 +426,9 @@ def _save(project, body):
     if was_locked and folders_reason(body):
         lines = folder_changes(project, old_raw, raw, folders_reason(body))
         if lines:
-            append_log(project, FOLDERS_TITLE, lines + [C.EXCLUDE_LOG + C.exclude_record(cfg)])
+            append_log(project, FOLDERS_TITLE, lines
+                       + ([analysis.RENAMED_LOG + json.dumps(new_names, sort_keys=True)] if new_names else [])
+                       + [C.EXCLUDE_LOG + C.exclude_record(cfg)])
     if marker_lines:
         markers.record_change(project, marker_lines,
                               markers.unlock_reason(body["markers"]) if scoring_started(project) else "")
@@ -418,6 +448,7 @@ def _save(project, body):
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
             "folders_missing": [s["path"] for s in raw.get("sources", []) if s.get("path") and not Path(s["path"]).is_dir()],
             "after_lock": bool(form_changed and was_locked), "answers_left": left, "neurons_renamed": [list(x) for x in renamed.items()],
+            "genotypes_renamed": [list(x) for x in sorted(new_names.items())],
             "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}
 

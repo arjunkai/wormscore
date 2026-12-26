@@ -21,7 +21,7 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   names them in `summary.txt`, on the Results card and in the Methods draft.
 - **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
   mutant 4" became "control 6, mutant 6", so both new codes were known to be mutants before they were scored. The Scan step
-  already hid these counts.
+  already hid these counts. `log.md` no longer counts the images of a genotype rule changed while you score blind.
 - **What was changed in the minute after Unblind is no longer called blind.** The log gave the minute only, so a call changed
   within it, with the genotypes on screen, was counted without a word, and an image left out by a rule in that minute read as
   left out before. `log.md` now gives the second, and within a minute the order of the log decides.
@@ -51,6 +51,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **A hidden repeat is no longer counted as one more image.** "16 images were scored after the genotypes were revealed" was said of
   12 images and 4 repeats, on the Results card too. When a rule leaves out an image that was shown twice, the draft says so,
   where it gave 3 repeats in one sentence and 4 in another.
+- **A genotype you only rename after scoring keeps its planned tests.** With "control" as the genotype to compare with, giving its
+  rule the name "wild type" stopped the test, and choosing "wild type" made it exploratory. The analysis plan now follows a name
+  that was only changed, and `log.md`, `summary.txt` and the Methods draft say so. An image that moves to another genotype is
+  no renaming: nothing changes there.
 - **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
   kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
   the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the
@@ -69,7 +73,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   its calls count for another neuron until then. If a second scorer numbered the neurons the other way round, Unblind again for a
   true list of differences; the agreement figures stay the same. Unblind again also if one person had two packages,
   if images were added to a set with a second scorer or hidden repeats, or if a set with hidden repeats was scored again after
-  Unblind: only sentences change, no result does.
+  Unblind: only sentences change, no result does. If you renamed a genotype after scoring and its planned test did not run, give
+  the rule its old name, save, then the new name again, and Unblind.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

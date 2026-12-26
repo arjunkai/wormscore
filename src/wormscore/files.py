@@ -138,8 +138,13 @@ def append_log(project, title, lines, cfg=None):
 def recorded(project, first_score, prefix):
     """The settings last written to log.md under this prefix before the first score was saved
     (any time, if nothing is scored), or None if never recorded."""
+    return recorded_then(project, first_score, prefix)[0]
+
+
+def recorded_then(project, first_score, prefix, then=None):
+    """(recorded(...), what log.md says after that record on the lines that begin with `then`)."""
     log_path = project / "log.md"
-    rec, ts, locked, after = None, "", False, False
+    rec, ts, locked, after, later = None, "", False, False, []
     for line in (log_path.read_text(encoding="utf-8").splitlines() if log_path.exists() else []):
         if line.startswith("## "):
             ts = line[3:19]
@@ -149,8 +154,10 @@ def recorded(project, first_score, prefix):
             after = after or (locked and bool(first_score))
             locked = locked or line.rstrip().endswith(FIRST_SCORE_TITLE)
         elif line.startswith("- " + prefix) and not after and (not first_score or ts <= first_score[:16]):
-            rec = line[2 + len(prefix):]
-    return rec
+            rec, later = line[2 + len(prefix):], []
+        elif then and line.startswith("- " + then):
+            later.append(line[2 + len(then):])
+    return rec, later
 
 
 DRAFTS = "scoring_drafts"         # the scoring page's copy of answers that were not saved (drafts.json)

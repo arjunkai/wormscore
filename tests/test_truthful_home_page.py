@@ -89,6 +89,29 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
     assert "1 image has outlines named Neuron 2, and the" in shown_with(page, outlines_left=1, outlines_named=["Neuron 2"])
 
 
+# ---------------------------------------------------------------- a genotype renamed after scoring began
+
+def test_a_renamed_genotype_keeps_its_planned_test(opened):
+    desk, page = opened
+    page.evaluate("openProjectSettings()")
+    page.locator("#psRef").select_option("control")
+    page.locator(".ps-foot button", has_text="Save").click()
+    page.wait_for_selector(".steps")
+    score_as_seen(desk.project)
+    page.evaluate("refresh(true)")
+    page.evaluate("openProjectSettings()")
+    page.locator("[data-k=srcUnlock0]").click()
+    page.locator("#srcReason").fill("its proper name")
+    press(page, "Unlock the image folders")
+    page.locator("[aria-label='Genotype, rule 1']").fill("wild type")
+    page.locator(".ps-foot button", has_text="Save").click()
+    toast(page, "Saved. The analysis plan now says wild type where it said control.")
+    finish(page, desk.project)
+    said = card(page).inner_text()
+    assert "wild type 0/3" in said and "mutant 3/3" in said and "p = 0.1" in said and "exploratory" not in said
+    looks_right(page, "results after a genotype was renamed")
+
+
 # ---------------------------------------------------------------- Project settings while a project is scored blind
 
 def test_project_settings_tell_no_count_by_genotype_while_blind(opened):

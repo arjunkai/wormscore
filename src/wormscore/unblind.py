@@ -200,13 +200,13 @@ def plan_status(project, cfg, history):
     from config.json, or clearing them in the app, ran two-sided tests on every pair unmarked)."""
     plan = C.analysis_plan(cfg)
     first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
-    rec = recorded(project, first, PLAN_LOG)
+    rec = analysis.recorded_plan(project, first, PLAN_LOG)
     if not plan:
         # "{}": a plan cleared before scoring (interaction_log_lines records that once a plan was recorded)
         return "changed" if rec not in (None, "{}") else ""
     if rec is not None:
         return "yes" if rec == json.dumps(plan, sort_keys=True) else "changed"
-    old = recorded(project, first, INTERACTION_LOG)        # projects prepared with wormscore 0.3 to 0.4
+    old = analysis.recorded_plan(project, first, INTERACTION_LOG)        # projects prepared with wormscore 0.3 to 0.4
     ia = {k: v for k, v in C.interaction(cfg).items() if not (k == "expected_direction" and not v)}
     if old is not None and old != json.dumps(ia, sort_keys=True):
         return "changed"
@@ -391,6 +391,10 @@ def _unblind(project, out, finished, anyway, log):
     if unknown:
         lines.append(f"WARNING: {plural(unknown, 'image')} matched no genotype rule and {'are' if unknown != 1 else 'is'} "
                      "counted below as the genotype UNKNOWN. Write the rules in Project settings, then unblind again.")
+    new_names = analysis.renamed_since(project, cfg, history)
+    if new_names:
+        lines.append("NOTE: " + ", ".join(f"the genotype {a} was renamed {b}" for a, b in sorted(new_names.items())) + " after scoring "
+                     "began. Only the name changed, so the analysis plan recorded before scoring is used with the new name.")
     if after_unblinding:
         n = len(after_unblinding)
         lines.append(f"WARNING: {images_said(after_unblinding, key)} {'were' if n != 1 else 'was'} scored, or had {'their' if n != 1 else 'its'} "
@@ -911,7 +915,7 @@ def _unblind(project, out, finished, anyway, log):
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
         dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
-        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10],
+        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10], new_names=new_names,
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],

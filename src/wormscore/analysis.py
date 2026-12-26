@@ -27,7 +27,67 @@ REASON_LOG = "Reason given: "
 PLAN_AFTER_LOG = "Analysis plan after this change: "
 REF_AFTER_LOG = "Reference genotype after this change: "
 CHANGED_STATUS = "no: changed after scoring began"
+# A genotype given another name after scoring began: the plan names the same animals, so it is still the plan set before
+# scoring. {old name: new name}, written with the changed rule.
+RENAMED_LOG = "Genotype names changed, and the analysis plan follows them: "
 REPEAT_CHOICES = (0, 0.05, 0.1, 0.15, 0.2, 0.25)
+
+
+def with_names(plan, names):
+    """An analysis plan (config.json's "unblinding", or a record of the plan, the interaction test or the reference genotype)
+    with genotypes' new names, {old: new}."""
+    if isinstance(plan, str):
+        return names.get(plan, plan)
+    to = lambda g: names.get(g, g) if isinstance(g, str) else g
+    return {k: to(v) if k in ("reference_genotype", "single_a", "single_b", "double")
+            else [[to(g) for g in pair] for pair in v] if k == "comparisons" and v
+            else with_names(v, names) if k == "interaction" and v else v for k, v in plan.items()}
+
+
+def named(plan):
+    """The genotypes a plan names."""
+    ia = plan.get("interaction") or {}
+    return {g for g in [plan.get("reference_genotype"), *(g for pair in plan.get("comparisons") or [] for g in pair),
+                        *(ia.get(k) for k in ("single_a", "single_b", "double"))] if g}
+
+
+def follow_names(raw, names):
+    """(raw with the plan's genotypes under their new names, the names it follows). A new name the plan already uses for
+    other animals is not followed: the plan would compare a genotype with itself."""
+    used = named(raw.get("unblinding") or {})
+    names = {a: b for a, b in names.items() if a in used and b not in used}
+    return ({**raw, "unblinding": with_names(raw["unblinding"], names)} if names else raw), names
+
+
+def recorded_plan(project, first_score, prefix):
+    """files.recorded for the analysis plan or the reference genotype, with the names genotypes were given since."""
+    from .files import recorded_then
+    rec, later = recorded_then(Path(project), first_score, prefix, RENAMED_LOG)
+    if rec is None or not later:
+        return rec
+    try:
+        plan = json.loads(rec)
+        for names in later:
+            plan = with_names(plan, json.loads(names))
+        return json.dumps(plan, sort_keys=True)
+    except (ValueError, AttributeError):          # a line somebody edited: the record as it stands
+        return rec
+
+
+def renamed_since(project, cfg, history):
+    """{old name: name now} of the genotypes of the plan that got another name after scoring began."""
+    from .files import local_time, recorded_then
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
+    out = {}
+    for line in recorded_then(Path(project), first, REF_LOG, RENAMED_LOG)[1]:
+        try:
+            names = json.loads(line)
+        except ValueError:
+            continue
+        now = set(out.values())
+        out = {a: names.get(b, b) for a, b in out.items()} | {a: b for a, b in names.items() if a not in now}
+    used = named(cfg["unblinding"])
+    return {a: b for a, b in out.items() if a != b and b in used}
 
 
 def ref_record(cfg):
@@ -60,6 +120,12 @@ def recorded_change(project, cfg):
                 last = cur
             when = line[3:19]
             cur = {"when": when} if line.rstrip().endswith(CHANGE_TITLE) else None
+        elif last and line.startswith("- " + RENAMED_LOG):       # a genotype renamed after that change
+            for key in ("plan", "ref"):
+                try:
+                    last[key] = json.dumps(with_names(json.loads(last[key]), json.loads(line[2 + len(RENAMED_LOG):])), sort_keys=True)
+                except (KeyError, ValueError, AttributeError):
+                    pass
         elif cur is not None:
             for key, prefix in (("reason", "- " + REASON_LOG), ("plan", "- " + PLAN_AFTER_LOG), ("ref", "- " + REF_AFTER_LOG)):
                 if line.startswith(prefix):
@@ -98,10 +164,9 @@ def weights_change(project, cfg, history):
 def ref_status(project, cfg, history):
     """'changed' if a reference genotype was recorded before scoring and config.json now names
     another, '' otherwise (also for projects that never recorded one)."""
-    from .files import recorded
     from .files import local_time
     first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
-    rec = recorded(Path(project), first, REF_LOG)
+    rec = recorded_plan(project, first, REF_LOG)
     return "changed" if rec is not None and rec != ref_record(cfg) else ""
 
 

@@ -1621,7 +1621,8 @@ async function openProjectSettings(section) {
       placeholder: "For example: the images moved to a new drive." });
     const go = await ask("Change the image folders after scoring began?", h("div", { class: "sf-unlock" },
       h("p", {}, h("b", {}, "Moved or renamed folder"), ": the coded images follow. Scores do not change."),
-      h("p", {}, h("b", {}, "Genotype rules"), ": each coded image's genotype is worked out again; the changes are listed in key\\changes_after_scoring.csv."),
+      h("p", {}, h("b", {}, "Genotype rules"), ": each coded image's genotype is worked out again; the changes are listed in key\\changes_after_scoring.csv. "
+        + "If you only give a genotype another name, the planned tests go with it."),
       h("p", {}, h("b", {}, "Exclusion rules"), ": matching images keep their scores but are left out at unblinding, "
         + "and the summary and Methods draft say so."),
       h("label", { class: "f-label", for: "srcReason" }, "Reason (written to log.md with the change)"), box),
@@ -1890,6 +1891,7 @@ async function openProjectSettings(section) {
         + "They count again when you score them again or change the criteria back."
       : r.neurons_renamed?.length ? `Saved. What was scored and outlined for ${listed(r.neurons_renamed.map(([a]) => a))} `
         + `now stands under ${listed(r.neurons_renamed.map(([, b]) => b))}.`
+      : r.genotypes_renamed?.length ? `Saved. The analysis plan now says ${listed(r.genotypes_renamed.map(([a, b]) => `${b} where it said ${a}`))}.`
       : r.after_lock ? "Saved. The change and your reason are in log.md."
       : r.form_changed ? "Saved and recorded in log.md."
       : rebuild ? "Saved and recorded in log.md. Rebuilding the blind set with new codes."

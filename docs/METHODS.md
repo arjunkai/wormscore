@@ -1660,7 +1660,12 @@ With a reason typed in the app:
   wild type (date)") and a sentence in the Methods draft with the number of images, the date, the reason
   and whether it was before or after the first unblinding. Before the review of 1.26.31 none of these
   were written. Changes recorded by earlier versions take their reason from that change's `log.md`
-  section and their timing from the dates;
+  section and their timing from the dates. While the project is scored blind, `log.md` does not say how many images changed;
+- a genotype of which only the name changes keeps its place in the analysis plan. That is so when every coded image of it gets
+  the new name and no other image has or had that name. The reference genotype, the planned pairs and the interaction test then
+  use the new name, `log.md` records both names ("Genotype names changed, and the analysis plan follows them"), and Unblind
+  compares the plan with the one recorded before scoring under the new names, so its tests are still the planned ones. Any other
+  change of a rule leaves the plan as it is. Up to 1.30.1 a new name stopped the planned tests;
 - a new exclusion rule leaves matching coded images out at unblinding, and the summary and the Methods
   draft give the number and the reason. From 1.26.27 this holds however the rule was added (in the app
   or in config.json by hand), and the images stay coded: a rebuild that keeps the codes, or Add new

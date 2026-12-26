@@ -113,7 +113,7 @@ to `log.md`:
 - A corrected genotype rule is applied to the coded images. Each change is listed in
   `key/changes_after_scoring.csv`. Unblinding uses the new genotypes, and the summary, merged.csv and
   the Methods draft say how many images changed, when, why, and whether it was after you first
-  unblinded.
+  unblinded. If you only give a genotype another name, the analysis plan follows it and the planned tests still run.
 - A new exclusion rule leaves matching images out at unblinding. The summary and the Methods draft
   say so, and say whether the rule was added after scoring began or after you first unblinded; the tests
   are then marked (`late_exclusion`). The images keep their codes, so rebuilds and Add new images go on working.
