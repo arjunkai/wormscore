@@ -466,6 +466,13 @@ A new image never gets a code that has a saved score or outlines. There is no re
 failed is run again from the start. A rebuild therefore needs free space for a second copy of the
 blind set while it runs.
 
+### Counts by genotype
+
+Between Build blind set and Unblind no page and no log gives a number of images by genotype, or a number that depends on a
+rule: not the Scan data step, not the scan's log, and not Project settings, where the counts are worked out as a rule is typed.
+When images are added, such a number changes by the added images alone and gives their genotype away. Up to 1.30.1 Project
+settings still gave them.
+
 ### Drafts, cached pictures and other windows
 
 - Unsaved answers are kept per code in `scoring_drafts/` (the same fields as a score, no genotype or

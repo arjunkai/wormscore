@@ -19,9 +19,13 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   swapped kept their old genotypes, and a rebuild put each other's picture under the saved scores. The Build step now gives
   their number (never which ones), a rebuild stops when one of them is scored or in a second scorer's package, and Unblind
   names them in `summary.txt`, on the Results card and in the Methods draft.
+- **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
+  mutant 4" became "control 6, mutant 6", so both new codes were known to be mutants before they were scored. The Scan step
+  already hid these counts.
 - **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
   percentages were too low, so Unblind again. Projects where an image file was renamed or replaced after the build: Scan data
-  again, then read the Build step before you rebuild.
+  again, then read the Build step before you rebuild. If you looked at Project settings after adding images to a project that
+  was being scored, say so in your Methods: the genotypes of the added images could be worked out from the counts.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

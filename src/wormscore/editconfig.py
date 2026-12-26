@@ -421,12 +421,18 @@ def write(project, raw):
 
 def preview(project, body):
     """How the rules sort the images already scanned: per folder, images per genotype and images
-    left out. Works on the unsaved answers, so mistakes show before saving."""
+    left out. Works on the unsaved answers, so mistakes show before saving.
+    While the project is scored blind no number depends on a rule: after two images were added, the counts went from
+    6 and 4 to 6 and 6, and told the genotype of the two new codes before they were scored; an exclusion rule typed
+    here and not saved would tell it too."""
+    from .browse import browse_state
     from .files import read_csv
+    from .rulecheck import WHILE_BLIND_HERE
     project = Path(project)
     name, sources = clean(body)
     inv = project / "outputs" / "inventory.csv"
     rows = read_csv(inv) if inv.is_file() else None
+    blind = browse_state(project)[0] == "locked"
     old = _raw(project).get("sources", [])
     out = []
     for i, s in enumerate(sources):
@@ -446,5 +452,7 @@ def preview(project, body):
                 item["genotypes"][g] = item["genotypes"].get(g, 0) + 1
             from .rulecheck import check
             item["warnings"] = check([s], [{**r, "source": s["name"]} for r in mine])["warnings"]
+            if blind:
+                item.update(genotypes={}, left_out=0, blind=True, warnings=[WHILE_BLIND_HERE] if item["warnings"] else [])
         out.append(item)
     return {"ok": True, "scanned": rows is not None, "sources": out}

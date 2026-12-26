@@ -53,6 +53,21 @@ def test_a_renamed_call_is_said_before_after_and_on_the_results_card(opened):
            "Change the criteria back, or score it again" in page.locator(".results-card").last.inner_text()
 
 
+# ---------------------------------------------------------------- Project settings while a project is scored blind
+
+def test_project_settings_tell_no_count_by_genotype_while_blind(opened):
+    desk, page = opened
+    page.evaluate("openProjectSettings()")
+    page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('scanned images')")
+    assert page.locator(".ps .pv").inner_text() == "6 scanned images. How the rules sort them is hidden while you score blind."
+    page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 1']").fill("*ctrl*")
+    page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('check the spelling')")
+    assert page.locator(".ps .pv").inner_text().endswith("hidden while you score blind. Some images match no rule, or a rule matches no image: check the spelling.")
+    looks_right(page, "project settings while blind")
+    page.locator(".ps-foot .btn").first.click()
+    press(page, "Discard changes")
+
+
 # ---------------------------------------------------------------- files that hold another image now
 
 def shown_with(page, **results):

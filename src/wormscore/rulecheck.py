@@ -14,6 +14,7 @@ from .files import UNREADABLE, plural, read_csv
 UNKNOWN = "UNKNOWN"
 WHILE_BLIND = ("The rules in Project settings leave some images without a match, or hold one that matches nothing. "
                "Look at them there before you unblind.")
+WHILE_BLIND_HERE = "Some images match no rule, or a rule matches no image: check the spelling."      # in Project settings itself
 
 
 def check(sources, rows):

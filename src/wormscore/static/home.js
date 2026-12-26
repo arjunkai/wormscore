@@ -1516,6 +1516,9 @@ function previewText(pv, scanned, src) {
   if (!pv) return "";
   if (!pv.folder_found) return ["warn", "Folder not found. Check the path or choose it with Browse."];
   if (!scanned || pv.images === null) return ["", "Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images."];
+  // between Build blind set and Unblind the counts would tell the genotype of images added since
+  if (pv.blind) return [pv.warnings.length ? "warn" : "ok", [`${plural(pv.images, "scanned image")}. How the rules sort them is hidden `
+    + "while you score blind.", ...pv.warnings.map(w => " " + w)]];
   const g = Object.entries(pv.genotypes).sort((a, b) => a[0].localeCompare(b[0]));
   const parts = g.flatMap(([k, n], i) => [i ? ", " : "", ...wsGeno.nodes(h, k), ` ${n}`]);
   const unknown = pv.genotypes.UNKNOWN;
