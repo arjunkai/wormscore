@@ -74,12 +74,14 @@ async function api(path, body) {
     });
   } catch {
     setConnected(false);
+    checkAgain(2000);
     throw new Error(LOST);
   }
   if (res.status === 409) {
     otherProject();
     throw new Error("this window belongs to another project");
   }
+  if (st.downSince) setConnected(true);         // any answer says that wormscore is there
   if (!res.ok) {
     const said = await res.json().then(d => d.error).catch(() => null);
     throw new Error(said || `${res.status} ${res.statusText}`);
@@ -89,7 +91,7 @@ async function api(path, body) {
 
 // ---------------------------------------------------------------- connection
 
-// Connection to the wormscore program. The page checks in every 20 s; once a check fails it
+// Connection to the wormscore program. The page checks in every 20 s; once a check, or any other request, fails it
 // says "Reconnecting...", retries every 2 s and at once when the computer wakes or the window
 // gets focus. If the program stays away it says so, with a button to start it. Unsaved answers
 // stay in the form the whole time (and in the draft the app already has).
@@ -114,7 +116,7 @@ function setConnected(ok) {
   st.downSince = null;
   bar.classList.add("hidden");
   if (!st.ready) start();
-  if (was && st.formDirty) {
+  if (was && st.formDirty && !st.saving) {
     draftNow();
     saveMessage("Connected again. Click Save to save this image.");
   }
@@ -127,7 +129,12 @@ async function checkIn() {
   if (ok) setConnected(true);
   if (ok) checkOutlines();
   if (ok) checkScore();
-  if (!st.otherProject) st.checkTimer = setTimeout(checkIn, ok ? 20000 : 2000);
+  checkAgain(ok ? 20000 : 2000);
+}
+
+function checkAgain(ms) {
+  clearTimeout(st.checkTimer);
+  if (!st.otherProject) st.checkTimer = setTimeout(checkIn, ms);
 }
 
 // Two scoring windows on one image: the outlines saved last are the saved ones. A window whose outlines

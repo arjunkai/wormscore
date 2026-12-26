@@ -169,6 +169,37 @@ def test_ctrl_enter_on_the_outline_tab_after_the_last_image(chromium, fresh_proj
         page.close()
 
 
+def test_reconnecting_goes_when_the_connection_is_back(chromium, fresh_project):  # noqa: F811
+    """It stayed for up to 20 s, until the page's own next check, also after a score had been saved."""
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url)
+        up = lambda: page.locator("#conn").is_visible()
+        lost = lambda route: route.abort("connectionrefused")
+        # one request fails and the next answers: here the score is saved
+        fill(page)
+        page.wait_for_timeout(900)                                       # (the copy of the answers has been sent)
+        page.route("**/score", lost)
+        page.locator(SAVE).click()
+        page.wait_for_function("document.querySelector('#saveMsg').textContent.startsWith('Not saved: lost connection')")
+        assert up() and "Reconnecting to wormscore..." in page.locator("#connText").inner_text()
+        page.unroute("**/score")
+        page.locator(SAVE).click()
+        page.wait_for_function("document.querySelector('#saveMsg').textContent.startsWith('Saved ')")
+        assert not up() and list(srv.project.load("scores.json", {})) == ["W0001"]
+        # nothing else is asked: the page looks again by itself within 2 s, and goes on doing so while there is no answer
+        page.locator("#nextBtn").click()
+        page.wait_for_function("st.code === 'W0002' && !st.loading")
+        page.wait_for_timeout(500)
+        page.route("**/api/**", lost)
+        page.evaluate("api('/api/worms').catch(() => 0)")
+        page.wait_for_function("!document.querySelector('#conn').classList.contains('hidden')")
+        page.wait_for_timeout(3000)
+        assert up()
+        page.unroute("**/api/**")
+        page.wait_for_function("document.querySelector('#conn').classList.contains('hidden')", timeout=3500)
+        page.close()
+
+
 def test_notes_is_a_line_high_after_the_first_image_too(chromium, fresh_project):  # noqa: F811
     """Its height was read while the Outline tab was open: from the second image on it was a strip 10 px high without a word."""
     with serving(fresh_project) as (_, url):
