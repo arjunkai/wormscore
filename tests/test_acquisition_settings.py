@@ -271,7 +271,7 @@ def test_settings_text_that_changes_for_every_image_alike_moves_no_image(tmp_pat
     said = "the recorded settings of 2 coded images in settings group A are read differently (same group)"
     assert scan_changes(project) == {"lines": [said], "kinds": ["rebuild"],
                                      "letters": {("OME-TIFF (instrument not named)", "gain 2; detector 600 V"): "A"},
-                                     "changed": True, "reworded": None, "channel_codes": {}}
+                                     "changed": True, "reworded": None, "channel_codes": {}, "replaced": []}
     lines = []
     prepare(project, log=lines.append)
     (warning,) = [line for line in lines if line.startswith("Warning")]
