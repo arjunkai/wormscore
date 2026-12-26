@@ -35,11 +35,14 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   old channel's until they are saved again. `summary.txt`, `merged.csv` (`outlines_measured_on`), `log.md` and the draft say so.
 - **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
   the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
-- **A neuron you rename after scoring keeps its outlines.** Calls are saved by the neuron's place in the list and outlines by its
-  name, so a new name left every brightness empty, and the draft said "No cell was outlined". The outlines now get the new name;
-  their numbers stay as they were, and `log.md` says it. A neuron cannot be moved, or taken out from between others, once images
-  are scored: its calls would have gone to another neuron without a word. Outlines named after no neuron of the criteria are
+- **A neuron you rename or move after scoring keeps its calls and outlines.** Calls are saved by the neuron's place in the list and
+  outlines by its name. A new name left every brightness empty, and the draft said "No cell was outlined". A neuron that was moved,
+  or stood after one that was taken out, got another one's calls without a word. Now both go with the neuron, and `log.md` says it.
+  What was saved for a neuron you take out is kept, and comes back when you add one with its name. A neuron you add has no calls until
+  you score the images again; it got those of the one that was at its place before. Outlines named after no neuron of the criteria are
   counted in `summary.txt`, on the Results card, in `merged.csv` (`outlines_of_no_neuron`) and in the draft.
+- **An image scored while a neuron or a question was out of the criteria** no longer takes the other images' answers for it out of
+  `scores.csv`. Once it was back, the results said 0/0 until another image was saved.
 - **Lists of differences between two people go by the neuron's side**, as the agreement beside them always did. If you called the
   left cell Neuron 1 and a second scorer the right one, `scorer_disagreements.csv` and the practice page listed calls that were
   the same as different. A difference now names the neuron, its side and the other person's number for it.
@@ -82,8 +85,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   markers were changed after the build: Unblind again for a true draft; if the reporter changed after cells were outlined, and an
   earlier version rebuilt the set, save those outlines again. If you changed answers and did not press Save, the images are marked
   now: open them, then save or put the answers back. If you renamed a neuron after its cells were outlined, Unblind again: summary.txt
-  says how its outlines come back. If you moved a neuron in the list after scoring began, change the criteria back to the old order:
-  its calls count for another neuron until then. If a second scorer numbered the neurons the other way round, Unblind again for a
+  says how its outlines come back. If you moved a neuron in the list after scoring began, took one out from between others, or took the
+  last one out and added another one, calls count for another neuron: put the old list back (`log.md` has it), save, and Unblind again.
+  Images you scored since are put right too. You can then make the change again. If a second scorer numbered the neurons the other way round, Unblind again for a
   true list of differences; the agreement figures stay the same. Unblind again also if one person had two packages,
   if images were added to a set with a second scorer or hidden repeats, or if a set with hidden repeats was scored again after
   Unblind: only sentences change, no result does. If you renamed a genotype after scoring and its planned test did not run, give

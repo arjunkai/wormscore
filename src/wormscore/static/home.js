@@ -1025,6 +1025,9 @@ const ROLLUPS = { scale: ["worst", "mean"], count: ["sum", "mean_per_neuron"] };
 // element and payload(), which is null when the form cannot be changed here.
 function formSection(info) {
   const m = structuredClone(info.model);
+  // where each neuron stood when the page was opened, null for an added one: a neuron that is moved, renamed or taken out keeps
+  // its saved calls and outlines, and one that is added in its place gets none of them
+  m.neurons_from = m.neurons.map((_, i) => i);
   let off = !!(info.locked || info.readonly);
   let reason = "";      // why a locked form is changed anyway; written to log.md with the change
   let lastCount = null;  // the count answers while "Ask a count for each image" is off, to restore them
@@ -1035,7 +1038,7 @@ function formSection(info) {
   const move = (arr, j, d) => {
     const k = j + d;
     if (k < 0 || k >= arr.length) return;
-    [arr[j], arr[k]] = [arr[k], arr[j]];
+    for (const xs of arr === m.neurons && m.neurons_from ? [arr, m.neurons_from] : [arr]) [xs[j], xs[k]] = [xs[k], xs[j]];
     drawAll();
   };
   // confirm(j): a question to ask before removing row j (a filled-in question), or null to remove at once.
@@ -1047,6 +1050,7 @@ function formSection(info) {
         const q = confirm?.(j);
         if (q && !(await ask(q.title, q.body, [{ value: true, label: "Remove" }]))) return;
         arr.splice(j, 1);
+        if (arr === m.neurons) m.neurons_from?.splice(j, 1);
         removedRow = true;
         drawAll();
       } }, icon("close", 14)));
@@ -1152,7 +1156,7 @@ function formSection(info) {
     m.neurons.map((n, j) => h("div", { class: "sf-row" },
       text(n, v => { m.neurons[j] = v; }, { "aria-label": `Neuron ${j + 1} name` }), tools(m.neurons, j, `neuron ${j + 1}`, 1))),
     off || m.neurons.length >= 8 ? null : h("button", { class: "btn subtle add",
-      onclick: () => { m.neurons.push(`Neuron ${m.neurons.length + 1}`); drawAll(); } }, "Add neuron"),
+      onclick: () => { m.neurons.push(`Neuron ${m.neurons.length + 1}`); m.neurons_from?.push(null); drawAll(); } }, "Add neuron"),
     m.neurons.length > 1 ? [
       h("label", { class: "f-label", for: "sfOrder" }, m.neurons.length === 2 && m.neurons.every(n => n.trim())
         ? `How to tell ${m.neurons[0]} from ${m.neurons[1]} (optional)` : "How to tell the neurons apart (optional)"),
@@ -1383,7 +1387,7 @@ function formSection(info) {
             "This replaces the criteria below. Nothing is saved until you press Save."].filter(Boolean).join("\n"),
           [{ value: true, label: "Replace the criteria" }]);
         if (!go) return;
-        Object.assign(m, r.model);
+        Object.assign(m, r.model, { neurons_from: null });
         drawAll();
       };
       read.onerror = () => toast("That file could not be read.");
@@ -1396,7 +1400,7 @@ function formSection(info) {
     const id = await ask("Start from a template", "This replaces the criteria below. Nothing is saved until you press Save.",
       info.presets.map(p => ({ value: p.id, label: p.title, desc: p.desc + (p.source ? ` After ${p.source}.` : "") })));
     if (!id) return;
-    try { Object.assign(m, (await api("/api/project-settings", { action: "preset", preset: id })).model); drawAll(); }
+    try { Object.assign(m, (await api("/api/project-settings", { action: "preset", preset: id })).model, { neurons_from: null }); drawAll(); }
     catch (e) { toast(e.message); }
   };
   const start = () => h("div", { class: "sf-start" },
@@ -1472,7 +1476,7 @@ function formSection(info) {
       h("p", {}, h("b", {}, "Answers, neurons, required or skipped questions, or what counts as a defect"),
         ": unblinding then writes only descriptive tables and runs no planned test, and the summary and Methods say why. "
         + "Images already scored keep their old answers. A call or an answer you rename or remove no longer counts for them, "
-        + "and their genotypes then get no percentage. A neuron you rename keeps its calls and outlines. "
+        + "and their genotypes then get no percentage. A neuron you rename or move keeps its calls and outlines. "
         + "Changing the criteria back brings the percentages and the tests back."),
       h("label", { class: "f-label", for: "sfReason" }, "Reason (written to log.md with the change)"), box),
       [{ value: true, label: "Unlock the criteria", danger: true }], "Cancel",

@@ -7,6 +7,7 @@ influence the calls while scoring.
 import csv
 import datetime as dt
 import hashlib
+import io
 import json
 import re
 import socket
@@ -59,6 +60,43 @@ def score_fields(cfg):
     fields += [f"{s}_{q['id']}" for q in sc.get("side_questions") or [] for s in ("left", "right")]
     fields += [f"a_{q['id']}" for q in sc.get("animal_questions") or []]      # 1.4.0: once per animal
     return fields + ["confidence", "display_preset_when_saved", "flag_answers", "notes"]
+
+
+def scores_of(project):
+    """The saved scores by code. 1.26.3: when scores.json is gone (deleted, or lost by a file-sync program) but scores.csv is still
+    there, they are read from it, so the next save does not write scores.csv again with that one score only, and the
+    list still shows what is scored."""
+    f, table = (Path(project) / "scoring" / n for n in ("scores.json", "scores.csv"))
+    if f.exists():
+        return json.loads(text_of(f))
+    out = {}
+    if table.is_file():
+        with open(table, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                code = r.pop("code", None) or ""
+                if not CODE.match(code):
+                    continue
+                s = {k: unsafe_cell(v) for k, v in r.items() if k and v is not None}
+                try:
+                    s["flag_answers"] = json.loads(s.get("flag_answers") or "{}")
+                except ValueError:
+                    s["flag_answers"] = {}
+                out[code] = s
+    return out
+
+
+def score_row(code, s):
+    """One saved score as a row of scores.csv and score_history.csv."""
+    return {k: safe_cell(v) for k, v in {**s, "code": code, "flag_answers": json.dumps(s.get("flag_answers", {}))}.items()}
+
+
+def score_table(cfg, scores):
+    """scores.csv's text: each saved score with the answers the criteria in cfg ask for."""
+    out = io.StringIO(newline="")
+    w = csv.DictWriter(out, fieldnames=score_fields(cfg), extrasaction="ignore")
+    w.writeheader()
+    w.writerows(score_row(c, scores[c]) for c in sorted(scores))
+    return out.getvalue()
 
 
 def safe_cell(v):
@@ -354,30 +392,9 @@ class Project:
     def load(self, name, default):
         p = self.scoring / name
         with self.files:
-            if name == "scores.json" and not p.exists():
-                return self.scores_from_csv()
+            if name == "scores.json":
+                return scores_of(self.path)
             return json.loads(patiently(lambda: p.read_text(encoding="utf-8"))) if p.exists() else default
-
-    def scores_from_csv(self):
-        """1.26.3: scores.json is gone (deleted, or lost by a file-sync program) but scores.csv is still
-        there. The scores are read from it, so the next save does not write scores.csv again with that one
-        score only, and the list still shows what is scored."""
-        f = self.scoring / "scores.csv"
-        if not f.is_file():
-            return {}
-        out = {}
-        with open(f, newline="", encoding="utf-8") as fh:
-            for r in csv.DictReader(fh):
-                code = r.pop("code", None) or ""
-                if not CODE.match(code):
-                    continue
-                s = {k: unsafe_cell(v) for k, v in r.items() if k and v is not None}
-                try:
-                    s["flag_answers"] = json.loads(s.get("flag_answers") or "{}")
-                except ValueError:
-                    s["flag_answers"] = {}
-                out[code] = s
-        return out
 
     def save(self, name, obj):
         self.scoring.mkdir(exist_ok=True)
@@ -454,22 +471,15 @@ class Project:
         scores[code] = body
         self.save("scores.json", scores)
         self.set_draft(code, None)
-        fields = score_fields(self.cfg)
-
-        def flat(c, s):
-            row = {**s, "code": c, "flag_answers": json.dumps(s.get("flag_answers", {}))}
-            return {k: safe_cell(v) for k, v in row.items()}
         with open(self.scoring / "scores.csv", "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
-            w.writeheader()
-            w.writerows(flat(c, scores[c]) for c in sorted(scores))
+            fh.write(score_table(self.cfg, scores))
         hist = self.scoring / "score_history.csv"
         new = not hist.exists()
         with open(hist, "a", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+            w = csv.DictWriter(fh, fieldnames=score_fields(self.cfg), extrasaction="ignore")
             if new:
                 w.writeheader()
-            w.writerow(flat(code, body))
+            w.writerow(score_row(code, body))
         return body["saved"]
 
     def measure_rois(self, code, rois):

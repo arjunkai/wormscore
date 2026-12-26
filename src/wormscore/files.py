@@ -7,6 +7,7 @@ pipeline, unblind and the others import them from here.
 import csv
 import datetime as dt
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -86,6 +87,18 @@ def refuse_if_open(paths, then):
         it = "it" if len(held) == 1 else "them"
         raise SystemExit(f"Nothing was changed: {', '.join(held)} {'is' if len(held) == 1 else 'are'} open in another "
                          f"program (Excel?). Close {it}, then {then}.")
+
+
+@contextmanager
+def all_or_none(paths):
+    """If the block fails, the files are put back as they were, so a step that changes several never leaves some new and some old."""
+    was = {p: bytes_of(p) if p.is_file() else None for p in map(Path, paths)}
+    try:
+        yield
+    except BaseException:
+        for p, data in was.items():
+            p.unlink(missing_ok=True) if data is None else p.write_bytes(data)
+        raise
 
 
 def read_csv(path):

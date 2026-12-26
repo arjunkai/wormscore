@@ -68,20 +68,45 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
         page.locator("#sfReason").fill("their real names")
         press(page, "Unlock the criteria")
         return said
-    assert "A neuron you rename keeps its calls and outlines." in unlocked()
+    saved = lambda: [json.loads((desk.project / "config.json").read_text(encoding="utf-8"))["scoring"]["neurons"],
+                     {tuple(s.get(f"n{i}_call") for i in (1, 2)) for s in json.loads((desk.project / "scoring" / "scores.json").read_text(
+                         encoding="utf-8")).values()}]
+    assert "A neuron you rename or move keeps its calls and outlines." in unlocked()
+
+    def save(said):
+        page.locator(".ps-foot button", has_text="Save").click()
+        page.wait_for_selector(".steps")               # the criteria page is left once they are saved
+        toast(page, said)
     page.locator("[aria-label='Neuron 1 name']").fill("AWA")
-    page.locator(".ps-foot button", has_text="Save").click()
-    toast(page, "Saved. What was scored and outlined for Neuron 1 now stands under AWA.")
-    # moved up, its calls would go to the other neuron: refused, and said beside the buttons
+    save("Saved. What was scored and outlined for Neuron 1 now stands under AWA.")
+    assert saved() == [["AWA", "Neuron 2"], {("normal", "normal"), ("missing", "normal")}]
+    # moved up, its calls go with it
     unlocked()
     page.locator("[aria-label='Move neuron 2 up']").click()
+    looks_right(page, "a neuron that moved")
+    save("Saved. The change and your reason are in log.md.")
+    assert saved() == [["Neuron 2", "AWA"], {("normal", "normal"), ("normal", "missing")}]
+    # one taken out and another one added in its place, in one save: that is no new name, so it has no calls
+    unlocked()
+    page.locator("[aria-label='Remove neuron 2']").click()
+    page.get_by_role("button", name="Add neuron").click()
+    page.locator("[aria-label='Neuron 2 name']").fill("ASEL")
+    save("Saved. The change and your reason are in log.md.")
+    assert saved() == [["Neuron 2", "ASEL"], {("normal", None)}]
+    # its name typed over another neuron's: refused beside the buttons, with what to do
+    unlocked()
+    page.locator("[aria-label='Neuron 1 name']").fill("AWA")
     page.locator(".ps-foot button", has_text="Save").click()
-    page.wait_for_function("document.body.innerText.includes('would be neuron 1 instead of neuron 2.')")
-    assert "The saved calls stay in their places, so they would count for another neuron. Keep the order." in page.locator("body").inner_text()
-    looks_right(page, "a neuron that cannot move")
-    assert json.loads((desk.project / "config.json").read_text(encoding="utf-8"))["scoring"]["neurons"] == ["AWA", "Neuron 2"]
+    page.wait_for_function("document.body.innerText.includes('To have the other one back, use Add neuron and call it \"AWA\".')")
+    looks_right(page, "the name of a neuron that was taken out")
     page.locator(".ps-foot .btn").first.click()
     press(page, "Discard changes")
+    unlocked()
+    page.locator("[aria-label='Remove neuron 2']").click()
+    page.get_by_role("button", name="Add neuron").click()
+    page.locator("[aria-label='Neuron 2 name']").fill("AWA")
+    save("Saved. The change and your reason are in log.md.")
+    assert saved() == [["Neuron 2", "AWA"], {("normal", "normal"), ("normal", "missing")}]
     # outlines that belong to no neuron of the criteria: a neuron taken out, or one renamed by an earlier version
     finish(page, desk.project)
     assert "outlines named" not in card(page).inner_text()

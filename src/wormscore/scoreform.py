@@ -233,14 +233,8 @@ def saved_answers_left(project, cfg):
 
 
 CHANGE_TITLE = "score form changed after scoring began"
+AFTER_LOG = "Score form after this change: "        # not FORM_LOG: unblinding must keep checking the form from before scoring
 OUTLINE_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
-
-
-def neurons_moved(old, new):
-    """A neuron that stands at another place in the new list than in the old one: (name, place before, place now), or
-    None. Saved calls are kept by place (n1_call, n2_call), so they would count for another neuron without a word."""
-    at = {n.lower(): i for i, n in enumerate(old, start=1)}
-    return next(((n, at[n.lower()], i) for i, n in enumerate(new, start=1) if at.get(n.lower(), i) != i), None)
 
 
 def rename_outlines(project, names):
