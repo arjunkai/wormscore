@@ -469,7 +469,7 @@ function renderMain(d) {
       missing.length && s1 !== "running" ? warnNote(missingText(missing))
         : msScan && scanned && s1 !== "running" ? warnNote("The markers changed. Scan again to find their channels.")
         : fsScan && scanned && s1 !== "running" ? warnNote("The image folders or rules changed. Scan again to use them.")
-        : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, p.rule_warnings.slice(0, 4).map(w => warnNote(w))) : null),
+        : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, firstFour(p.rule_warnings, w => warnNote(w))) : null),
     stepCard(2, sF, ["Set scoring criteria", wsHelp(h, "criteria", "scoring criteria")], "Choose the calls and questions, and what counts as a defect.",
       f ? formFact(f) : null,
       [h("button", { class: sF === "next" ? "primary" : "btn", "data-k": "form", disabled: busy || !ok, onclick: () => openProjectSettings("form") },
@@ -2262,6 +2262,13 @@ async function checkReading() {
     h("pre", { class: "log reading" }, r.text), h("p", {}, copy)), [], "Close", { wide: true });
 }
 
+// Four warnings, and the others behind a line that says how many: with six rules that match nothing, two were never told of.
+function firstFour(warnings, show) {
+  const more = warnings.slice(4);
+  return [...warnings.slice(0, 4).map(show), more.length ? h("details", { class: "lo", open: st.moreWarnings ? true : null,
+    ontoggle: e => { st.moreWarnings = e.target.open; } }, h("summary", {}, plural(more.length, "more warning")), ...more.map(show)) : null].filter(Boolean);
+}
+
 async function scan() {
   const p = st.data.project;
   if (p.scanned !== null && p.scanned !== undefined) {
@@ -2281,7 +2288,7 @@ async function build() {
     const go = await ask("Build the blind set?", h("div", { class: "m-list" },
       h("p", {}, `Each scanned image that passes the inclusion rules gets a random code (${plural(p.scanned || 0, "image")} scanned). The analysis plan and scoring criteria are written to log.md, and the key stays sealed until Unblind.`),
       Object.keys(p.groups || {}).length ? h("p", {}, "Images per genotype: ", ...genoCounts(Object.entries(p.groups)), ".") : null,
-      ...(p.rule_warnings || []).slice(0, 4).map(w => h("p", { class: "m-warn" }, w)),
+      ...firstFour(p.rule_warnings || [], w => h("p", { class: "m-warn" }, w)),
       saved ? null : h("p", { class: "m-warn" }, "You have not saved the scoring criteria yet, so the current ones will be used. You can change them until the first image is scored."),
       h("p", {}, "After this, ", h("b", {}, "Browse images"), " is off until you unblind.")),
       saved ? [{ value: "go", label: "Build blind set" }]

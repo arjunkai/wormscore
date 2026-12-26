@@ -105,6 +105,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
   unscored image. Pressed twice in a row it no longer stays on the image it saved.
 - **Results** have a column each for affected animals, penetrance and its interval, with the same figures, and Open results
   stands once.
+- **Every warning about a genotype rule can be read.** With six rules that match nothing the Scan step showed four, and not that
+  there were more. It now says how many, and opens them.
 - **Home:** a finished step takes one line, a step's warnings have the card's whole width under its name and buttons, buttons of
   one kind look alike, and the optional cards are quieter than the steps.
 - **Locked criteria** have one button, Close. Save said "Saved." with nothing to save.
