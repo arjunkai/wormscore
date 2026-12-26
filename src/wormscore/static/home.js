@@ -539,15 +539,18 @@ function activityNow(job) {
   const done = !job.running;
   const pct = job.frac !== null && job.frac !== undefined ? Math.round(100 * job.frac) : null;
   // warnings stay with the finished step, so they do not depend on opening the log (1.21.2)
-  // the Scan data card already shows what is wrong with the genotype rules
-  const warns = done && job.outcome === "done" ? (job.warnings || []).filter(w => !st.data?.project?.rule_warnings?.includes(w)) : [];
+  // the Scan data card already shows what is wrong with the genotype rules now: a rule put right since the scan was still called wrong here
+  const ofRules = w => /^The genotype rule |no genotype rule and counts? as |^The rules in Project settings leave /.test(w);
+  const warns = done && job.outcome === "done" ? (job.warnings || []).filter(w => !ofRules(w) && !st.data?.project?.rule_warnings?.includes(w)) : [];
   const meta = job.running
     ? [pct !== null ? `${pct}%` : "working", job.eta_s ? `about ${duration(job.eta_s)} left` : null, `${duration(job.elapsed_s)} so far`].filter(Boolean).join(" · ")
     : job.outcome === "done" ? `Done in ${duration(job.elapsed_s)}` + (warns.length ? ` · ${plural(warns.length, "warning")}` : "")
     : job.outcome ? "Stopped. See the log." : "";
   const width = done ? 100 : pct ?? 0;
   const shown = (st.data?.project?.rule_warnings || []).map(w => `Warning: ${w}`);      // on the Scan data card
-  const last = [...st.log].reverse().find(l => l.trim() && !l.startsWith("---") && !shown.includes(l)) || "";
+  // nor its counts by genotype, once the rules changed
+  const over = l => done && (ofRules(l.replace(/^Warning: /, "")) || (st.data?.project?.folders_stale?.scan && l.startsWith("Images per genotype: ")));
+  const last = [...st.log].reverse().find(l => l.trim() && !l.startsWith("---") && !shown.includes(l) && !over(l)) || "";
   return { pct, warns, meta, width, last, indet: job.running && pct === null };
 }
 
@@ -2272,7 +2275,10 @@ function firstFour(warnings, show) {
 async function scan() {
   const p = st.data.project;
   if (p.scanned !== null && p.scanned !== undefined) {
-    const go = await ask("Scan again?", "Scanning checks every file again, which takes a while on large data. Do it if you added or removed files.",
+    const why = p.folders_stale?.scan ? "The image folders or rules changed, so every file is checked again with the new ones."
+      : p.markers_stale?.scan ? "The markers changed, so every file is checked again to find their channels."
+      : "Scanning checks every file again. Do it if you added or removed files.";
+    const go = await ask("Scan again?", `${why} This takes a while on large data.`,
       [{ value: true, label: "Scan again" }]);
     if (!go) return;
   }

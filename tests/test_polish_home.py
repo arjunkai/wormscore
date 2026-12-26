@@ -29,6 +29,43 @@ def scanning(opened):  # noqa: F811
     return desk, page
 
 
+def test_a_rule_that_was_put_right_is_not_called_wrong(scanning):
+    """The Scan step counted well, and "Last step" above it went on saying "matches no image. Check its spelling"."""
+    desk, page = scanning
+    f = desk.project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    right = c["sources"][0]["genotypes"]
+    c["sources"][0]["genotypes"] = [dict(right[0], match="*contrl*"), right[1]]
+    f.write_text(json.dumps(c), encoding="utf-8")
+    page.evaluate("refresh(true)")
+    page.locator("[data-k=step1]").click()
+    page.wait_for_function("st.data.project.scanned === 6 && st.data.project.rule_warnings.length === 2")
+    done(page)
+    said = lambda: page.locator("#main").inner_text()
+    assert said().count("*contrl* for control matches no image") == 1 and said().count("3 images in") == 1       # each once, on the step
+    # put right in Project settings
+    page.evaluate("openProjectSettings()")
+    page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 1']").fill("*control*")
+    page.locator(".ps-foot button", has_text="Save").click()
+    page.wait_for_selector(".steps")
+    page.wait_for_function("st.data.project.rule_warnings.length === 0")
+    page.wait_for_timeout(200)
+    assert "matches no image" not in said() and "UNKNOWN" not in said()
+    assert "Last step: Scan data" in said() and "The image folders or rules changed. Scan again to use them." in said()
+    looks_right(page, "a rule that was put right")
+    page.locator("[data-k=step1]").click()
+    assert "The image folders or rules changed, so every file is checked again with the new ones. This takes a while" in dialog(page).inner_text()
+    press(page, "Cancel")
+    # the other reasons
+    fake = Pretend(page, page.evaluate("st.data"))
+    for state, why in (({"folders_stale": None, "markers_stale": {"scan": True, "build": False}}, "The markers changed, so every file is checked again to find their channels."),
+                       ({"markers_stale": None}, "Scanning checks every file again. Do it if you added or removed files.")):
+        fake.show(**state)
+        page.locator("[data-k=step1]").click()
+        assert f"{why} This takes a while on large data." in dialog(page).inner_text()
+        press(page, "Cancel")
+
+
 def test_every_warning_about_a_rule_can_be_read(scanning):
     """With six rules that match nothing the Scan step showed four, and nothing said that there are more."""
     desk, page = scanning
