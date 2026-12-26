@@ -42,4 +42,6 @@ When you change something:
 - keep wording on screen plain and short, and never let the scoring page receive a genotype, file name or
   brightness number.
 
+How a version goes out is in [RELEASING.md](RELEASING.md).
+
 By contributing you agree that your contribution is released under the project's [MIT license](LICENSE).
