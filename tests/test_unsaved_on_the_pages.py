@@ -1,4 +1,6 @@
 """The scoring page and the home page say which images have answers that were changed and never saved."""
+import time
+
 import pytest
 
 pytest.importorskip("playwright.sync_api")
@@ -44,6 +46,39 @@ def test_the_list_marks_an_image_with_changes_that_were_not_saved(chromium, fres
         show(page, "W0001")
         assert page.locator("#saveMsg").inner_text().startswith("Saved ")
         page.close()
+
+
+def test_the_page_tells_the_app_what_is_not_saved(chromium, fresh_project):  # noqa: F811
+    """wormscore's own window closes without asking the page: it asks only when it knows (test_desktop.py)."""
+    score_as_seen(fresh_project)
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url)
+
+        def knows(answers, outlines):
+            end = time.time() + 10
+            while srv.project.unsaved != {"answers": answers, "outlines": outlines} and time.time() < end:
+                page.wait_for_timeout(30)
+            assert srv.project.unsaved == {"answers": answers, "outlines": outlines}
+            asks = "() => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; }"
+            assert page.evaluate(asks) == (answers or outlines)             # and a browser asks in the same cases
+        knows(False, False)
+        page.locator("#markTab").click()
+        page.evaluate("commitRoi({ type: 'ellipse', label: 'Neuron 1', cx: 60, cy: 60, rx: 7, ry: 7, source: 'drawn' })")
+        knows(False, True)
+        page.locator(".tabs button[data-tab=score]").click()
+        page.locator("[name=confidence][value=unsure]").check()
+        knows(True, True)
+        page.locator("#scoreForm button[type=submit]").click()
+        knows(False, True)
+        page.locator("#saveRois").click()
+        knows(False, False)
+        # an app that was started again hears it once the page is connected
+        page.locator("#roiList button").first.click()
+        knows(False, True)
+        srv.project.unsaved = {}
+        page.evaluate("() => { st.downSince = Date.now(); return checkIn(); }")
+        knows(False, True)
+        page.close(run_before_unload=False)
 
 
 def test_the_home_page_says_it_at_the_score_step_and_before_unblind(home_page):  # noqa: F811

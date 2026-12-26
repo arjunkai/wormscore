@@ -165,10 +165,16 @@ class Desktop:
 
     def on_closing(self, kind):
         """Returning False keeps the window open. Asked when the home window holds unsaved Project
-        settings (closing a WebView2 window never runs the page's own beforeunload question), and
-        when closing the last window would stop a step that is running."""
+        settings or the scoring window unsaved answers or outlines (closing a WebView2 window never runs
+        the page's own beforeunload question), and when closing the last window would stop a step
+        that is running."""
         if self.leaving:
             return True
+        unsaved = getattr(self.app.viewed, "unsaved", {}) if kind == "scoring" else {}
+        what = [x for k, x in (("answers", "your answers"), ("outlines", "the outlines you drew")) if unsaved.get(k)]
+        if what and not self.ask(self.windows.get(kind), f"{' and '.join(what).capitalize()} on this image are not saved yet. Close the window "
+                                 "without saving them?\n\nChoose No to go back and save them."):
+            return False
         if kind == "home" and getattr(self.app, "settings_dirty", False):
             if not self.ask(self.windows.get(kind), "Project settings have changes that are not saved yet. "
                             "Close the window and lose them?\n\nChoose No to go back and save them."):

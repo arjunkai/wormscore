@@ -185,6 +185,42 @@ def test_closing_with_unsaved_settings_asks_first(shell):
     assert "home" not in d.windows and len(asked) == 2
 
 
+def test_closing_the_scoring_window_with_something_unsaved_asks_first(shell, fresh_project):
+    """A browser tab asks by itself. The app's own window never runs the page's beforeunload, and outlines that were drawn and not
+    saved were gone without a question."""
+    import json
+    import urllib.request
+    d, app, asked = shell
+    app.need_project = lambda: fresh_project
+    url = app.start_scoring()["url"]
+    app.viewed.id = "x"
+
+    def said(**unsaved):
+        r = urllib.request.Request(url + "/api/unsaved", json.dumps(unsaved).encode(), {"Content-Type": "application/json", "X-Wormscore-Project": "x"})
+        assert json.loads(urllib.request.urlopen(r).read()) == {"ok": True}
+    w = d.open("scoring", url, "Scoring: A - wormscore", (1500, 900))
+    for unsaved, words in (({"outlines": True}, "The outlines you drew on this image are not saved yet. Close the window without saving them?"),
+                           ({"answers": True}, "Your answers on this image are not saved yet. Close"),
+                           ({"answers": True, "outlines": True}, "Your answers and the outlines you drew on this image are not saved yet. Close")):
+        said(**unsaved)
+        w.destroy()                               # No: the window stays, and so does what was drawn
+        assert asked.pop().startswith(words) and not asked and "scoring" in d.windows and app.scoring
+    app.stop_scoring()                            # the criteria were changed on the home page: the window is there, and what is in it
+    w.destroy()
+    assert asked.pop().startswith("Your answers and the outlines") and "scoring" in d.windows
+    d.ask = lambda w, text: asked.append(text) or True
+    w.destroy()                                   # Yes: it closes
+    assert len(asked) == 1 and "scoring" not in d.windows
+    # the next window starts with nothing unsaved; and so does one whose work was saved
+    url = app.start_scoring()["url"]
+    app.viewed.id = "x"
+    w = d.open("scoring", url, "Scoring: A - wormscore", (1500, 900))
+    said(outlines=True)
+    said(answers=False, outlines=False)
+    w.destroy()
+    assert len(asked) == 1 and d.windows == {}
+
+
 def test_closing_after_settings_were_saved_asks_nothing(shell):
     d, app, asked = shell
     w = d.open("home", "http://127.0.0.1:1", "wormscore", (1200, 820))

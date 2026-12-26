@@ -115,6 +115,7 @@ function setConnected(ok) {
   const was = st.downSince;
   st.downSince = null;
   bar.classList.add("hidden");
+  if (was) st.told = null;                     // wormscore started again: it does not know what is unsaved here
   if (!st.ready) start();
   if (was && st.formDirty && !st.saving) {
     draftNow();
@@ -129,6 +130,7 @@ async function checkIn() {
   if (ok) setConnected(true);
   if (ok) checkOutlines();
   if (ok) checkScore();
+  if (ok) tellUnsaved();
   checkAgain(ok ? 20000 : 2000);
 }
 
@@ -206,6 +208,16 @@ $("#scoreForm").addEventListener("click", e => {
   const t = e.target;
   if (t.tagName === "INPUT" && (t.type === "radio" || t.type === "checkbox") && document.activeElement !== t) t.focus({ preventScroll: true });
 });
+
+// What is not saved on this image. A browser asks by itself before the tab closes (beforeunload); wormscore's own window never
+// asks the page, so the page says whenever this changes, and the window asks (desktop.py).
+const unsaved = () => ({ answers: !!st.formDirty, outlines: !browsing() && !!(st.roisDirty || st.finding) });
+function tellUnsaved() {
+  const now = JSON.stringify(unsaved());
+  if (browsing() || !st.projectId || now === st.told) return;
+  st.told = now;
+  api("/api/unsaved", unsaved()).catch(() => { if (st.told === now) st.told = null; });      // said again at the next change or check-in
+}
 
 // The question that last had the keyboard, for a number key pressed on a "?".
 $("#scoreForm").addEventListener("focusin", e => {
@@ -1691,6 +1703,7 @@ function setTab(t) {
 // unsaved on the tab that is not open is said on that tab.
 function syncNext() {
   if (browsing()) return;
+  tellUnsaved();
   const unsaved = { score: st.formDirty || !st.score, mark: st.roisDirty || !!st.finding };
   $("#scoreForm button[type=submit]").className = unsaved.score ? "primary" : "btn";
   $("#saveRois").className = unsaved.mark ? "primary" : "btn";
@@ -1910,7 +1923,8 @@ if (window.ResizeObserver) {
   window.addEventListener("resize", refit);
 }
 window.addEventListener("beforeunload", e => {
-  if (st.formDirty || st.roisDirty || (st.finding && !browsing())) e.preventDefault();
+  const u = unsaved();
+  if (u.answers || u.outlines) e.preventDefault();
 });
 
 // Start the page; if wormscore cannot be reached yet, try again when the connection is back.

@@ -77,6 +77,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   genotypes had, which no image's had.
 - **A cell clicked just before Next image is not lost.** While it said "Finding its edge..." Next image went on without a question,
   and the outline was gone. It now waits for the edge, then asks as for any outline that is not saved.
+- **wormscore's own window asks before it closes on something unsaved.** On Windows the scoring window closed at once, and outlines
+  that were drawn and not saved were gone; answers came back with the image. It now asks for both, as a browser tab does.
 - **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
   "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
   too, and when an image was changed the message names the file.

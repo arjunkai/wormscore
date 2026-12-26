@@ -380,6 +380,7 @@ class Project:
         self.roi_written = {}
         self.roi_order = threading.Lock()
         self.last_seen = time.time()   # the desktop app closes only after the page has gone quiet
+        self.unsaved = {}              # what the page says is not saved on its image: {"answers", "outlines"} (desktop.py asks)
         # Sent back by the page with every request, so a scoring window left open from another
         # project can never save into this one (both would use the same port).
         self.id = hashlib.sha256(str(self.path.resolve()).lower().encode()).hexdigest()[:16]
@@ -722,6 +723,10 @@ def make_handler(project):
                 return self.send_json({"ok": False, "error": "other project"}, 409)
             project.last_seen = time.time()
             parts = [p for p in self.path.split("/") if p]
+            if parts == ["api", "unsaved"]:
+                said = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                project.unsaved = {k: said.get(k) is True for k in ("answers", "outlines")}
+                return self.send_json({"ok": True})
             if len(parts) != 4 or parts[:2] != ["api", "worm"] or not CODE.match(parts[2]) \
                     or not (project.blind / parts[2]).is_dir():
                 return self.send_error(404)

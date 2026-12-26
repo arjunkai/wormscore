@@ -742,6 +742,7 @@ class HomeApp:
         self.job = Job()
         self.scoring = None          # (project path, server, url): the scoring or browse window's server
         self.viewer = "score"        # what that server is: "score", "browse" (Browse images) or "image" (Open image)
+        self.viewed = None           # its project, kept after the server stopped: the window can still hold unsaved work
         self.last_seen = time.time()
         self.open_windows = open_windows
         self.pick = pick
@@ -1095,7 +1096,7 @@ class HomeApp:
             srv.project.can_start = self.can_start
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             self.scoring = (key, srv, f"http://127.0.0.1:{srv.server_address[1]}")
-            self.viewer = viewer
+            self.viewer, self.viewed = viewer, srv.project
         if self.open_windows:
             self.show_scoring_window(started, new_server=not same)
         return {"ok": True, "url": self.scoring[2]}
