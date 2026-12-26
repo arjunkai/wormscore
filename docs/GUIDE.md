@@ -136,7 +136,7 @@ For each coded image:
 
 **Keyboard.** Every question is a row of buttons. Tab to a question and press the number of the answer
 (1 for the first); the focus moves to the next question. The numbers show on the question that has the
-focus. **Ctrl+Enter** saves and opens the next unscored image. **N** (or **Next image**) moves on
+focus. **Ctrl+Enter** saves and opens the next unscored image, on both tabs. **N** (or **Next image**) moves on
 without saving. In a project with an identity channel, 1, 2 and 3 switch the channel, so answer with
 the mouse or the arrow keys.
 

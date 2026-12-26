@@ -1537,11 +1537,34 @@ $("#scoreForm").addEventListener("input", e => {
   st.draftTimer = setTimeout(draftNow, 600);
 });
 
+// The first image after this one that is not scored, or before it when none after it is left.
+function nextUnscored() {
+  const i = st.worms.findIndex(w => w.code === st.code);
+  return [...st.worms.slice(i + 1), ...st.worms.slice(0, i)].find(w => !w.scored);
+}
+
+// Ctrl+Enter on the Outline tab: what is not saved is saved, on both tabs, then the next unscored image opens.
+async function saveAllAndNext() {
+  const code = st.code;
+  if (st.roisDirty || st.finding) await (st.roisSaving || $("#saveRois").onclick());
+  if (st.code !== code || st.roisDirty) return;       // not saved: the message says why
+  if (st.formDirty) {
+    setTab("score");
+    st.saveAndNext = true;
+    return $("#scoreForm").requestSubmit();
+  }
+  const next = nextUnscored();
+  if (next) openWorm(next.code);
+  else roiMessage("Every image is scored.");
+}
+
 $("#scoreForm").addEventListener("submit", async e => {
   e.preventDefault();
-  // One save at a time, and only for an image that is on screen.
-  if (st.saving || st.loading) {
-    if (st.loading) saveMessage("Wait for the image to load, then save.", true);
+  // One save at a time, and only for an image that is on screen. Ctrl+Enter pressed again while the first one saves changes
+  // nothing: the image was saved and stayed, on its Outline tab, where the same keys did nothing.
+  if (st.saving) return;
+  if (st.loading) {
+    saveMessage("Wait for the image to load, then save.", true);
     st.saveAndNext = false;
     return;
   }
@@ -1619,8 +1642,7 @@ $("#scoreForm").addEventListener("submit", async e => {
     await loadList();
     if (st.saveAndNext) {
       st.saveAndNext = false;
-      const i = st.worms.findIndex(w => w.code === st.code);
-      const next = [...st.worms.slice(i + 1), ...st.worms.slice(0, i)].find(w => !w.scored);
+      const next = nextUnscored();
       if (next) return openWorm(next.code);
       return saveMessage(`Saved ${r.saved}. Every image is scored.`);
     }
@@ -1808,9 +1830,10 @@ $("#sugToggle").onchange = draw;
 document.addEventListener("keydown", e => {
   if (st.dialogOpen) return;     // the dialog handles its own keys; no shortcut acts behind it
   // Ctrl+Enter (Cmd+Enter on a Mac) saves the score and opens the next unscored image, from anywhere.
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && st.meta && st.tab === "score") {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && st.meta && !browsing()) {
     e.preventDefault();
     if (e.repeat) return;      // a held key repeats; one press saves once
+    if (st.tab === "mark") return void saveAllAndNext();
     st.saveAndNext = true;
     $("#scoreForm").requestSubmit();
     return;

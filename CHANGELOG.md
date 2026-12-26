@@ -101,6 +101,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
   Faint, so a note added later is not saved as judged on Enhanced.
 - **The scoring form is 40 px shorter.** At 1440 x 830 all of it fits; Notes was half under the Save bar.
 - **Notes is a line high on every image.** From the second image on it was an empty strip, 10 px high.
+- **Ctrl+Enter works on the Outline tab too,** as the line under the picture says: it saves what is not saved and opens the next
+  unscored image. Pressed twice in a row it no longer stays on the image it saved.
 - **Results** have a column each for affected animals, penetrance and its interval, with the same figures, and Open results
   stands once.
 - **Home:** a finished step takes one line, a step's warnings have the card's whole width under its name and buttons, buttons of

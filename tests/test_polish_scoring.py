@@ -85,6 +85,90 @@ def test_save_score_stays_on_one_line_after_the_last_image(chromium, fresh_proje
         page.close()
 
 
+def at(page, code):
+    page.wait_for_function("c => st.code === c && !st.loading && st.drawn", arg=code)
+
+
+def outline(page, x=60):
+    page.evaluate("x => commitRoi({ type: 'ellipse', label: 'Neuron 1', source: 'drawn', cx: x, cy: 60, rx: 6, ry: 6 })", x)
+
+
+def test_ctrl_enter_pressed_twice_goes_to_the_next_image(chromium, fresh_project):  # noqa: F811
+    """The second press, while the first one saved, took back that the next image should open."""
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url)
+        fill(page)
+        held = []
+        page.route("**/score", lambda r: held.append(r))
+        page.keyboard.press("Control+Enter")
+        page.wait_for_function("st.saving")
+        page.keyboard.press("Control+Enter")
+        page.wait_for_timeout(100)
+        assert len(held) == 1                                            # one save for the two presses
+        held.pop().continue_()
+        at(page, "W0002")
+        assert page.evaluate("st.tab") == "score" and list(srv.project.load("scores.json", {})) == ["W0001"]
+        page.close()
+
+
+def test_ctrl_enter_on_the_outline_tab_saves_and_goes_on(chromium, fresh_project):  # noqa: F811
+    """The line under the picture offers "Ctrl+Enter save and next" there too, and it did nothing."""
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url)
+        kept = lambda name, code: srv.project.load(name, {}).get(code)
+        fill(page)
+        save_score(page)
+        page.keyboard.press("Control+Enter")                             # nothing left to save
+        at(page, "W0002")
+        fill(page)
+        save_score(page)
+        outline(page)
+        page.keyboard.press("Control+Enter")
+        at(page, "W0003")
+        assert [r["label"] for r in kept("rois.json", "W0002")] == ["Neuron 1"]
+        # an answer changed on the other tab is saved with it
+        fill(page)
+        save_score(page)
+        tab(page, "score")
+        page.locator("[name=n1_call][value=missing]").check()
+        tab(page, "mark")
+        outline(page)
+        page.keyboard.press("Control+Enter")
+        at(page, "W0004")
+        assert kept("scores.json", "W0003")["n1_call"] == "missing" and len(kept("rois.json", "W0003")) == 1
+        # while the outlines are being saved, and when they cannot be saved
+        fill(page)
+        save_score(page)
+        outline(page)
+        held = []
+        page.route("**/rois", lambda r: held.append(r))
+        page.locator(OUTLINES).click()
+        page.wait_for_function("!!st.roisSaving")
+        page.keyboard.press("Control+Enter")
+        page.wait_for_timeout(100)
+        assert page.evaluate("st.code") == "W0004" and len(held) == 1
+        held.pop().fulfill(status=500, json={"ok": False, "error": "roi_measurements.csv is open in another program (Excel?)."})
+        page.wait_for_function("document.querySelector('#roiMsg').textContent.startsWith('Not saved: ')")
+        page.wait_for_timeout(100)
+        assert page.evaluate("st.code") == "W0004" and green(page) == [OUTLINES]
+        page.unroute("**/rois")
+        page.keyboard.press("Control+Enter")
+        at(page, "W0005")
+        assert len(kept("rois.json", "W0004")) == 1
+        page.close()
+
+
+def test_ctrl_enter_on_the_outline_tab_after_the_last_image(chromium, fresh_project):  # noqa: F811
+    score_as_seen(fresh_project)
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        tab(page, "mark")
+        page.keyboard.press("Control+Enter")
+        page.wait_for_function("document.querySelector('#roiMsg').textContent === 'Every image is scored.'")
+        assert page.evaluate("st.code") == "W0001"
+        page.close()
+
+
 def test_notes_is_a_line_high_after_the_first_image_too(chromium, fresh_project):  # noqa: F811
     """Its height was read while the Outline tab was open: from the second image on it was a strip 10 px high without a word."""
     with serving(fresh_project) as (_, url):
