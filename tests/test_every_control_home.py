@@ -482,6 +482,12 @@ def test_every_card_after_unblind(opened):
                              "by_genotype": {"N2": {"flagged": 0, "regions": 4}, "egl-13(ku194)": {"flagged": flagged, "regions": 5}}}})
         assert f"Look at {it} again before you report" in text() and "Check again" in text()
     looks_right(page, "gut check")
+    # one made before the outlines changed: no number of it, and no warning about cells that are outlined no more
+    fake.show(autofluor={"channel": "DAPI", "result": {"flagged": 2, "regions": 9, "channel": "DAPI", "checked": "2026-12-24 10:00", "old": True,
+                         "by_genotype": {"N2": {"flagged": 2, "regions": 9}}}})
+    assert "Outlines, or the images in the results, changed after the check of 2026-12-24, so its numbers are not shown. Click Check again." in text()
+    assert "Look at them again" not in text() and "of 9 regions" not in text()
+    looks_right(page, "an old gut check")
     # practice sets
     fake.show(practice={"results": [], "sets_made": 2})
     assert "2 practice sets made from this project." in text()

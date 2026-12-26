@@ -834,7 +834,7 @@ async function flatFieldOff() {
 // there too may be gut granules, which glow in every channel. Flags are reported, never used to change a call.
 function autofluorCard(p, busy) {
   const af = p.autofluor, r = af.result;
-  const row = r ? h("ul", { class: "pk-list" }, h("li", { class: "pk" }, h("div", { class: "pk-text" },
+  const row = r && !r.old ? h("ul", { class: "pk-list" }, h("li", { class: "pk" }, h("div", { class: "pk-text" },
     h("b", {}, `${r.flagged} of ${plural(r.regions, "region")} also bright in ${r.channel}`),
     h("span", { class: "pk-meta" }, Object.entries(r.by_genotype).flatMap(([g, v], i) =>
       [i ? ", " : "", ...wsGeno.nodes(h, g), ` ${v.flagged} of ${v.regions}`]), ` \u00b7 ${r.checked.slice(0, 10)}`)))) : null;
@@ -849,7 +849,8 @@ function autofluorCard(p, busy) {
         h("button", { class: "btn", "data-k": "af-check", disabled: busy,
           onclick: () => { st.log = []; st.since = 0; st.showLog = false; act("/api/autofluor", {}); } }, r ? "Check again" : "Check outlines"))),
     row,
-    r && r.flagged ? warnNote(`${plural(r.flagged, "region")} may be gut autofluorescence rather than the cell. `
+    r?.old ? warnNote(`Outlines, or the images in the results, changed after the check of ${r.checked.slice(0, 10)}, so its numbers are not shown. Click Check again.`) : null,
+    r && r.flagged && !r.old ? warnNote(`${plural(r.flagged, "region")} may be gut autofluorescence rather than the cell. `
       + `Look at ${r.flagged === 1 ? "it" : "them"} again before you report; the list is in outputs\\unblinded\\autofluorescence.csv.`) : null);
 }
 

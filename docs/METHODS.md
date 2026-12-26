@@ -881,6 +881,12 @@ images, per code), never used to change a call or leave an image out.
 The check runs only after unblinding, because autofluorescence differs between strains and ages, so a
 flag per image could hint at a genotype while scoring.
 
+It keeps a checksum of what each image was checked from: its genotype, its outlines and its first suggested cell as the build
+measured it. When one of them, or which images are in the results, changed since, the summary, the Methods draft and the home page
+give none of its numbers and ask for it to be run again, and Browse images says so for the codes concerned. It is not run again by
+itself, because it reads the original image files. Of a check made by 1.30.1 or before, only a region that is gone, an image no
+longer in the results and another genotype can be told.
+
 ### Flat-field correction
 
 Optional, set before scoring. The light can be uneven across the field, and lamp or laser power can

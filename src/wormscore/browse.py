@@ -208,16 +208,20 @@ class Browse:
 
     def autofluor(self):
         """After unblinding: the gut autofluorescence check's regions by code (1.22.0, shown here since 1.25.0),
-        or {} if it has not run. Read again whenever the file changes, as the check may run while Browse is open."""
-        from .autofluor import RESULTS
-        f = self.path / "outputs" / "unblinded" / RESULTS
+        or {} if it has not run. A code whose outlines changed since has None. Read again whenever a file it is made from
+        changes, as the check may run while Browse is open."""
+        from . import autofluor as AF
+        out = self.path / "outputs" / "unblinded"
+        f = out / AF.RESULTS
         if self.state() != "after" or not f.is_file():
             return {}
-        stamp = f.stat().st_mtime_ns
+        stamp = [x.stat().st_mtime_ns if x.is_file() else 0 for x in (f, out / AF.SUMMARY, out / "merged.csv",
+                 self.path / "scoring" / "rois.json", self.path / "outputs" / "auto_measurements.csv")]
         if getattr(self, "_af", (None,))[0] != stamp:
             by_code = {}
             for r in read_csv(f):
                 by_code.setdefault(r.get("code", ""), []).append(r)
+            by_code.update({c: None for c in AF.older(self.path, AF.summary(self.path) or {}) if c in by_code})
             self._af = (stamp, by_code)
         return self._af[1]
 
@@ -225,14 +229,16 @@ class Browse:
         r = it["row"]
         out = {"code": it["id"], "coded": it["coded"], "genotype": r.get("genotype", ""),
                "file": r.get("file", ""), "location": r.get("location_in_file", ""), "note": it["note"]}
-        flagged = [x for x in self.autofluor().get(it["id"], []) if x.get("possibly_gut_autofluorescence") == "True"]
+        flagged = [x for x in self.autofluor().get(it["id"]) or [] if x.get("possibly_gut_autofluorescence") == "True"]
         if it["coded"] and flagged:
             out["autofluor"] = len(flagged)
         return out
 
     def autofluor_line(self, item_id):
         """The info panel's line on the gut autofluorescence check, or None if this code was not checked."""
-        rows = self.autofluor().get(item_id)
+        rows = self.autofluor().get(item_id, [])
+        if rows is None:
+            return "Checked before its outlines changed. Run the check again on the home page."
         if not rows:
             return None
         flagged = [x for x in rows if x.get("possibly_gut_autofluorescence") == "True"]

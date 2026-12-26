@@ -55,6 +55,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   rule the name "wild type" stopped the test, and choosing "wild type" made it exploratory. The analysis plan now follows a name
   that was only changed, and `log.md`, `summary.txt` and the Methods draft say so. An image that moves to another genotype is
   no renaming: nothing changes there.
+- **A gut autofluorescence check older than the outlines says so.** Remove the outlines it flagged, as it advises, and Unblind
+  again: the draft still said "4 of 24 regions" and the card still warned. Now the card, `summary.txt` and the Methods draft give no
+  number of a check made before outlines, genotypes or the images in the results changed, and ask you to run it again. Browse
+  images marks such codes.
 - **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
   "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
   too, and when an image was changed the message names the file.
@@ -77,7 +81,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   true list of differences; the agreement figures stay the same. Unblind again also if one person had two packages,
   if images were added to a set with a second scorer or hidden repeats, or if a set with hidden repeats was scored again after
   Unblind: only sentences change, no result does. If you renamed a genotype after scoring and its planned test did not run, give
-  the rule its old name, save, then the new name again, and Unblind.
+  the rule its old name, save, then the new name again, and Unblind. If you changed outlines after a gut autofluorescence check, run
+  it again: a check made by an earlier version kept no record of its outlines, so only ones that were removed show.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

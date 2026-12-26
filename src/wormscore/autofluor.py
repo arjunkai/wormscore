@@ -20,6 +20,7 @@ differs between strains and ages). It reads the original image files and writes
 outputs/unblinded/autofluorescence.csv, log.md and a paragraph of the Methods draft. Nothing else changes.
 """
 import datetime as dt
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -50,6 +51,45 @@ def unlabelled_channel(img):
     blue = [i for i in other if BLUE.search(names[i] or "")]
     i = (blue or other)[0]
     return i, names[i] or f"channel {i + 1}"
+
+
+def in_results(project):
+    """{code: genotype} of the images the results rest on, from the last Unblind's merged.csv."""
+    f = Path(project) / "outputs" / "unblinded" / "merged.csv"
+    return {r["code"]: r.get("genotype", "") for r in (read_csv(f) if f.is_file() else [])
+            if r.get("score_count_this_image") == "yes" and r.get("score_usable") == "yes"
+            and not r.get("left_out_after_scoring") and not r.get("repeat_of")}
+
+
+def made_from(project, counted=None):
+    """{code: a short checksum of what its regions are checked from}: the genotype, the saved outlines, and the first suggested
+    cell as the build measured it (another build, or another reporter, gives other numbers)."""
+    p = Path(project)
+    f, auto = p / "scoring" / "rois.json", p / "outputs" / "auto_measurements.csv"
+    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    first = {r.get("code"): r for r in (read_csv(auto) if auto.is_file() else []) if r.get("candidate") == "1"}
+    return {c: hashlib.sha256(json.dumps([g, [r for r in rois.get(c) or [] if r.get("label") != "background"], first.get(c)],
+                                         sort_keys=True).encode()).hexdigest()[:12]
+            for c, g in (in_results(p) if counted is None else counted).items()}
+
+
+def older(project, s, counted=None):
+    """The codes whose outlines, genotype or place in the results changed after the check in s (summary) was made. A check of
+    1.30.1 or before kept no record of what it was made from: then only what its own table shows, a region that is gone or an
+    image that is in the results no more or has another genotype. counted: {code: genotype}, else as Unblind last left them."""
+    p = Path(project)
+    counted = in_results(p) if counted is None else counted
+    then = s.get("made_from")
+    if then is not None:
+        now = made_from(p, counted)
+        return sorted(c for c in now.keys() | then.keys() if now.get(c) != then.get(c))
+    f = p / "scoring" / "rois.json"
+    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    labels = {c: {r.get("label") for r in got} - {"background"} for c, got in rois.items()}
+    f = p / "outputs" / "unblinded" / RESULTS
+    return sorted({r["code"] for r in (read_csv(f) if f.is_file() else [])
+                   if counted.get(r["code"]) != r["genotype"]
+                   or (labels.get(r["code"]) if r["source"] == "suggested" else r["region"] not in labels.get(r["code"], ()))})
 
 
 _available = {}
@@ -104,10 +144,7 @@ def check(project, log=print):
                          "hint at a genotype while scoring).")
     cfg = C.load(project)
     key = [r for r in read_csv(project / "key" / "key.csv") if not r.get("repeat_of")]
-    merged = {r["code"]: r for r in read_csv(out / "merged.csv")} if (out / "merged.csv").is_file() else {}
-    counted = {c for c, r in merged.items()
-               if r.get("score_count_this_image") == "yes" and r.get("score_usable") == "yes"
-               and not r.get("left_out_after_scoring")}
+    counted, made = in_results(project), made_from(project)
     images = {(i["local_path"], i["location_in_file"]): i for i in load_images(project)}
     rois = json.loads((project / "scoring" / "rois.json").read_text(encoding="utf-8")) \
         if (project / "scoring" / "rois.json").is_file() else {}
@@ -167,7 +204,7 @@ def check(project, log=print):
     summ = {"channel": max(channel_names, key=channel_names.get), "regions": len(rows),
             "flagged": sum(r["possibly_gut_autofluorescence"] for r in rows), "cutoff_sd": CUTOFF_SD,
             "by_genotype": {g: {"regions": v[0], "flagged": v[1]} for g, v in sorted(by_geno.items())},
-            "skipped": dict(skipped), "checked": f"{dt.datetime.now():%Y-%m-%d %H:%M}"}
+            "skipped": dict(skipped), "checked": f"{dt.datetime.now():%Y-%m-%d %H:%M}", "made_from": made}
     (out / SUMMARY).write_text(json.dumps(summ, indent=1), encoding="utf-8")
     lines = [line(summ)] + [f"Warning: {v} {'image was' if v == 1 else 'images were'} not checked: {k}."
                             for k, v in skipped.items()]
@@ -193,11 +230,16 @@ def summary(project):
         return None
 
 
-def methods_sentence(project):
-    """The Methods paragraph, or "" if the check was not run (the Methods then read as before)."""
+def methods_sentence(project, counted=None):
+    """The Methods paragraph, or "" if the check was not run (the Methods then read as before). Of a check made before the
+    outlines, or the images in the results, changed, no number is given."""
     s = summary(project)
     if not s:
         return ""
+    if older(project, s, counted):
+        return (f"{METHODS_HEAD} [The check of {str(s.get('checked', ''))[:10] or '[date]'} was made before outlines, or the images in "
+                "the results, changed, so its numbers are left out here. Run it again (Check again, on the home page), or take out this "
+                "paragraph.]")
     per = "; ".join(f"{gmd(g)}, {v['flagged']} of {v['regions']}" for g, v in s["by_genotype"].items())
     # review of 1.26.31: "brightest in blue" is Coburn's finding; Pincus shows the spectrum and the overlap with GFP
     return (f"{METHODS_HEAD} Gut granules fluoresce across the spectrum (Pincus et al. 2016, Aging (Albany NY) 8:889), brightest "

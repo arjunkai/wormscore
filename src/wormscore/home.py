@@ -251,7 +251,12 @@ def project_status(path):
             ch = AF.available(p)
         except (Exception, SystemExit):
             ch = None
-        st["autofluor"] = {"channel": ch, "result": AF.summary(p)} if ch else None
+        try:
+            r = AF.summary(p) if ch else None
+            r = r and {**{k: v for k, v in r.items() if k != "made_from"}, "old": bool(AF.older(p, r))}
+        except (Exception, SystemExit):
+            r = None
+        st["autofluor"] = {"channel": ch, "result": r} if ch else None
     return st
 
 

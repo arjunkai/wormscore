@@ -105,3 +105,110 @@ def test_browse_shows_the_flag_after_unblinding(project):
     unchecked = sorted(set(worms) - checked)
     if unchecked:
         assert "Gut autofluorescence" not in info(unchecked[0])
+
+
+# ---------------------------------------------------------------- a check older than the outlines
+
+@pytest.fixture
+def checked(project, tmp_path):
+    """A copy with one cell outlined in every image, unblinded and checked: (project, the codes flagged)."""
+    import shutil
+    from wormscore.server import Project
+    p = tmp_path / "p"
+    shutil.copytree(project, p)
+    srv = Project(p)
+    for r in read_csv(p / "outputs" / "auto_measurements.csv"):
+        if r["candidate"] == "1":
+            srv.save_rois(r["code"], [circle(r)])
+    unblind(p, finished=True, anyway=True, **QUIET)
+    AF.check(p, **QUIET)
+    return p, sorted({r["code"] for r in read_csv(p / "outputs" / "unblinded" / AF.RESULTS) if r["possibly_gut_autofluorescence"] == "True"})
+
+
+def circle(spot, moved=0):
+    return {"label": "Neuron 1", "source": "drawn", "type": "ellipse", "cx": float(spot["x_px"]) + moved, "cy": float(spot["y_px"]), "rx": 6, "ry": 6}
+
+
+def said(p, name):
+    return (p / "outputs" / "unblinded" / name).read_text(encoding="utf-8")
+
+
+def test_a_check_made_before_the_outlines_changed_says_so_everywhere(checked):
+    """The flagged outlines were removed as advised, and after Unblind again the draft still said "4 of 24 regions", the card
+    still warned and nothing said that the check was older than the outlines."""
+    from wormscore import browse as B
+    from wormscore.home import project_status
+    from wormscore.server import Project
+    p, (code,) = checked
+    result = lambda: project_status(p)["autofluor"]["result"]
+    assert result()["old"] is False and "made_from" not in result() and "(1 of 4 regions" in said(p, "methods_text.md")
+    unblind(p, finished=True, anyway=True, **QUIET)
+    assert "(1 of 4 regions" in said(p, "methods_text.md") and "autofluorescence check" not in said(p, "summary.txt")
+    Project(p).save_rois(code, [])
+    assert result()["old"] is True                                        # at once, before Unblind
+    unblind(p, finished=True, anyway=True, **QUIET)
+    draft = said(p, "methods_text.md")
+    assert draft.count(AF.METHODS_HEAD) == 1 and "regions" not in draft.split(AF.METHODS_HEAD)[1].split("\n\n")[0]
+    assert "was made before outlines, or the images in the results, changed, so its numbers are left out here. Run it again" in draft
+    assert f"was made before outlines, genotypes or the images in the results changed ({code}). Its table, autofluorescence.csv, does " \
+           "not belong to these results" in said(p, "summary.txt")
+    assert "is older than these results." in (p / "log.md").read_text(encoding="utf-8")
+    b = B.Browse(p)
+    info = lambda c: {x["k"]: x["v"] for x in b.info(b.items[c])}["Gut autofluorescence"]
+    assert info(code) == "Checked before its outlines changed. Run the check again on the home page." and "autofluor" not in b.summary(b.items[code])
+    assert {info(c) for c in b.items if b.items[c]["coded"] and c != code} == {"Not flagged (DAPI channel)"}
+    # checked again: everything is as after a first check, in the draft too, and Browse, still open, shows it
+    AF.check(p, **QUIET)
+    assert result()["old"] is False and " of 4 regions" in said(p, "methods_text.md").split(AF.METHODS_HEAD)[1]
+    assert info(code) != "Checked before its outlines changed. Run the check again on the home page."
+    unblind(p, finished=True, anyway=True, **QUIET)
+    assert "gut autofluorescence check" not in said(p, "summary.txt") and " of 4 regions" in said(p, "methods_text.md").split(AF.METHODS_HEAD)[1]
+
+
+def test_an_image_scored_as_not_usable_after_the_check(checked):
+    """Then the results rest on other images than the check. The draft is written before the new tables are in place."""
+    from wormscore.server import Project
+    p, (code,) = checked
+    Project(p).save_score(code, {"usable": "no", "unusable_reason": "damaged", "count_this_image": "yes", "flag_answers": {}})
+    unblind(p, finished=True, anyway=True, **QUIET)
+    assert "so its numbers are left out here" in said(p, "methods_text.md") and f"changed ({code})" in said(p, "summary.txt")
+
+
+def test_what_makes_a_check_older(checked):
+    from wormscore.server import Project
+    p, (code,) = checked
+    s, srv = AF.summary(p), Project(p)
+    other = next(r for r in read_csv(p / "outputs" / "auto_measurements.csv") if r["candidate"] == "1" and r["code"] != code)
+    old = lambda s, **counted: AF.older(p, s, {**AF.in_results(p), **counted} if counted else None)
+    by_1_30_1 = {k: v for k, v in s.items() if k != "made_from"}
+    assert old(s) == [] == old(by_1_30_1)
+    srv.save_rois(other["code"], [circle(other)])                    # saved again as it was
+    assert old(s) == []
+    srv.save_rois(other["code"], [circle(other, moved=2)])
+    assert old(s) == [other["code"]] and old(by_1_30_1) == []        # an earlier version's check cannot tell that one
+    srv.save_rois(other["code"], [])
+    assert old(s) == [other["code"]] == old(by_1_30_1)               # its table names a region that is gone
+    srv.save_rois(other["code"], [circle(other)])
+    assert old(s) == []
+    # another genotype, or left out of the results
+    assert old(s, **{code: "wild type"}) == [code] == old(by_1_30_1, **{code: "wild type"})
+    fewer = {c: g for c, g in AF.in_results(p).items() if c != code}
+    assert AF.older(p, s, fewer) == [code] == AF.older(p, by_1_30_1, fewer)
+    # a build that measures the suggested cells otherwise
+    f = p / "outputs" / "auto_measurements.csv"
+    f.write_text(f.read_text(encoding="utf-8").replace(f"\n{code},1,", f"\n{code},1,9"), encoding="utf-8")
+    assert old(s) == [code]
+
+
+def test_a_check_of_suggested_cells_is_older_once_cells_are_outlined(project, tmp_path):
+    import shutil
+    from wormscore.server import Project
+    p = tmp_path / "p"
+    shutil.copytree(project, p)
+    unblind(p, finished=True, anyway=True, **QUIET)
+    AF.check(p, **QUIET)
+    s = AF.summary(p)
+    spot = next(r for r in read_csv(p / "outputs" / "auto_measurements.csv") if r["candidate"] == "1")
+    assert AF.older(p, s) == []
+    Project(p).save_rois(spot["code"], [circle(spot)])
+    assert AF.older(p, s) == [spot["code"]] == AF.older(p, {k: v for k, v in s.items() if k != "made_from"})

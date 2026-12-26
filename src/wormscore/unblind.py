@@ -441,6 +441,13 @@ def _unblind(project, out, finished, anyway, log):
                      + ". These results use the genotypes the files' names gave when the images were coded. If those names were "
                      "wrong, give the files their old names back, put the right genotype in the rules (Project settings, with "
                      "a reason) and unblind again.")
+    from . import autofluor                          # its files stay here from one Unblind to the next
+    gut = autofluor.summary(project)
+    gut_old = autofluor.older(project, gut, {r["code"]: r["genotype"] for r in counted}) if gut else []
+    if gut_old:
+        lines.append(f"WARNING: the gut autofluorescence check ({gut.get('checked') or 'no date'}) was made before outlines, genotypes or the "
+                     f"images in the results changed ({', '.join(gut_old)}). Its table, {autofluor.RESULTS}, does not belong to these "
+                     "results, and the Methods draft leaves its numbers out. Run it again: Check again, on the home page.")
     behind, behind_codes = left_behind(counted, cfg)
     if behind:
         n = len(behind_codes)
@@ -950,6 +957,7 @@ def _unblind(project, out, finished, anyway, log):
            "results (merged.csv, outlines_of_no_neuron)."] if no_neuron else []),
         *([f"{images_said(outlined_late, key)} with cells outlined, or outlines changed, after the first unblinding "
            f"({earlier}): not blind."] if outlined_late else []),
+        *([f"The gut autofluorescence check ({gut.get('checked') or 'no date'}) is older than these results."] if gut_old else []),
         *([f"{plural(len(replaced), 'image')} whose file holds another image now than when it was coded, or has another name "
            "(merged.csv, file_holds_another_image_now)."] if replaced else []),
         C.EXCLUDE_LOG + C.exclude_record(cfg),

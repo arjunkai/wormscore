@@ -569,10 +569,10 @@ def flat_field_sentence(project, cfg):
     return methods_sentence(project, cfg)
 
 
-def autofluor_paragraph(project):
+def autofluor_paragraph(project, counted=None):
     """The gut autofluorescence check (1.22.0), or "" if it was not run (the Methods then read as before)."""
     from .autofluor import methods_sentence
-    return methods_sentence(project)
+    return methods_sentence(project, counted)
 
 
 def interim_sentence(project):
@@ -895,6 +895,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         rel_stat = rel_stat + [f"[The kappa weights for neuron calls were changed after scoring began, from {weights[0]} "
                                f"to {weights[1]}; say why.]"]
     looked = browsed_sentence(project)
+    gut = autofluor_paragraph(project, None if counted is None else {r["code"]: r["genotype"] for r in counted})
     params = imaging_table(project, key_rows)       # not `imaging`: that is the sentence above
     lines = [
         "# Methods text (draft; check every statement before use)",
@@ -983,7 +984,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + "".join(" " + x for x in form_sentences(cfg, form_status, form_changes))
         + late_plan_sentence(project, cfg, list(tests) + list(interaction_tests)),
         "",
-        *([autofluor_paragraph(project), ""] if autofluor_paragraph(project) else []),     # 1.22.0, if it was run
+        *([gut, ""] if gut else []),     # 1.22.0, if it was run
         *([f"**Limitations.** {' '.join(cfg['unblinding']['methods_notes'])}", ""]
           if cfg["unblinding"].get("methods_notes") else []),
         "## Images per genotype and microscope",
