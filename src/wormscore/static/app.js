@@ -599,6 +599,8 @@ function confirmLeave(words = LEAVE_OUTLINES) {
 async function openWorm(code) {
   // Outlines are only kept once saved, so leaving them asks first. Unsaved answers stay as a
   // draft (never a score) and come back when this image is opened again.
+  // A cell clicked a moment ago is waited for: its outline was lost without a word. When there was no cell the message is read.
+  if (st.finding && !browsing() && await st.finding.done === false && st.tab === "mark") return;
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
   // review of 1.26.31: no draft while this image's score saves; the draft would land after the score
@@ -1310,8 +1312,8 @@ cv.addEventListener("dblclick", () => {
 });
 
 // Click a cell (1.30.0): wormscore finds the edge of the cell on the picture shown (measure.cell_at) and answers with an
-// outline, never a brightness. The newest click counts: an answer that comes after another click, Esc or another image
-// is dropped. "Draw as" is read at the click, so changing it meanwhile does not move the outline to another neuron.
+// outline, never a brightness. The newest click counts: an answer that comes after another click, Esc or, in Browse, another
+// image is dropped. "Draw as" is read at the click, so changing it meanwhile does not move the outline to another neuron.
 const clicking = () => st.tab === "mark" && st.tool === "cell" && st.view !== "3d";
 const NO_CELL = "No cell stands out there. Click the middle of a cell, or draw it with Circle or Outline.";
 async function findCell(e) {
@@ -1331,6 +1333,7 @@ async function findCell(e) {
     st.finding = null;
     if (region) commitRoi({ ...region, label });
     else roiMessage(failed || NO_CELL, true);
+    return !!region;
   })();
   return mine.done;
 }
@@ -1655,7 +1658,7 @@ function setTab(t) {
 // One green button at a time: Save while something here is unsaved, Next image once it is saved.
 function syncNext() {
   if (browsing()) return;
-  const unsaved = { score: st.formDirty || !st.score, mark: st.roisDirty };
+  const unsaved = { score: st.formDirty || !st.score, mark: st.roisDirty || !!st.finding };
   $("#scoreForm button[type=submit]").className = unsaved.score ? "primary" : "btn";
   $("#saveRois").className = unsaved.mark ? "primary" : "btn";
   $("#nextBtn").classList.toggle("primary", !unsaved[st.tab] && !$("#nextBtn").disabled);
@@ -1870,7 +1873,7 @@ if (window.ResizeObserver) {
   window.addEventListener("resize", refit);
 }
 window.addEventListener("beforeunload", e => {
-  if (st.formDirty || st.roisDirty) e.preventDefault();
+  if (st.formDirty || st.roisDirty || (st.finding && !browsing())) e.preventDefault();
 });
 
 // Start the page; if wormscore cannot be reached yet, try again when the connection is back.
