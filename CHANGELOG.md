@@ -5,6 +5,25 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.30.1
+
+Four faults that could stop the results or make them wrong. Update before you unblind.
+
+- **Unblind finishes when a cell was outlined with Click a cell.** In 1.30.0 it stopped with "KeyError: 'spot_ring_um'" in every
+  such project, without a summary, a Methods draft or the Results card.
+- **An Unblind that stops half way shows no genotype and leaves the earlier results whole.** Its files are now made in a folder of
+  their own and put in place together, after the unblinding is written in `log.md`. Before, `merged.csv` could stand there with
+  every genotype while the project still counted as blind, and new tables beside an old summary.
+- **Criteria and analysis settings changed after a first look at the scoring window are used.** The window read them once, when it
+  opened. If you opened Score only to look, then changed the criteria, it went on asking the old ones, and calls you had renamed
+  counted as not affected.
+- **A Leica .lif that got more images while wormscore was open is read again.** The new images were not found, and a rebuild made
+  wrong pictures of the ones already coded.
+- **Who is affected:** projects with a cell outlined by Click a cell: Unblind again. Projects whose criteria were changed while the
+  scoring window was open, before the first score: compare the calls in `scoring/scores.csv` with your criteria. Projects built
+  again after a .lif was replaced while wormscore was open: start wormscore, Scan data, and rebuild keeping the codes. Nobody
+  else's results change.
+
 ## 1.30.0
 
 - **Click a cell** is a new tool on the Outline step, and in Browse images and Open image. Click once on a cell and its edge is

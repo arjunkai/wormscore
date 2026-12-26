@@ -1226,8 +1226,14 @@ class HomeApp:
                 if self.job.running:
                     raise ValueError("A step is still running. Save when it is done.")
                 r = editconfig.save(p, body)
-                if r.get("after_lock") and self.scoring and self.scoring[0] == str(p):
-                    self.stop_scoring()   # the open scoring window still shows the old form
+                if r.get("changed") and self.scoring and self.scoring[0] == str(p):
+                    # 1.30.1: also before the first score. The window read the settings once, when it opened: criteria
+                    # edited after a look at the form were not asked, and the old analysis plan was recorded.
+                    if r.get("form_changed") or r.get("after_lock"):
+                        self.stop_scoring()   # the open scoring window still shows the old form
+                    else:                     # nothing it shows: the window stays, and what is typed in it
+                        from . import config
+                        self.scoring[1].project.cfg = config.load(p)
                 return r
             if action == "export-criteria":
                 from .criteriafile import write_export

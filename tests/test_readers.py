@@ -156,3 +156,22 @@ def test_a_very_short_hand_edited_prefix_does_not_hide_brightfield():
     cfg["marker"] = dict(cfg["marker"], channel_name_prefixes=["GFP", "T", ""])
     assert marker_from_named("Trans", None, None, False, cfg) == "BF"
     assert marker_from_named("DIC", None, None, False, cfg) == "BF"
+
+
+def test_a_lif_that_grew_while_wormscore_was_open_is_read_again(tmp_path):
+    """1.30.0 kept an opened .lif until it closed: new images were not found, and the pictures of the old ones were cut
+    out of the new file at the old places."""
+    rng = np.random.default_rng(1)
+    stack = lambda: (rng.integers(0, 4096, (4, 6, 8)), rng.integers(0, 4096, (4, 6, 8)))
+    one, two, three = stack(), stack(), stack()
+    path = tmp_path / "day.lif"
+    write_lif(path, [("Series001", one)])
+    first = readers.leica_images(path, C.DEFAULTS)
+    assert len(first) == 1 and np.array_equal(readers._raw(first[0])[0].reshape(-1)[:48], np.stack(one, axis=1).reshape(-1)[:48])
+    newer = tmp_path / "newer.lif"
+    write_lif(newer, [("Series000", three), ("Series001", one), ("Series002", two)])
+    path.write_bytes(newer.read_bytes())                  # copied over it, as a newer copy from the microscope is
+    again = readers.leica_images(path, C.DEFAULTS)
+    assert len(again) == 3
+    for img, want in zip(again, (three, one, two)):
+        assert np.array_equal(readers._raw(img)[0].reshape(-1), np.stack(want, axis=1).reshape(-1))
