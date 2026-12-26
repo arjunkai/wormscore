@@ -405,6 +405,12 @@ def assign_codes(project, images, reassign, add=False, cfg=None, later=None, und
     scoring = project / "scoring"
     if reassign and scoring.exists() and any(scoring.iterdir()):
         raise SystemExit("scoring/ already has saved scores. Refusing to reassign codes.")
+    from .scorers import scorer_ids
+    if reassign and key_path.exists() and scorer_ids(project):
+        # their scores name these codes and are checked against these images: with new ones they could not be imported
+        raise SystemExit("Nothing was changed. A second scorer has a package of this blind set, and their scores can only come back "
+                         "to these codes. Use Add new images: the codes there are stay as they are. (If the package will never "
+                         f"be used, move {', '.join('scorers/' + s for s in scorer_ids(project))} out of the project first.)")
     stamp = f"{dt.datetime.now():%Y%m%d_%H%M%S}"
 
     def set_aside():

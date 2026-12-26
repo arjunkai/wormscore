@@ -68,6 +68,26 @@ def test_project_settings_tell_no_count_by_genotype_while_blind(opened):
     press(page, "Discard changes")
 
 
+# ---------------------------------------------------------------- a rebuild while a second scorer has a package
+
+def test_new_codes_are_not_offered_while_a_second_scorer_has_a_package(opened, tmp_path):
+    from wormscore import scorers
+    desk, page = opened
+    button = "[data-k=step2]"
+    page.locator(button).click()
+    assert "Rebuild with NEW codes" in dialog(page).inner_text()
+    press(page, "Cancel")
+    scorers.export_package(desk.project, "Sam", tmp_path / "pack", log=quiet)
+    page.evaluate("refresh(true)")
+    page.wait_for_function("st.data.project.second_scorers.length === 1")
+    page.locator(button).click()
+    said = dialog(page).inner_text()
+    assert "A second scorer has a package of this blind set" in said and "They are not in the package." in said
+    assert "Add new images" in said and "NEW codes" not in said
+    looks_right(page, "rebuild with a package out")
+    press(page, "Cancel")
+
+
 # ---------------------------------------------------------------- files that hold another image now
 
 def shown_with(page, **results):

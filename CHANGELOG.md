@@ -33,6 +33,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   settings name other markers than the build used.
 - **Outlines measured before the reporter was changed are named** when the blind set was built again: their brightness stays the
   old channel's until they are saved again. `summary.txt`, `merged.csv` (`outlines_measured_on`), `log.md` and the draft say so.
+- **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
+  the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
 - **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
   percentages were too low, so Unblind again. Projects where an image file was renamed or replaced after the build: Scan data
   again, then read the Build step before you rebuild. If you looked at Project settings after adding images to a project that

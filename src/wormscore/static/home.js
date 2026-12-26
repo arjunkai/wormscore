@@ -2284,6 +2284,12 @@ async function build() {
           { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports." },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed. Takes a while." },
         ]);
+    } else if (p.second_scorers?.length) {
+      mode = await ask("A second scorer has a package of this blind set",
+        "Their scores can only come back to the codes there are, so those stay. Do not score while this runs.", [
+          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They are not in the package." },
+          { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed." },
+        ]);
     } else {
       mode = await ask("A blind set already exists",
         "You can go straight to scoring. Rebuild only if images or settings changed. Do not score while it runs.", [

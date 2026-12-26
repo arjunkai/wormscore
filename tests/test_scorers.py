@@ -48,6 +48,28 @@ def text_of(folder):
     return "\n".join(out)
 
 
+def test_new_codes_are_refused_while_a_package_exists_and_adding_images_keeps_it_usable(made, tmp_path):
+    """A rebuild with new codes was offered as long as nothing was scored here. The second scorer's work then came back to
+    other images: "The project's own images of W0009 changed since the package was made", and hours were lost."""
+    from wormscore.pipeline import prepare
+    from test_add_images import add_new_worms
+    project, pkg = made
+    before = {f.relative_to(project).as_posix(): f.read_bytes() for d in ("key", "blind") for f in (project / d).rglob("*") if f.is_file()}
+    add_new_worms(project, tmp_path)
+    with pytest.raises(SystemExit, match="Nothing was changed. A second scorer has a package of this blind set") as e:
+        prepare(project, reassign=True, log=quiet)
+    assert "Use Add new images" in str(e.value) and "move scorers/Sam_K_" in str(e.value)
+    assert {f: (project / f).read_bytes() for f in before} == before
+    prepare(project, add=True, log=quiet)
+    score_package(pkg)
+    scorers.import_scores(project, pkg, log=quiet)
+    assert scorers.packages(project)[0]["imported"]
+    # the package taken out of the project, as the message says: new codes are possible again
+    import shutil
+    shutil.rmtree(project / "scorers")
+    prepare(project, reassign=True, log=quiet)
+
+
 def test_package_holds_coded_images_and_the_form_only(made):
     project, pkg = made
     assert sorted(x.name for x in pkg.iterdir()) == ["README.txt", "blind", "config.json"]

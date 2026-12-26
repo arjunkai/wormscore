@@ -485,6 +485,9 @@ settings still gave them.
 - Each scoring window sends its project's ID with every request, so a window left open from another
   project cannot save into the one being scored.
 
+New codes are given only while nothing is scored and no second scorer has a package: their scores are checked against the
+codes and images of the package, so with new codes they could not be imported.
+
 ### Image files that changed after the build
 
 At each scan, the checksum of the pixels of every coded image is compared with the one it was coded from (kept in
