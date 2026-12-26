@@ -13,6 +13,7 @@ from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.pipeline import inventory, prepare
 from wormscore.rescan import CODED_FILE, REPLACED_FILE, note_replaced, replaced_images, scan_changes
+from wormscore.server import Project
 from wormscore.unblind import unblind
 from test_answers_left_behind import penetrance, score_as_seen
 
@@ -68,7 +69,9 @@ def test_two_files_that_swapped_names_after_scoring(own_files):
     inventory(p, log=heard.append)
     assert any("the files of 2 coded images hold another image now" in x for x in heard)
     (line,) = project_status(p)["scan_changes"]
-    assert "2 of them are already scored: a rebuild would put other pictures under those scores, so it stops" in line
+    assert line.endswith("2 of them are already scored, so a rebuild stops: it could put another picture under a saved score. Put the files back as they were, "
+                         "with their old names, and Scan data again. If the old names were wrong, change the genotype rules after that "
+                         "(Project settings, with a reason).")
     said = line + "".join(heard) + (p / "log.md").read_text(encoding="utf-8")[len(before):]
     assert not any(x in said for x in (*codes, "demo_control_01", "demo_mutant_01"))       # which ones would tell their genotype
     with pytest.raises(SystemExit, match="Nothing was changed. The files of 2 coded images hold other images now"):
@@ -120,9 +123,50 @@ def test_one_file_that_got_another_name_is_noticed_and_said_in_the_singular(own_
     (one,) = replaced_images(p)
     assert one["place_is"] == "empty" and one["coded_image_is_now"].startswith("demo_mutant_09.ome.tif")
     assert any(x.startswith("The file of 1 coded image holds another image now than when it was coded, or has another name")
-               and "1 of them is already scored" in x for x in project_status(p)["scan_changes"])
+               and "Scoring has begun, so a rebuild stops" in x for x in project_status(p)["scan_changes"])
     summary = (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")
     assert "the file of 1 coded image holds another image now" in summary and "that image is now demo_mutant_09.ome.tif" in summary
+
+
+def replace(f):
+    """Another picture in the file, with the same details."""
+    with tifffile.TiffFile(f) as t:
+        stack, meta = t.asarray(), t.ome_metadata
+    tifffile.imwrite(f, stack + 2, photometric="minisblack", description=meta.encode(), metadata=None)
+
+
+def test_the_card_never_says_which_image_was_just_scored(own_files):
+    """One file was replaced after the build. "1 of them is already scored" came up on the card the moment that image was saved, so its
+    code, and with the file its genotype, was known. Every word is the same now after each save, and so is what a rebuild answers."""
+    p = own_files
+    replace(data(p) / "demo_mutant_02.ome.tif")
+    inventory(p, log=quiet)
+    heard, server = [], Project(p)
+    for r in read_csv(p / "key" / "key.csv"):
+        server.save_score(r["code"], {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "n1_call": "normal",
+                                      "n2_call": "normal", "flag_answers": {}, "notes": ""})
+        with pytest.raises(SystemExit) as e:
+            prepare(p, log=quiet)
+        heard.append((project_status(p)["scan_changes"], str(e.value)))
+    assert len(heard) == 6 and all(x == heard[0] for x in heard)
+    (line,), stopped = heard[0]
+    assert "Scoring has begun, so a rebuild stops" in line and "already scored" not in line + stopped
+    assert "coded image hold" in stopped and stopped.endswith("Until then you can go on scoring: the coded images are as they were.")
+    # once the genotypes are known the numbers may be: here none was left to score
+    unblind(p, finished=True, log=quiet)
+    (line,) = project_status(p)["scan_changes"]
+    assert "1 of them is already scored, so a rebuild stops" in line
+
+
+def test_a_package_stops_a_rebuild_in_the_same_words(own_files, tmp_path):
+    from wormscore import scorers
+    p = own_files
+    scorers.export_package(p, "Sam", tmp_path / "pack", fraction=.3, log=quiet)
+    replace(data(p) / "demo_mutant_02.ome.tif")
+    inventory(p, log=quiet)
+    assert "A second scorer has a package, so a rebuild stops: it could put another picture under a saved score." in project_status(p)["scan_changes"][0]
+    with pytest.raises(SystemExit, match="and a second scorer has a package. A rebuild could"):
+        prepare(p, log=quiet)
 
 
 def test_the_same_image_saved_again_is_not_another_image(own_files):

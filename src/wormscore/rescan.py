@@ -211,11 +211,26 @@ def replaced_images(project):
     return read_csv(f) if f.is_file() else []
 
 
-def replaced_and_locked(project, codes):
-    """How many of these coded images are already scored, and how many are in a second scorer's package. A rebuild
-    would put other pictures under those scores."""
+def blind(project):
+    """Whether the project is scored blind now. Then no line may change with which image was just scored: "1 of them is already
+    scored" came up on the Build card on saving an image, so that code was the one whose file had been replaced."""
+    from .browse import browse_state
+    return browse_state(project)[0] == "locked"
+
+
+def held_by(project, codes):
+    """What a rebuild would put other pictures under, of these codes: "1 of them is already scored", "" for nothing. While the
+    project is scored blind only that scoring has begun, or that a second scorer has a package, whichever images it is."""
     scored, packaged = locked_codes(project)
-    return len(set(codes) & scored), len(set(codes) & packaged)
+    if blind(project):
+        return "scoring has begun" if scored else "a second scorer has a package" if packaged else ""
+    return " and ".join(f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in (
+        (len(set(codes) & scored), "already scored"), (len(set(codes) & packaged), "in a second scorer's package")) if k)
+
+
+# The old names first: a rule for the names of now would leave the genotypes as they are, since the key has the names of the build.
+PUT_BACK = ("Put the files back as they were, with their old names, and Scan data again. If the old names were wrong, change the genotype "
+            "rules after that (Project settings, with a reason).")
 
 
 _scan_changes = {}
@@ -536,22 +551,24 @@ def scan_change_lines(project, changes):
                 out.append(f"{line[:1].upper()}{line[1:]}.")
                 continue
         if kind == "replaced":
-            ns, np_ = replaced_and_locked(project, changes["replaced"])
-            held = [f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in
-                    ((ns, "already scored"), (np_, "in a second scorer's package")) if k]
+            held = held_by(project, changes["replaced"])
             out.append(f"{line[:1].upper()}{line[1:]}. " + (
-                f"{' and '.join(held)}: a rebuild would put other pictures under those scores, so it stops. Give the files "
-                "their old names back and Scan data again. If the names were wrong, put the right genotype in the rules "
-                "instead (Project settings, with a reason)." if held else steps["rebuild"]))
+                f"{held[:1].upper()}{held[1:]}, so a rebuild stops: it could put another picture under a saved score. {PUT_BACK}"
+                if held else steps["rebuild"]))
             continue
         if kind.startswith("channels"):
             # 1.26.22: a rebuild always uses the new reading; the line says how many of these images are already
-            # scored or in a second scorer's package (counts only), as those would change
+            # scored or in a second scorer's package (counts only, and none while blind), as those would change
             codes = set(changes.get("channel_codes", {}).get(line, []))
             scored, packaged = locked_codes(project)
             ns, np_ = len(codes & scored), len(codes & packaged)
             step = steps["rebuild"]
             one = len(codes) == 1
+            if blind(project):
+                ns, np_ = 0, 0
+                step += (" Images already scored could look different then." if scored else "") + (
+                    " A second scorer's package could then no longer be imported." if packaged else "") + (
+                    " Build will list the codes in key/channels_changed.csv, which the scorer does not see." if scored or packaged else "")
             if ns:
                 step += " It is already scored and would look different." if one else                     f" {ns} of them {'are' if ns != 1 else 'is'} already scored and would look different."
             if np_:

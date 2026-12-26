@@ -30,7 +30,7 @@ from . import measure as M
 from . import readers as R
 from .files import OTHER_CHANNEL, append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
 from .browse import browse_log_line
-from .rescan import CODED_FILE, REPLACED_FILE, note_replaced, replaced_and_locked, replaced_images
+from .rescan import CODED_FILE, PUT_BACK, REPLACED_FILE, held_by, note_replaced, replaced_images
 from .rescan import CHANNEL_COLUMNS, CHANNELS_FILE, channel_record, next_letter, same_reading, scan_changes  # noqa: F401  (re-exported)
 from .scoreform import form_log_lines
 from .inclusion import INCOMPLETE, below_minimum, include_reason  # noqa: F401  (moved in 1.26.23; re-exported)
@@ -823,15 +823,11 @@ def _build(project, reassign, add, log, run):
     if not add and not reassign and replaced_images(project):
         # a score belongs to the picture it was given on
         codes = [r["code"] for r in replaced_images(project)]
-        ns, np_ = replaced_and_locked(project, codes)
-        if ns or np_:
+        held = held_by(project, codes)
+        if held:
             raise SystemExit(f"Nothing was changed. The files of {plural(len(codes), 'coded image')} hold other images now than "
-                             "when they were coded, or have other names, and "
-                             + " and ".join(f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in
-                                            ((ns, "already scored"), (np_, "in a second scorer's package")) if k)
-                             + ". A rebuild would put other pictures under those scores. Give the files their old names back, "
-                             "then Scan data again. If the names were wrong, put the right genotype in the rules instead "
-                             "(Project settings, with a reason).")
+                             f"when they were coded, or have other names, and {held}. A rebuild could put another picture under a saved "
+                             f"score. {PUT_BACK} Until then you can go on scoring: the coded images are as they were.")
     marks = {"centre": True, "faint": True, "grainy": True} if reassign or not (project / "key" / "key.csv").is_file() \
         else blind_set_marks(project)
     images, excluded = [], []

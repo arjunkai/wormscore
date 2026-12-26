@@ -497,8 +497,9 @@ rebuild. `key/replaced_images.csv` lists the images that differ, and is there on
 A file saved again with the same pixels, or a file that only got more images, is not. Where the coded pixels' checksum is not
 known (the changed file was already scanned with a version up to 1.30.1), the file's own checksum decides for a file that holds one image, and nothing is said for a file that holds several.
 The Build step, the scan's log and `log.md` give the number of such images and never which ones: to whoever renamed two
-files, the codes would tell their genotypes. A rebuild that keeps the codes stops when one of them is scored or in a second
-scorer's package, because a score belongs to the picture it was given on. Unblinding uses the genotypes from the build, names
+files, the codes would tell their genotypes. A rebuild that keeps the codes stops, because a score belongs to the picture it was
+given on: while the project is scored blind as soon as any image is scored or a second scorer has a package, whichever images it is
+(an answer that changed on saving an image would tell that it is one of these), and after Unblind when one of them is. Unblinding uses the genotypes from the build, names
 the images in the summary and marks them in merged.csv (`file_holds_another_image_now`).
 
 ### Images added later

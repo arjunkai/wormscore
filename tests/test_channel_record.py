@@ -2,7 +2,7 @@
 compare a coded image's channel roles between the build and a new scan, so a newer reading that named
 another channel the reporter would have shown a scored image's other channel after a rebuild, without a
 word. Now the Build card says so before a rebuild (and, once scoring has begun, that images already scored
-would change), and the Build log names the codes. key.csv and the results tables are as before. (A hold
+would change; never how many, which would tell the code just saved), and the Build log names the codes. key.csv and the results tables are as before. (A hold
 that kept the recorded channels was tried and dropped in review: it undid a marker change made with Change
 anyway... after scoring had begun, and disagreed with the autofluorescence check and Browse.)"""
 import csv
@@ -113,8 +113,8 @@ def test_once_scoring_has_begun_the_card_says_scored_images_would_change_and_the
     ch = rescan.scan_changes(project)
     assert ch["kinds"] == ["channels"]
     (line,) = rescan.scan_change_lines(project, ch)
-    assert line.endswith("Rebuild, keeping the current codes, to use it. It is already scored and would look "
-                         "different. Build will list the codes in key/channels_changed.csv, which the scorer does not see.")
+    assert line.endswith("Rebuild, keeping the current codes, to use it. Images already scored could look different then. Build will "
+                         "list the codes in key/channels_changed.csv, which the scorer does not see.")
     before = folder_sum(project / "blind" / "W0002")
     said = []
     prepare(project, log=said.append)
@@ -138,7 +138,7 @@ def test_a_marker_change_after_scoring_is_carried_out_by_the_rebuild(project):
     (line,) = rescan.scan_change_lines(project, rescan.scan_changes(project))
     assert line.startswith("2 coded images would be built from other channels than before, as Scan data now "
                            "reads them (the reporter channel of 2, the identity channel of 2)")
-    assert "2 of them are already scored" in line
+    assert "Images already scored could look different then." in line and "of them" not in line
     prepare(project, **QUIET)
     rec = {r["code"]: r for r in read_csv(project / "key" / CHANNELS_FILE)}
     assert rec["W0001"]["marker_channel"] == rec["W0002"]["marker_channel"] == "1"
@@ -168,7 +168,7 @@ def test_a_project_built_before_the_record_compares_the_identity_channel_only(pr
     left, line = rescan.scan_change_lines(project, rescan.scan_changes(project))
     assert left.endswith("Until every coded image passes again, a rebuild that keeps the codes, and Add new images, "
                          "would stop. If a setting caused this, setting it back lets the build go on.")   # scored: no NEW codes
-    assert "of them are already scored and would look different" in line
+    assert "Images already scored could look different then." in line
     # the Build log counts them, record or not (here the identity channel is required, so a rebuild would
     # leave these images out instead; the line is checked as the build makes it)
     from wormscore.pipeline import channel_warning
@@ -233,13 +233,18 @@ def test_a_channel_the_coded_image_does_not_use_is_not_a_change():
                                             "channel_roles": "MARKER/IDENTITY/BF/OTHER"})
 
 
-def test_a_changed_image_not_yet_scored_is_not_called_scored(project):
-    write_scores(project, [{"code": "W0001", "usable": "yes", "count_this_image": "yes", "cells_seen": "2",
-                            "n1_call": "normal", "n2_call": "normal"}])
-    rescan._scan_changes.clear()
+def test_the_line_is_the_same_whichever_image_was_scored(project):
+    """The images a newer reading changes are those of one microscope, which can stand for a genotype: a number that went up on
+    saving an image told that it is one of them."""
     swap_reporter_and_identity(project, "W0003")
-    (line,) = rescan.scan_change_lines(project, rescan.scan_changes(project))
-    assert line.endswith("Rebuild, keeping the current codes, to use it.")
+    said = set()
+    for codes in (["W0001"], ["W0003"], ["W0001", "W0003"], ["W0001", "W0002", "W0003", "W0004"]):
+        write_scores(project, [{"code": c, "usable": "yes", "count_this_image": "yes", "cells_seen": "2", "n1_call": "normal",
+                                "n2_call": "normal"} for c in codes])
+        rescan._scan_changes.clear()
+        said.add(tuple(rescan.scan_change_lines(project, rescan.scan_changes(project))))
+    ((line,),) = said
+    assert "Images already scored could look different then." in line
 
 
 def test_a_channel_read_in_front_or_a_renamed_channel_is_not_a_change():
@@ -256,7 +261,7 @@ def test_a_channel_read_in_front_or_a_renamed_channel_is_not_a_change():
     assert rescan.channels_differ({**rec, "channel_names": "//"}, unnamed)     # no names: positions decide
 
 
-def test_a_scored_hidden_repeat_counts_its_original_as_scored(project):
+def test_a_scored_hidden_repeat_counts_its_original_as_scored(project, monkeypatch):
     key = read_csv(project / "key" / "key.csv")
     path = project / "key" / "key.csv"
     fields = list(key[0]) + (["repeat_of"] if "repeat_of" not in key[0] else [])
@@ -269,5 +274,7 @@ def test_a_scored_hidden_repeat_counts_its_original_as_scored(project):
                             "n1_call": "normal", "n2_call": "normal"}])
     rescan._scan_changes.clear()
     swap_reporter_and_identity(project, key[1]["code"])
+    assert rescan.locked_codes(project)[0] == {key[1]["code"]}
+    monkeypatch.setattr("wormscore.browse.browse_state", lambda p: ("after", ""))         # unblinded: the number may be said
     (line,) = rescan.scan_change_lines(project, rescan.scan_changes(project))
     assert "It is already scored and would look different." in line and "W0099" not in line
