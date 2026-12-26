@@ -366,7 +366,10 @@ function resultsCard(p) {
   const systems = [...new Set(r.penetrance.map(x => x.system))];
   const many = systems.length > 1;
   // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
-  const cells = x => [`${x.affected}/${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
+  const cells = x => x.left ? ["not counted", "", ""] : [`${x.affected}/${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
+  // animals scored with a call that was renamed or removed since: neither affected nor not affected
+  const left = r.penetrance.reduce((n, x) => n + (x.left || 0), 0);
+  const words = [...new Set(r.penetrance.flatMap(x => (x.which || "").split("; ").map(w => w.replace(/ \d+$/, "")).filter(Boolean)))];
   return h("section", { class: "results-card", "aria-labelledby": "resHead" },
     h("div", { class: "r-top" },
       h("h3", { id: "resHead" }, "Results"),
@@ -374,6 +377,8 @@ function resultsCard(p) {
     h("p", { class: "r-sub" }, `Penetrance: the share of animals with at least one affected neuron. ${r.scored} of ${r.coded} images were scored`
       + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")),
     p.results_changed?.length ? warnNote(`These results are old: the ${listed(p.results_changed)} changed after they were made. Click Unblind again to make them again.`) : null,
+    left ? warnNote(`${plural(left, "animal")} ${left === 1 ? "was" : "were"} scored with a call the criteria no longer have (${words.join(", ")}), `
+      + `so ${left === 1 ? "its genotype has" : "their genotypes have"} no percentage. Change the criteria back, or score ${left === 1 ? "it" : "them"} again, then Unblind again.`) : null,
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     h("table", { class: "r-table" },
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
@@ -1454,7 +1459,8 @@ function formSection(info) {
       h("p", {}, h("b", {}, "Wording only"), " (question text, rules, or an answer's definition or image): safe. The planned tests still run."),
       h("p", {}, h("b", {}, "Answers, neurons, required or skipped questions, or what counts as a defect"),
         ": unblinding then writes only descriptive tables and runs no planned test, and the summary and Methods say why. "
-        + "Images already scored keep their old answers. Changing the criteria back runs the tests again."),
+        + "Images already scored keep their old answers. A call or an answer you rename or remove no longer counts for them, "
+        + "and their genotypes then get no percentage. Changing the criteria back brings the percentages and the tests back."),
       h("label", { class: "f-label", for: "sfReason" }, "Reason (written to log.md with the change)"), box),
       [{ value: true, label: "Unlock the criteria", danger: true }], "Cancel",
       { wide: true, check: () => box.value.trim() ? null : "Write a reason first. It goes into log.md with the change." });
@@ -1870,6 +1876,8 @@ async function openProjectSettings(section) {
     if (!criteria && !scanned && r.folders_missing?.length) toast(`Saved. ${missingText(r.folders_missing)}`);
     else toast(r.markers_changed && scanned ? (builtNow ? "Saved. Next: Scan data again, then rebuild keeping the codes."
         : "Saved. Next: Scan data again, so the new markers are used.")
+      : r.answers_left?.length ? `Saved. Images were scored with ${listed(r.answers_left)}, which the criteria no longer have. `
+        + "They count again when you score them again or change the criteria back."
       : r.after_lock ? "Saved. The change and your reason are in log.md."
       : r.form_changed ? "Saved and recorded in log.md."
       : rebuild ? "Saved and recorded in log.md. Rebuilding the blind set with new codes."

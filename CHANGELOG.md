@@ -7,7 +7,17 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 
 ## Unreleased
 
-Small repairs to the pages. No saved value and no result changes, nor how a range draws an image.
+What two checks of whole projects, each carried through to Unblind, found after 1.30.1: results that could mislead without
+a word, ways a project could tell a genotype too early, and work that was lost.
+
+- **A call or an answer you rename or remove after scoring no longer counts as "not affected".** Animals scored with
+  "missing" dropped out of the affected ones when "missing" became "off". Genotypes with such an animal now get no percentage
+  and no test, and the Results card, `summary.txt`, `log.md` and the Methods draft name the answers. Changing the criteria back,
+  or scoring those images again, brings the numbers back.
+- **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
+  percentages were too low, so Unblind again.
+
+Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 
 - **The project list keeps its order.** The project you clicked jumped to the top, so a double click could open another one. A
   project now also opens at its top.

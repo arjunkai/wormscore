@@ -28,7 +28,7 @@ higher count and is named so (prob_a_higher; review of 1.26.31: it was called "s
 import inspect
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from .nomenclature import as_markdown as gmd
 
@@ -132,6 +132,49 @@ def cutoff_text(q, ro):
     return f"{c} or more" if q.get("type") == COUNT else f"{c} or worse"
 
 
+# ------------------------------------------------------------------ saved answers the criteria no longer have
+
+# How many animals of a group have one, and which. The two columns are in a results table only when some animal has one.
+LEFT_BEHIND = "animals_with_an_answer_not_in_the_criteria"
+WHICH_LEFT = "answers_not_in_the_criteria"
+
+
+def unlisted_answers(row, cfg, only=None, calls=True):
+    """The saved answers of one image that the criteria now in config.json do not have, as (question id or "call",
+    answer): a call or an answer that was renamed or removed after the image was scored. Nothing says what they
+    would be today. They were read as "not one of the defects", so animals scored as affected counted as not
+    affected. only: the question ids to look at (all by default). calls: whether to look at the neuron calls."""
+    out, sc = [], cfg["scoring"]
+    n = range(1, len(sc["neurons"]) + 1)
+    if calls:
+        out += [("call", c) for i in n if (c := row.get(f"score_n{i}_call", "")) and c not in sc["calls"]]
+    for qid, (q, where) in questions(cfg).items():
+        if only is not None and qid not in only:
+            continue
+        cols = {"neuron": [f"n{i}" for i in n], "side": SIDES, "animal": ("a",)}[where]
+        out += [(qid, a) for c in cols if (a := row.get(f"score_{c}_{qid}", "")) and a not in q["options"]]
+    return out
+
+
+def mark_left(row, left):
+    """Marks a results row whose group has such animals (left: their unlisted answers, one list each) and takes its
+    share out: a share of the others alone would leave out the animals by what was seen in them."""
+    row[LEFT_BEHIND] = len(left)
+    counts = Counter(a for one in left for _, a in one)
+    row[WHICH_LEFT] = "; ".join(f"{a} {k}" for a, k in counts.most_common())
+    if left:
+        for k in row:
+            if k.endswith("_pct") or k in ("median", "q1", "q3", "mean") or k.startswith("pct_"):
+                row[k] = ""
+
+
+def drop_left_columns(table):
+    """The two columns only when some animal has such an answer, so other projects' tables stay as they were."""
+    if not any(r[LEFT_BEHIND] for r in table):
+        for r in table:
+            del r[LEFT_BEHIND], r[WHICH_LEFT]
+
+
 # ------------------------------------------------------------------ one value per animal
 
 def neuron_answer_state(row, i, q, ro):
@@ -209,8 +252,13 @@ def outcome_table(rows, cfg, ro):
     how = rollup(q, ro, where)
     lv = levels(q, ro)
     cut = cutoff_value(q, ro)
-    groups = defaultdict(list)
+    groups, behind = defaultdict(list), defaultdict(list)
     for r in rows:
+        left = unlisted_answers(r, cfg, [q["id"]], calls=where == "neuron")
+        if left:
+            groups[(r["system"], r["genotype"])]
+            behind[(r["system"], r["genotype"])].append(left)
+            continue
         groups[(r["system"], r["genotype"])].append(animal_value(r, cfg, ro))
     table, values = [], {}
     for (system, geno), got in sorted(groups.items()):
@@ -234,7 +282,9 @@ def outcome_table(rows, cfg, ro):
             row["cutoff"] = cutoff_text(q, ro)
             row["animals_at_or_above_cutoff"] = k
             row["pct_at_or_above_cutoff"] = round(100 * k / n, 1) if n else ""
+        mark_left(row, behind[(system, geno)])
         table.append(row)
+    drop_left_columns(table)
     if not any(r[KEPT_COLUMN] for r in table):      # the column only when some animal was kept so
         for r in table:
             del r[KEPT_COLUMN]

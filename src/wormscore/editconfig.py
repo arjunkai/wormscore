@@ -358,6 +358,7 @@ def _save(project, body):
     if raw != old_raw:
         write(project, raw)
         note_folders_changed(project, old_raw, raw)
+    left = S.saved_answers_left(project, cfg) if form_changed and was_locked else []
     if form_changed and was_locked:
         same = S.form_record(cfg) == S.form_record(S._cfg_from_raw(old_raw))
         append_log(project, S.CHANGE_TITLE,
@@ -366,6 +367,9 @@ def _save(project, body):
                     "The answers, neurons, required or skipped questions, or what counts as a defect changed. "
                     "Unblinding writes only descriptive tables and runs no planned test while the criteria differ "
                     "from the one recorded before the first score; changing it back runs them again.",
+                    *([f"Images were scored with answers these criteria do not have: {', '.join(left)}. The saved answers "
+                       "are kept. Unblinding gives the genotypes of such images no percentage until the images are scored "
+                       "again or the criteria are changed back."] if left else []),
                     # not the "set before scoring" prefix: unblinding must keep checking the earlier form
                     "Score form after this change: " + S.record_text(cfg)] + S.criteria_log_lines(cfg, project))
     elif form_changed:
@@ -397,7 +401,7 @@ def _save(project, body):
                     "genotype's images (used when the blind set is built)."] + interaction_log_lines(cfg, project))
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
             "folders_missing": [s["path"] for s in raw.get("sources", []) if s.get("path") and not Path(s["path"]).is_dir()],
-            "after_lock": bool(form_changed and was_locked), "analysis_changed": sorted(analysis_changed),
+            "after_lock": bool(form_changed and was_locked), "answers_left": left, "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}
 
 

@@ -807,11 +807,12 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
-              saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons=""):
+              saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, "")):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
-    counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why."""
+    counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why.
+    behind: (images, which answers) with saved answers the criteria no longer have."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -901,6 +902,9 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
            if C.analysis_plan(cfg) and all(t.get("set_before_scoring") == "yes"
                                            for t in list(tests) + list(interaction_tests)) and
            (tests or interaction_tests) else "")
+        + (f" [{behind[0]} image{'s were' if behind[0] != 1 else ' was'} scored with answers that the scoring criteria no "
+           f"longer have: {behind[1]}. No share of affected animals is given for the genotypes of such images. Change the "
+           "criteria back, or score them again, before you report these results.]" if behind[0] else "")
         + "".join(" " + x for x in form_sentences(cfg, form_status, form_changes))
         + late_plan_sentence(project, cfg, list(tests) + list(interaction_tests)),
         "",

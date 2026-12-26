@@ -351,6 +351,8 @@ package exists.
 - **Any other change,** in the app or by editing `config.json` by hand, means unblinding runs no
   planned test and says why. Descriptive tables are still written, and changing the criteria back
   runs the tests again.
+- **A call or an answer that you rename or remove** no longer counts for the images scored with it, and
+  their genotypes get no percentage until you score those images again or change the criteria back.
 
 Leaving the criteria or Project settings with unsaved changes asks whether to save them.
 

@@ -219,13 +219,29 @@ def verdict(t, ia):
 
 def of_animals(p):
     """'3/4 (75%, 95% CI 30 to 95)' from a row of a penetrance table; '0/0' for a group with no animals."""
-    k, n = p["animals_any_affected"], p["animals"]
+    k, n, left = p["animals_any_affected"], p["animals"], p.get(ranks.LEFT_BEHIND)
+    if left:
+        return (f"no percentage: {plural(left, 'animal')} with an answer the criteria no longer have ({p[ranks.WHICH_LEFT]}); "
+                f"{k} of the other {n} affected")
     return f"{k}/{n}" + (f" ({share(k, n)})" if n else "")
 
 
 def fmt_p(t):
     key = next(k for k in t if k.startswith("p_") and k != "p_bonferroni")
     return f"p ({key[2:].replace('_', ' ')}) = {t[key]}, corrected p = {t['p_bonferroni']}"
+
+
+def left_behind(counted, cfg):
+    """({(question or "call", answer): times}, images) of the counted images whose saved answers the criteria now in
+    config.json do not have (ranks.unlisted_answers)."""
+    found = {r["code"]: got for r in counted if (got := ranks.unlisted_answers(r, cfg))}
+    return Counter(x for got in found.values() for x in got), sorted(found)
+
+
+def left_text(behind, cfg):
+    """'call "missing" (4 times), "axon normal?" "no" (2 times)'."""
+    label = {qid: '"' + (q.get("label") or qid) + '"' for qid, (q, _) in ranks.questions(cfg).items()} | {"call": "the call"}
+    return ", ".join(f"{label[what]} \"{answer}\" ({plural(n, 'time')})" for (what, answer), n in behind.most_common())
 
 
 def not_in_results(originals):
@@ -345,6 +361,14 @@ def _unblind(project, out, finished, anyway, log):
                      f"score changed, after this project was first unblinded ({earlier}): {', '.join(after_unblinding)}. "
                      "Those scores were not blind. They are counted below and marked in merged.csv "
                      "(score_saved_after_unblinding); report them as not blind.")
+    behind, behind_codes = left_behind(counted, cfg)
+    if behind:
+        n = len(behind_codes)
+        lines.append(f"WARNING: {plural(n, 'counted image')} {'have' if n != 1 else 'has'} saved answers that the scoring "
+                     f"criteria no longer have: {left_text(behind, cfg)}. They were renamed or removed after "
+                     f"{'these images were' if n != 1 else 'this image was'} scored ({', '.join(behind_codes)}), so they can "
+                     "be read neither as affected nor as not affected: genotypes with such an image get no percentage, and "
+                     "no test is run on them. Change the criteria back, or score the images again, then unblind again.")
     rules_g, _ = rules_differ(cfg, [r for r in rows if not r.get("repeat_of") and r["code"] not in late_excl])
     if rules_g:
         lines.append(f"WARNING: {rules_g} coded image{'s have' if rules_g != 1 else ' has'} another genotype under the "
@@ -386,8 +410,10 @@ def _unblind(project, out, finished, anyway, log):
                                           for i in range(1, len(sc["neurons"]) + 1)))
         # review of 1.26.31: animals with a neuron uncalled are counted here but left out of penetrance; say so
         uncalled = sum(1 for r in rs if not all(r.get(f"score_n{i}_call") for i in range(1, len(sc["neurons"]) + 1)))
+        unlisted = sum(1 for r in rs if ranks.unlisted_answers(r, cfg, []))
         lines.append(f"  {system} | {geno}: {len(rs)} animals, {defect} with a defect"
                      + (f", {uncalled} with a neuron uncalled (left out of penetrance)" if uncalled else "")
+                     + (f", {unlisted} with a call the criteria no longer have" if unlisted else "")
                      + f"; neuron calls: {', '.join(f'{k} {v}' for k, v in Counter(calls).items())}")
         summary.append({"system": system, "genotype": geno, "animals": len(rs), "animals_with_defect": defect,
                         "animals_with_a_neuron_uncalled": uncalled,
@@ -436,13 +462,18 @@ def _unblind(project, out, finished, anyway, log):
     if late:                    # 1.21.2: changed in the app with a reason; tests run, marked as exploratory
         status = analysis.CHANGED_STATUS
     fstatus = scoreform.form_status(project, cfg, history)
-    run = status != "changed" and fstatus != "changed"
+    # an answer the criteria no longer have also stops the tests where the change itself is not on record
+    tested_now = {"call"} | stats.tested_questions(cfg)
+    lost = any(what in tested_now for what, _ in behind)
+    run = status != "changed" and fstatus != "changed" and not lost
     stop_note = " ".join(
         (["NOT RUN: the scoring criteria (neurons, answers, required or skipped questions, or what counts as a "
           "defect) in config.json differs from the one recorded in log.md when scoring began. Only "
           "descriptive tables are written; restore the criteria to run the planned tests."] if fstatus == "changed" else [])
         + (["NOT RUN: the analysis plan or reference genotype in config.json differs from the one recorded in "
-            "log.md before scoring began. Restore it to run the planned tests."] if status == "changed" else []))
+            "log.md before scoring began. Restore it to run the planned tests."] if status == "changed" else [])
+        + ([f"NOT RUN: saved answers are no longer in the scoring criteria ({left_text(behind, cfg)}). Change the criteria "
+            "back, or score those images again."] if lost and fstatus != "changed" else []))
     primary = un.get("primary_outcome") or ""
     notes = {src.get("name"): src["note"] for src in cfg["sources"] if src.get("note")}
 
@@ -574,6 +605,10 @@ def _unblind(project, out, finished, anyway, log):
                      + (f" ({lvkey})" if lvkey else "") + ":")
         for p in table:
             left = ", ".join(f"{p['left_out_' + x]} {x.replace('_', ' ')}" for x in ranks.REASONS if p["left_out_" + x])
+            if p.get(ranks.LEFT_BEHIND):
+                lines.append(f"  {p['system']} | {p['genotype']}: no median: {plural(p[ranks.LEFT_BEHIND], 'animal')} with an "
+                             f"answer the criteria no longer have ({p[ranks.WHICH_LEFT]})")
+                continue
             lines.append(f"  {p['system']} | {p['genotype']}: {p['animals']} animals, median {p['median']} "
                          f"(IQR {p['q1']} to {p['q3']})" + (f", mean {p['mean']}" if "mean" in p else "")
                          + (f", {p['animals_at_or_above_cutoff']} at {p['cutoff']} ({p['pct_at_or_above_cutoff']}%)"
@@ -801,7 +836,8 @@ def _unblind(project, out, finished, anyway, log):
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
-        counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable)),
+        counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable),
+        behind=(len(behind_codes), left_text(behind, cfg))),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
@@ -816,6 +852,8 @@ def _unblind(project, out, finished, anyway, log):
            f" (below wormscore's minimum of {min(need, len(key))}; override used)"),
         *([f"{len(after_unblinding)} of them scored or changed after the first unblinding ({earlier}): not blind."]
           if after_unblinding else []),
+        *([f"{plural(len(behind_codes), 'image')} with saved answers the scoring criteria no longer have "
+           f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
         C.EXCLUDE_LOG + C.exclude_record(cfg),
         "Merged table: outputs/unblinded/merged.csv; summary: outputs/unblinded/summary.txt; "
         "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv, question_answers.csv; "

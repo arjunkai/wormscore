@@ -65,7 +65,8 @@ def report(project):
 
     def affected(s):
         got = [s.get(f"n{i}_call", "") for i in range(1, n_neurons + 1)]
-        return None if not all(got) else any(c in sc["defect_calls"] for c in got)
+        # a call renamed or removed since can be read neither as a defect nor as none
+        return None if any(c not in sc["calls"] for c in got) else any(c in sc["defect_calls"] for c in got)
     judged = [a for a in (affected(s) for s in usable) if a is not None]
     half = len(usable) // 2
     first = [a for a in (affected(s) for s in usable[:half]) if a is not None]
@@ -86,7 +87,9 @@ def report(project):
         "usable": len(usable), "unusable": len(rows) - len(usable),
         "unusable_reasons": dict(Counter(s.get("unusable_reason") or "no reason given"
                                          for s in rows if s.get("usable") == "no").most_common()),
-        "calls": {c: calls.get(c, 0) for c in sc["calls"]}, "neurons": sum(calls.values()),
+        "calls": {c: calls.get(c, 0) for c in sc["calls"]}
+                 | {f"{c} (no longer in the criteria)": n for c, n in calls.items() if c not in sc["calls"]},
+        "neurons": sum(calls.values()),
         "defect_calls": list(sc["defect_calls"]),
         "affected": sum(judged), "judged": len(judged), "affected_pct": _pct(sum(judged), len(judged)),
         "confidence": {c: sum(1 for s in usable if s.get("confidence") == c) for c in ("sure", "fairly sure", "unsure")},

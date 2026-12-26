@@ -270,11 +270,14 @@ def _csv_rows(path):
 def results_summary(p, scored, coded):
     """Headline numbers for the home screen once a project is unblinded: penetrance per microscope
     and genotype, and the planned Fisher tests. Read from the results tables, never from the key."""
+    from .ranks import LEFT_BEHIND, WHICH_LEFT
     out = Path(p) / "outputs" / "unblinded"
     try:
+        # "left": animals whose saved call the criteria no longer have; their genotype has no share then
         pen = [{"system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
-                "affected": int(r["animals_any_affected"]),
-                "share": share(int(r["animals_any_affected"]), int(r["animals"]))}
+                "affected": int(r["animals_any_affected"]), "left": int(r.get(LEFT_BEHIND) or 0), "which": r.get(WHICH_LEFT) or "",
+                "share": "" if r.get(LEFT_BEHIND) not in (None, "", "0") else
+                share(int(r["animals_any_affected"]), int(r["animals"]))}
                for r in _csv_rows(out / "penetrance.csv") if r.get("genotype")]
         tests = []
         for r in (_csv_rows(out / "fisher_tests.csv") if (out / "fisher_tests.csv").is_file() else []):

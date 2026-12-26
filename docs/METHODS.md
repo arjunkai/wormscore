@@ -1171,6 +1171,15 @@ The summary also warns in these cases; tests still run:
   changed after Scan data).
 - A genotype named in the analysis settings has no counted image.
 
+This one stops the tests and takes the percentages out:
+
+- A counted image has a saved answer that the scoring criteria no longer have, because a call or an answer was renamed or
+  removed after the image was scored. Nothing says what that answer would be today, so it is read neither as affected nor
+  as not affected. The rule is wormscore's own. A group with such an animal gets no share, interval or median, also not one of its other
+  animals: leaving the animals out by what was seen in them would change the share. Its row in the results tables gets
+  `animals_with_an_answer_not_in_the_criteria` and `answers_not_in_the_criteria`. Up to 1.30.1 such an answer was read as
+  "not one of the defects", so a share came out too low.
+
 ### merged.csv and the summary
 
 `outputs/unblinded/merged.csv` holds, for every image, the key (original path, local copy, location in

@@ -14,6 +14,7 @@ from statistics import median
 from scipy.optimize import minimize
 from scipy.stats import binomtest, chi2, fisher_exact, norm
 
+from .ranks import LEFT_BEHIND, drop_left_columns, mark_left, unlisted_answers
 from .shares import wilson_bounds
 
 ROI_COLS = ("area_um2", "mean_best_minus_bg", "stack_sum_minus_bg", "saturated_px_mip")
@@ -45,14 +46,14 @@ def per_neuron_rows(rows, cfg):
     """Long table for plotting (for example SuperPlots): one row per animal and neuron."""
     from .flatfield import imaging_date
     out = []
-    defect = cfg["scoring"]["defect_calls"]
+    defect, listed = cfg["scoring"]["defect_calls"], cfg["scoring"]["calls"]
     for r in rows:
         for i, (name, call) in enumerate(zip(cfg["scoring"]["neurons"], neuron_calls(r, cfg)), start=1):
             out.append({
                 "code": r["code"], "genotype": r["genotype"], "system": r["system"],
                 "settings_group": r["settings_group"], "imaging_date": imaging_date(r.get("acquired")),
                 "n_z": r["n_z"], "z_step_um": r["z_step_um"], "neuron": name, "call": call,
-                "affected": "" if not call else int(call in defect),
+                "affected": "" if not call or call not in listed else int(call in defect),
                 **{f"roi_{c}": r.get(f"n{i}_roi_{c}", "") for c in ROI_COLS},
                 **{oc["name"]: (neuron_state(r, i, oc) if outcome_scope(cfg, oc) == "neuron" else outcome_state(r, cfg, oc))
                    for oc in cfg["unblinding"]["question_outcomes"]},
@@ -83,14 +84,17 @@ def rank_columns(row, i, cfg):
 
 def penetrance(rows, cfg, defect=None, pool=False):
     """Per microscope and genotype: animals with 0, 1, 2, ... affected neurons, and the share
-    with at least one. Animals with any neuron left uncalled are counted separately.
+    with at least one. Animals with any neuron left uncalled are counted separately, and so are animals with a
+    call the criteria no longer have (ranks.unlisted_answers); a group with one gets no share.
     defect: calls that count as affected (default: scoring.defect_calls).
     pool: one row per genotype over all microscopes, with the microscopes listed."""
     defect = cfg["scoring"]["defect_calls"] if defect is None else defect
     n_neurons = len(cfg["scoring"]["neurons"])
-    groups = defaultdict(list)
+    groups, behind = defaultdict(list), defaultdict(list)
     for r in rows:
-        groups[group_key(r, pool)].append(neuron_calls(r, cfg))
+        key, left = group_key(r, pool), unlisted_answers(r, cfg, [])
+        groups[key] += [] if left else [neuron_calls(r, cfg)]
+        behind[key] += [left] if left else []
     table = []
     for (system, geno), animals in sorted(groups.items()):
         complete = [a for a in animals if all(a)]
@@ -107,14 +111,17 @@ def penetrance(rows, cfg, defect=None, pool=False):
                                            if complete else "")
         if pool:
             row["microscopes"] = microscopes(rows, geno)
+        mark_left(row, behind[(system, geno)])
         table.append(row)
+    drop_left_columns(table)
     return table
 
 
 def with_ci(table):
     """Adds the 95% Wilson interval of each row's share of affected animals."""
     for row in table:
-        row["ci95_low_pct"], row["ci95_high_pct"] = wilson(row["animals_any_affected"], row["animals"])
+        low_high = ("", "") if row.get(LEFT_BEHIND) else wilson(row["animals_any_affected"], row["animals"])
+        row["ci95_low_pct"], row["ci95_high_pct"] = low_high
     return table
 
 
@@ -134,7 +141,7 @@ def planned_pairs(table, reference="", comparisons=()):
     one is set, otherwise every pair. Shared by Fisher's exact and the Mann-Whitney tests."""
     by_system = defaultdict(list)
     for row in table:
-        if row["animals"]:
+        if row["animals"] and not row.get(LEFT_BEHIND):
             by_system[row["system"]].append(row)
     pairs = []
     for system, rs in sorted(by_system.items()):
@@ -269,8 +276,13 @@ def partly_assessed(row, cfg, oc):
 def outcome_table(rows, cfg, oc, pool=False):
     """Same layout as penetrance(): per microscope and genotype, animals assessed and defective,
     plus the animals left out and why. pool: one row per genotype over all microscopes."""
-    groups, partly = defaultdict(list), defaultdict(int)
+    groups, partly, behind = defaultdict(list), defaultdict(int), defaultdict(list)
     for r in rows:
+        left = unlisted_answers(r, cfg, oc["questions"], calls=outcome_scope(cfg, oc) == "neuron")
+        if left:
+            groups[group_key(r, pool)]
+            behind[group_key(r, pool)].append(left)
+            continue
         state = outcome_state(r, cfg, oc)
         groups[group_key(r, pool)].append(state)
         partly[group_key(r, pool)] += state in ("defect", "normal") and partly_assessed(r, cfg, oc)
@@ -285,6 +297,8 @@ def outcome_table(rows, cfg, oc, pool=False):
                       "animals_incomplete": animals.count("incomplete"),
                       UNASSESSED_COLUMN: partly[(system, geno)],
                       **({"microscopes": microscopes(rows, geno)} if pool else {})})
+        mark_left(table[-1], behind[(system, geno)])
+    drop_left_columns(table)
     if not any(r[UNASSESSED_COLUMN] for r in table):      # the column only when some animal had one
         for r in table:
             del r[UNASSESSED_COLUMN]
@@ -361,7 +375,7 @@ def interaction_tests(pen, ia, alternative="two-sided"):
     test = ia.get("test", "binomial")
     by_system = defaultdict(dict)
     for row in pen:
-        if row["animals"]:
+        if row["animals"] and not row.get(LEFT_BEHIND):
             by_system[row["system"]][row["genotype"]] = row
     found = [(s, g) for s, g in sorted(by_system.items())
              if all(ia[k] in g for k in ("single_a", "single_b", "double"))]
@@ -514,7 +528,7 @@ def reliability(pairs, cfg):
 
     def affected(r, defect):
         calls = neuron_calls(r, cfg)
-        return "" if not all(calls) else ("yes" if any(c in defect for c in calls) else "no")
+        return "" if not all(calls) or unlisted_answers(r, cfg, []) else ("yes" if any(c in defect for c in calls) else "no")
     rows.append(agreement_row("animal affected (primary)",
                               [(affected(a, sc["defect_calls"]), affected(b, sc["defect_calls"])) for a, b in both],
                               ["no", "yes"], extra=ex))

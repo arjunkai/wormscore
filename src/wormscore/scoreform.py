@@ -215,6 +215,21 @@ def form_recorded(project, cfg):
         return False
 
 
+def saved_answers_left(project, cfg):
+    """The answers in the saved scores that the criteria in cfg do not have, as they are named on the page ('call
+    "missing"'): a call or an answer renamed or removed after images were scored with it. Which, never how many:
+    a total of the answers so far is an interim look, which has its own button and its own record."""
+    from .ranks import questions, unlisted_answers
+    try:
+        scores = json.loads((Path(project) / "scoring" / "scores.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    label = {qid: '"' + (q.get("label") or qid) + '"' for qid, (q, _) in questions(cfg).items()} | {"call": "call"}
+    got = {x for s in scores.values() if isinstance(s, dict)
+           for x in unlisted_answers({f"score_{k}": v for k, v in s.items() if isinstance(v, str)}, cfg)}
+    return [f"{label[what]} \"{answer}\"" for what, answer in sorted(got)]
+
+
 CHANGE_TITLE = "score form changed after scoring began"
 
 
