@@ -6,12 +6,14 @@ project can change. Projects unblinded before this file existed say nothing unti
 """
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from .config import DEFAULTS
 from .files import read_csv
 
 MADE_FROM = "made_from.json"
+BLEED = "bleed-through measurement"            # in the Methods draft only: no result is made from it
 
 
 def _sha(data):
@@ -38,6 +40,26 @@ def _set(value, default):
     return {k: v for k, v in out.items() if k in default or v not in ("", None, [], {})}
 
 
+def _bleed(project):
+    """The bleed-through measured on controls, without the time: measured again with the same result, it says the same. "" for
+    a project without any, whose made_from.json stays as it was."""
+    from .bleed import results
+    got = {k: {x: v for x, v in r.items() if x != "measured"} for k, r in results(project).items()}
+    return _sha(json.dumps(got, sort_keys=True).encode()) if got else ""
+
+
+def _bleed_after_unblind(project):
+    """Whether log.md has a bleed-through check below the last Unblind: for results made when there was none yet, or made by
+    an earlier version, which kept no checksum of it."""
+    from .bleed import LOG_TITLE
+    try:
+        titles = re.findall(r"^## \d{4}-\d\d-\d\d \d\d:\d\d (.+?)\s*$", (Path(project) / "log.md").read_text(encoding="utf-8"), re.M)
+    except OSError:
+        return False
+    last = lambda t: max((i for i, x in enumerate(titles) if x == t), default=-1)
+    return last(LOG_TITLE) > last("unblinded") >= 0
+
+
 def made_from(project, cfg):
     """{what, as the home page names it: checksum}."""
     p = Path(project)
@@ -46,11 +68,13 @@ def made_from(project, cfg):
     settings = [*(_set(cfg[k], DEFAULTS[k]) for k in ("scoring", "unblinding", "measurement", "reliability")),
                 [[s.get("name"), s.get("exclude", [])] for s in cfg["sources"]]]
     others = sorted((p / "scorers").glob("*/scoring/scores.csv")) if (p / "scorers").is_dir() else []
+    bleed = _bleed(p)
     return {"scores": _scores(p / "scoring" / "scores.csv"),
             "outlines": _file(p / "scoring" / "roi_measurements.csv"),
             "genotypes": _sha(json.dumps(rows).encode()),
             "criteria or analysis settings": _sha(json.dumps(settings, sort_keys=True).encode()),
-            "second scorer's scores": _sha("".join(f.parent.parent.name + _scores(f) for f in others).encode())}
+            "second scorer's scores": _sha("".join(f.parent.parent.name + _scores(f) for f in others).encode()),
+            **({BLEED: bleed} if bleed else {})}
 
 
 def record(made, out):
@@ -67,4 +91,4 @@ def changed_since(project, cfg):
         now = made_from(project, cfg)
     except (OSError, ValueError, KeyError):
         return []
-    return [k for k, v in now.items() if k in then and then[k] != v]
+    return [k for k, v in now.items() if (then[k] != v if k in then else k == BLEED and _bleed_after_unblind(project))]

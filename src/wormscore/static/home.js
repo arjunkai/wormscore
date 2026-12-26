@@ -363,6 +363,7 @@ const listed = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")
 
 function resultsCard(p) {
   const r = p.results;
+  const old = (p.results_changed || []).filter(x => x !== "bleed-through measurement");      // that one is in the Methods draft only
   const systems = [...new Set(r.penetrance.map(x => x.system))];
   const many = systems.length > 1;
   // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
@@ -376,7 +377,8 @@ function resultsCard(p) {
       h("button", { class: "primary", "data-k": "results-top", onclick: () => act("/api/open", { what: "results" }) }, "Open results")),
     h("p", { class: "r-sub" }, `Penetrance: the share of animals with at least one affected neuron. ${r.scored} of ${r.coded} images were scored`
       + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")),
-    p.results_changed?.length ? warnNote(`These results are old: the ${listed(p.results_changed)} changed after they were made. Click Unblind again to make them again.`) : null,
+    old.length ? warnNote(`These results are old: the ${listed(old)} changed after they were made. Click Unblind again to make them again.`)
+      : p.results_changed?.length ? warnNote("The bleed-through was measured after the Methods draft was written. Click Unblind again to put it in the draft.") : null,
     left ? warnNote(`${plural(left, "animal")} ${left === 1 ? "was" : "were"} scored with a call the criteria no longer have (${words.join(", ")}), `
       + `so ${left === 1 ? "its genotype has" : "their genotypes have"} no percentage. Change the criteria back, or score ${left === 1 ? "it" : "them"} again, then Unblind again.`) : null,
     r.files_changed ? warnNote(`The file${r.files_changed === 1 ? "" : "s"} of ${plural(r.files_changed, "coded image")} ${r.files_changed === 1 ? "holds" : "hold"} `

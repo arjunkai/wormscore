@@ -471,6 +471,13 @@ def test_every_card_after_unblind(opened):
                  "2 scores in these results were saved after the genotypes were revealed", "Scope B", "corrected", "(primary)"):
         assert said in text(), said
     looks_right(page, "results of two microscopes", widths=(1280, 960))
+    # a bleed-through measured later is missing in the Methods draft, and makes no result old
+    late = "The bleed-through was measured after the Methods draft was written. Click Unblind again to put it in the draft."
+    assert late not in text()
+    fake.show(results_changed=["bleed-through measurement"])
+    assert late in text() and "These results are old" not in text()
+    fake.show(results_changed=["scores", "bleed-through measurement"])
+    assert late not in text() and "These results are old: the scores changed after they were made. Click Unblind again" in text()
     fake.show(results={**RESULTS, "not_blind": 1, "tests": []}, unusable=2)
     assert "2 were marked" in text() and "1 score in these results was" in text()
     # gut check

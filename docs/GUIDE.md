@@ -529,7 +529,8 @@ channel.
    the images, with the range.
 2. Choose their folder on the **Bleed-through check** card.
 
-wormscore reports the bleed-through as a percentage and records it in `log.md` and the Methods draft.
+wormscore reports the bleed-through as a percentage and records it in `log.md` and the Methods draft. Measured after Unblind, it
+goes into the draft when you click Unblind again.
 
 - **Identity-only controls** matter most: that light would add to the measured reporter.
 - **Reporter-only controls** show whether bright cells look brighter in the identity channel, which

@@ -59,6 +59,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   again: the draft still said "4 of 24 regions" and the card still warned. Now the card, `summary.txt` and the Methods draft give no
   number of a check made before outlines, genotypes or the images in the results changed, and ask you to run it again. Browse
   images marks such codes.
+- **Bleed-through measured after Unblind is asked for.** It goes into the Methods draft, as the guide says, but only at the next
+  Unblind, and nothing said so. The Results card does now.
 - **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
   "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
   too, and when an image was changed the message names the file.

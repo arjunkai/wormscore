@@ -138,3 +138,44 @@ def test_the_methods_name_the_real_reason_a_joint_fit_failed(tmp_path, monkeypat
                                                                        "too_little": 0, "channels": []}}}
     monkeypatch.setattr(B, "results", lambda p: res)
     assert "not every identity channel was found" in B.methods_sentence(tmp_path)
+
+
+def test_a_bleed_through_measured_after_unblind_is_asked_for(project, tmp_path):
+    """The guide says that it is in the Methods draft. Measured after Unblind it was not, and nothing said so."""
+    import shutil
+    from wormscore import freshness
+    from wormscore.home import project_status
+    from wormscore.pipeline import inventory, prepare
+    from wormscore.unblind import unblind
+    from test_answers_left_behind import score_as_seen
+    p = tmp_path / "p"
+    shutil.copytree(project, p)
+    (p / "outputs" / B.RESULTS).unlink(missing_ok=True)
+    inventory(p, **QUIET)
+    prepare(p, **QUIET)
+    score_as_seen(p)
+    out = unblind(p, finished=True, **QUIET)
+    draft = lambda: (out / "methods_text.md").read_text(encoding="utf-8")
+    old = lambda: project_status(p)["results_changed"]
+    first = json.loads((out / freshness.MADE_FROM).read_text(encoding="utf-8"))
+    assert old() == [] and freshness.BLEED not in first and "single-label control images" not in draft()
+    folder = controls(tmp_path / "c", p, "identity-only", 3.0)
+    B.measure(p, folder, "identity-only", **QUIET)
+    assert old() == [freshness.BLEED] and "single-label control images" not in draft()
+    unblind(p, finished=True, **QUIET)
+    assert old() == [] and "single-label control images" in draft()
+    B.measure(p, folder, "identity-only", **QUIET)                   # the same controls again: the draft says the same
+    assert old() == []
+    B.measure(p, controls(tmp_path / "c2", p, "identity-only", 9.0), "identity-only", **QUIET)
+    assert old() == [freshness.BLEED]
+    unblind(p, finished=True, **QUIET)
+    now = B.results(p)["identity-only"]["median_pct"]
+    assert old() == [] and now == pytest.approx(9, abs=0.3) and f"{now}%" in draft()
+    # results made by 1.30.1, which kept no checksum of it: the order of log.md tells
+    f = out / freshness.MADE_FROM
+    f.write_text(json.dumps({k: v for k, v in json.loads(f.read_text(encoding="utf-8")).items() if k != freshness.BLEED}), encoding="utf-8")
+    assert old() == []
+    B.measure(p, folder, "identity-only", **QUIET)
+    assert old() == [freshness.BLEED]
+    (p / "log.md").unlink()
+    assert freshness.changed_since(p, C.load(p)) == []
