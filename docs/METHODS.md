@@ -1207,6 +1207,12 @@ This one stops the tests and takes the percentages out:
   `animals_with_an_answer_not_in_the_criteria` and `answers_not_in_the_criteria`. Up to 1.30.1 such an answer was read as
   "not one of the defects", so a share came out too low.
 
+The markers named in the Methods draft (the reporter, the identity channel, and where the suggested cells came from) are the ones
+Build wrote to `log.md`, because those are what the scorer saw. When `config.json` names others, the summary warns. A rebuild that
+gives a coded image another reporter channel leaves the outlines' numbers as they were measured, on the channel before it; those
+images are listed in `scoring/outlines_measured_on.json` until their outlines are saved again, and marked in merged.csv
+(`outlines_measured_on`).
+
 ### merged.csv and the summary
 
 `outputs/unblinded/merged.csv` holds, for every image, the key (original path, local copy, location in

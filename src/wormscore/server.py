@@ -17,7 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import OUTLINED_LATE, bytes_of, patiently, text_of
+from .files import OTHER_CHANNEL, OUTLINED_LATE, bytes_of, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -551,6 +551,9 @@ class Project:
             w.writeheader()
             for c in sorted(meas):
                 w.writerows(meas[c])
+        other = self.load(OTHER_CHANNEL, {})       # measured on the reporter there is now
+        if other.pop(code, None):
+            self.save(OTHER_CHANNEL, other)
 
 
 def make_handler(project):

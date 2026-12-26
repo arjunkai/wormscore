@@ -28,7 +28,7 @@ from . import __version__
 from . import config as C
 from . import measure as M
 from . import readers as R
-from .files import append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
+from .files import OTHER_CHANNEL, append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
 from .browse import browse_log_line
 from .rescan import REPLACED_FILE, note_replaced, replaced_and_locked, replaced_images
 from .rescan import CHANNEL_COLUMNS, CHANNELS_FILE, channel_record, next_letter, same_reading, scan_changes  # noqa: F401  (re-exported)
@@ -632,6 +632,37 @@ def channel_codes(ch, todo):
     return sorted({c for cs in (ch.get("channel_codes") or {}).values() for c in cs} & built)
 
 
+def outlines_on_another_channel(project, codes, was):
+    """Remembers that the outlines of these images were measured on the reporter channel named was, before this rebuild
+    gave them another one (scoring/outlines_measured_on.json; saving an image's outlines again takes it off). Their
+    brightness stayed the old channel's in every table, and nothing said so. Returns how many have outlines."""
+    f = project / "scoring" / "rois.json"
+    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    mine = [c for c in codes if rois.get(c)]
+    if mine:
+        note = project / "scoring" / OTHER_CHANNEL
+        held = json.loads(note.read_text(encoding="utf-8")) if note.is_file() else {}
+        note.write_text(json.dumps({**{c: was for c in mine}, **held}, indent=1), encoding="utf-8")
+    return len(mine)
+
+
+def other_reporter(project, changes, todo, repeats=()):
+    """(coded images, with their hidden repeats, this rebuild gives another reporter channel, the reporter's name in the
+    build before)."""
+    f, codes = project / "key" / CHANNELS_FILE, set(channel_codes(changes, todo))
+    rec = {r["code"]: r for r in read_csv(f)} if codes and f.is_file() else {}
+
+    def reporter(r):
+        names, k = (r.get("channel_names") or "").split("/"), str(r.get("marker_channel") or "")
+        return names[int(k)] if k.isdigit() and int(k) < len(names) and names[int(k)] else k
+    moved = sorted(s["code"] for s in todo if s["code"] in codes and s["code"] in rec
+                   and reporter(rec[s["code"]]) != reporter(channel_record(s)))
+    from .methods import built_markers
+    used = built_markers(project, C.load(project))[1]
+    moved += sorted(r["code"] for r in repeats if r["_orig"]["code"] in moved)
+    return moved, (used[0] if used else reporter(rec[moved[0]]) if moved else "")
+
+
 def channel_warning(ch, todo):
     """The Build log line about the coded images this rebuild builds from other channels: their number only.
     Review of 1.26.31: it named the codes in log.md, which the scorer can read; a reading changes for one file
@@ -963,6 +994,7 @@ def _build(project, reassign, add, log, run):
             scan_lines.append(line)
             log(line)
         moved = channel_codes(changes, todo)
+        run["reporter"] = other_reporter(project, changes, todo, repeats)       # read before log.md records this build
         if moved:
             stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
             f = project / "key" / CHANNELS_CHANGED
@@ -1192,6 +1224,11 @@ def _build(project, reassign, add, log, run):
         shutil.rmtree(previous, ignore_errors=True)
         write_csv(key_file, key_rows)
         (project / "key" / REPLACED_FILE).unlink(missing_ok=True)      # the key records the files as they are now
+        n = outlines_on_another_channel(project, *run["reporter"]) if run.get("reporter", ([],))[0] else 0
+        if n:
+            scan_lines.append(f"Warning: the outlines of {plural(n, 'image')} were measured on {run['reporter'][1]}, the reporter before this "
+                              "build. They stay so until they are saved again; unblinding says which.")
+            log(scan_lines[-1])
     # 1.26.22: the channels each coded image was built from, right after the key. Adding keeps the record of the
     # coded ones; adding to a project without a record starts none (it would cover the new images only, and the
     # coded ones would lose the identity-channel comparison rescan.scan_changes makes without a record)

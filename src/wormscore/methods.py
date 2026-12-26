@@ -388,6 +388,48 @@ def built_measurement(project, cfg):
                    "log.md and say which were used.]")
 
 
+def _markers_of(cfg):
+    """(reporter, identity channel or None, where suggested cells came from) of a merged config, by their names."""
+    ident = cfg.get("identity") or None
+    names = [ident.get("label", "")] + [x.get("label", "") for x in cfg.get("identity_extra") or []] if ident else []
+    return (cfg.get("marker") or {}).get("label", ""), _and(names) if names else None, ident.get("spots_from") if ident else None
+
+
+def markers_said(markers):
+    """'reporter GFP, identity channel mCherry', from _markers_of."""
+    return f"reporter {markers[0]}, " + (f"identity channel {markers[1]}" if markers[1] else "no identity channel")
+
+
+def built_markers(project, cfg):
+    """(cfg with the reporter and identity channel the blind set was built with, those markers if they are not the ones
+    in config.json now, those of images added later with other ones), from the parameters Build and Add new images write
+    to log.md. The draft described the markers of config.json at Unblind: a marker chosen in Project settings and never
+    built with was reported as shown during scoring, and images without it as left out."""
+    import json
+    log_path = Path(project) / "log.md" if project else None
+    built, later = None, []
+    for section in (log_path.read_text(encoding="utf-8") if log_path and log_path.is_file() else "").split("\n## "):
+        title, _, body = section.partition("\n")
+        title = title[17:].strip()
+        if title not in ("prepare", "prepare: images added") or "```json\n" not in body:
+            continue
+        try:
+            got = json.loads(body.split("```json\n", 1)[1].split("\n```", 1)[0])
+            _markers_of(got)[0] or got["marker"]["label"]
+        except (ValueError, KeyError, AttributeError, TypeError):
+            continue
+        if title == "prepare":
+            built, later = got, []
+        else:
+            later.append(_markers_of(got))
+    if built is None:
+        return cfg, None, []
+    used = _markers_of(built)
+    shown = {**cfg, "marker": built["marker"], "identity": built.get("identity"), "identity_extra": built.get("identity_extra") or []}
+    return (cfg if used == _markers_of(cfg) else shown), (None if used == _markers_of(cfg) else used), \
+        [m for m in dict.fromkeys(later) if m != used]
+
+
 def built_repeat_fraction(project, cfg):
     """Review of 1.26.31: the share of hidden repeats the build that made the current codes used, from its log.md
     line; the current config's share otherwise (it was always read from the config, which a hand edit changes)."""
@@ -808,18 +850,20 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0, outlined_late=0):
+              replaced=0, outlined_late=0, other_channel=()):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
     counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why.
     behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
     another image now than when they were coded. outlined_late: images outlined, or whose outlines were changed, after the
-    genotypes were first revealed."""
+    genotypes were first revealed. other_channel: (images, channel) whose outlines were measured on another channel than the
+    reporter the blind set was last built with."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
     used_mc, mc_note = built_measurement(project, cfg)
+    shown, _, added_with = built_markers(project, cfg)
     from .files import local_time
     saved = sorted(local_time(r["saved"])[:10] for r in history if r.get("saved"))
     span = ("[dates]" if not saved else f"on {saved[0]}" if saved[0] == saved[-1]
@@ -882,8 +926,13 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "",
         "**Measurement.** "
         + flat_field_sentence(project, cfg)
-        + "".join(x + " " for x in identity_sentence(cfg))
+        + "".join(x + " " for x in identity_sentence(shown))
+        + (f"[Images added later were coded with other markers ({'; '.join(map(markers_said, added_with))}): say which images "
+           "were shown with which.] " if added_with else "")
         + region_sentences(cfg, counted, used_mc, mc_note, centre_rule(project, counted))
+        + "".join(f" [The cells of {n} image{'s' if n != 1 else ''} were measured on the {channel} channel, before the reporter was changed "
+                  "and the blind set was built again (merged.csv, column outlines_measured_on). Save their outlines again to "
+                  "measure them on the reporter, or say so.]" for n, channel in other_channel)
         + (f" [Cells of {outlined_late} image{'s' if outlined_late != 1 else ''} were outlined, or their outlines changed or removed, after the "
            f"genotypes were first revealed on {first_unblinding}; those regions were not blind (merged.csv, column "
            "outlined_after_unblinding). Say so, and report their brightness separately.]" if outlined_late else "")

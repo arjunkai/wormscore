@@ -28,12 +28,19 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **Outlines drawn, changed or removed after Unblind are marked as not blind**, as scores are: in `summary.txt`, on the Results
   card, in `merged.csv` and `per_neuron.csv` (`outlined_after_unblinding`), in `log.md` and in the Methods draft, whose table
   still said that measurements were joined to genotypes only at unblinding.
+- **The Methods draft describes the markers the images were built with.** An identity channel chosen in Project settings, with
+  no new build after it, was described as shown during scoring, and images without it as left out. Unblind now says when the
+  settings name other markers than the build used.
+- **Outlines measured before the reporter was changed are named** when the blind set was built again: their brightness stays the
+  old channel's until they are saved again. `summary.txt`, `merged.csv` (`outlines_measured_on`), `log.md` and the draft say so.
 - **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
   percentages were too low, so Unblind again. Projects where an image file was renamed or replaced after the build: Scan data
   again, then read the Build step before you rebuild. If you looked at Project settings after adding images to a project that
   was being scored, say so in your Methods: the genotypes of the added images could be worked out from the counts. A project
   first unblinded by an earlier version keeps that first Unblind to the minute: if you changed a score within it, say so yourself.
-  Outlines changed after Unblind with an earlier version cannot be told from the others: say so if there are any.
+  Outlines changed after Unblind with an earlier version cannot be told from the others: say so if there are any. Projects whose
+  markers were changed after the build: Unblind again for a true draft; if the reporter changed after cells were outlined, and an
+  earlier version rebuilt the set, save those outlines again.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 
