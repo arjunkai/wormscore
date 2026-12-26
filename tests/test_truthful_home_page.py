@@ -87,3 +87,6 @@ def test_the_results_card_says_when_files_hold_another_image_now(opened):
            "summary.txt names them." in shown_with(page, files_changed=2)
     assert "The file of 1 coded image holds another image now than when it was coded, so its genotype may be wrong. " \
            "summary.txt names it." in shown_with(page, files_changed=1)
+    # outlines drawn once the genotypes were known
+    assert "Cells of 2 images were outlined, or their outlines changed, after the genotypes were revealed, so not blind." \
+        in shown_with(page, outlined_late=2)

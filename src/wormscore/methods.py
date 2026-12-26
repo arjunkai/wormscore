@@ -808,13 +808,14 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0):
+              replaced=0, outlined_late=0):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
     counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why.
     behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
-    another image now than when they were coded."""
+    another image now than when they were coded. outlined_late: images outlined, or whose outlines were changed, after the
+    genotypes were first revealed."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -883,6 +884,9 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + flat_field_sentence(project, cfg)
         + "".join(x + " " for x in identity_sentence(cfg))
         + region_sentences(cfg, counted, used_mc, mc_note, centre_rule(project, counted))
+        + (f" [Cells of {outlined_late} image{'s' if outlined_late != 1 else ''} were outlined, or their outlines changed or removed, after the "
+           f"genotypes were first revealed on {first_unblinding}; those regions were not blind (merged.csv, column "
+           "outlined_after_unblinding). Say so, and report their brightness separately.]" if outlined_late else "")
         # 1.27.0: how many spots and regions reached the detector maximum, by settings group and genotype
         + "".join(" " + x for x in [_saturation_sentence(saturation), day_sentence] if x)
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),
@@ -930,7 +934,11 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         f"| Imaging | {imaging} |",
         *looked[1:],
         f"| Coding | {who('coded_by', '[name]')} ran the coding step; codes were random (seed kept in the key) |",
-        f"| Scoring (outcome assessment) | Blind: {who('scored_by', '[name]')} saw coded images only |",
-        "| Analysis | Measurements were computed automatically and joined to genotypes only at unblinding |",
+        f"| Scoring (outcome assessment) | Blind: {who('scored_by', '[name]')} saw coded images only"
+        + (f", except {after_unblinding[0]} image{'s' if after_unblinding[0] != 1 else ''} scored or changed after the genotypes were "
+           "revealed" if after_unblinding[0] else "") + " |",
+        "| Analysis | Measurements were computed automatically and joined to genotypes only at unblinding"
+        + (f"; the cells of {outlined_late} image{'s' if outlined_late != 1 else ''} were outlined, or their outlines changed, after "
+           "the genotypes were revealed, so not blind" if outlined_late else "") + " |",
     ]
     return "\n".join(lines) + "\n"

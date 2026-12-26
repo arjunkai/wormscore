@@ -1188,6 +1188,11 @@ The summary also warns in these cases; tests still run:
   `merged.csv` marks each one (`score_saved_after_unblinding`). "After" is told to the second: each unblinding writes the time
   the genotypes were revealed in `log.md`. For a project first unblinded up to 1.30.1 only the minute is known, and a score
   saved within that minute is not marked. Whether a rule was added before or after goes by the order of `log.md`.
+- An image had cells outlined, or outlines changed or removed, after the project was first unblinded. Which cell was
+  outlined and where its edge was put can then follow the genotype, so its brightness is not a blind measurement. The scoring
+  page writes such images to `scoring/outlined_after_unblinding.json` (the file is there only when there are any), and
+  `merged.csv` and `per_neuron.csv` mark them (`outlined_after_unblinding`). Saving the same outlines again is not a change.
+  Outlines changed after Unblind with a version up to 1.30.1 left no trace and are not marked.
 - Coded images have another genotype under the rules now in `config.json` than in the key (rules
   changed after Scan data).
 - A genotype named in the analysis settings has no counted image.

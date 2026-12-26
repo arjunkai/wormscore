@@ -17,7 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import bytes_of, patiently, text_of
+from .files import OUTLINED_LATE, bytes_of, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -485,6 +485,16 @@ class Project:
 
     ROI_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
 
+    def note_outlined_late(self, code, before, rois):
+        """Outlines keep no time, so nothing told the ones drawn, changed or removed once the genotypes were revealed
+        from the ones made blind. Those are named here ({code: time}); a project never unblinded gets no such file."""
+        from .files import first_revealed
+        if before == rois or self.cfg.get("scorer_package") or not first_revealed(self.path):
+            return
+        late = self.load(OUTLINED_LATE, {})
+        late[code] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.save(OUTLINED_LATE, late)
+
     def roi_ticket(self):
         """A number for a request to save outlines, in the order the requests arrive."""
         with self.roi_order:
@@ -529,6 +539,7 @@ class Project:
         if rows is None:
             rows = self.measure_rois(code, rois) if rois else []
         all_rois = self.load("rois.json", {})
+        self.note_outlined_late(code, all_rois.get(code) or [], rois)     # first: a save cut off here must not hide it
         all_rois[code] = rois
         self.save("rois.json", all_rois)
         meas = self.load("roi_measurements.json", {})

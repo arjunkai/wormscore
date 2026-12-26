@@ -15,7 +15,7 @@ from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import (REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
+from .files import (OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
                     recorded, refuse_if_open, saved_after, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
@@ -302,6 +302,8 @@ def _unblind(project, out, finished, anyway, log):
     # 1.26.4: scores saved or changed after the genotypes were first revealed were not blind
     earlier, revealed = first_unblinded(project), first_revealed(project)
     after_unblinding = sorted(c for c, s in scores.items() if c in key and saved_after(s.get("saved"), revealed))
+    f = project / "scoring" / OUTLINED_LATE              # outlines drawn, changed or removed since then
+    outlined_late = sorted(c for c in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}) if c in key)
     rois = defaultdict(dict)
     for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
@@ -335,6 +337,9 @@ def _unblind(project, out, finished, anyway, log):
     if after_unblinding:   # 1.26.4; the column only when there are any
         for r in rows:
             r["score_saved_after_unblinding"] = "yes" if r["code"] in after_unblinding else ""
+    if outlined_late:      # the column only when there are any
+        for r in rows:
+            r["outlined_after_unblinding"] = "yes" if r["code"] in outlined_late else ""
     geno_marks, geno_events = genotype_changes(project, earlier)
     originals_now = {r["code"] for r in rows if not r.get("repeat_of")}
     geno_events = [(d, why, after, [c for c in codes if c in originals_now]) for d, why, after, codes in geno_events]
@@ -373,6 +378,12 @@ def _unblind(project, out, finished, anyway, log):
                      f"score changed, after this project was first unblinded ({earlier}): {', '.join(after_unblinding)}. "
                      "Those scores were not blind. They are counted below and marked in merged.csv "
                      "(score_saved_after_unblinding); report them as not blind.")
+    if outlined_late:
+        n = len(outlined_late)
+        lines.append(f"WARNING: {plural(n, 'image')} had cells outlined, or outlines changed or removed, after this project was "
+                     f"first unblinded ({earlier}): {', '.join(outlined_late)}. Which cell was outlined, and where its edge was "
+                     "put, was not blind. The brightness of those regions is in the tables and marked in merged.csv and "
+                     "per_neuron.csv (outlined_after_unblinding); report it as not blind.")
     if replaced:
         n = len(replaced)
         lines.append(f"WARNING: the file{'s' if n != 1 else ''} of {plural(n, 'coded image')} hold{'' if n != 1 else 's'} another "
@@ -859,7 +870,7 @@ def _unblind(project, out, finished, anyway, log):
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
         counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable),
-        behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced)),
+        behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced), outlined_late=len(outlined_late)),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
@@ -876,6 +887,8 @@ def _unblind(project, out, finished, anyway, log):
           if after_unblinding else []),
         *([f"{plural(len(behind_codes), 'image')} with saved answers the scoring criteria no longer have "
            f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
+        *([f"{plural(len(outlined_late), 'image')} with cells outlined, or outlines changed, after the first unblinding "
+           f"({earlier}): not blind."] if outlined_late else []),
         *([f"{plural(len(replaced), 'image')} whose file holds another image now than when it was coded, or has another name "
            "(merged.csv, file_holds_another_image_now)."] if replaced else []),
         C.EXCLUDE_LOG + C.exclude_record(cfg),

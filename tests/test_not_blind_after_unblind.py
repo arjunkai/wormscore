@@ -95,3 +95,57 @@ def test_a_second_scorer_who_began_in_that_minute_is_said_to_be_later(fresh_proj
     scorers.import_scores(fresh_project, pack, log=quiet)
     out = unblind(fresh_project, finished=True, log=quiet)
     assert "after the primary analysis had been unblinded" in text(out, "methods_text.md")
+
+
+# ---------------------------------------------------------------- outlines
+
+def circle(neuron="Neuron 1", x=190):
+    return {"label": neuron, "source": "drawn", "type": "ellipse", "cx": x, "cy": 190, "rx": 8, "ry": 8}
+
+
+def test_outlines_drawn_after_unblind_are_marked_as_scores_are(fresh_project):
+    from wormscore.home import project_status
+    score_as_seen(fresh_project)
+    codes = [r["code"] for r in read_csv(fresh_project / "key" / "key.csv")]
+    p = Project(fresh_project)
+    p.save_rois(codes[0], [circle()])
+    out = unblind(fresh_project, finished=True, log=quiet)
+    first = text(out, "methods_text.md")
+    late = fresh_project / "scoring" / "outlined_after_unblinding.json"
+    assert "joined to genotypes only at unblinding |" in first and not late.exists()
+    # looking at them again and saving them as they are changes nothing
+    p.save_rois(codes[0], [circle()])
+    assert not late.exists()
+    p.save_rois(codes[1], [circle()])                 # drawn
+    p.save_rois(codes[0], [circle(x=170)])            # moved
+    p.save_rois(codes[2], [circle()])
+    p.save_rois(codes[2], [])                         # drawn and taken away again: it was looked at
+    unblind(fresh_project, finished=True, log=quiet)
+    marked = {r["code"] for r in read_csv(out / "merged.csv") if r["outlined_after_unblinding"] == "yes"}
+    assert marked == set(codes[:3])
+    assert {r["code"] for r in read_csv(out / "per_neuron.csv") if r["outlined_after_unblinding"] == "yes"} == marked
+    summary, draft = text(out, "summary.txt"), text(out, "methods_text.md")
+    assert "WARNING: 3 images had cells outlined, or outlines changed or removed, after this project was first unblinded" in summary
+    assert "[Cells of 3 images were outlined, or their outlines changed or removed, after the genotypes were first revealed on" in draft
+    assert "joined to genotypes only at unblinding; the cells of 3 images were outlined, or their outlines changed, after the " \
+           "genotypes were revealed, so not blind |" in draft
+    assert "3 images with cells outlined, or outlines changed, after the first unblinding" in text(fresh_project, "log.md")
+    assert project_status(fresh_project)["results"]["outlined_late"] == 3
+    assert "score_saved_after_unblinding" not in read_csv(out / "merged.csv")[0]      # the calls were blind
+    assert "saw coded images only |" in draft
+
+
+def test_the_table_of_who_knew_the_genotype_names_the_scores_saved_late(fresh_project):
+    score_as_seen(fresh_project)
+    unblind(fresh_project, finished=True, log=quiet)
+    time.sleep(1.1)
+    control_changed(fresh_project)
+    draft = text(unblind(fresh_project, finished=True, log=quiet), "methods_text.md")
+    assert "saw coded images only, except 1 image scored or changed after the genotypes were revealed |" in draft
+
+
+def test_a_second_scorers_package_keeps_no_such_list(fresh_project, tmp_path):
+    pack = scorers.export_package(fresh_project, "Sam", tmp_path / "pack", fraction=1.0, log=quiet)
+    p = Project(pack)
+    p.save_rois(next((pack / "blind").iterdir()).name, [circle()])
+    assert not (pack / "scoring" / "outlined_after_unblinding.json").exists()

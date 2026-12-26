@@ -297,8 +297,9 @@ def results_summary(p, scored, coded):
         merged = []
     late = sum(r.get("score_saved_after_unblinding") == "yes" for r in merged)
     moved = sum(r.get("file_holds_another_image_now") == "yes" and not r.get("repeat_of") for r in merged)
+    outlined = sum(r.get("outlined_after_unblinding") == "yes" for r in merged)
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
-            "files_changed": moved} if pen else None
+            "files_changed": moved, "outlined_late": outlined} if pen else None
 
 
 # ------------------------------------------------------------------ background steps

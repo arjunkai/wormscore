@@ -58,6 +58,7 @@ def per_neuron_rows(rows, cfg):
                 **{oc["name"]: (neuron_state(r, i, oc) if outcome_scope(cfg, oc) == "neuron" else outcome_state(r, cfg, oc))
                    for oc in cfg["unblinding"]["question_outcomes"]},
                 **rank_columns(r, i, cfg),
+                **({"outlined_after_unblinding": r["outlined_after_unblinding"]} if "outlined_after_unblinding" in r else {}),
             })
     return out
 

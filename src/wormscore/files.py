@@ -155,6 +155,7 @@ def recorded(project, first_score, prefix):
 
 FIRST_SCORE_TITLE = "first score: score form locked"
 REVEALED_LOG = "Genotypes revealed at "
+OUTLINED_LATE = "outlined_after_unblinding.json"      # in scoring/, only when there are any: {code: when}
 
 
 def first_revealed(project):
