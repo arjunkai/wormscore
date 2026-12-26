@@ -187,3 +187,28 @@ def test_results_from_before_the_checksums_and_a_moved_folder_say_nothing(fresh_
     assert freshness.changed_since(moved, C.load(moved)) == []
     (out / freshness.MADE_FROM).unlink()
     assert freshness.changed_since(fresh_project, C.load(fresh_project)) == []
+
+
+def test_images_added_to_an_unblinded_project_are_no_changed_genotypes(fresh_project, tmp_path):
+    """The Results card said "the genotypes changed after they were made" when only images had been added."""
+    from test_add_images import add_new_worms
+    from wormscore.pipeline import prepare
+    p = score(fresh_project)
+    unblind(fresh_project, finished=True, log=quiet)
+    changed = lambda: project_status(fresh_project)["results_changed"]
+    add_new_worms(fresh_project, tmp_path)
+    prepare(fresh_project, add=True, log=quiet)
+    assert changed()[0] == "set of images" and "genotypes" not in changed()          # (a folder was added in the settings too)
+    s = {k: v for k, v in p.load("scores.json", {})["W0001"].items() if k != "saved"}
+    codes = [r["code"] for r in read_csv(fresh_project / "key" / "key.csv") if r["added_on"]]
+    assert len(codes) == 4
+    p.save_score(codes[0], s)
+    assert changed()[:2] == ["scores", "set of images"]
+    unblind(fresh_project, finished=True, log=quiet)
+    assert changed() == []
+    # a second batch, and a genotype that did change: then it is the genotypes
+    key = read_csv(fresh_project / "key" / "key.csv")
+    write_csv(fresh_project / "key" / "key.csv", key + [{**key[0], "code": "W0099", "added_on": "20990101_000000"}])
+    assert changed() == ["set of images"]
+    write_csv(fresh_project / "key" / "key.csv", [{**key[0], "genotype": "other"}, *key[1:], {**key[0], "code": "W0099", "added_on": "20990101_000000"}])
+    assert changed() == ["genotypes"]

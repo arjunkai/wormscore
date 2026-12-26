@@ -1739,8 +1739,9 @@ SHA-256 checksums of what the results were made from: the saved scores, the outl
 genotype, the scoring, analysis, measurement and exclusion settings where they differ from wormscore's defaults, and
 second scorers' scores; the time a score was saved is left out. They are taken before the scores are read. The home page
 compares them to say when the results are older than a change. A bleed-through measurement, if there is one, has a checksum too:
-no result is made from it, but the Methods draft gives it, so the home page says when it was measured after the draft was written. File times are not used, so copying or moving a
-project changes nothing.
+no result is made from it, but the Methods draft gives it, so the home page says when it was measured after the draft was written.
+When the genotypes' checksum differs only by images added since (`added_on` in the key), it says that the set of images changed.
+File times are not used, so copying or moving a project changes nothing.
 
 ## 9. Limits to state
 

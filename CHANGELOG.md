@@ -61,6 +61,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   images marks such codes.
 - **Bleed-through measured after Unblind is asked for.** It goes into the Methods draft, as the guide says, but only at the next
   Unblind, and nothing said so. The Results card does now.
+- **After images were added to an unblinded project** the Results card says that the set of images changed. It said that the
+  genotypes had, which no image's had.
 - **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
   "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
   too, and when an image was changed the message names the file.

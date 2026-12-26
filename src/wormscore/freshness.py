@@ -60,18 +60,28 @@ def _bleed_after_unblind(project):
     return last(LOG_TITLE) > last("unblinded") >= 0
 
 
+def _genotypes(rows):
+    """Each code's genotype, and the image it repeats."""
+    return _sha(json.dumps(sorted((r["code"], r.get("genotype", ""), r.get("repeat_of") or "") for r in rows)).encode())
+
+
+def _only_added(project, then):
+    """Whether the key is the one the results were made from (its checksum) but for images added to it since."""
+    rows = read_csv(Path(project) / "key" / "key.csv")
+    return any(_genotypes([r for r in rows if (r.get("added_on") or "") < at]) == then for at in {r.get("added_on") for r in rows if r.get("added_on")})
+
+
 def made_from(project, cfg):
     """{what, as the home page names it: checksum}."""
     p = Path(project)
     key = p / "key" / "key.csv"
-    rows = sorted((r["code"], r.get("genotype", ""), r.get("repeat_of") or "") for r in read_csv(key)) if key.is_file() else []
     settings = [*(_set(cfg[k], DEFAULTS[k]) for k in ("scoring", "unblinding", "measurement", "reliability")),
                 [[s.get("name"), s.get("exclude", [])] for s in cfg["sources"]]]
     others = sorted((p / "scorers").glob("*/scoring/scores.csv")) if (p / "scorers").is_dir() else []
     bleed = _bleed(p)
     return {"scores": _scores(p / "scoring" / "scores.csv"),
             "outlines": _file(p / "scoring" / "roi_measurements.csv"),
-            "genotypes": _sha(json.dumps(rows).encode()),
+            "genotypes": _genotypes(read_csv(key) if key.is_file() else []),
             "criteria or analysis settings": _sha(json.dumps(settings, sort_keys=True).encode()),
             "second scorer's scores": _sha("".join(f.parent.parent.name + _scores(f) for f in others).encode()),
             **({BLEED: bleed} if bleed else {})}
@@ -91,4 +101,6 @@ def changed_since(project, cfg):
         now = made_from(project, cfg)
     except (OSError, ValueError, KeyError):
         return []
-    return [k for k, v in now.items() if (then[k] != v if k in then else k == BLEED and _bleed_after_unblind(project))]
+    changed = [k for k, v in now.items() if (then[k] != v if k in then else k == BLEED and _bleed_after_unblind(project))]
+    # images were added: it said that the genotypes had changed, which no image's had
+    return ["set of images" if k == "genotypes" and _only_added(project, then[k]) else k for k in changed]
