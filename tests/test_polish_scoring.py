@@ -3,6 +3,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 from pagewalk import looks_right  # noqa: E402
+from test_answers_left_behind import score_as_seen  # noqa: E402
 from test_every_control_scoring import fill  # noqa: E402
 from test_review_part3_page import chromium, opened, serving  # noqa: E402, F401
 from test_scoring_page import playwright  # noqa: E402, F401
@@ -66,6 +67,21 @@ def test_next_image_is_green_once_both_tabs_are_saved(chromium, fresh_project): 
         assert green(page) == [NEXT]
         tab(page, "score")
         assert green(page) == [NEXT] and unsaved(page) == []
+        page.close()
+
+
+def test_save_score_stays_on_one_line_after_the_last_image(chromium, fresh_project):  # noqa: F811
+    """Beside "Saved ... Every image is scored." it broke into "Save" and "score", 57 px high instead of 34."""
+    score_as_seen(fresh_project)
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        button = page.locator(SAVE)
+        first = button.bounding_box()
+        page.keyboard.press("Control+Enter")
+        page.wait_for_function("document.querySelector('#saveMsg').textContent.includes('Every image is scored')")
+        now = button.bounding_box()
+        assert now["height"] == first["height"] <= 37                     # (it is narrower: no longer the green one, in bold)
+        looks_right(page, "the last image saved")
         page.close()
 
 

@@ -237,6 +237,7 @@ fieldset.neuron > select.side { position: absolute; top: -19px; right: 10px; wid
 .faint-note svg { flex: none; color: var(--warn); margin-top: 2px; }
 
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.actions button { flex: none; }                    /* the message beside it breaks, not the button's own words */
 .primary {
   background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: var(--radius);
   padding: 7px 14px; font-weight: 600; cursor: pointer; flex: none;
