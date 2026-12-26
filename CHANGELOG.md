@@ -110,7 +110,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
   the question before Scan again gives the reason: the rules, the markers, or files that were added.
 - **Home:** a finished step takes one line, a step's warnings have the card's whole width under its name and buttons, buttons of
   one kind look alike, and the optional cards are quieter than the steps.
-- **Locked criteria** have one button, Close. Save said "Saved." with nothing to save.
+- **Locked criteria** have one button, Close. Save said "Saved." with nothing to save. Unlocked and not changed, Cancel no longer says
+  that you changed them; the same for folders, markers and analysis settings.
 - **Browse images:** the images in the list stand further apart, and long file names break between their parts.
 - A suggested spot you used is drawn once, under its neuron's name. No text is smaller than 13 px. The first screen says what
   wormscore does.

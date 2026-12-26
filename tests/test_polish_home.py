@@ -7,6 +7,7 @@ import pytest
 pytest.importorskip("playwright.sync_api")
 from pagewalk import Pretend, dialog, looks_right, press, walk_desk  # noqa: E402, F401
 from test_analysis_plan import edit_config  # noqa: E402
+from test_answers_left_behind import score_as_seen  # noqa: E402
 from test_every_control_home import done, open_home, opened, step  # noqa: E402, F401
 from test_review_part3_page import chromium  # noqa: E402, F401
 from test_scoring_page import playwright  # noqa: E402, F401
@@ -64,6 +65,54 @@ def test_a_rule_that_was_put_right_is_not_called_wrong(scanning):
         page.locator("[data-k=step1]").click()
         assert f"{why} This takes a while on large data." in dialog(page).inner_text()
         press(page, "Cancel")
+
+
+def test_unlocked_and_not_changed_is_no_change(opened):  # noqa: F811
+    """Cancel then said that you changed the scoring criteria, and that the changes are not saved yet."""
+    desk, page = opened
+    score_as_seen(desk.project)
+    page.evaluate("refresh(true)")
+    page.wait_for_function("st.data.project.scored === 6")
+    log = (desk.project / "log.md").read_text(encoding="utf-8")
+    cancel = lambda: page.locator(".ps-foot button", has_text="Cancel").click()
+
+    def unlock_criteria():
+        page.locator("[data-k=form]").click()
+        page.locator("[data-k=sfUnlock]").click()
+        page.locator("#sfReason").fill("a clearer word")
+        press(page, "Unlock the criteria")
+        page.wait_for_selector(".sf .banner")
+    unlock_criteria()
+    assert page.evaluate("st.settingsDirty()") is False                  # (closing the window asks nothing either)
+    cancel()
+    page.wait_for_selector(".steps")
+    # changed after that, it asks; changed back, it does not
+    unlock_criteria()
+    name = page.locator("[aria-label='Neuron 1 name']")
+    name.fill("AWA")
+    assert page.evaluate("st.settingsDirty()") is True
+    cancel()
+    assert "You changed the scoring criteria, and the changes are not saved yet." in dialog(page).inner_text()
+    press(page, "Keep editing")
+    name.fill("Neuron 1")
+    cancel()
+    page.wait_for_selector(".steps")
+    # the folders, the markers and the analysis settings of Project settings
+    page.evaluate("openProjectSettings()")
+    for key, box, button in (("srcUnlock0", "srcReason", "Unlock the image folders"), ("mkUnlock", "mkReason", "Unlock the markers"),
+                             ("anUnlock", "anReason", "Unlock the analysis settings")):
+        page.locator(f"[data-k={key}]").click()
+        page.locator(f"#{box}").fill("the drive moved")
+        press(page, button)
+        assert page.evaluate("st.settingsDirty()") is False, key
+    page.locator("#psRef").select_option("control")
+    cancel()
+    assert "You changed these settings, and the changes are not saved yet." in dialog(page).inner_text()
+    press(page, "Keep editing")
+    page.locator("#psRef").select_option("")
+    cancel()
+    page.wait_for_selector(".steps")
+    assert (desk.project / "log.md").read_text(encoding="utf-8") == log
 
 
 def test_every_warning_about_a_rule_can_be_read(scanning):

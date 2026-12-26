@@ -1908,10 +1908,13 @@ async function openProjectSettings(section) {
     if (rebuild) startStep({ step: "build", mode: "reassign" });
     return true;
   };
-  // What the page held when it opened; anything different is an unsaved change.
-  const snapshot = JSON.stringify(payload());
+  // What the page held when it opened; anything different is an unsaved change. The reason typed to unlock something is none by
+  // itself, and criteria that were unlocked are compared with what they were then: Cancel said "You changed" of nothing.
+  const held = () => JSON.stringify(payload(), (k, v) => k === "unlock_reason" || k === "folders_reason" ? undefined : v);
+  let snapshot = held();
+  form?.el.addEventListener("unlocked", () => { snapshot = held(); });
   const confirmLeave = async () => {
-    if (JSON.stringify(payload()) === snapshot) return true;
+    if (held() === snapshot) return true;
     const v = await ask("Save your changes?",
       criteria ? "You changed the scoring criteria, and the changes are not saved yet."
         : "You changed these settings, and the changes are not saved yet.",
@@ -1921,7 +1924,7 @@ async function openProjectSettings(section) {
   };
   const tryLeave = async what => { if (await confirmLeave()) leave(what); };
   st.leaveGuard = confirmLeave;
-  st.settingsDirty = () => JSON.stringify(payload()) !== snapshot;
+  st.settingsDirty = () => held() !== snapshot;
   const path = st.data.project.path;
   st.settingsOpen = path;
   // locked criteria cannot be saved, so their page has one button; it said "Saved." when nothing had been
