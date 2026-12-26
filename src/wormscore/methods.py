@@ -81,7 +81,7 @@ FORMULAS = {"product": "1 - (1 - P1)(1 - P2)", "additive": "P1 + P2 (capped at 1
 
 
 def _or(items):
-    items = list(items)
+    items = list(items) or ["[none]"]
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} or {items[-1]}"
 
 
@@ -125,9 +125,10 @@ def outcome_sentences(cfg, outcome_tests, run=True, tables=()):
                 + ". An animal was defective if either assessed side was; animals with no assessed side were left "
                 "out." + compared)
             continue
+        skip = oc.get("not_visible_calls", ["missing"])          # empty for a question that is asked whatever the call
         out.append(
-            f"For {oc['name']}, a neuron was defective if the answer to {qs} was {_or(oc['defect_answers'])}; "
-            f"neurons called {_or(oc.get('not_visible_calls', ['missing']))} were not assessed"
+            f"For {oc['name']}, a neuron was defective if the answer to {qs} was {_or(oc['defect_answers'])}"
+            + (f"; neurons called {_or(skip)} were not assessed" if skip else "")
             + (f", and an answer of {_or(unclear)} left out the "
                f"{'animal unless another neuron was defective' if oc.get('unclear', 'exclude_neuron') == 'exclude_animal' else 'neuron'}" if unclear else "")
             + ". An animal was defective if any assessed neuron was; animals with no assessed neuron were left "
@@ -709,7 +710,7 @@ def _saturation_sentence(rows):
 
 
 def _and(items):
-    items = list(items)
+    items = list(items) or ["[none]"]
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 

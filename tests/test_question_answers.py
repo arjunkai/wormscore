@@ -1,11 +1,15 @@
 """1.26.31: the answers to questions besides the calls are counted by genotype (question_answers.csv, summary)
 and named in the draft Methods; before, questions not named as an outcome were only in merged.csv."""
+import pytest
+
 from wormscore import config as C
-from wormscore import methods, stats
+from wormscore import editconfig as E
+from wormscore import methods, ranks, stats
 from wormscore.pipeline import prepare, read_csv
 from wormscore.unblind import unblind
 from test_analysis_plan import edit_config
 from test_results_options import write_scores
+from test_scoreform import body_with_form
 
 quiet = lambda *a: None
 DENDRITE = {"id": "process", "label": "dendrite to the nose visible?", "options": ["yes", "no", "can't tell"]}
@@ -112,6 +116,37 @@ def test_methods_with_no_extra_questions_sides_or_count():
 def test_a_count_with_no_listed_answers_is_a_number():
     count = {"id": "cells", "label": "Cells", "type": "count", "options": []}
     assert '"Cells" (a number)' in methods.questions_sentence(cfg_with(neuron_questions=[count]))
+
+
+@pytest.mark.parametrize("skip, cant, said", [
+    ([], "", 'For round, a neuron was defective if the answer to "round?" was no. An animal was defective if any'),
+    ([], "can't tell", 'was no, and an answer of can\'t tell left out the neuron. An animal was defective if any'),
+    (["missing"], "", 'was no; neurons called missing were not assessed. An animal was defective if any'),
+    (["missing"], "can't tell", 'was no; neurons called missing were not assessed, and an answer of can\'t tell left out the neuron. An animal'),
+])
+def test_a_question_asked_for_every_call_is_tested_like_another(fresh_project, skip, cant, said):
+    """With no call ticked under "Skip when", Unblind stopped with "IndexError: list index out of range" and gave no results at all."""
+    m = E.current(fresh_project)["form"]["model"]
+    m["questions"] = [{"id": None, "label": "round?", "type": "yesno", "ask": "neuron", "options": [], "count": None, "cant_tell": cant, "defect": ["no"],
+                       "required": True, "skip_when": skip, "outcome": "round", "rollup": "", "cutoff": "", "defs": {}}]
+    assert E.save(fresh_project, body_with_form(fresh_project, m))["form_changed"]
+    prepare(fresh_project, log=quiet)            # the plan is recorded with the question
+    write_scores(fresh_project, [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "n1_call": "missing" if r["genotype"] == "mutant" else "normal",
+                                  "n2_call": "normal", "n1_round": "no" if r["genotype"] == "mutant" and not skip else "" if skip and r["genotype"] == "mutant"
+                                  else "yes", "n2_round": "yes", "confidence": "sure"} for r in read_csv(fresh_project / "key" / "key.csv")])
+    out = unblind(fresh_project, finished=True, log=quiet)
+    assert said in (out / "methods_text.md").read_text(encoding="utf-8")
+    got = {r["genotype"]: (r["animals_any_affected"], r["animals"]) for r in read_csv(out / "question_outcomes.csv")}
+    assert got == {"control": ("0", "3"), "mutant": ("0", "3") if skip else ("3", "3")}
+    (test,) = read_csv(out / "question_outcome_tests.csv")
+    assert test["p_fisher_two_sided"] == ("1.0" if skip else "0.1") and test["set_before_scoring"] == "yes"
+
+
+def test_a_list_that_is_empty_never_stops_the_draft():
+    """config.json can be written by hand: no call counts as a defect. The author is told what to fill in."""
+    assert methods._or([]) == methods._and([]) == ranks.stats_or([]) == "[none]" and methods._or(["a", "b"]) == "a or b"
+    cfg = C.merge(C.DEFAULTS, {"scoring": {"defect_calls": []}})
+    assert "if at least one neuron was called [none]." in methods.definition_sentences(cfg)[0]
 
 
 def test_unblind_writes_the_table_summary_and_methods(fresh_project):

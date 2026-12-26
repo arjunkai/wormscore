@@ -493,7 +493,7 @@ def methods_sentences(cfg, rank_tests, run=True, tables=()):
 
 
 def stats_or(items):
-    items = list(items)
+    items = list(items) or ["[none]"]
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} or {items[-1]}"
 
 
