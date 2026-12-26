@@ -12,7 +12,7 @@ from wormscore import editconfig as E
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.pipeline import inventory, prepare
-from wormscore.rescan import REPLACED_FILE, note_replaced, replaced_images, scan_changes
+from wormscore.rescan import CODED_FILE, REPLACED_FILE, note_replaced, replaced_images, scan_changes
 from wormscore.unblind import unblind
 from test_answers_left_behind import penetrance, score_as_seen
 
@@ -136,6 +136,65 @@ def test_the_same_image_saved_again_is_not_another_image(own_files):
     assert replaced_images(own_files) == [] and scan_changes(own_files)["replaced"] == []
 
 
+def many(path, stacks):
+    """A file with several images, as a .lif has."""
+    with tifffile.TiffWriter(path, ome=True) as t:
+        for i, x in enumerate(stacks):
+            t.write(x, photometric="minisblack", metadata={"axes": "CZYX", "Name": f"image {i}", "PhysicalSizeX": .2, "PhysicalSizeY": .2,
+                                                          "PhysicalSizeZ": 1.0, "SignificantBits": 16, "Channel": {"Name": ["GFP", "Brightfield"]}})
+
+
+def test_files_of_several_images_that_grew_and_then_swapped_names(own_files):
+    """Two files of three images, scored. Each got a fourth, which was added, and the scan then forgot what the first three were made
+    from: with the names swapped, a rebuild put other pictures under all six scores and said that none was scored."""
+    p, there = own_files, data(own_files)
+    stacks = {g: [tifffile.imread(f) for f in sorted(there.glob(f"*{g}*"))] for g in ("control", "mutant")}
+    for f in there.glob("*.tif"):
+        f.unlink()
+    plates = {g: there / f"plate_{g}.ome.tif" for g in stacks}
+    for g, f in plates.items():
+        many(f, stacks[g])
+    inventory(p, log=quiet)
+    prepare(p, reassign=True, log=quiet)
+    assert not (p / "key" / CODED_FILE).exists()
+    score_as_seen(p)
+    scored = [r["code"] for r in read_csv(p / "key" / "key.csv")]
+    for g, f in plates.items():
+        many(f, [*stacks[g], stacks[g][0] + 1])
+    inventory(p, log=quiet)
+    assert replaced_images(p) == [] and [r["code"] for r in read_csv(p / "key" / CODED_FILE)] == scored
+    prepare(p, add=True, log=quiet)
+    codes = [r["code"] for r in read_csv(p / "key" / "key.csv")]
+    pictures = {c: picture(p, c) for c in codes}
+    assert len(codes) == 8
+    for _ in range(2):                                    # nothing is forgotten by one more scan
+        inventory(p, log=quiet)
+        assert replaced_images(p) == []
+    swap(*plates.values())
+    away = there.with_name("away")
+    away.mkdir()
+    for gone in (False, True, False):                     # nor by one while the files are not there
+        for f in plates.values() if gone else ():
+            f.rename(away / f.name)
+        inventory(p, log=quiet)
+        for f in away.iterdir():
+            f.rename(there / f.name)
+        assert [r["code"] for r in replaced_images(p)] == ([] if gone else codes)
+    with pytest.raises(SystemExit, match="Nothing was changed. The files of 8 coded images hold"):
+        prepare(p, log=quiet)
+    assert {c: picture(p, c) for c in codes} == pictures
+    out = unblind(p, finished=True, log=quiet)
+    assert {r["code"] for r in read_csv(out / "merged.csv") if r["file_holds_another_image_now"] == "yes"} == set(codes)
+    assert "[The files of 8 coded images hold another image now" in (out / "methods_text.md").read_text(encoding="utf-8")
+    # the names back: every image is the one that was coded, and a rebuild keeps every picture and its record
+    swap(*plates.values())
+    inventory(p, log=quiet)
+    assert replaced_images(p) == []
+    prepare(p, log=quiet)
+    assert {c: picture(p, c) for c in codes} == pictures and not (p / "key" / CODED_FILE).exists()
+    assert "file_holds_another_image_now" not in read_csv(unblind(p, finished=True, log=quiet) / "merged.csv")[0]
+
+
 def row(**more):
     return {"local_path": "a.lif", "location_in_file": "Series001", "relative_path": "a.lif", "file_sha256": "one",
             "pixel_sha256": "p1", **more}
@@ -159,9 +218,13 @@ def test_what_counts_as_another_image(tmp_path, before, rows, found):
     (tmp_path / "key" / "key.csv").write_text("code,local_path,location_in_file,file_sha256,repeat_of\n"
                                               "W0001,a.lif,Series001,one,\nW0002,a.lif,Series001,one,W0001\n", encoding="utf-8")
     assert len(note_replaced(tmp_path, before, rows)) == found == len(replaced_images(tmp_path))
-    if found and before:        # the next scan still knows what was coded, and forgets it once it is back
-        assert len(note_replaced(tmp_path, rows, rows)) == 1
-        assert note_replaced(tmp_path, rows, [row()]) == [] and not (tmp_path / "key" / REPLACED_FILE).exists()
+    if before:                  # the next scans still know what was coded, and forget it once the file is back
+        for then in (rows, [], rows):
+            assert len(note_replaced(tmp_path, then, rows)) == found
+            note_replaced(tmp_path, rows, [])
+            assert (tmp_path / "key" / CODED_FILE).read_text(encoding="utf-8").split() == ["code,pixel_sha256", "W0001,p1"]
+        assert len(note_replaced(tmp_path, [], [row(file_sha256="three", pixel_sha256="p9"), row(file_sha256="three", location_in_file="S2")])) == 1
+        assert note_replaced(tmp_path, rows, [row()]) == [] and not any((tmp_path / "key" / f).exists() for f in (REPLACED_FILE, CODED_FILE))
 
 
 def test_a_project_without_a_key_has_none(tmp_path):

@@ -157,31 +157,36 @@ def locked_codes(project):
 # file that was replaced. Written by Scan data, only while there are any, and in the key folder: to whoever renamed
 # two files, the codes would tell which images they are.
 REPLACED_FILE = "replaced_images.csv"
+# What each coded image was made from (the checksum of its pixels), for the codes whose file is not the one of the build any more: it
+# got more images, was replaced, or was not there at the last scan. The inventory has the pixels of today, and only the scan
+# before it had these. Kept through every scan until a rebuild, and there only while a file differs.
+CODED_FILE = "coded_pixels.csv"
 
 
 def note_replaced(project, before, rows):
     """Called by Scan data with the inventory it replaces and the new one. An image is known by the checksum of its
     pixels, so a file that only got more images (a Leica .lif), or was saved again with other details, is not one of
-    these. Where the coded pixels' checksum is not known (the scan the codes were made from is gone), the file's own
+    these. Where the coded pixels' checksum is not known (an earlier version scanned the changed file), the file's own
     checksum tells it if the file holds a single image, and nothing is said otherwise. Until this record existed two
     files that swapped names after scoring kept their old genotypes, and a rebuild put each other's picture under the
     saved scores, without a word."""
     project = Path(project)
-    key_path, record = project / "key" / "key.csv", project / "key" / REPLACED_FILE
+    key_path, record, kept = (project / "key" / f for f in ("key.csv", REPLACED_FILE, CODED_FILE))
     if not key_path.is_file():
         return []
     place = lambda r: (r.get("local_path"), r.get("location_in_file"))
-    known = {r["code"]: r for r in read_csv(record)} if record.is_file() else {}
+    known = {r["code"]: r["pixel_sha256"] for r in read_csv(kept)} if kept.is_file() else {}
     was, now = {place(r): r for r in before}, {place(r): r for r in rows}
     in_file = Counter(r.get("local_path") for r in rows)
     at = {r["pixel_sha256"]: f"{r.get('relative_path')} {r.get('location_in_file')}" for r in rows if r.get("pixel_sha256")}
-    out = []
+    out, keep = [], []
     for r in read_csv(key_path):
         if r.get("repeat_of"):
             continue
         old, s = was.get(place(r), {}), now.get(place(r))
-        coded = known.get(r["code"], {}).get("coded_pixel_sha256") or (
-            old.get("pixel_sha256", "") if old.get("file_sha256") == r.get("file_sha256") else "")
+        coded = known.get(r["code"]) or (old.get("pixel_sha256", "") if old.get("file_sha256") == r.get("file_sha256") else "")
+        if coded and (s is None or s.get("file_sha256") != r.get("file_sha256")):
+            keep.append({"code": r["code"], "pixel_sha256": coded})
         if s is None:                  # not at its place: only known to be renamed when its pixels are found elsewhere
             other = bool(coded) and coded in at
         elif not r.get("file_sha256") or s.get("file_sha256") == r["file_sha256"] or not s.get("pixel_sha256"):
@@ -192,10 +197,11 @@ def note_replaced(project, before, rows):
             out.append({"code": r["code"], "local_path": r.get("local_path"), "location_in_file": r.get("location_in_file"),
                         "coded_file_sha256": r.get("file_sha256"), "coded_pixel_sha256": coded,
                         "coded_image_is_now": at.get(coded, ""), "place_is": "empty" if s is None else "another image"})
-    if out:
-        write_csv(record, out)
-    else:
-        record.unlink(missing_ok=True)
+    for f, found in ((record, out), (kept, keep)):
+        if found:
+            write_csv(f, found)
+        else:
+            f.unlink(missing_ok=True)
     return out
 
 

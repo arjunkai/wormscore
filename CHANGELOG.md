@@ -15,8 +15,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   and no test, and the Results card, `summary.txt`, `log.md` and the Methods draft name the answers. Changing the criteria back,
   or scoring those images again, brings the numbers back.
 - **Image files that swapped names, were replaced or were renamed after the build are noticed**, at the next Scan data, by
-  the checksum of each image's pixels. A .lif that only got more images is not one of them. Two mislabelled files that were
-  swapped kept their old genotypes, and a rebuild put each other's picture under the saved scores. The Build step now gives
+  the checksum of each image's pixels, which is kept through every scan until a rebuild. A .lif that only got more images is not one
+  of them. Two mislabelled files that were swapped kept their old genotypes, and a rebuild put each other's picture under the saved scores. The Build step now gives
   their number (never which ones), a rebuild stops when one of them is scored or in a second scorer's package, and Unblind
   names them in `summary.txt`, on the Results card and in the Methods draft.
 - **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
@@ -80,9 +80,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   last answer left a copy behind.
 - **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
   percentages were too low, so Unblind again. Projects where an image file was renamed or replaced after the build: Scan data
-  again, then read the Build step before you rebuild. If you looked at Project settings after adding images to a project that was
-  being scored, say so in your Methods: the genotypes of the added images could be worked out from the counts. A project first
-  unblinded by an earlier version keeps that first Unblind to the minute: if you changed a score within it, say so yourself.
+  again, then read the Build step before you rebuild. In a file that holds several images, got more of them and was scanned since
+  with an earlier version, only the added ones can be checked. If you looked at Project settings after adding images to a project
+  that was being scored, say so in your Methods: the genotypes of the added images could be worked out from the counts. A project
+  first unblinded by an earlier version keeps that first Unblind to the minute: if you changed a score within it, say so yourself.
   Outlines changed after Unblind with an earlier version cannot be told from the others: say so if there are any. Projects whose
   markers were changed after the build: Unblind again for a true draft; if the reporter changed after cells were outlined, and an
   earlier version rebuilt the set, save those outlines again. If you changed answers and did not press Save, the images are marked

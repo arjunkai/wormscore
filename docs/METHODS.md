@@ -491,11 +491,11 @@ codes and images of the package, so with new codes they could not be imported.
 
 ### Image files that changed after the build
 
-At each scan, the checksum of the pixels of every coded image is compared with the one it was coded from (kept in
-`inventory.csv` of the scan before; `key/replaced_images.csv` keeps it once an image differs, and is there only while one
-does). A coded image whose place holds other pixels, or whose pixels are now found under another name, is one of these.
+At each scan, the checksum of the pixels of every coded image is compared with the one it was coded from. The scan before has it
+as long as the file is the one of the build; once the file changed, `key/coded_pixels.csv` keeps it through every scan, until a
+rebuild. `key/replaced_images.csv` lists the images that differ, and is there only while one does. A coded image whose place holds other pixels, or whose pixels are now found under another name, is one of these.
 A file saved again with the same pixels, or a file that only got more images, is not. Where the coded pixels' checksum is not
-known, the file's own checksum decides for a file that holds one image, and nothing is said for a file that holds several.
+known (the changed file was already scanned with a version up to 1.30.1), the file's own checksum decides for a file that holds one image, and nothing is said for a file that holds several.
 The Build step, the scan's log and `log.md` give the number of such images and never which ones: to whoever renamed two
 files, the codes would tell their genotypes. A rebuild that keeps the codes stops when one of them is scored or in a second
 scorer's package, because a score belongs to the picture it was given on. Unblinding uses the genotypes from the build, names

@@ -30,7 +30,7 @@ from . import measure as M
 from . import readers as R
 from .files import OTHER_CHANNEL, append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
 from .browse import browse_log_line
-from .rescan import REPLACED_FILE, note_replaced, replaced_and_locked, replaced_images
+from .rescan import CODED_FILE, REPLACED_FILE, note_replaced, replaced_and_locked, replaced_images
 from .rescan import CHANNEL_COLUMNS, CHANNELS_FILE, channel_record, next_letter, same_reading, scan_changes  # noqa: F401  (re-exported)
 from .scoreform import form_log_lines
 from .inclusion import INCOMPLETE, below_minimum, include_reason  # noqa: F401  (moved in 1.26.23; re-exported)
@@ -1229,7 +1229,8 @@ def _build(project, reassign, add, log, run):
         run["phase"] = "saving"
         shutil.rmtree(previous, ignore_errors=True)
         write_csv(key_file, key_rows)
-        (project / "key" / REPLACED_FILE).unlink(missing_ok=True)      # the key records the files as they are now
+        for f in (REPLACED_FILE, CODED_FILE):       # the key records the files as they are now
+            (project / "key" / f).unlink(missing_ok=True)
         n = outlines_on_another_channel(project, *run["reporter"]) if run.get("reporter", ([],))[0] else 0
         if n:
             scan_lines.append(f"Warning: the outlines of {plural(n, 'image')} were measured on {run['reporter'][1]}, the reporter before this "
