@@ -53,6 +53,42 @@ def test_a_renamed_call_is_said_before_after_and_on_the_results_card(opened):
            "Change the criteria back, or score it again" in page.locator(".results-card").last.inner_text()
 
 
+# ---------------------------------------------------------------- a neuron renamed after scoring began
+
+def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
+    desk, page = opened
+    score_as_seen(desk.project)
+    page.evaluate("refresh(true)")
+
+    def unlocked():
+        page.locator("[data-k=form]").click()
+        page.locator("[data-k=sfUnlock]").click()
+        said = dialog(page).inner_text()
+        page.locator("#sfReason").fill("their real names")
+        press(page, "Unlock the criteria")
+        return said
+    assert "A neuron you rename keeps its calls and outlines." in unlocked()
+    page.locator("[aria-label='Neuron 1 name']").fill("AWA")
+    page.locator(".ps-foot button", has_text="Save").click()
+    toast(page, "Saved. What was scored and outlined for Neuron 1 now stands under AWA.")
+    # moved up, its calls would go to the other neuron: refused, and said beside the buttons
+    unlocked()
+    page.locator("[aria-label='Move neuron 2 up']").click()
+    page.locator(".ps-foot button", has_text="Save").click()
+    page.wait_for_function("document.body.innerText.includes('would be neuron 1 instead of neuron 2.')")
+    assert "The saved calls stay in their places, so they would count for another neuron. Keep the order." in page.locator("body").inner_text()
+    looks_right(page, "a neuron that cannot move")
+    assert json.loads((desk.project / "config.json").read_text(encoding="utf-8"))["scoring"]["neurons"] == ["AWA", "Neuron 2"]
+    page.locator(".ps-foot .btn").first.click()
+    press(page, "Discard changes")
+    # outlines that belong to no neuron of the criteria: a neuron taken out, or one renamed by an earlier version
+    finish(page, desk.project)
+    assert "outlines named" not in card(page).inner_text()
+    assert "6 images have outlines named Neuron 1 and Neuron 2, and the scoring criteria have no such neuron, so their brightness is not in " \
+           "the results. summary.txt says what to do if you only renamed it." in shown_with(page, outlines_left=6, outlines_named=["Neuron 1", "Neuron 2"])
+    assert "1 image has outlines named Neuron 2, and the" in shown_with(page, outlines_left=1, outlines_named=["Neuron 2"])
+
+
 # ---------------------------------------------------------------- Project settings while a project is scored blind
 
 def test_project_settings_tell_no_count_by_genotype_while_blind(opened):

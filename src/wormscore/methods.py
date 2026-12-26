@@ -850,7 +850,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0, outlined_late=0, other_channel=()):
+              replaced=0, outlined_late=0, other_channel=(), no_neuron=(0, "")):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
@@ -858,7 +858,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
     behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
     another image now than when they were coded. outlined_late: images outlined, or whose outlines were changed, after the
     genotypes were first revealed. other_channel: (images, channel) whose outlines were measured on another channel than the
-    reporter the blind set was last built with."""
+    reporter the blind set was last built with. no_neuron: (images, names) with outlines of a neuron the criteria do not have."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -933,6 +933,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + "".join(f" [The cells of {n} image{'s' if n != 1 else ''} were measured on the {channel} channel, before the reporter was changed "
                   "and the blind set was built again (merged.csv, column outlines_measured_on). Save their outlines again to "
                   "measure them on the reporter, or say so.]" for n, channel in other_channel)
+        + (f" [{no_neuron[0]} image{'s have' if no_neuron[0] != 1 else ' has'} outlines named {no_neuron[1]}, which the scoring criteria do "
+           "not have, so their brightness is not in these results. If that neuron was renamed, see summary.txt.]" if no_neuron[0] else "")
         + (f" [Cells of {outlined_late} image{'s' if outlined_late != 1 else ''} were outlined, or their outlines changed or removed, after the "
            f"genotypes were first revealed on {first_unblinding}; those regions were not blind (merged.csv, column "
            "outlined_after_unblinding). Say so, and report their brightness separately.]" if outlined_late else "")

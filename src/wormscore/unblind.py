@@ -309,6 +309,10 @@ def _unblind(project, out, finished, anyway, log):
     rois = defaultdict(dict)
     for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
+    # outlines of a neuron the criteria do not have: taken out, or renamed by a version that left its outlines behind
+    no_neuron = {c: sorted(x for x in got if x != "background" and x not in sc["neurons"]) for c, got in sorted(rois.items()) if c in key}
+    no_neuron = {c: names for c, names in no_neuron.items() if names}
+    no_names = " and ".join(sorted({f'"{n}"' for names in no_neuron.values() for n in names}))
     auto = defaultdict(dict)
     for r in opt(project / "outputs" / "auto_measurements.csv"):
         auto[r["code"]][r.get("candidate", "")] = r
@@ -354,6 +358,9 @@ def _unblind(project, out, finished, anyway, log):
     if other_channel:
         for r in rows:
             r["outlines_measured_on"] = other_channel.get(r["code"], "")
+    if no_neuron:
+        for r in rows:
+            r["outlines_of_no_neuron"] = "; ".join(no_neuron.get(r["code"], ()))
     if replaced:           # the column only when there are any
         moved = {r["code"] for r in replaced}
         for r in rows:
@@ -408,6 +415,12 @@ def _unblind(project, out, finished, anyway, log):
                      f"blind set was built again: {', '.join(mine)}. Their brightness in these tables is {channel}'s, not "
                      f"{cfg['marker']['label']}'s (merged.csv, outlines_measured_on). Open each image, save its outlines again, "
                      "and unblind again.")
+    if no_neuron:
+        n = len(no_neuron)
+        lines.append(f"WARNING: {plural(n, 'image')} {'have' if n != 1 else 'has'} outlines named {no_names}, and the scoring criteria "
+                     f"have no such neuron: {', '.join(no_neuron)}. Their brightness is not in these results. That is as it should be "
+                     "for a neuron that was taken out. If it was renamed, an earlier version left its outlines behind: give it that "
+                     "name again in the scoring criteria and save, then rename it once more, and unblind again.")
     if replaced:
         n = len(replaced)
         lines.append(f"WARNING: the file{'s' if n != 1 else ''} of {plural(n, 'coded image')} hold{'' if n != 1 else 's'} another "
@@ -895,7 +908,8 @@ def _unblind(project, out, finished, anyway, log):
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
         counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable),
         behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced), outlined_late=len(outlined_late),
-        other_channel=sorted((n, channel) for channel, n in Counter(other_channel.values()).items())),
+        other_channel=sorted((n, channel) for channel, n in Counter(other_channel.values()).items()),
+        no_neuron=(len(no_neuron), no_names)),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
@@ -918,6 +932,8 @@ def _unblind(project, out, finished, anyway, log):
            f"{methods.markers_said(methods._markers_of(cfg))}."] if built_with else []),
         *([f"{plural(len(other_channel), 'image')} with outlines measured on the reporter before the last build "
            "(merged.csv, outlines_measured_on)."] if other_channel else []),
+        *([f"{plural(len(no_neuron), 'image')} with outlines named {no_names}, which the scoring criteria do not have: not in the "
+           "results (merged.csv, outlines_of_no_neuron)."] if no_neuron else []),
         *([f"{plural(len(outlined_late), 'image')} with cells outlined, or outlines changed, after the first unblinding "
            f"({earlier}): not blind."] if outlined_late else []),
         *([f"{plural(len(replaced), 'image')} whose file holds another image now than when it was coded, or has another name "

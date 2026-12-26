@@ -35,6 +35,11 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   old channel's until they are saved again. `summary.txt`, `merged.csv` (`outlines_measured_on`), `log.md` and the draft say so.
 - **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
   the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
+- **A neuron you rename after scoring keeps its outlines.** Calls are saved by the neuron's place in the list and outlines by its
+  name, so a new name left every brightness empty, and the draft said "No cell was outlined". The outlines now get the new name;
+  their numbers stay as they were, and `log.md` says it. A neuron cannot be moved, or taken out from between others, once images
+  are scored: its calls would have gone to another neuron without a word. Outlines named after no neuron of the criteria are
+  counted in `summary.txt`, on the Results card, in `merged.csv` (`outlines_of_no_neuron`) and in the draft.
 - **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
   kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
   the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the
@@ -48,7 +53,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   Outlines changed after Unblind with an earlier version cannot be told from the others: say so if there are any. Projects whose
   markers were changed after the build: Unblind again for a true draft; if the reporter changed after cells were outlined, and an
   earlier version rebuilt the set, save those outlines again. If you changed answers and did not press Save, the images are marked
-  now: open them, then save or put the answers back.
+  now: open them, then save or put the answers back. If you renamed a neuron after its cells were outlined, Unblind again: summary.txt
+  says how its outlines come back. If you moved a neuron in the list after scoring began, change the criteria back to the old order:
+  its calls count for another neuron until then.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

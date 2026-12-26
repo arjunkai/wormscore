@@ -382,6 +382,8 @@ function resultsCard(p) {
     r.files_changed ? warnNote(`The file${r.files_changed === 1 ? "" : "s"} of ${plural(r.files_changed, "coded image")} ${r.files_changed === 1 ? "holds" : "hold"} `
       + `another image now than when ${r.files_changed === 1 ? "it was" : "they were"} coded, so ${r.files_changed === 1 ? "its genotype" : "their genotypes"} may be wrong. summary.txt names ${r.files_changed === 1 ? "it" : "them"}.`) : null,
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
+    r.outlines_left ? warnNote(`${plural(r.outlines_left, "image")} ${r.outlines_left === 1 ? "has" : "have"} outlines named ${listed(r.outlines_named)}, `
+      + "and the scoring criteria have no such neuron, so their brightness is not in the results. summary.txt says what to do if you only renamed it.") : null,
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
     h("table", { class: "r-table" },
       h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
@@ -1464,7 +1466,8 @@ function formSection(info) {
       h("p", {}, h("b", {}, "Answers, neurons, required or skipped questions, or what counts as a defect"),
         ": unblinding then writes only descriptive tables and runs no planned test, and the summary and Methods say why. "
         + "Images already scored keep their old answers. A call or an answer you rename or remove no longer counts for them, "
-        + "and their genotypes then get no percentage. Changing the criteria back brings the percentages and the tests back."),
+        + "and their genotypes then get no percentage. A neuron you rename keeps its calls and outlines. "
+        + "Changing the criteria back brings the percentages and the tests back."),
       h("label", { class: "f-label", for: "sfReason" }, "Reason (written to log.md with the change)"), box),
       [{ value: true, label: "Unlock the criteria", danger: true }], "Cancel",
       { wide: true, check: () => box.value.trim() ? null : "Write a reason first. It goes into log.md with the change." });
@@ -1885,6 +1888,8 @@ async function openProjectSettings(section) {
         : "Saved. Next: Scan data again, so the new markers are used.")
       : r.answers_left?.length ? `Saved. Images were scored with ${listed(r.answers_left)}, which the criteria no longer have. `
         + "They count again when you score them again or change the criteria back."
+      : r.neurons_renamed?.length ? `Saved. What was scored and outlined for ${listed(r.neurons_renamed.map(([a]) => a))} `
+        + `now stands under ${listed(r.neurons_renamed.map(([, b]) => b))}.`
       : r.after_lock ? "Saved. The change and your reason are in log.md."
       : r.form_changed ? "Saved and recorded in log.md."
       : rebuild ? "Saved and recorded in log.md. Rebuilding the blind set with new codes."

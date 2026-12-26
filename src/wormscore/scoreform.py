@@ -25,8 +25,10 @@ with each image's SHA-256 are written to log.md with the form.
 """
 import base64
 import copy
+import csv
 import datetime as dt
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -231,6 +233,43 @@ def saved_answers_left(project, cfg):
 
 
 CHANGE_TITLE = "score form changed after scoring began"
+OUTLINE_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
+
+
+def neurons_moved(old, new):
+    """A neuron that stands at another place in the new list than in the old one: (name, place before, place now), or
+    None. Saved calls are kept by place (n1_call, n2_call), so they would count for another neuron without a word."""
+    at = {n.lower(): i for i, n in enumerate(old, start=1)}
+    return next(((n, at[n.lower()], i) for i, n in enumerate(new, start=1) if at.get(n.lower(), i) != i), None)
+
+
+def rename_outlines(project, names):
+    """Give the outlines saved for renamed neurons ({old: new}) their new name; nothing else in them changes. Calls are
+    kept by a neuron's place in the list and outlines by its name, so a new name left every outline of the neuron out of
+    the results, and the Methods draft said that no cell was outlined. All names at once, so that none is changed twice.
+    Returns on how many images."""
+    from .files import patiently, refuse_if_open
+    f, meas, table = (Path(project) / "scoring" / n for n in OUTLINE_FILES)
+    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    images = sum(any(r.get("label") in names for r in got) for got in rois.values())
+    if not images:
+        return 0
+    refuse_if_open((f, meas, table), "save again")
+
+    def put(path, text, newline=None):              # written as the scoring page writes them (server.Project.save_rois)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8", newline=newline)
+        patiently(lambda: tmp.replace(path))
+    if table.is_file():
+        rows = list(csv.reader(io.StringIO(table.read_bytes().decode("utf-8"), newline="")))
+        at, out = rows[0].index("region"), io.StringIO(newline="")
+        csv.writer(out).writerows([rows[0]] + [r[:at] + [names.get(r[at], r[at])] + r[at + 1:] for r in rows[1:]])
+        put(table, out.getvalue(), newline="")
+    for path, saved, key in ((meas, json.loads(meas.read_text(encoding="utf-8")) if meas.is_file() else None, "region"), (f, rois, "label")):
+        if saved is not None:
+            put(path, json.dumps({c: [dict(r, **({key: names[r[key]]} if r.get(key) in names else {})) for r in got]
+                                  for c, got in saved.items()}, indent=1))
+    return images
 
 
 def changes_after_lock(project):

@@ -353,6 +353,8 @@ package exists.
   runs the tests again.
 - **A call or an answer that you rename or remove** no longer counts for the images scored with it, and
   their genotypes get no percentage until you score those images again or change the criteria back.
+- **A neuron that you rename** keeps its calls and outlines. Its place in the list cannot change any more: a neuron
+  can only be added or taken out at the end.
 
 Leaving the criteria or Project settings with unsaved changes asks whether to save them.
 

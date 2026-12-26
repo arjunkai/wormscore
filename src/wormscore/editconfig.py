@@ -335,7 +335,7 @@ def save(project, body):
 
 def _save(project, body):
     from . import scoreform as S
-    from .files import append_log
+    from .files import append_log, plural
     project = Path(project)
     old_raw = _raw(project)
     raw = merged(project, body)
@@ -355,6 +355,19 @@ def _save(project, body):
     # it, so it is recorded too and the step counts as done.
     checked = (not form_changed and body.get("form_checked") is True and body.get("form") is not None
                and not S.locked(project) and not S.form_recorded(project, cfg))
+    renamed, outlined = {}, 0
+    if form_changed and was_locked:
+        neurons = [S._cfg_from_raw(old_raw)["scoring"]["neurons"], cfg["scoring"]["neurons"]]
+        moved = S.neurons_moved(*neurons)
+        if moved:
+            raise ValueError(f'"{moved[0]}" would be neuron {moved[2]} instead of neuron {moved[1]}. The saved calls stay in '
+                             "their places, so they would count for another neuron. Keep the order. You can rename a neuron, and "
+                             "add or remove one at the end. To swap two names, give both another name first, and save.")
+        renamed = {a: b for a, b in zip(*neurons) if a != b}
+        try:          # before the criteria: if this stops half way, saving again finishes it
+            outlined = S.rename_outlines(project, renamed) if renamed else 0
+        except SystemExit as exc:
+            raise ValueError(str(exc))
     if raw != old_raw:
         write(project, raw)
         note_folders_changed(project, old_raw, raw)
@@ -370,6 +383,9 @@ def _save(project, body):
                     *([f"Images were scored with answers these criteria do not have: {', '.join(left)}. The saved answers "
                        "are kept. Unblinding gives the genotypes of such images no percentage until the images are scored "
                        "again or the criteria are changed back."] if left else []),
+                    *(["Neurons renamed: " + ", ".join(f'"{a}" is now "{b}"' for a, b in renamed.items()) + ". The saved calls"
+                       + (f" and the outlines of {plural(outlined, 'image')}" if outlined else "") + " go with the new names."]
+                      if renamed else []),
                     # not the "set before scoring" prefix: unblinding must keep checking the earlier form
                     "Score form after this change: " + S.record_text(cfg)] + S.criteria_log_lines(cfg, project))
     elif form_changed:
@@ -401,7 +417,8 @@ def _save(project, body):
                     "genotype's images (used when the blind set is built)."] + interaction_log_lines(cfg, project))
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
             "folders_missing": [s["path"] for s in raw.get("sources", []) if s.get("path") and not Path(s["path"]).is_dir()],
-            "after_lock": bool(form_changed and was_locked), "answers_left": left, "analysis_changed": sorted(analysis_changed),
+            "after_lock": bool(form_changed and was_locked), "answers_left": left, "neurons_renamed": [list(x) for x in renamed.items()],
+            "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}
 
 
