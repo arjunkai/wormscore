@@ -99,6 +99,7 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
   The next image opens on Enhanced again; press Faint there too if you need it. An image you answered on Faint opens on
   Faint, so a note added later is not saved as judged on Enhanced.
 - **The scoring form is 40 px shorter.** At 1440 x 830 all of it fits; Notes was half under the Save bar.
+- **Notes is a line high on every image.** From the second image on it was an empty strip, 10 px high.
 - **Results** have a column each for affected animals, penetrance and its interval, with the same figures, and Open results
   stands once.
 - **Home:** a finished step takes one line, a step's warnings have the card's whole width under its name and buttons, buttons of

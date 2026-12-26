@@ -205,10 +205,11 @@ $("#scoreForm").addEventListener("focusin", e => {
   if (e.target.type === "radio" || e.target.tagName === "FIELDSET") st.lastAsked = e.target;
 });
 
-// Notes is one line until it holds more; it grows with its text (CSS caps it, then it scrolls).
+// Notes is one line until it holds more; it grows with its text (CSS caps it, then it scrolls). While the Outline tab is
+// open it has no height to read: it became a strip 10 px high, without a word in it. setTab fits it when it is shown.
 function fitNotes() {
   const t = $("#scoreForm").elements.notes;
-  if (!t) return;
+  if (!t?.offsetParent) return;
   t.style.height = "auto";
   t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
 }
@@ -1649,6 +1650,7 @@ function setTab(t) {
     b.setAttribute("aria-pressed", String(b.dataset.tab === t));
   });
   $$(".tab").forEach(el => el.classList.toggle("hidden", el.dataset.tab !== t));
+  if (t === "score") fitNotes();
   st.drawing = null;
   syncCursor();
   syncNext();
