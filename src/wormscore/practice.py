@@ -29,7 +29,7 @@ from pathlib import Path
 
 from . import config as C
 from .files import append_log, read_csv
-from .scorers import PACKAGE_SECTIONS, folder_hashes, form_hash, package_info, refuse_in_package
+from .scorers import PACKAGE_SECTIONS, changed_files, folder_hashes, form_hash, package_info, refuse_in_package
 
 KEY_FILE = "practice_key.json"
 SET_ID = re.compile(r"[0-9a-f]{12}")       # secrets.token_hex(6), as make_practice_set writes it
@@ -233,8 +233,9 @@ def result(folder, verify=True, partial=False):
         return out
     codes = [c for c in codes if c in mine]      # every image, or (partial) the scored ones
     for c in codes if verify else []:
-        if folder_hashes(folder / "blind" / c) != info["blind_sha256"].get(c):
-            raise SystemExit(f"The images of {c} in the practice set were changed, so it cannot be compared.")
+        changed = changed_files(info["blind_sha256"].get(c), folder_hashes(folder / "blind" / c))
+        if changed:
+            raise SystemExit(f"The images of {c} in the practice set were changed ({', '.join(changed[:3])}), so it cannot be compared.")
     pre = lambda d: {f"score_{k}": str(v) for k, v in d.items()} | {"score_saved": "x"}
     pairs = [(pre(key["answers"][c]), pre(mine[c])) for c in codes]
     out["measures"] = [m for m in stats.reliability(pairs, cfg) if m["pairs"]]

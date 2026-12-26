@@ -55,6 +55,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   rule the name "wild type" stopped the test, and choosing "wild type" made it exploratory. The analysis plan now follows a name
   that was only changed, and `log.md`, `summary.txt` and the Methods draft say so. An image that moves to another genotype is
   no renaming: nothing changes there.
+- **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
+  "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
+  too, and when an image was changed the message names the file.
 - **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
   kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
   the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the

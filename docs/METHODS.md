@@ -664,7 +664,8 @@ name, the share and the number of images.
 - the scoring criteria (their answer fields and allowed answers) are unchanged on both sides: the
   project's, and the package's own `config.json` as it is now (before the review of 1.26.31 only the
   fingerprint stored in the package was compared, so criteria edited in the package passed);
-- the packaged images and the project's own images match the checksums;
+- the packaged images and the project's own images match the checksums (files that a computer's file browser leaves in a folder,
+  such as `.DS_Store` and `Thumbs.db`, are passed over);
 - no codes were added or removed;
 - every column and answer of `scores.csv` comes from the form;
 - nothing in the package is a link.

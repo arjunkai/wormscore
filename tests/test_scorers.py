@@ -474,3 +474,57 @@ def test_images_added_after_a_package_count_by_the_time_too(made, tmp_path):
     for made_at, of in (("2020-01-01 10:00", 10), ("2099-01-01 10:00", 0)):
         rec_file.write_text(json.dumps({**rec, "made": made_at}), encoding="utf-8")
         assert scorers.between_scorers(project, rows, C.load(project), key)[2][0]["of"] == of
+
+
+# ---------------------------------------------------------------- files the computer leaves in a folder somebody looks at
+
+def test_a_package_opened_in_finder_or_explorer_is_still_used(made):
+    """One .DS_Store in one image folder, and "The images of W0003 in the package were changed, so its scores cannot be used."."""
+    project, pkg = made
+    write_scores(project, primary_rows(read_csv(project / "key" / "key.csv")))
+    score_package(pkg)
+    codes = sorted(d.name for d in (pkg / "blind").iterdir())
+    for code, name in zip(codes, (".DS_Store", "Thumbs.db", "desktop.ini", "._mip.png")):
+        (pkg / "blind" / code / name).write_bytes(b"left by the computer")
+    (pkg / "blind" / codes[0] / "planes" / ".DS_Store").write_bytes(b"left by the computer")
+    (pkg / "blind" / ".DS_Store").write_bytes(b"left by the computer")
+    (project / "blind" / codes[1] / ".DS_Store").write_bytes(b"left by the computer")        # and in the project's own folder
+    scorers.import_scores(project, pkg, log=quiet)
+    assert scorers.packages(project)[0]["imported"]
+    out = unblind(project, finished=True, log=quiet)
+    assert next(r for r in read_csv(out / "between_scorers.csv") if r["measure"] == "usable")["same_answer"] == "4"
+    # nothing of it reaches the project
+    assert not [f for f in (project / "scorers").rglob("*") if f.name.lower() in scorers.SYSTEM_FILES or f.name.startswith("._")]
+
+
+@pytest.mark.parametrize("change, named", [
+    (lambda d: (d / "mip.png").write_bytes(b"another picture"), "mip.png"),
+    (lambda d: (d / "planes" / "z01.png").unlink(), "planes/z01.png"),
+    (lambda d: (d / "notes.txt").write_text("the left one is a mutant"), "notes.txt"),
+])
+def test_an_image_that_was_changed_is_still_refused_and_the_file_is_named(made, change, named):
+    project, pkg = made
+    score_package(pkg)
+    code = sorted(d.name for d in (pkg / "blind").iterdir())[0]
+    change(pkg / "blind" / code)
+    (pkg / "blind" / code / ".DS_Store").write_bytes(b"left by the computer")
+    with pytest.raises(SystemExit) as e:
+        scorers.import_scores(project, pkg, log=quiet)
+    assert str(e.value) == f"The images of {code} in the package were changed ({named}), so its scores cannot be used."
+
+
+def test_a_package_made_where_finder_had_left_a_file(fresh_project, tmp_path):
+    """Then the file is in the package's own list of files, made by 1.30.1 or by this version, and gone later."""
+    code = read_csv(fresh_project / "key" / "key.csv")[0]["code"]
+    left = [fresh_project / "blind" / r["code"] / ".DS_Store" for r in read_csv(fresh_project / "key" / "key.csv")]
+    for f in left:
+        f.write_bytes(b"left by the computer")
+    scorers.export_package(fresh_project, "Sam", tmp_path / "p", fraction=1.0, log=quiet)
+    score_package(tmp_path / "p")
+    for f in left:
+        f.unlink()
+    scorers.import_scores(fresh_project, tmp_path / "p", log=quiet)
+    assert scorers.packages(fresh_project)[0]["imported"]
+    (fresh_project / "blind" / code / "mip.png").write_bytes(b"another picture")
+    with pytest.raises(SystemExit, match=rf"The project's own images of {code} changed since the package was made \(mip\.png\)\."):
+        scorers.import_scores(fresh_project, tmp_path / "p", log=quiet)

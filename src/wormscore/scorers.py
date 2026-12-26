@@ -84,6 +84,20 @@ def folder_hashes(folder):
     return out
 
 
+# Left in a folder by the computer's own file browser when somebody looks into it (Finder, Explorer), never by wormscore.
+SYSTEM_FILES = (".ds_store", "thumbs.db", "desktop.ini")
+
+
+def changed_files(then, now):
+    """The names of the files that differ between two folder_hashes of one image. A file the computer's file browser left
+    is no part of the image: one .DS_Store made a whole package useless."""
+    def own(hashes):
+        name = lambda f: f.rsplit("/", 1)[-1].lower()
+        return {f: h for f, h in (hashes or {}).items() if name(f) not in SYSTEM_FILES and not name(f).startswith("._")}
+    a, b = own(then), own(now)
+    return sorted(f for f in a.keys() | b.keys() if a.get(f) != b.get(f))
+
+
 # Files of a scorer's scoring/ folder that are brought back; nothing else is copied.
 RETURNED = ("scores.csv", "score_history.csv", "scores.json", "rois.json", "roi_measurements.json",
             "roi_measurements.csv")
@@ -275,10 +289,12 @@ def import_scores(project, package, log=print):
     if present != sorted(rec["order"]):
         raise SystemExit("The package's images are not the ones it was made with (codes added or removed).")
     for code in rec["order"]:
-        if folder_hashes(package / "blind" / code) != rec["blind_sha256"][code]:
-            raise SystemExit(f"The images of {code} in the package were changed, so its scores cannot be used.")
-        if folder_hashes(project / "blind" / code) != rec["blind_sha256"][code]:
-            raise SystemExit(f"The project's own images of {code} changed since the package was made.")
+        changed = changed_files(rec["blind_sha256"][code], folder_hashes(package / "blind" / code))
+        if changed:
+            raise SystemExit(f"The images of {code} in the package were changed ({', '.join(changed[:3])}), so its scores cannot be used.")
+        changed = changed_files(rec["blind_sha256"][code], folder_hashes(project / "blind" / code))
+        if changed:
+            raise SystemExit(f"The project's own images of {code} changed since the package was made ({', '.join(changed[:3])}).")
     src = package / "scoring"
     if not (src / "scores.csv").is_file():
         raise SystemExit("The package has no scores yet (scoring/scores.csv is missing).")
