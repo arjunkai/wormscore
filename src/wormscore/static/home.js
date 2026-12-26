@@ -385,7 +385,7 @@ function resultsCard(p) {
     left ? warnNote(`${plural(left, "animal")} ${left === 1 ? "was" : "were"} scored with a call the criteria no longer have (${words.join(", ")}), `
       + `so ${left === 1 ? "its genotype has" : "their genotypes have"} no percentage. Change the criteria back, or score ${left === 1 ? "it" : "them"} again, then Unblind again.`) : null,
     r.files_changed ? warnNote(`The file${r.files_changed === 1 ? "" : "s"} of ${plural(r.files_changed, "coded image")} ${r.files_changed === 1 ? "holds" : "hold"} `
-      + `another image now than when ${r.files_changed === 1 ? "it was" : "they were"} coded, so ${r.files_changed === 1 ? "its genotype" : "their genotypes"} may be wrong. summary.txt names ${r.files_changed === 1 ? "it" : "them"}.`) : null,
+      + `another image now than when ${r.files_changed === 1 ? "it was" : "they were"} coded, or ${r.files_changed === 1 ? "has" : "have"} another name, so ${r.files_changed === 1 ? "its genotype" : "their genotypes"} may be wrong. summary.txt names ${r.files_changed === 1 ? "it" : "them"}.`) : null,
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     r.outlines_left ? warnNote(`${plural(r.outlines_left, "image")} ${r.outlines_left === 1 ? "has" : "have"} outlines named ${listed(r.outlines_named)}, `
       + "and the scoring criteria have no such neuron, so their brightness is not in the results. summary.txt says what to do if you only renamed it.") : null,

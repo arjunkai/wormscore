@@ -20,6 +20,7 @@ from wormscore.unblind import unblind
 from test_answers_left_behind import score_as_seen
 from test_markers import body
 from test_not_blind_after_unblind import circle, text
+from test_replaced_files import replace
 
 quiet = lambda *a, **k: None
 
@@ -63,6 +64,34 @@ def test_a_marker_chosen_and_never_built_with_is_not_described(project):
     assert "A second marker, mCherry, labelled the cells" in text(out, "methods_text.md") and "A second marker" not in plain
     assert "were built and shown with" not in text(out, "summary.txt")
     assert "outlines_measured_on" not in read_csv(out / "merged.csv")[0]          # the reporter is the one it was
+
+
+def test_when_only_the_place_of_suggested_cells_changed_that_is_what_is_said(project, tmp_path):
+    """The warning said "built with reporter GFP, identity channel mCherry, not with (reporter GFP, identity channel mCherry)"."""
+    mine = tmp_path / "images"
+    f = project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    shutil.copytree(c["sources"][0]["path"], mine)
+    c["sources"][0].update(path=str(mine), original_path=str(mine))
+    f.write_text(json.dumps(c), encoding="utf-8")
+    E.save(project, body(project, identity="mCherry"))
+    inventory(project, log=quiet)
+    prepare(project, reassign=True, log=quiet)
+    score_as_seen(project)
+    E.save(project, body(project, identity="mCherry", spots_from="reporter", unlock_reason="fewer spots"))
+    out = unblind(project, finished=True, log=quiet)
+    same = "reporter GFP, identity channel mCherry, suggested cells from the "
+    assert f"were built and shown with {same}identity channel, not with the markers now in Project settings ({same}reporter)" in text(out, "summary.txt")
+    assert f"Images built with {same}identity channel; Project settings now say {same}reporter." in text(project, "log.md")
+    # an image added now has its suggested cells from the reporter
+    first = sorted(mine.glob("*.tif"))[0]
+    new = mine / "demo_control_09.ome.tif"
+    shutil.copy(first, new)
+    replace(new)
+    inventory(project, log=quiet)
+    prepare(project, add=True, log=quiet)
+    draft = text(unblind(project, finished=True, log=quiet), "methods_text.md")
+    assert f"[Images added later were coded with other markers ({same}reporter): say which images were shown with which.]" in draft
 
 
 def test_outlines_measured_on_the_reporter_before_a_rebuild_are_named(project):

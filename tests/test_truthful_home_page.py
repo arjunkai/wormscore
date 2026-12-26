@@ -225,9 +225,9 @@ def test_the_results_card_says_when_files_hold_another_image_now(opened):
     score_as_seen(desk.project)
     finish(page, desk.project)
     assert "another image" not in card(page).inner_text()
-    assert "The files of 2 coded images hold another image now than when they were coded, so their genotypes may be wrong. " \
+    assert "The files of 2 coded images hold another image now than when they were coded, or have another name, so their genotypes may be wrong. " \
            "summary.txt names them." in shown_with(page, files_changed=2)
-    assert "The file of 1 coded image holds another image now than when it was coded, so its genotype may be wrong. " \
+    assert "The file of 1 coded image holds another image now than when it was coded, or has another name, so its genotype may be wrong. " \
            "summary.txt names it." in shown_with(page, files_changed=1)
     # outlines drawn once the genotypes were known
     assert "Cells of 2 images were outlined, or their outlines changed, after the genotypes were revealed, so not blind." \

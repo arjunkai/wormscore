@@ -10,11 +10,12 @@ from wormscore import analysis as A
 from wormscore import config as C
 from wormscore import editconfig as E
 from wormscore.files import read_csv, recorded_then
+from wormscore.pipeline import inventory, prepare
 from wormscore.unblind import unblind
 from test_analysis_plan import edit_config
 from test_answers_left_behind import score_as_seen
 from test_not_blind_after_unblind import text
-from test_replaced_files import code_of
+from test_replaced_files import code_of, data, own_files  # noqa: F401
 
 quiet = lambda *a, **k: None
 
@@ -110,14 +111,90 @@ def test_a_plan_changed_with_a_reason_stays_exploratory_with_its_reason(planned)
     cur = {"reference_genotype": "", "comparisons": [["mutant", "control"]], "alternative": "greater", "unlock_reason": "one pair is enough"}
     rules(planned, ("*control*", "control"), ("*mutant*", "mutant"), analysis=cur)
     rules(planned, ("*control*", "wild type"), ("*mutant*", "mutant"))
-    (test,), _, draft = results(planned)
+    (test,), summary, draft = results(planned)
     assert test["set_before_scoring"] == A.CHANGED_STATUS and test["genotype_b"] == "wild type"
     assert "because one pair is enough; the tests were therefore not set in advance" in draft
+    # both cannot be true: "the tests planned before scoring are the same" stood beside it
+    assert "control was only given the name wild type. On " in draft and "are the same" not in draft
+    assert "was renamed wild type after scoring began. Only the name changed.\n" in summary
     # and a genotype renamed in the same save as the plan was changed
     rules(planned, ("*control*", "N2"), ("*mutant*", "mutant"), analysis={
         "comparisons": [["wild type", "mutant"]], "alternative": "less", "unlock_reason": "the other way round"})
     (test,), _, draft = results(planned)
     assert (test["genotype_a"], test["set_before_scoring"]) == ("N2", A.CHANGED_STATUS) and "because the other way round" in draft
+
+
+def test_a_plan_changed_after_the_renaming_is_not_called_the_same(planned):
+    rules(planned, ("*control*", "wild type"), ("*mutant*", "mutant"))
+    assert "are the same" in results(planned)[2]
+    rules(planned, ("*control*", "wild type"), ("*mutant*", "mutant"), analysis={
+        "reference_genotype": "", "comparisons": [["mutant", "wild type"]], "alternative": "greater", "unlock_reason": "one-sided"})
+    (test,), summary, draft = results(planned)
+    assert test["set_before_scoring"] == A.CHANGED_STATUS and "not set in advance" in draft
+    assert "are the same" not in draft and "recorded before scoring is used" not in summary
+
+
+def test_images_that_got_a_name_twice_count_once_and_those_with_their_first_name_not_at_all(planned):
+    """Renamed and back, with the same reason: "6 images were assigned another genotype", of the 3 there are, with "control -> control"."""
+    marks = lambda: {r.get("genotype_changed_after_scoring") for r in read_csv(planned / "outputs" / "unblinded" / "merged.csv")}
+    untouched = results(planned)
+    for names in (("wild type", "N2"), ("wild type", "control")):
+        for name in names:
+            rules(planned, ("*control*", name), ("*mutant*", "mutant"))
+        _, summary, draft = results(planned)
+        if names[-1] == "N2":
+            assert "3 coded images got another genotype on" in summary and "3 images were assigned another genotype on" in draft
+            assert {m[:13] for m in marks()} == {"", "control -> N2"}
+    assert "genotype rules" not in summary + draft and marks() == {None}
+    assert results(planned)[0] == untouched[0]
+
+
+@pytest.fixture
+def two_folders(own_files, tmp_path):
+    """Images of both genotypes in each of two folders, control the genotype to compare with, scored."""
+    second = tmp_path / "day 2"
+    second.mkdir()
+    for f in data(own_files).glob("*_03*"):
+        f.rename(second / f.name)
+    f = own_files / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["sources"].append(dict(c["sources"][0], name="day 2", path=str(second), original_path=str(second)))
+    c["unblinding"]["reference_genotype"] = "control"
+    f.write_text(json.dumps(c), encoding="utf-8")
+    inventory(own_files, log=quiet)
+    prepare(own_files, reassign=True, log=quiet)
+    score_as_seen(own_files)
+    return own_files
+
+
+def folder(project, i, name):
+    """Save another name for control in one of the folders."""
+    cur = E.current(project)
+    sources = [dict(s, **{"from": k}) for k, s in enumerate(cur["sources"])]
+    sources[i]["genotypes"] = [{"match": "*control*", "genotype": name}, {"match": "*mutant*", "genotype": "mutant"}]
+    return E.save(project, {"project_name": cur["project_name"], "sources": sources, "folders_reason": "its proper name"})["genotypes_renamed"]
+
+
+def test_a_name_given_in_one_folder_after_the_other_is_followed_too(two_folders):
+    p = two_folders
+    (before,), _, _ = results(p)
+    assert folder(p, 0, "wild type") == [] and plan(p)["reference_genotype"] == "control"           # two of the three have it: not yet
+    assert folder(p, 1, "wild type") == [["control", "wild type"]] and plan(p)["reference_genotype"] == "wild type"
+    (test,), summary, _ = results(p)
+    assert test == dict(before, genotype_a="wild type") and "the genotype control was renamed wild type" in summary
+    # a third name, one folder at a time, and back; a save that changes no name in between
+    assert [folder(p, i, "N2") for i in (1, 1, 0)] == [[], [], [["wild type", "N2"]]]
+    assert results(p)[0] == [dict(before, genotype_a="N2")]
+    assert [folder(p, i, "control") for i in (0, 1)] == [[], [["N2", "control"]]]
+    assert results(p)[0] == [before]
+
+
+def test_images_moved_to_another_genotype_one_folder_after_the_other_are_no_renaming(two_folders):
+    p = two_folders
+    assert folder(p, 0, "mutant") == [] == folder(p, 1, "mutant")               # the controls were mutants, in both folders
+    summary = results(p)[1]
+    assert plan(p)["reference_genotype"] == "control" and "NOTE: the genotype" not in summary
+    assert "no counted image has the genotype 'control'" in summary
 
 
 def test_a_genotype_an_earlier_version_renamed_is_brought_back_by_its_old_name(planned):

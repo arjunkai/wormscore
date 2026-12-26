@@ -410,7 +410,7 @@ def scan_changes(project, cfg=None):
         n = len(replaced)
         out["lines"].append(f"the file{'s' if n != 1 else ''} of {n} coded image{'s' if n != 1 else ''} hold{'' if n != 1 else 's'} "
                             f"another image now than when {'they were' if n != 1 else 'it was'} coded, or "
-                            f"{'have' if n != 1 else 'has'} another name (two files that swapped names, or a file that was replaced)")
+                            f"{'have' if n != 1 else 'has'} another name (files that swapped names, were replaced or were renamed)")
         out["kinds"].append("replaced")
         out["replaced"] = sorted(r["code"] for r in replaced)
     out["lines"] += [f"{n} coded image{'s' if n != 1 else ''} no longer pass{'' if n != 1 else 'es'} the inclusion "

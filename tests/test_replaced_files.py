@@ -84,7 +84,9 @@ def test_two_files_that_swapped_names_after_scoring(own_files):
     assert "[The files of 2 coded images hold another image now" in (out / "methods_text.md").read_text(encoding="utf-8")
     assert project_status(p)["results"]["files_changed"] == 2
 
-    # the way out the message gives: the old names back, and the right genotypes in the rules, with a reason
+    assert "do not follow the names the files have now. If the old names were wrong, put the files back as they were, with their old names, " \
+           "Scan data again, change the genotype rules (Project settings, with a reason) and unblind again." in summary
+    # the way out both messages give: the old names back, a scan, and the right genotypes in the rules, with a reason
     swap(a, b)
     inventory(p, log=quiet)
     assert project_status(p)["scan_changes"] == [] and not (p / "key" / REPLACED_FILE).exists()
@@ -126,6 +128,11 @@ def test_one_file_that_got_another_name_is_noticed_and_said_in_the_singular(own_
                and "Scoring has begun, so a rebuild stops" in x for x in project_status(p)["scan_changes"])
     summary = (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")
     assert "the file of 1 coded image holds another image now" in summary and "that image is now demo_mutant_09.ome.tif" in summary
+    # and with its old name back nothing is said of it any more
+    f.with_name("demo_mutant_09.ome.tif").rename(f)
+    inventory(p, log=quiet)
+    summary = (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")
+    assert project_status(p)["scan_changes"] == [] and "another image now" not in summary
 
 
 def replace(f):
@@ -167,6 +174,31 @@ def test_a_package_stops_a_rebuild_in_the_same_words(own_files, tmp_path):
     assert "A second scorer has a package, so a rebuild stops: it could put another picture under a saved score." in project_status(p)["scan_changes"][0]
     with pytest.raises(SystemExit, match="and a second scorer has a package. A rebuild could"):
         prepare(p, log=quiet)
+
+
+def test_the_old_copy_of_a_replaced_file_gets_no_code_of_its_own(own_files):
+    """The file was replaced and its old one kept beside it. Add new images gave the same picture a second code: one animal counted twice."""
+    p = own_files
+    score_as_seen(p)
+    f = data(p) / "demo_mutant_01.ome.tif"
+    f.with_name("demo_mutant_01 first.ome.tif").write_bytes(f.read_bytes())
+    replace(f)
+    new = f.with_name("demo_control_09.ome.tif")
+    new.write_bytes((data(p) / "demo_control_01.ome.tif").read_bytes())
+    replace(new)
+    replace(new)
+    inventory(p, log=quiet)
+    codes, heard, log = {r["code"] for r in read_csv(p / "key" / "key.csv")}, [], (p / "log.md").read_text(encoding="utf-8")
+    prepare(p, add=True, log=heard.append)
+    added = [r for r in read_csv(p / "key" / "key.csv") if r["code"] not in codes]
+    assert [r["file"] for r in added] == [new.name]                     # an image that is new still comes in
+    (left,) = read_csv(p / "outputs" / "excluded.csv")
+    assert left["local_path"].endswith("demo_mutant_01 first.ome.tif")
+    assert left["reason"] == "identical pixels to an image that has a code (its file was replaced since)"
+    said = "".join(heard) + (p / "log.md").read_text(encoding="utf-8")[len(log):] + str(left)
+    assert code_of(p, f.name) not in said                               # which code it has would tell that image's genotype
+    with pytest.raises(SystemExit, match="No new images: every included image already has a code."):
+        prepare(p, add=True, log=quiet)
 
 
 def test_the_same_image_saved_again_is_not_another_image(own_files):

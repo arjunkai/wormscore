@@ -857,6 +857,12 @@ def _build(project, reassign, add, log, run):
             images.append(img)
     images, copies = drop_identical(images, cfg)
     excluded += copies
+    if add:           # the picture of a replaced file, kept under another name, has a code: with a second one the animal counted twice
+        made_from = {r["coded_pixel_sha256"] for r in replaced_images(project)} - {""}
+        again = [s for s in images if (s["local_path"], s["location_in_file"]) not in coded and s.get("pixel_sha256") in made_from]
+        excluded += [{k: s[k] for k in ("system", "genotype", "original_path", "local_path", "location_in_file")}
+                     | {"reason": "identical pixels to an image that has a code (its file was replaced since)"} for s in again]
+        images = [s for s in images if s not in again]
     write_csv(project / "outputs" / "excluded.csv", excluded or [{"reason": "none excluded"}])
     if kept:
         log(f"Warning: {kept} coded image{'s are' if kept != 1 else ' is'} kept although {'their' if kept != 1 else 'its'} "

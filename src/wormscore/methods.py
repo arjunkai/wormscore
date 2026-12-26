@@ -396,9 +396,10 @@ def _markers_of(cfg):
     return (cfg.get("marker") or {}).get("label", ""), _and(names) if names else None, ident.get("spots_from") if ident else None
 
 
-def markers_said(markers):
-    """'reporter GFP, identity channel mCherry', from _markers_of."""
-    return f"reporter {markers[0]}, " + (f"identity channel {markers[1]}" if markers[1] else "no identity channel")
+def markers_said(markers, others):
+    """'reporter GFP, identity channel mCherry', from _markers_of; and where suggested cells came from if the others have the same names."""
+    spots = f", suggested cells from the {'reporter' if markers[2] == 'reporter' else 'identity channel'}" if markers[:2] == others[:2] else ""
+    return f"reporter {markers[0]}, " + (f"identity channel {markers[1]}" if markers[1] else "no identity channel") + spots
 
 
 def built_markers(project, cfg):
@@ -837,11 +838,12 @@ def late_when_phrase(when, first_unblinding=""):
             }.get(tuple(when), f"after coding [state whether before or after scoring began and {revealed}]")
 
 
-def genotype_change_phrase(changes, first_unblinding="", new_names=None):
+def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_plan=True):
     """Review of 1.26.31: ". After scoring began, the genotype rules were changed and N images were assigned
     another genotype on DATE because REASON, before the genotypes were first revealed (...)", one clause per
     change (unblind.genotype_changes); "" when there was none, so other projects read as before.
-    new_names: {old: new} of genotypes of the analysis plan of which only the name changed (analysis.renamed_since)."""
+    new_names: {old: new} of genotypes of the analysis plan of which only the name changed (analysis.renamed_since).
+    same_plan: the plan was not changed otherwise."""
     if not changes:
         return ""
     parts = []
@@ -853,8 +855,8 @@ def genotype_change_phrase(changes, first_unblinding="", new_names=None):
                         else ", before the genotypes were first revealed"))
     return (". After scoring began, the genotype rules were changed and " + "; ".join(parts)
             + " (merged.csv, column genotype_changed_after_scoring)"
-            + (f"; {_and([f'{a} was only given the name {b}' for a, b in sorted(new_names.items())])}, so the tests planned before "
-               "scoring are the same" if new_names else ""))
+            + (f"; {_and([f'{a} was only given the name {b}' for a, b in sorted(new_names.items())])}"
+               + (", so the tests planned before scoring are the same" if same_plan else "") if new_names else ""))
 
 
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
@@ -863,7 +865,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               form_changes=(), late_excluded=None, after_unblinding=(0, "", ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0, new_names=None, scored_on=()):
+              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0, new_names=None, scored_on=(),
+              same_plan=True):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later.
@@ -912,7 +915,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
             f"exclusion rule added {late_when_phrase(when, first_unblinding)}"
             for (why, when), n in sorted(late_excluded.items())) if late_excluded else "")
         + kept_below_minimum(project, cfg, key_rows)
-        + genotype_change_phrase(genotype_changes, first_unblinding, new_names)
+        + genotype_change_phrase(genotype_changes, first_unblinding, new_names, same_plan)
         + (f". [The file{'s' if replaced != 1 else ''} of {replaced} coded image{'s' if replaced != 1 else ''} "
            f"hold{'' if replaced != 1 else 's'} another image now than when {'they were' if replaced != 1 else 'it was'} coded, or "
            f"{'have' if replaced != 1 else 'has'} another name (summary.txt names them): check their genotypes before you "
@@ -946,7 +949,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         "**Measurement.** "
         + flat_field_sentence(project, cfg)
         + "".join(x + " " for x in identity_sentence(shown))
-        + (f"[Images added later were coded with other markers ({'; '.join(map(markers_said, added_with))}): say which images "
+        + (f"[Images added later were coded with other markers ({'; '.join(markers_said(m, _markers_of(shown)) for m in added_with)}): say which images "
            "were shown with which.] " if added_with else "")
         + region_sentences(cfg, counted, used_mc, mc_note, centre_rule(project, counted))
         + "".join(f" [The cells of {said} were measured on the {channel} channel, before the reporter was changed "

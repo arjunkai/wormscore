@@ -168,8 +168,9 @@ def genotype_changes(project, earlier):
         before = first.get(r["code"], (r.get("before", ""),))[0]
         first[r["code"]] = (before, r.get("after", ""), when[:10])
         events.setdefault((when[:10], why, after), []).append(r["code"])
-    marks = {c: f"{b} -> {a} ({d})" for c, (b, a, d) in first.items()}
-    return marks, [(d, why, after, codes) for (d, why, after), codes in events.items()]
+    marks = {c: f"{b} -> {a} ({d})" for c, (b, a, d) in first.items() if a != b}       # not when its first genotype came back
+    events = {k: [c for c in dict.fromkeys(codes) if c in marks] for k, codes in events.items()}
+    return marks, [(d, why, after, codes) for (d, why, after), codes in events.items() if codes]
 
 
 def rules_differ(cfg, rows):
@@ -396,9 +397,10 @@ def _unblind(project, out, finished, anyway, log):
         lines.append(f"WARNING: {plural(unknown, 'image')} matched no genotype rule and {'are' if unknown != 1 else 'is'} "
                      "counted below as the genotype UNKNOWN. Write the rules in Project settings, then unblind again.")
     new_names = analysis.renamed_since(project, cfg, history)
+    same_plan = "changed" not in (plan_status(project, cfg, history), analysis.ref_status(project, cfg, history))
     if new_names:
         lines.append("NOTE: " + ", ".join(f"the genotype {a} was renamed {b}" for a, b in sorted(new_names.items())) + " after scoring "
-                     "began. Only the name changed, so the analysis plan recorded before scoring is used with the new name.")
+                     "began. Only the name changed" + (", so the analysis plan recorded before scoring is used with the new name." if same_plan else "."))
     if after_unblinding:
         n = len(after_unblinding)
         lines.append(f"WARNING: {images_said(after_unblinding, key)} {'were' if n != 1 else 'was'} scored, or had {'their' if n != 1 else 'its'} "
@@ -419,8 +421,8 @@ def _unblind(project, out, finished, anyway, log):
                      "per_neuron.csv (outlined_after_unblinding); report it as not blind.")
     _, built_with, _ = methods.built_markers(project, cfg)
     if built_with:
-        lines.append(f"WARNING: the images were built and shown with {methods.markers_said(built_with)}, not with the markers now in "
-                     f"Project settings ({methods.markers_said(methods._markers_of(cfg))}): the blind set was not built again after they "
+        lines.append(f"WARNING: the images were built and shown with {methods.markers_said(built_with, methods._markers_of(cfg))}, not with the "
+                     f"markers now in Project settings ({methods.markers_said(methods._markers_of(cfg), built_with)}): the blind set was not built again after they "
                      "were changed. The Methods draft describes what was shown. To use the new markers, run Scan data, rebuild "
                      "keeping the codes, and unblind again.")
     for channel in sorted(set(scored_on.values())):
@@ -447,9 +449,9 @@ def _unblind(project, out, finished, anyway, log):
                      "name (found by the last Scan data): " + "; ".join(
                          f"{r['code']} was made from {Path(r['local_path']).name}"
                          + (f", and that image is now {r['coded_image_is_now']}" if r["coded_image_is_now"] else "") for r in replaced)
-                     + ". These results use the genotypes the files' names gave when the images were coded. If those names were "
-                     "wrong, give the files their old names back, put the right genotype in the rules (Project settings, with "
-                     "a reason) and unblind again.")
+                     + ". The genotypes in these results do not follow the names the files have now. If the old names were wrong, put the files "
+                     "back as they were, with their old names, Scan data again, change the genotype rules (Project settings, with a "
+                     "reason) and unblind again.")
     from . import autofluor                          # its files stay here from one Unblind to the next
     gut = autofluor.summary(project)
     gut_old = autofluor.older(project, gut, {r["code"]: r["genotype"] for r in counted}) if gut else []
@@ -931,7 +933,7 @@ def _unblind(project, out, finished, anyway, log):
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
         dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
-        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10], new_names=new_names,
+        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10], new_names=new_names, same_plan=same_plan,
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
@@ -959,8 +961,8 @@ def _unblind(project, out, finished, anyway, log):
            f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
         *([f"{images_said(unsaved, key)} with answers changed after the last Save and never saved: the saved ones were used."]
           if unsaved else []),
-        *([f"Images built with {methods.markers_said(built_with)}; Project settings now say "
-           f"{methods.markers_said(methods._markers_of(cfg))}."] if built_with else []),
+        *([f"Images built with {methods.markers_said(built_with, methods._markers_of(cfg))}; Project settings now say "
+           f"{methods.markers_said(methods._markers_of(cfg), built_with)}."] if built_with else []),
         *([f"{images_said(other_channel, key)} with outlines measured on the reporter before the last build "
            "(merged.csv, outlines_measured_on)."] if other_channel else []),
         *([f"{images_said(scored_on, key)} scored while another reporter was shown (merged.csv, calls_given_on)."] if scored_on else []),

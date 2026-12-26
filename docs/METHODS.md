@@ -496,7 +496,9 @@ codes and images of the package, so with new codes they could not be imported.
 
 At each scan, the checksum of the pixels of every coded image is compared with the one it was coded from. The scan before has it
 as long as the file is the one of the build; once the file changed, `key/coded_pixels.csv` keeps it through every scan, until a
-rebuild. `key/replaced_images.csv` lists the images that differ, and is there only while one does. A coded image whose place holds other pixels, or whose pixels are now found under another name, is one of these.
+rebuild. `key/replaced_images.csv` lists the images that differ, and is there only while one does. A coded image whose place holds
+other pixels, or whose pixels are now found under another name, is one of these. Add new images leaves out a file with the pixels
+such an image was coded from (`excluded.csv` gives the reason): with a code of its own the same animal would count twice.
 A file saved again with the same pixels, or a file that only got more images, is not. Where the coded pixels' checksum is not
 known (the changed file was already scanned with a version up to 1.30.1), the file's own checksum decides for a file that holds one image, and nothing is said for a file that holds several.
 The Build step, the scan's log and `log.md` give the number of such images and never which ones: to whoever renamed two
@@ -1680,7 +1682,8 @@ With a reason typed in the app:
   were written. Changes recorded by earlier versions take their reason from that change's `log.md`
   section and their timing from the dates. While the project is scored blind, `log.md` does not say how many images changed;
 - a genotype of which only the name changes keeps its place in the analysis plan. That is so when every coded image of it gets
-  the new name and no other image has or had that name. The reference genotype, the planned pairs and the interaction test then
+  the new name and no other image has or had that name, in one save or, for a genotype in several folders, in several saves since
+  scoring began. The reference genotype, the planned pairs and the interaction test then
   use the new name, `log.md` records both names ("Genotype names changed, and the analysis plan follows them"), and Unblind
   compares the plan with the one recorded before scoring under the new names, so its tests are still the planned ones. Any other
   change of a rule leaves the plan as it is. Up to 1.30.1 a new name stopped the planned tests;
