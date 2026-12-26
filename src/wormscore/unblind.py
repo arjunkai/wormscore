@@ -6,13 +6,15 @@ and writes a summary, results tables and Fisher's exact tests (see stats.py). It
 classifies a cell; every call in these tables is the scorer's.
 """
 import json
+import os
+import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import append_log, local_time, plural, read_csv, recorded, refuse_if_open, write_csv  # noqa: F401  (recorded re-exported)
+from .files import append_log, local_time, patiently, plural, read_csv, recorded, refuse_if_open, write_csv  # noqa: F401  (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
 
@@ -23,6 +25,7 @@ UNBLIND_FILES = ("per_neuron.csv", "penetrance.csv", "fisher_tests.csv", "summar
                  "question_answers.csv", "question_outcomes.csv", "question_outcome_tests.csv", "rank_outcomes.csv",
                  "rank_outcome_tests.csv", "interaction_test.csv", "reliability.csv", "between_scorers.csv",
                  "scorer_disagreements.csv", "dim_check.csv")
+MAKING = ".unblinding"       # in outputs: where an unblinding's files are made, until all of them are there
 
 
 def stack_shapes(rows):
@@ -240,7 +243,18 @@ def reasons_text(rows):
 
 
 def unblind(project, finished=False, anyway=False, log=print):
-    project = Path(project)
+    """1.30.1: the results are made in a folder of their own, the unblinding is written in log.md, and only then are
+    they put in place, together. An unblinding that stopped half way left merged.csv, with every code's genotype,
+    in a project whose log still called it blind, and new files beside old ones."""
+    work = Path(project) / "outputs" / MAKING
+    shutil.rmtree(work, ignore_errors=True)
+    try:
+        return _unblind(Path(project), work, finished, anyway, log)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _unblind(project, out, finished, anyway, log):
     if not finished:
         raise SystemExit("Unblinding reveals genotypes. Confirm you have finished scoring "
                          "(--i-have-finished-scoring, or the checkbox in the launcher).")
@@ -287,7 +301,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         for f in ("prominence", "peak_filtered", "mean_mip_minus_bg", "area_um2"):
             row[f"auto1_{f}"] = auto[code].get("1", {}).get(f, "")
         rows.append(row)
-    out = project / "outputs" / "unblinded"
+    final = project / "outputs" / "unblinded"
     late_rules = excluded_after_scoring(project, cfg, [r for r in rows if not r.get("repeat_of")], rules=True)  # 1.21.2
     late_excl = {c: rule.get("reason", "") for c, (_, rule) in late_rules.items()}
     history = opt(project / "scoring" / "score_history.csv")
@@ -306,7 +320,7 @@ def unblind(project, finished=False, anyway=False, log=print):
     if geno_marks and any(c in key for c in geno_marks):   # the column only when there are any
         for r in rows:
             r["genotype_changed_after_scoring"] = geno_marks.get(r["code"], "")
-    refuse_if_open([out / n for n in ("merged.csv", "summary.txt", "methods_text.md", *UNBLIND_FILES)]
+    refuse_if_open([final / n for n in ("merged.csv", "summary.txt", "methods_text.md", *UNBLIND_FILES)]
                    + [project / "log.md"], "unblind again")
     write_csv(out / "merged.csv", rows)
 
@@ -767,9 +781,7 @@ def unblind(project, finished=False, anyway=False, log=print):
         put(out / "scorer_disagreements.csv", differ or [{"note": "no disagreements"}])
     if C.dim_cutoff(cfg):
         put(out / "dim_check.csv", dims or [{"note": "no drawn regions with a measured background"}])
-    stale = sorted(n for n in UNBLIND_FILES if n not in written and (out / n).is_file())
-    for n in stale:
-        (out / n).unlink()
+    stale = sorted(n for n in UNBLIND_FILES if n not in written and (final / n).is_file())
     if stale:
         lines.append("")
         lines.append(f"Removed results this unblinding no longer writes: {', '.join(stale)}.")
@@ -809,6 +821,11 @@ def unblind(project, finished=False, anyway=False, log=print):
         "results tables: per_neuron.csv, penetrance.csv, fisher_tests.csv, question_answers.csv; "
         "draft Methods text: methods_text.md",
     ])
+    final.mkdir(parents=True, exist_ok=True)
+    for made_file in sorted(out.iterdir()):
+        patiently(lambda f=made_file: os.replace(f, final / f.name))
+    for n in stale:
+        (final / n).unlink()
     for line in lines:
         log(line)
-    return out
+    return final

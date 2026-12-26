@@ -324,3 +324,47 @@ def test_an_image_without_a_pixel_size_says_so(tmp_path):
     s = single.SingleImage(f)
     with pytest.raises(ValueError, match="gives no pixel size"):
         s.get(next(iter(s.items)))
+
+
+def test_a_project_with_a_clicked_cell_unblinds_to_the_end(fresh_project):
+    """1.30.0 stopped here with KeyError 'spot_ring_um': the sentence was tested with settings of its own, and no
+    test unblinded a project in which a cell had been clicked."""
+    from test_production_pass import score
+
+    from wormscore.unblind import unblind
+    p = score(fresh_project)
+    p.save_rois("W0001", [{"type": "polygon", "label": "Neuron 1", "points": [[95, 95], [105, 95], [105, 105], [95, 105]], "source": "click"}])
+    unblind(fresh_project, finished=True, log=lambda *a, **k: None)
+    out = fresh_project / "outputs" / "unblinded"
+    said = (out / "methods_text.md").read_text(encoding="utf-8")
+    assert (out / "summary.txt").is_file() and "found by wormscore from the scorer's click on the cell" in said
+    assert "a ring 6 to 10 um away" in said
+
+
+def test_an_unblinding_that_stops_half_way_shows_no_genotype_and_leaves_the_old_results_whole(fresh_project, monkeypatch):
+    """1.30.0 wrote merged.csv, with every genotype, before the step that stopped: log.md still called the project blind,
+    so a score changed afterwards went into the results unmarked; and new tables stood beside the old summary."""
+    from test_production_pass import score
+
+    from wormscore import methods
+    from wormscore.unblind import MAKING, unblind
+    quiet = lambda *a, **k: None
+    score(fresh_project)
+    out, log = fresh_project / "outputs" / "unblinded", fresh_project / "log.md"
+    real = methods.statement
+
+    def stops(*a, **k):
+        raise RuntimeError("stopped here")
+    monkeypatch.setattr(methods, "statement", stops)
+    with pytest.raises(RuntimeError):
+        unblind(fresh_project, finished=True, log=quiet)
+    assert not list(out.glob("*")) and not (fresh_project / "outputs" / MAKING).exists()
+    assert " unblinded\n" not in log.read_text(encoding="utf-8")
+    monkeypatch.setattr(methods, "statement", real)
+    unblind(fresh_project, finished=True, log=quiet)
+    before = {f.name: f.read_bytes() for f in out.iterdir()}
+    assert {"merged.csv", "summary.txt", "methods_text.md"} <= set(before) and log.read_text(encoding="utf-8").count(" unblinded\n") == 1
+    monkeypatch.setattr(methods, "statement", stops)
+    with pytest.raises(RuntimeError):
+        unblind(fresh_project, finished=True, log=quiet)
+    assert {f.name: f.read_bytes() for f in out.iterdir()} == before
