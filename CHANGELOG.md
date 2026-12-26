@@ -35,6 +35,11 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   old channel's until they are saved again. `summary.txt`, `merged.csv` (`outlines_measured_on`), `log.md` and the draft say so.
 - **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
   the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
+- **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
+  kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
+  the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the
+  saved answers. "Restored answers you had not saved" no longer stands on an image that was saved: a first Save soon after the
+  last answer left a copy behind.
 - **Who is affected:** projects whose calls or answers were renamed or removed after images were scored with them: their
   percentages were too low, so Unblind again. Projects where an image file was renamed or replaced after the build: Scan data
   again, then read the Build step before you rebuild. If you looked at Project settings after adding images to a project that
@@ -42,7 +47,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   first unblinded by an earlier version keeps that first Unblind to the minute: if you changed a score within it, say so yourself.
   Outlines changed after Unblind with an earlier version cannot be told from the others: say so if there are any. Projects whose
   markers were changed after the build: Unblind again for a true draft; if the reporter changed after cells were outlined, and an
-  earlier version rebuilt the set, save those outlines again.
+  earlier version rebuilt the set, save those outlines again. If you changed answers and did not press Save, the images are marked
+  now: open them, then save or put the answers back.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

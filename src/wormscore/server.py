@@ -17,7 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import OTHER_CHANNEL, OUTLINED_LATE, bytes_of, patiently, text_of
+from .files import DRAFTS, OTHER_CHANNEL, OUTLINED_LATE, bytes_of, differs_from_saved, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -26,7 +26,6 @@ STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/jav
                 "manifest.webmanifest": "application/manifest+json"}
 CODE = re.compile(r"^W\d{4,6}$")
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
-DRAFTS = "scoring_drafts"     # unsaved answers, kept outside scoring/ so they never count as scores
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -403,13 +402,21 @@ class Project:
         except OSError:
             return {}
 
+    def draft_of(self, code, drafts, scores):
+        """The unsaved answers of one image, or None when there are none, or they are what is saved."""
+        d = drafts.get(code)
+        return d if d and (code not in scores or differs_from_saved(d.get("values") or {}, scores[code])) else None
+
     def set_draft(self, code, values):
-        """Keep (values) or drop (None) the unsaved answers for one image."""
+        """Keep (values) or drop (None) the unsaved answers for one image. Answers that are the saved ones are not
+        kept: the copy written while a slow first Save ran stayed behind, and the image said it was never saved.
+        Returns whether a copy is kept."""
         with self.files:
             d = self.read_drafts()
-            if values is None:
+            saved = self.load("scores.json", {}).get(code) if values is not None else None
+            if values is None or (saved and not differs_from_saved(values, saved)):
                 if code not in d:
-                    return
+                    return False
                 d.pop(code)
             else:
                 d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
@@ -418,6 +425,7 @@ class Project:
             tmp = folder / "drafts.json.tmp"
             tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
             patiently(lambda: tmp.replace(folder / "drafts.json"))
+            return code in d
 
     def meta(self, code):
         return json.loads(text_of(self.blind / code / "meta.json"))
@@ -669,7 +677,7 @@ def make_handler(project):
                     meta = json.loads(text_of(d / "meta.json"))
                     answered = scores.get(d.name, {}).get("flag_answers", {})
                     worms.append({"code": d.name, "scored": d.name in scores, "has_roi": bool(rois.get(d.name)),
-                                  "draft": d.name in drafts,
+                                  "draft": project.draft_of(d.name, drafts, scores) is not None,
                                   "unanswered_flags": len([f for f in meta["flags"] if f["id"] not in answered])})
                 return self.send_json({"worms": worms})
             if parts[:2] == ["api", "worm"] and len(parts) == 3 and CODE.match(parts[2]) \
@@ -680,7 +688,7 @@ def make_handler(project):
                 return self.send_json({"meta": project.meta(code), "img_v": project.image_version(code), "score": score,
                                        "rois": rois, "rois_v": project.rois_version(code, rois),
                                        "score_v": project.score_version(code, score),
-                                       "draft": project.drafts().get(code)})
+                                       "draft": project.draft_of(code, project.drafts(), {code: score} if score else {})})
             if parts[:2] == ["api", "worm"] and len(parts) == 4 and parts[3] == "rois-version" and CODE.match(parts[2])                     and (project.blind / parts[2]).is_dir():
                 # which outlines are saved now: a window asks when it is looked at again
                 return self.send_json({"version": project.rois_version(parts[2])})
@@ -765,16 +773,16 @@ def make_handler(project):
                             told["replaced"] = True
                     return self.send_json({"ok": True, "saved": saved, **told})
                 if what == "draft":
-                    values = body.get("values")
+                    values, kept = body.get("values"), False
                     if body.get("discard") is True:
                         project.set_draft(code, None)
                     elif isinstance(values, dict) and len(values) <= 200 and all(
                             isinstance(k, str) and isinstance(v, str) and len(k) <= 100 and len(v) <= 2000
                             for k, v in values.items()):
-                        project.set_draft(code, values)
+                        kept = project.set_draft(code, values)
                     else:
                         return self.send_error(400)
-                    return self.send_json({"ok": True})
+                    return self.send_json({"ok": True, "kept": kept})
             self.send_error(404)
 
     return Handler

@@ -213,10 +213,11 @@ function fitNotes() {
   t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
 }
 
+// Resolves to whether a copy is kept: answers that are the saved ones again need none.
 async function saveDraft() {
   clearTimeout(st.draftTimer);
-  if (!st.code || !st.formDirty) return;
-  await api(`/api/worm/${st.code}/draft`, { values: formValues() });
+  if (!st.code || !st.formDirty) return false;
+  return (await api(`/api/worm/${st.code}/draft`, { values: formValues() })).kept;
 }
 
 // While the image stays open: a draft that could not be kept is said and tried again. Without a connection
@@ -238,15 +239,15 @@ const LEAVE_ANSWERS = why => ({ title: "Leave without keeping your answers?", go
     + "Stay, then click Save." });
 async function keepAnswers() {
   const code = st.code, turn = (st.keepTurn = (st.keepTurn || 0) + 1);
-  let err, rev;
+  let err, rev, kept;
   do {
     rev = st.formRev;
-    err = await saveDraft().then(() => null, e => e);
+    err = await saveDraft().then(k => { kept = k; return null; }, e => e);
     if (turn !== st.keepTurn || st.code !== code) return false;
   } while (!err && st.formRev !== rev);           // an answer changed while the copy was written
   if (err && !(await confirmLeave(LEAVE_ANSWERS(err.message)))) return false;
   const w = st.worms.find(x => x.code === code);
-  if (w && !err) w.draft = true;
+  if (w && !err) w.draft = kept;
   return true;
 }
 
@@ -535,12 +536,16 @@ function renderList() {
   nav.replaceChildren(...st.worms.map(w => {
     // A saved score is what counts, so it gets the tick. Marked cells are said in the label and
     // counted in the header; an image with no visible cells has nothing to mark.
-    const said = w.scored ? (w.has_roi ? "scored, cells marked" : "scored") : w.draft ? "started, not saved" : "not scored";
+    // Answers changed after the last Save and not saved are said too: the results use the saved ones.
+    const changed = w.scored && w.draft;
+    const said = w.scored ? (w.has_roi ? "scored, cells marked" : "scored") + (changed ? ", but changes not saved" : "")
+      : w.draft ? "started, not saved" : "not scored";
     return h("button", { class: w.code === st.code ? "cur" : "", "aria-current": w.code === st.code ? "true" : null,
       "aria-label": `${w.code}, ${said}` + (w.unanswered_flags ? `, ${w.unanswered_flags} questions to confirm` : ""),
       title: said, onclick: () => openWorm(w.code) },
       h("span", { class: w.scored ? "dot done" : w.draft ? "dot draft" : "dot", "aria-hidden": "true" }), w.code,
-      w.unanswered_flags ? h("span", { class: "flagmark", title: "questions to confirm" }, `${w.unanswered_flags}?`) : null);
+      w.unanswered_flags ? h("span", { class: "flagmark", title: "questions to confirm" }, `${w.unanswered_flags}?`) : null,
+      changed ? h("span", { class: "flagmark" }, "unsaved") : null);
   }));
   keep();
   // A new image opened (Next, Ctrl+Enter, the N key) is scrolled into view in a long list; a list
@@ -551,9 +556,10 @@ function renderList() {
   }
   const n = st.worms.filter(w => w.scored).length;
   const marked = st.worms.filter(w => w.scored && w.has_roi).length;
+  const changed = st.worms.filter(w => w.scored && w.draft).length;
   $("#progFill").style.transform = `scaleX(${n / Math.max(st.worms.length, 1)})`;
   $("#progText").textContent = `${n} of ${st.worms.length} scored` +
-    (n < Math.min(st.cfg.min_scored, st.worms.length) ? ` (at least ${Math.min(st.cfg.min_scored, st.worms.length)} to unblind)` : "") + ` \u00b7 cells outlined on ${marked}`;
+    (n < Math.min(st.cfg.min_scored, st.worms.length) ? ` (at least ${Math.min(st.cfg.min_scored, st.worms.length)} to unblind)` : "") + (changed ? ` \u00b7 ${changed} with changes not saved` : "") + ` \u00b7 cells outlined on ${marked}`;
 }
 
 // Asks before unsaved outlines are left behind, in the app's own dialog. Stay has the focus, so one

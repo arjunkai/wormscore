@@ -153,6 +153,40 @@ def recorded(project, first_score, prefix):
     return rec
 
 
+DRAFTS = "scoring_drafts"         # the scoring page's copy of answers that were not saved (drafts.json)
+
+
+def differs_from_saved(values, score):
+    """Whether the copy of an image's unsaved answers (the form's values) says something else than its saved score.
+    A copy that says the same can stay behind when an image is saved in the moment the copy is written."""
+    import re
+    flags, cells = score.get("flag_answers") or {}, re.compile(r"cells_seen$|(n\d+|a|left|right)_")
+
+    def said(k, v):            # the form fills in "unknown" for a side nobody gave
+        return "" if v == "unknown" and k.endswith("_side") else str(v or "")
+    for k, v in values.items():
+        if values.get("usable") == "no" and cells.match(k):       # not saved with an image that is not usable
+            continue
+        was = flags.get(k[len("flag_"):]) if k.startswith("flag_") else score.get(k)
+        if said(k, v) != said(k, was):
+            return True
+    return False
+
+
+def unsaved_changes(project):
+    """The codes of images whose saved score is not their last answers: changed afterwards, and never saved. Results
+    use the saved score."""
+    def read(*name):
+        try:
+            got = json.loads(text_of(Path(project).joinpath(*name)))
+        except (OSError, ValueError):
+            return {}
+        return got if isinstance(got, dict) else {}
+    scores = read("scoring", "scores.json")
+    return sorted(c for c, d in read(DRAFTS, "drafts.json").items() if c in scores and isinstance(d, dict)
+                  and isinstance(d.get("values"), dict) and differs_from_saved(d["values"], scores[c]))
+
+
 FIRST_SCORE_TITLE = "first score: score form locked"
 REVEALED_LOG = "Genotypes revealed at "
 OUTLINED_LATE = "outlined_after_unblinding.json"      # in scoring/, only when there are any: {code: when}

@@ -16,7 +16,7 @@ from statistics import median
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
 from .files import (OTHER_CHANNEL, OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
-                    recorded, refuse_if_open, saved_after, write_csv)       # (recorded re-exported)
+                    recorded, refuse_if_open, saved_after, unsaved_changes, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
 
@@ -383,6 +383,13 @@ def _unblind(project, out, finished, anyway, log):
                      f"score changed, after this project was first unblinded ({earlier}): {', '.join(after_unblinding)}. "
                      "Those scores were not blind. They are counted below and marked in merged.csv "
                      "(score_saved_after_unblinding); report them as not blind.")
+    unsaved = [c for c in unsaved_changes(project) if c in key]
+    if unsaved:
+        n = len(unsaved)
+        lines.append(f"WARNING: {plural(n, 'image')} {'have' if n != 1 else 'has'} answers that were changed after "
+                     f"{'their' if n != 1 else 'its'} last Save and never saved: {', '.join(unsaved)}. These results use the "
+                     f"saved answers. To use the changed ones, open {'each image' if n != 1 else 'the image'} in the scoring "
+                     "window and click Save score, then unblind again (they then count as changed after the first unblinding).")
     if outlined_late:
         n = len(outlined_late)
         lines.append(f"WARNING: {plural(n, 'image')} had cells outlined, or outlines changed or removed, after this project was "
@@ -905,6 +912,8 @@ def _unblind(project, out, finished, anyway, log):
           if after_unblinding else []),
         *([f"{plural(len(behind_codes), 'image')} with saved answers the scoring criteria no longer have "
            f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
+        *([f"{plural(len(unsaved), 'image')} with answers changed after the last Save and never saved: the saved ones were used."]
+          if unsaved else []),
         *([f"Images built with {methods.markers_said(built_with)}; Project settings now say "
            f"{methods.markers_said(methods._markers_of(cfg))}."] if built_with else []),
         *([f"{plural(len(other_channel), 'image')} with outlines measured on the reporter before the last build "

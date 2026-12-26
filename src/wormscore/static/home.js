@@ -481,7 +481,8 @@ function renderMain(d) {
     stepCard(4, s3, ["Score", wsHelp(h, "score", "Score")], p.unblinded
         ? "The genotypes have been revealed. Scores you save from now on are marked as not blind; report them separately."
         : "Score each coded image. File names and genotypes stay hidden.",
-      building ? "Available when the blind set is built." : built ? `Scored ${p.scored} of ${p.coded}.` : null,
+      building ? "Available when the blind set is built." : built ? `Scored ${p.scored} of ${p.coded}.`
+        + (p.unsaved?.length ? ` ${plural(p.unsaved.length, "image")} with changes that were never saved.` : "") : null,
       [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score,
          title: !built && !building ? "Build the blind set first."
            : p.unblinded ? "Scores saved now are marked as not blind" : null },
@@ -2333,10 +2334,14 @@ async function unblind(again = false) {
   const p = st.data.project;
   const left = Math.max(0, (p.coded || 0) - p.scored);
   const counts = `${p.scored} of ${p.coded} images are scored.`;
+  // answers changed after the last Save and never saved: only the saved ones reach the results
+  const late = p.unsaved || [], one = late.length === 1;
+  const unsaved = late.length ? h("p", { class: "m-warn" }, `${plural(late.length, "image")} ${one ? "has" : "have"} answers that were changed after ${one ? "its" : "their"} last Save and never saved `
+    + `(${late.slice(0, 5).join(", ")}${late.length > 5 ? ` and ${late.length - 5} more` : ""}). The results use the saved answers. To use the changed ones, open ${one ? "it" : "each"} and click Save score first.`) : null;
   let anyway = false;
   if (p.scored < p.min_scored && left > 0) {
     anyway = await ask("Fewer images scored than the minimum",
-      h("div", { class: "m-list" }, h("p", {}, counts),
+      h("div", { class: "m-list" }, h("p", {}, counts), unsaved,
         h("p", {}, (p.min_set ? `Your plan set a minimum of ${p.min_scored}${p.coded < p.min_scored ? `, so here all ${p.coded}` : ""}.`
           : `wormscore asks for at least ${Math.min(p.min_scored, p.coded)} scored images before Unblind.`)
           + " If you unblind anyway, log.md notes that you did.")),
@@ -2346,6 +2351,7 @@ async function unblind(again = false) {
     const go = await ask(again ? "Unblind again?" : "Unblind now?",
       h("div", { class: "m-list" },
         h("p", {}, counts + (left ? ` The ${plural(left, "unscored image")} ${left === 1 ? "is" : "are"} left out of the results.` : "")),
+        unsaved,
         h("p", {}, "You will see which genotype each code was. A score saved after this is no longer blind: report it as a separate, unblinded look.")),
       [{ value: true, label: left ? `Unblind with ${plural(p.scored, "scored image")}` : "Unblind", danger: left > 0 }]);
     if (!go) return;

@@ -477,7 +477,8 @@ settings still gave them.
 
 - Unsaved answers are kept per code in `scoring_drafts/` (the same fields as a score, no genotype or
   file name) and deleted when the score is saved. Drafts are never read as scores and do not lock the
-  codes.
+  codes. An image whose saved answers were changed and not saved again is marked in the scoring list and named before
+  Unblind, in `summary.txt` and in `log.md`; the results use the saved answers. A draft that says what is saved is not kept.
 - New codes set any drafts aside (`scoring_drafts/superseded_<time>.json`), so answers typed for an
   old code never open on the image that now has that code.
 - Images are fetched at addresses that name the project and the build, so a picture cached from

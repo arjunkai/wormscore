@@ -223,6 +223,8 @@ def project_status(path):
         st["scored"] = len(saved)
     except (OSError, ValueError):
         st["scored"] = 0
+    from .files import unsaved_changes          # scored images whose answers were changed later and never saved
+    st["unsaved"] = unsaved_changes(p)
     st["scoring_started"] = (p / "scoring").is_dir() and any((p / "scoring").iterdir())
     st["unblinded"] = (p / "outputs" / "unblinded" / "summary.txt").is_file()
     from .browse import browse_state
