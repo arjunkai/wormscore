@@ -28,9 +28,9 @@ from . import __version__
 from . import config as C
 from . import measure as M
 from . import readers as R
-from .files import CALLS_ON, OTHER_CHANNEL, append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
+from .files import append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
 from .browse import browse_log_line
-from .rescan import CODED_FILE, PUT_BACK, REPLACED_FILE, held_by, note_replaced, replaced_images, scored_blind
+from .rescan import CODED_FILE, PUT_BACK, REPLACED_FILE, held_by, note_other_reporter, note_replaced, replaced_images, scored_blind
 from .rescan import CHANNEL_COLUMNS, CHANNELS_FILE, channel_record, next_letter, same_reading, scan_changes  # noqa: F401  (re-exported)
 from .scoreform import form_log_lines
 from .inclusion import INCOMPLETE, below_minimum, include_reason  # noqa: F401  (moved in 1.26.23; re-exported)
@@ -638,33 +638,21 @@ def channel_codes(ch, todo):
     return sorted({c for cs in (ch.get("channel_codes") or {}).values() for c in cs} & built)
 
 
-def made_on_another_channel(project, codes, was, now_on, every):
-    """Remembers that these images were scored, and their outlines measured, while the reporter channel named was was shown, before
-    this rebuild gave them another one: {code: that channel} in scoring/calls_given_on.json and outlines_measured_on.json. Saving the
-    score, or the outlines, again takes a code off, and so does a rebuild that gives it that channel back (now_on: the names of
-    the reporter from here on). The calls and the brightness stay in every table as they were, and nothing said so. every: the
-    codes of the whole set. Returns the lines for the Build log."""
-    from .server import scores_of
-    f, found = project / "scoring" / "rois.json", []
-    scores, rois = scores_of(project), json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
-    for saved, name in ((scores, CALLS_ON), (rois, OTHER_CHANNEL)):
-        note = project / "scoring" / name
-        held = json.loads(note.read_text(encoding="utf-8")) if note.is_file() else {}
-        held = {c: v for c, v in {**{c: was for c in codes if saved.get(c)}, **held}.items() if c not in codes or v not in now_on}
-        if held:
-            note.write_text(json.dumps(held, indent=1), encoding="utf-8")
-        else:
-            note.unlink(missing_ok=True)
-        found.append(len(set(held) & set(codes)))
+def other_reporter_lines(project, codes, was, now_on, every):
+    """The Build log's lines about scores and outlines that were made while these images had another reporter channel, named was
+    (rescan.note_other_reporter, which keeps them): the calls and the brightness stay in every table as they were, and nothing said so.
+    every: the codes of the whole set."""
+    scored, outlined = note_other_reporter(project, codes, was, now_on)
     if scored_blind(project) and not set(every) <= set(codes):
         # only some images changed, those of one microscope: a number, or no line, would tell which of the scored ones are among them
+        from .server import scores_of
         return [f"Warning: images with other channels that were already scored or outlined keep what was made on {was} until they are scored, "
-                "or their outlines saved, again; unblinding says which."] if scores else []
+                "or their outlines saved, again; unblinding says which."] if scores_of(project) else []
     before = "the reporter before this build"
-    return ([f"Warning: {plural(found[0], 'image')} {'were' if found[0] != 1 else 'was'} scored while {was} was shown, {before}. That stays so until "
-             f"{'they are' if found[0] != 1 else 'it is'} scored again; unblinding says which."] if found[0] else []) + (
-            [f"Warning: the outlines of {plural(found[1], 'image')} were measured on {was}, {before}. They stay so until they are saved again; "
-             "unblinding says which."] if found[1] else [])
+    return ([f"Warning: {plural(scored, 'image')} {'were' if scored != 1 else 'was'} scored while {was} was shown, {before}. That stays so until "
+             f"{'they are' if scored != 1 else 'it is'} scored again; unblinding says which."] if scored else []) + (
+            [f"Warning: the outlines of {plural(outlined, 'image')} were measured on {was}, {before}. They stay so until they are saved again; "
+             "unblinding says which."] if outlined else [])
 
 
 def other_reporter(project, changes, todo, repeats=()):
@@ -1244,7 +1232,7 @@ def _build(project, reassign, add, log, run):
         write_csv(key_file, key_rows)
         for f in (REPLACED_FILE, CODED_FILE):       # the key records the files as they are now
             (project / "key" / f).unlink(missing_ok=True)
-        for line in made_on_another_channel(project, *run["reporter"]) if run.get("reporter", ([],))[0] else ():
+        for line in other_reporter_lines(project, *run["reporter"]) if run.get("reporter", ([],))[0] else ():
             scan_lines.append(line)
             log(line)
     # 1.26.22: the channels each coded image was built from, right after the key. Adding keeps the record of the

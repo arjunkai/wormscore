@@ -15,7 +15,7 @@ from statistics import median
 
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
-from .files import (CALLS_ON, OTHER_CHANNEL, OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
+from .files import (OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
                     recorded, refuse_if_open, saved_after, unsaved_changes, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
@@ -311,9 +311,9 @@ def _unblind(project, out, finished, anyway, log):
     after_unblinding = sorted(c for c, s in scores.items() if c in key and saved_after(s.get("saved"), revealed))
     f = project / "scoring" / OUTLINED_LATE              # outlines drawn, changed or removed since then
     outlined_late = sorted(c for c in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}) if c in key)
-    # outlines measured, and scores given, on the reporter before the last rebuild
-    other_channel, scored_on = ({c: v for c, v in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}).items() if c in key}
-                                for f in (project / "scoring" / n for n in (OTHER_CHANNEL, CALLS_ON)))
+    from .rescan import made_on_another_reporter, replaced_images
+    # scores given, and outlines measured, on the reporter before the last rebuild
+    scored_on, other_channel = ({c: v for c, v in on.items() if c in key} for on in made_on_another_reporter(project))
     rois = defaultdict(dict)
     for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
@@ -361,7 +361,7 @@ def _unblind(project, out, finished, anyway, log):
     if geno_marks and any(c in key for c in geno_marks):   # the column only when there are any
         for r in rows:
             r["genotype_changed_after_scoring"] = geno_marks.get(r["code"], "")
-    from .rescan import replaced_images              # files that hold another image than the one coded, at the last scan
+    # files that hold another image than the one coded, at the last scan
     replaced = [r for r in replaced_images(project) if r["code"] in originals_now]
     if other_channel:
         for r in rows:

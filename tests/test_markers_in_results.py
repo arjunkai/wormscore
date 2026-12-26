@@ -14,6 +14,7 @@ from wormscore.demo import make_demo
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.pipeline import inventory, prepare
+from wormscore.rescan import OTHER_REPORTER
 from wormscore.server import Project
 from wormscore.unblind import unblind
 from test_answers_left_behind import score_as_seen
@@ -117,8 +118,10 @@ def test_calls_given_while_another_reporter_was_shown_are_named(project):
     before = unblind(project, finished=True, log=quiet)
     shares, codes = (before / "penetrance.csv").read_bytes(), [r["code"] for r in read_csv(project / "key" / "key.csv")]
     assert not given_on(before)
-    heard = []
+    heard, scoring = [], {f.name for f in (project / "scoring").iterdir()}
     reporter(project, "mCherry", heard.append)
+    assert {f.name for f in (project / "scoring").iterdir()} == scoring             # which ones is kept from the scorer
+    assert [r["code"] for r in read_csv(project / "key" / OTHER_REPORTER)] == codes
     said = f"Warning: {len(codes)} images were scored while GFP was shown, the reporter before this build."
     assert any(x.startswith(said) for x in heard) and said in text(project, "log.md")
     again, left = codes[:4], codes[4:]
@@ -169,6 +172,22 @@ def test_a_reporter_that_was_changed_and_changed_back(project):
     assert not {"calls_given_on", "outlines_measured_on"} & set(first)
 
 
+def test_a_neuron_renamed_since_leaves_the_outlines_on_the_channel_they_were_measured_on(project):
+    from test_neurons_renamed import neurons
+    score_as_seen(project)
+    codes = [r["code"] for r in read_csv(project / "key" / "key.csv")][:2]
+    for c in codes:
+        Project(project).save_rois(c, [circle()])
+    reporter(project, "mCherry")
+    neurons(project, ["AWA", "Neuron 2"])
+    marked = read_csv(unblind(project, finished=True, log=quiet) / "merged.csv")
+    assert {r["code"]: r["outlines_measured_on"] for r in marked if r["outlines_measured_on"]} == {c: "GFP" for c in codes}
+    assert {r["calls_given_on"] for r in marked} == {"GFP"}
+    Project(project).save_rois(codes[0], [])                  # removed: nothing of it is on another channel
+    marked = read_csv(unblind(project, finished=True, log=quiet) / "merged.csv")
+    assert {r["code"] for r in marked if r["outlines_measured_on"]} == {codes[1]}
+
+
 def test_a_newer_reading_of_some_images_does_not_tell_which_was_scored(project):
     """A reading changes for the images of one microscope. How many of them are scored would tell that the one just scored is one."""
     from test_channel_record import swap_reporter_and_identity
@@ -189,6 +208,9 @@ def test_a_newer_reading_of_some_images_does_not_tell_which_was_scored(project):
         said.append([x for x in heard if x.startswith("Warning")])
         out = unblind(there, finished=True, anyway=True, log=quiet)
         assert given_on(out) == ({codes[0]: "GFP"} if i == 0 else {})
+        listed = [f for f in there.rglob("*") if f.is_file() and f.suffix in (".json", ".csv", ".md") and "outputs" not in f.parts
+                  and f.name != "meta.json" and "GFP" in (x := f.read_text(encoding="utf-8")) and codes[0] in x]
+        assert {f.parent.name for f in listed} <= {"key"}, listed          # nothing outside the key folder names the image and the channel
     assert said[0] == said[1] and any("other channels than before" in x for x in said[0])
 
 

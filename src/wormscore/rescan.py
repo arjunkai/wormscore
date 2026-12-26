@@ -233,6 +233,52 @@ PUT_BACK = ("Put the files back as they were, with their old names, and Scan dat
             "rules after that (Project settings, with a reason).")
 
 
+# What was scored, or outlined, while an image had another reporter channel than it has since a rebuild: its calls, or its brightness,
+# are that channel's. In the key folder, as channels_changed.csv is: a newer reading changes some images only, those of one
+# microscope, and which of the scored codes are among them can stand for a genotype. So the scoring page neither writes nor reads
+# it, and "stamp" tells whether the score or the outlines were saved again since: the score's time, the outlines' numbers.
+OTHER_REPORTER = "made_on_another_reporter.csv"
+
+
+def _stamps(project):
+    from .server import scores_of
+    f, table = (project / "scoring" / n for n in ("roi_measurements.json", "roi_measurements.csv"))
+    drawn = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    for r in read_csv(table) if table.is_file() and not f.is_file() else []:
+        drawn.setdefault(r["code"], []).append(r)
+    # without the neuron's name, which a renaming changes
+    numbers = lambda rows: sorted(json.dumps({k: v for k, v in r.items() if k not in ("code", "region")}, sort_keys=True) for r in rows)
+    return {"score": {c: s.get("saved") or "" for c, s in scores_of(project).items()},
+            "outlines": {c: hashlib.sha256("".join(numbers(rows)).encode()).hexdigest()[:16] for c, rows in drawn.items() if rows}}
+
+
+def made_on_another_reporter(project):
+    """({code: the reporter then} of the scores, the same of the outlines): what is still from before a rebuild that changed the reporter."""
+    project = Path(project)
+    f = project / "key" / OTHER_REPORTER
+    if not f.is_file():
+        return {}, {}
+    now, rows = _stamps(project), read_csv(f)
+    return tuple({r["code"]: r["reporter"] for r in rows if r["made"] == what and now[what].get(r["code"]) == r["stamp"]}
+                 for what in ("score", "outlines"))
+
+
+def note_other_reporter(project, codes, was, now_on):
+    """Called by a rebuild that gives these images another reporter channel than was. What an earlier rebuild left on another one stays
+    as it is, unless the image has that channel back (now_on: the names of the reporter from here on). Returns how many of these
+    images' scores, and outlines, are from another channel now."""
+    held, stamps, rows = made_on_another_reporter(project), _stamps(project), []
+    for what, then in zip(("score", "outlines"), held):
+        then = {**{c: was for c in codes if c in stamps[what]}, **then}
+        rows += [{"code": c, "made": what, "reporter": v, "stamp": stamps[what][c]} for c, v in sorted(then.items())
+                 if c not in codes or v not in now_on]
+    if rows:
+        write_csv(project / "key" / OTHER_REPORTER, rows)
+    else:
+        (project / "key" / OTHER_REPORTER).unlink(missing_ok=True)
+    return [sum(r["made"] == what and r["code"] in codes for r in rows) for what in ("score", "outlines")]
+
+
 _scan_changes = {}
 
 
