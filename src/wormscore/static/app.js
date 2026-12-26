@@ -213,11 +213,12 @@ function fitNotes() {
   t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
 }
 
+// The range on screen goes with them: answers given on Faint are opened on Faint again.
 // Resolves to whether a copy is kept: answers that are the saved ones again need none.
 async function saveDraft() {
   clearTimeout(st.draftTimer);
   if (!st.code || !st.formDirty) return false;
-  return (await api(`/api/worm/${st.code}/draft`, { values: formValues() })).kept;
+  return (await api(`/api/worm/${st.code}/draft`, { values: formValues(), range: st.range })).kept;
 }
 
 // While the image stays open: a draft that could not be kept is said and tried again. Without a connection
@@ -616,8 +617,14 @@ async function openWorm(code) {
     return;
   }
   if (seq !== st.openSeq) return;
-  // Faint is for finding a dim cell in one image: the next one is judged on Enhanced again, unless it is chosen there too.
-  if (!browsing() && st.code !== code && st.range === "faint") st.range = "enhanced";
+  // Faint is for finding a dim cell in one image: the next one is judged on Enhanced again, unless it is chosen there too,
+  // or was: answers given on Faint open on it, else a note added to them saved them as given on Enhanced. After such an
+  // image the range used before it comes back.
+  if (!browsing() && st.code !== code) {
+    if (st.range === "faint") st.range = st.rangeBefore || "enhanced";
+    st.rangeBefore = null;
+    if ((r.draft?.range || r.score?.display_preset_when_saved) === "faint" && hasFaint(r.meta)) Object.assign(st, { rangeBefore: st.range, range: "faint" });
+  }
   Object.assign(st, {
     code, meta: r.meta, imgV: r.img_v, score: r.score, rois: r.rois || [], roisDirty: false, formDirty: false,
     roisV: r.rois_v || null, roisElsewhere: null, scoreV: r.score_v || null, scoreElsewhere: null,

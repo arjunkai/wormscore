@@ -56,7 +56,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
   project now also opens at its top.
 - **One green button while scoring:** Save while something is unsaved, then Next image.
 - **Faint says so beside the calls:** "Faint is on: don't judge how bright a cell is." It stood only behind the "?".
-  The next image opens on Enhanced again; press Faint there too if you need it.
+  The next image opens on Enhanced again; press Faint there too if you need it. An image you answered on Faint opens on
+  Faint, so a note added later is not saved as judged on Enhanced.
 - **The scoring form is 40 px shorter.** At 1440 x 830 all of it fits; Notes was half under the Save bar.
 - **Results** have a column each for affected animals, penetrance and its interval, with the same figures, and Open results
   stands once.

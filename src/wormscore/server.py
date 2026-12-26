@@ -407,8 +407,8 @@ class Project:
         d = drafts.get(code)
         return d if d and (code not in scores or differs_from_saved(d.get("values") or {}, scores[code])) else None
 
-    def set_draft(self, code, values):
-        """Keep (values) or drop (None) the unsaved answers for one image. Answers that are the saved ones are not
+    def set_draft(self, code, values, shown=None):
+        """Keep (values, and the range they were given on) or drop (None) the unsaved answers for one image. Answers that are the saved ones are not
         kept: the copy written while a slow first Save ran stayed behind, and the image said it was never saved.
         Returns whether a copy is kept."""
         with self.files:
@@ -419,7 +419,7 @@ class Project:
                     return False
                 d.pop(code)
             else:
-                d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+                d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **({"range": shown} if shown else {})}
             folder = self.path / DRAFTS
             folder.mkdir(exist_ok=True)
             tmp = folder / "drafts.json.tmp"
@@ -779,7 +779,7 @@ def make_handler(project):
                     elif isinstance(values, dict) and len(values) <= 200 and all(
                             isinstance(k, str) and isinstance(v, str) and len(k) <= 100 and len(v) <= 2000
                             for k, v in values.items()):
-                        kept = project.set_draft(code, values)
+                        kept = project.set_draft(code, values, body["range"] if body.get("range") in ("full", "enhanced", "faint") else None)
                     else:
                         return self.send_error(400)
                     return self.send_json({"ok": True, "kept": kept})
