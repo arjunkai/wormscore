@@ -237,6 +237,13 @@ def fmt_p(t):
     return f"p ({key[2:].replace('_', ' ')}) = {t[key]}, corrected p = {t['p_bonferroni']}"
 
 
+def images_said(codes, key):
+    """'12 images and 4 hidden repeats': a hidden repeat is an image shown twice, not one more image."""
+    again = sum(1 for c in codes if key[c].get("repeat_of"))
+    return " and ".join(([plural(len(codes) - again, "image")] if again < len(codes) or not again else [])
+                        + ([plural(again, "hidden repeat")] if again else []))
+
+
 def left_behind(counted, cfg):
     """({(question or "call", answer): times}, images) of the counted images whose saved answers the criteria now in
     config.json do not have (ranks.unlisted_answers)."""
@@ -386,20 +393,19 @@ def _unblind(project, out, finished, anyway, log):
                      "counted below as the genotype UNKNOWN. Write the rules in Project settings, then unblind again.")
     if after_unblinding:
         n = len(after_unblinding)
-        lines.append(f"WARNING: {n} image{'s were' if n != 1 else ' was'} scored, or had {'their' if n != 1 else 'its'} "
+        lines.append(f"WARNING: {images_said(after_unblinding, key)} {'were' if n != 1 else 'was'} scored, or had {'their' if n != 1 else 'its'} "
                      f"score changed, after this project was first unblinded ({earlier}): {', '.join(after_unblinding)}. "
                      "Those scores were not blind. They are counted below and marked in merged.csv "
                      "(score_saved_after_unblinding); report them as not blind.")
     unsaved = [c for c in unsaved_changes(project) if c in key]
     if unsaved:
         n = len(unsaved)
-        lines.append(f"WARNING: {plural(n, 'image')} {'have' if n != 1 else 'has'} answers that were changed after "
+        lines.append(f"WARNING: {images_said(unsaved, key)} {'have' if n != 1 else 'has'} answers that were changed after "
                      f"{'their' if n != 1 else 'its'} last Save and never saved: {', '.join(unsaved)}. These results use the "
                      f"saved answers. To use the changed ones, open {'each image' if n != 1 else 'the image'} in the scoring "
                      "window and click Save score, then unblind again (they then count as changed after the first unblinding).")
     if outlined_late:
-        n = len(outlined_late)
-        lines.append(f"WARNING: {plural(n, 'image')} had cells outlined, or outlines changed or removed, after this project was "
+        lines.append(f"WARNING: {images_said(outlined_late, key)} had cells outlined, or outlines changed or removed, after this project was "
                      f"first unblinded ({earlier}): {', '.join(outlined_late)}. Which cell was outlined, and where its edge was "
                      "put, was not blind. The brightness of those regions is in the tables and marked in merged.csv and "
                      "per_neuron.csv (outlined_after_unblinding); report it as not blind.")
@@ -411,13 +417,13 @@ def _unblind(project, out, finished, anyway, log):
                      "keeping the codes, and unblind again.")
     for channel in sorted(set(other_channel.values())):
         mine = sorted(c for c, v in other_channel.items() if v == channel)
-        lines.append(f"WARNING: the outlines of {plural(len(mine), 'image')} were measured on {channel}, the reporter before the "
+        lines.append(f"WARNING: the outlines of {images_said(mine, key)} were measured on {channel}, the reporter before the "
                      f"blind set was built again: {', '.join(mine)}. Their brightness in these tables is {channel}'s, not "
                      f"{cfg['marker']['label']}'s (merged.csv, outlines_measured_on). Open each image, save its outlines again, "
                      "and unblind again.")
     if no_neuron:
         n = len(no_neuron)
-        lines.append(f"WARNING: {plural(n, 'image')} {'have' if n != 1 else 'has'} outlines named {no_names}, and the scoring criteria "
+        lines.append(f"WARNING: {images_said(no_neuron, key)} {'have' if n != 1 else 'has'} outlines named {no_names}, and the scoring criteria "
                      f"have no such neuron: {', '.join(no_neuron)}. Their brightness is not in these results. That is as it should be "
                      "for a neuron that was taken out. If it was renamed, an earlier version left its outlines behind: give it that "
                      "name again in the scoring criteria and save, then rename it once more, and unblind again.")
@@ -762,7 +768,8 @@ def _unblind(project, out, finished, anyway, log):
         for x in rel:
             lines.append(f"  {x['measure']}: {x['same_answer']}/{x['pairs']} same ({x['percent_agreement']}%), "
                          f"kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} ({x['kappa_type']})")
-    between, differ, second = scorers.between_scorers(project, kept, cfg)
+    key_orig = [r for r in key.values() if not r.get("repeat_of")]
+    between, differ, second = scorers.between_scorers(project, kept, cfg, key_orig)
     if second:
         lines.append("")
         lines.append("Agreement between scorers (outputs/unblinded/between_scorers.csv; the primary results above "
@@ -771,7 +778,8 @@ def _unblind(project, out, finished, anyway, log):
         which = {s["id"]: s["scorer"] + (f" ({s['id']})" if named[s["scorer"]] > 1 else "") for s in second}
         for s in second:
             lines.append(f"  {which[s['id']]}: {s['n_pairs']} images scored by both (package of {s['n_package']}, "
-                         f"{round(100 * s['fraction'])}% of each genotype)")
+                         f"{round(100 * s['fraction'])}% of each genotype"
+                         + (f" when it was made; now {s['n_package']} of {s['of']} included images" if s["of"] else "") + ")")
         for x in between:
             lines.append(f"  {which[x['package']]} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
                          f"({x['percent_agreement']}%), kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} "
@@ -893,25 +901,25 @@ def _unblind(project, out, finished, anyway, log):
         lines.append("")
         lines.append(f"Removed results this unblinding no longer writes: {', '.join(stale)}.")
     excluded = [r for r in opt(project / "outputs" / "excluded.csv") if r.get("local_path")]
-    key_orig = [r for r in key.values() if not r.get("repeat_of")]
     # review of 1.26.31: "after N images had been scored" counted hidden repeats as images
     n_orig_scored = sum(1 for c in scores if c in key and not key[c].get("repeat_of"))
     (out / "methods_text.md").write_text(methods.statement(
         project, cfg, len(key_orig), len(excluded), history, n_orig_scored, tests,
-        repeats_scored=sum(1 for c in scores if c in key and key[c].get("repeat_of")),
+        repeats_scored=sum(1 for c in scores if c in key and key[c].get("repeat_of")), repeats_shown=len(key) - len(key_orig),
         outcome_tests=outcome_tests, interaction_tests=itests, rank_tests=rank_tests,
         added=sorted(Counter(f"{d[:4]}-{d[4:6]}-{d[6:8]}" for d in (r.get("added_on") for r in key_orig) if d).items()),
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
         dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
-        after_unblinding=(len(after_unblinding), earlier[:10]), genotype_changes=geno_events, first_unblinding=earlier[:10],
+        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10],
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],
         counted=counted, left_out={k: len(v) for k, v in left_out.items()}, unusable_reasons=reasons_text(unusable),
-        behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced), outlined_late=len(outlined_late),
-        other_channel=sorted((n, channel) for channel, n in Counter(other_channel.values()).items()),
-        no_neuron=(len(no_neuron), no_names)),
+        behind=(len(behind_codes), left_text(behind, cfg)), replaced=len(replaced), outlined_late=(len(outlined_late), images_said(outlined_late, key)),
+        other_channel=sorted((len(mine), images_said(mine, key), channel) for channel in set(other_channel.values())
+                             for mine in [[c for c, v in other_channel.items() if v == channel]]),
+        no_neuron=(len(no_neuron), images_said(no_neuron, key), no_names)),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
@@ -928,15 +936,15 @@ def _unblind(project, out, finished, anyway, log):
           if after_unblinding else []),
         *([f"{plural(len(behind_codes), 'image')} with saved answers the scoring criteria no longer have "
            f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
-        *([f"{plural(len(unsaved), 'image')} with answers changed after the last Save and never saved: the saved ones were used."]
+        *([f"{images_said(unsaved, key)} with answers changed after the last Save and never saved: the saved ones were used."]
           if unsaved else []),
         *([f"Images built with {methods.markers_said(built_with)}; Project settings now say "
            f"{methods.markers_said(methods._markers_of(cfg))}."] if built_with else []),
-        *([f"{plural(len(other_channel), 'image')} with outlines measured on the reporter before the last build "
+        *([f"{images_said(other_channel, key)} with outlines measured on the reporter before the last build "
            "(merged.csv, outlines_measured_on)."] if other_channel else []),
-        *([f"{plural(len(no_neuron), 'image')} with outlines named {no_names}, which the scoring criteria do not have: not in the "
+        *([f"{images_said(no_neuron, key)} with outlines named {no_names}, which the scoring criteria do not have: not in the "
            "results (merged.csv, outlines_of_no_neuron)."] if no_neuron else []),
-        *([f"{plural(len(outlined_late), 'image')} with cells outlined, or outlines changed, after the first unblinding "
+        *([f"{images_said(outlined_late, key)} with cells outlined, or outlines changed, after the first unblinding "
            f"({earlier}): not blind."] if outlined_late else []),
         *([f"{plural(len(replaced), 'image')} whose file holds another image now than when it was coded, or has another name "
            "(merged.csv, file_holds_another_image_now)."] if replaced else []),

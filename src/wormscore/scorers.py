@@ -127,6 +127,11 @@ def packages(project):
     return out
 
 
+def share_of(n, fraction):
+    """How many of a genotype's n images a package holds."""
+    return max(1, min(n, round(fraction * n)))
+
+
 def choose(key, fraction, rng):
     """Originals to include: the given share of each genotype's images (at least one per genotype),
     so a rare group is not left out by chance; plus the hidden repeats of the chosen originals."""
@@ -137,7 +142,7 @@ def choose(key, fraction, rng):
     picked = []
     for geno in sorted(by_geno):
         codes = sorted(by_geno[geno])
-        picked += rng.sample(codes, max(1, min(len(codes), round(fraction * len(codes)))))
+        picked += rng.sample(codes, share_of(len(codes), fraction))
     picked = set(picked)
     repeats = {r["code"]: r["repeat_of"] for r in key if r.get("repeat_of") in picked}
     return sorted(picked), repeats
@@ -332,9 +337,10 @@ def _changed_answers(old, new):
     return n
 
 
-def between_scorers(project, rows, cfg):
+def between_scorers(project, rows, cfg, originals=()):
     """Agreement between the primary scorer and each imported second scorer, on originals both
     scored (repeats are left out so no image counts twice). rows: merged.csv rows (primary).
+    originals: every included image of the key, to say when a package no longer is the share of them it was made as.
     Returns (agreement rows, disagreement rows, descriptions)."""
     from . import stats
     from .server import safe_cell
@@ -342,6 +348,11 @@ def between_scorers(project, rows, cfg):
     by_code = {r["code"]: r for r in rows if not r.get("repeat_of") and r.get("score_saved")}
     agree, differ, about = [], [], []
     revealed = first_revealed(project)
+    by_genotype, added = {}, ""
+    for r in originals:
+        by_genotype.setdefault(r["genotype"], []).append(r["code"])
+        added = max(added, r.get("added_on") or "")               # 20261225_233000
+    added = f"{added[:4]}-{added[4:6]}-{added[6:8]} {added[9:11]}:{added[11:13]}" if added else ""
     for sid in scorer_ids(project):
         rec = json.loads((project / "scorers" / sid / PACKAGE_FILE).read_text(encoding="utf-8"))
         path = project / "scorers" / sid / "scoring" / "scores.csv"
@@ -363,6 +374,10 @@ def between_scorers(project, rows, cfg):
                         "primary": a.get(f, ""), "second": b.get(f, "")}.items()})
         saved = sorted(v.get("score_saved", "") for v in second.values() if v.get("score_saved"))
         about.append({"scorer": rec["scorer"], "id": sid, "made": rec["made"], "fraction": rec["fraction"],
+                      # images added later: "100% of each genotype" was said of 4 images in 12
+                      "of": len(originals) if added > rec["made"] or any(
+                          sum(c in rec["originals"] for c in codes) != share_of(len(codes), rec["fraction"])
+                          for codes in by_genotype.values()) else 0,
                       "n_package": len(rec["originals"]), "n_pairs": len(pairs),
                       "n_scored": sum(1 for c in rec["originals"] if second.get(c, {}).get("score_saved")),
                       "first": saved[0][:10] if saved else "", "last": saved[-1][:10] if saved else "",

@@ -80,7 +80,7 @@ def test_outlines_measured_on_the_reporter_before_a_rebuild_are_named(project):
     marked = {r["code"]: r["outlines_measured_on"] for r in read_csv(out / "merged.csv") if r["outlines_measured_on"]}
     assert marked == {repeat["code"]: "GFP", other: "GFP"}
     assert "Their brightness in these tables is GFP's, not mCherry's" in text(out, "summary.txt")
-    assert "[The cells of 2 images were measured on the GFP channel, before the reporter was changed" in text(out, "methods_text.md")
+    assert "[The cells of 1 image and 1 hidden repeat were measured on the GFP channel, before the reporter was changed" in text(out, "methods_text.md")
     # saved again: measured on the new reporter, and no longer named
     p = Project(project)
     p.save_rois(other, [circle()])

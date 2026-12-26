@@ -297,8 +297,9 @@ def results_summary(p, scored, coded):
         merged = _csv_rows(out / "merged.csv")
     except OSError:
         merged = []
+    merged = [r for r in merged if not r.get("repeat_of")]        # a hidden repeat is no image more, and in no result
     late = sum(r.get("score_saved_after_unblinding") == "yes" for r in merged)
-    moved = sum(r.get("file_holds_another_image_now") == "yes" and not r.get("repeat_of") for r in merged)
+    moved = sum(r.get("file_holds_another_image_now") == "yes" for r in merged)
     outlined = sum(r.get("outlined_after_unblinding") == "yes" for r in merged)
     named = [r["outlines_of_no_neuron"].split("; ") for r in merged if r.get("outlines_of_no_neuron")]
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,

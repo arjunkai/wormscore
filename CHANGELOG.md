@@ -45,6 +45,12 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   the same as different. A difference now names the neuron, its side and the other person's number for it.
 - **Two packages for the same person each give their own numbers** in the Methods draft. Each sentence had the numbers of both, so
   "given 4 of the included images" was followed by "usable 4/4" and "usable 6/6".
+- **The Methods draft gives true shares after images were added.** "4 of the included images (100% of each genotype)" stood there
+  with 12 images included. It now says "4 of the 12 included images", and that the share is of the set as it was when the package,
+  or the hidden repeats, were made.
+- **A hidden repeat is no longer counted as one more image.** "16 images were scored after the genotypes were revealed" was said of
+  12 images and 4 repeats, on the Results card too. When a rule leaves out an image that was shown twice, the draft says so,
+  where it gave 3 repeats in one sentence and 4 in another.
 - **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
   kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
   the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the
@@ -61,7 +67,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   now: open them, then save or put the answers back. If you renamed a neuron after its cells were outlined, Unblind again: summary.txt
   says how its outlines come back. If you moved a neuron in the list after scoring began, change the criteria back to the old order:
   its calls count for another neuron until then. If a second scorer numbered the neurons the other way round, Unblind again for a
-  true list of differences; the agreement figures stay the same. Unblind again also if one person had two packages.
+  true list of differences; the agreement figures stay the same. Unblind again also if one person had two packages,
+  if images were added to a set with a second scorer or hidden repeats, or if a set with hidden repeats was scored again after
+  Unblind: only sentences change, no result does.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

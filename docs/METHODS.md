@@ -627,8 +627,10 @@ Morton and Meyer 2021, JoVE 62894).
   copies of the original's apart from the code in `meta.json`.
 - Which codes are repeats is recorded only in the key (`repeat_of`); the log gives only their number.
 - Display ranges are computed from originals only.
-- Re-running `prepare` keeps the same repeats; adding images adds none.
-- Repeats are never counted in any result. At unblinding, `reliability.csv` compares each scored
+- Re-running `prepare` keeps the same repeats; adding images adds none. The draft then says that their share is of the set
+  as it was first built, and gives the number of images included now.
+- Repeats are never counted in any result, and are counted apart from images wherever wormscore says how many images something
+  is true of (scores saved after Unblind, for example). At unblinding, `reliability.csv` compares each scored
   repeat with its original (see section 8).
 
 Limit: someone who opens `blind/` and compares files can find the repeats, as they can find any other
@@ -1604,7 +1606,8 @@ Only when a second scorer's scores were imported.
   merged in or used to settle disagreements.
 - The Methods draft says how many images the second scorer scored, the share, when, and that they
   scored blind, without the key, in a different order and without seeing the first scorer's answers
-  (and, if they scored after the primary analysis was unblinded, says so).
+  (and, if they scored after the primary analysis was unblinded, says so). The share is of the set as it was when the package
+  was made; once images were added, the draft says that and gives the number included now.
 
 ### The analysis plan lock
 

@@ -432,3 +432,45 @@ def test_two_packages_for_one_person_each_give_their_own_numbers(made, tmp_path)
     unblind(project, finished=True, log=quiet)
     summary, draft = [(out / n).read_text(encoding="utf-8") for n in ("summary.txt", "methods_text.md")]
     assert "  Sam K | usable: " in summary and "in another package" not in draft
+
+
+# ---------------------------------------------------------------- images added after a package was made
+
+def test_the_share_a_package_holds_is_of_the_images_there_were_when_it_was_made(made, tmp_path):
+    """With 6 images added later the draft still said "given 4 of the included images (50% of each genotype)": they are 4 of 12."""
+    from test_add_images import add_new_worms
+    project, pkg = made
+    said = lambda: [(project / "outputs" / "unblinded" / n).read_text(encoding="utf-8") for n in ("methods_text.md", "summary.txt")]
+    write_scores(project, primary_rows(read_csv(project / "key" / "key.csv")))
+    score_package(pkg)
+    scorers.import_scores(project, pkg, log=quiet)
+    unblind(project, finished=True, log=quiet)
+    draft, summary = said()
+    assert "was given 4 of the included images (50% of each genotype, chosen at random) and scored all of them" in draft
+    assert "4 images scored by both (package of 4, 50% of each genotype)" in summary
+    add_new_worms(project, tmp_path, n=3)
+    prepare(project, add=True, log=quiet)
+    write_scores(project, primary_rows(read_csv(project / "key" / "key.csv")))
+    unblind(project, finished=True, log=quiet)
+    draft, summary = said()
+    assert "was given 4 of the 12 included images (50% of each genotype in the set as it was when the package was made, chosen at " \
+           "random) and scored all of them" in draft
+    assert "4 images scored by both (package of 4, 50% of each genotype when it was made; now 4 of 12 included images)" in summary
+
+
+def test_images_added_after_a_package_count_by_the_time_too(made, tmp_path):
+    """Half of 5 is drawn as 2, as half of 3 was: the time says that the set grew."""
+    from test_add_images import add_new_worms
+    project, pkg = made
+    add_new_worms(project, tmp_path)
+    prepare(project, add=True, log=quiet)
+    key = [r for r in read_csv(project / "key" / "key.csv")]
+    write_scores(project, primary_rows(key))
+    score_package(pkg)
+    scorers.import_scores(project, pkg, log=quiet)
+    rec_file = project / "scorers" / scorers.scorer_ids(project)[0] / scorers.PACKAGE_FILE
+    rec = json.loads(rec_file.read_text(encoding="utf-8"))
+    rows = [{"code": r["code"], "repeat_of": "", "score_saved": "x"} for r in key]
+    for made_at, of in (("2020-01-01 10:00", 10), ("2099-01-01 10:00", 0)):
+        rec_file.write_text(json.dumps({**rec, "made": made_at}), encoding="utf-8")
+        assert scorers.between_scorers(project, rows, C.load(project), key)[2][0]["of"] == of

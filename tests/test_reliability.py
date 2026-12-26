@@ -204,3 +204,69 @@ def test_dim_cutoff_reaches_measurements_and_unblinding(fresh_project):
     (row,) = read_csv(out / "dim_check.csv")
     assert row["neurons_measured"] == "1" and row["cutoff_sd"] == "3"
     assert "at least 3 times the background noise" in (out / "methods_text.md").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- a hidden repeat is an image shown twice, not one more image
+
+@pytest.fixture
+def scored_repeats(repeat_project, tmp_path):
+    """A copy with every code scored, repeats too: (project, unblind and return the draft and the summary)."""
+    project = tmp_path / "p"
+    shutil.copytree(repeat_project, project)
+
+    def score(saved="2020-01-02 10:00:00"):
+        write_scores(project, [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "cells_seen": "2",
+                                "n1_call": "missing" if r["genotype"] == "mutant" else "normal", "n2_call": "normal"}
+                               for r in read_csv(project / "key" / "key.csv")], saved=saved)
+
+    def results():
+        out = unblind(project, finished=True, log=quiet)
+        return [(out / n).read_text(encoding="utf-8") for n in ("methods_text.md", "summary.txt")]
+    score()
+    return project, score, results
+
+
+def test_scores_saved_late_count_images_and_repeats_apart(scored_repeats):
+    from wormscore.home import project_status
+    project, score, results = scored_repeats
+    draft, _ = results()
+    assert "4 included images were shown a second time under a new code, mixed among the others (20% of each genotype's images, at " \
+           "least one, chosen at random); these repeats were not counted in any result. " in draft
+    score(saved="2099-01-02 10:00:00")
+    draft, summary = results()
+    assert "[20 images and 4 hidden repeats were scored, or had their score changed, after the genotypes were first revealed" in draft
+    assert "except 20 images and 4 hidden repeats scored or changed after the genotypes were revealed" in draft
+    assert "WARNING: 20 images and 4 hidden repeats were scored, or had their score changed, after this project was first unblinded" in summary
+    assert project_status(project)["results"]["not_blind"] == 20          # it said 24 scores "in these results"
+    one = next(r["code"] for r in read_csv(project / "key" / "key.csv") if r["repeat_of"])
+    from wormscore.unblind import images_said
+    key = {r["code"]: r for r in read_csv(project / "key" / "key.csv")}
+    assert [images_said(c, key) for c in ([], [one], [key[one]["repeat_of"]])] == ["0 images", "1 hidden repeat", "1 image"]
+
+
+def test_the_share_of_repeats_is_of_the_set_as_it_was_built(scored_repeats, tmp_path):
+    from test_add_images import add_new_worms
+    project, score, results = scored_repeats
+    add_new_worms(project, tmp_path)
+    prepare(project, add=True, log=quiet)
+    score()
+    assert "4 of the 24 included images were shown a second time under a new code, mixed among the others (20% of each genotype's " \
+           "images in the set as it was first built, at least one, chosen at random)" in results()[0]
+
+
+def test_a_rule_that_leaves_out_an_image_shown_twice(scored_repeats):
+    """The draft said "3 included images were shown a second time", and further on "and 4 hidden repeats"."""
+    from pathlib import Path
+    from wormscore import editconfig as E
+    project, score, results = scored_repeats
+    key = {r["code"]: r for r in read_csv(project / "key" / "key.csv")}
+    twice = next(key[r["repeat_of"]] for r in key.values() if r["repeat_of"])
+    cur = E.current(project)
+    sources = [dict(s, **{"from": i}) for i, s in enumerate(cur["sources"])]
+    sources[0]["exclude"] = [{"match": f"*{Path(twice['local_path']).name}", "reason": "damaged"}]
+    E.save(project, {"project_name": cur["project_name"], "sources": sources, "folders_reason": "a damaged worm"})
+    draft, _ = results()
+    assert "4 included images were shown a second time" in draft and "(and 4 hidden repeats) had been scored" in draft
+    assert "these repeats were not counted in any result. 1 of them was left out by the later exclusion rule, so the agreement " \
+           "rests on 3. " in draft
+    assert "Scorer consistency: 3 hidden repeats, 3 scored with their original" in results()[1]

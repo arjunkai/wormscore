@@ -443,14 +443,19 @@ def built_repeat_fraction(project, cfg):
         return C.repeat_fraction(cfg)
 
 
-def reliability_sentences(cfg, n_repeats, reliability, project=None):
-    if not n_repeats:
+def reliability_sentences(cfg, n_repeats, reliability, project=None, shown=0, of=0):
+    """n_repeats: the repeats the agreement rests on. shown: all there are, with those of images a later rule left out.
+    of: the included images, given when some were added after the build that drew the repeats."""
+    shown = max(shown, n_repeats)
+    if not shown:
         return [], []
-    blind = (f"To measure scoring consistency, {n_repeats} included image{'s were' if n_repeats != 1 else ' was'} "
-             "shown a second time under a new code, mixed among the others "
-             f"({round(100 * built_repeat_fraction(project, cfg))}% of each genotype's images, at least one, chosen at "
-             "random); "
-             "these repeats were not counted in any result. ")
+    blind = (f"To measure scoring consistency, {shown} {f'of the {of} ' if of else ''}included image{'s' if shown != 1 or of else ''} "
+             f"{'were' if shown != 1 else 'was'} shown a second time under a new code, mixed among the others "
+             f"({round(100 * built_repeat_fraction(project, cfg))}% of each genotype's images"
+             f"{' in the set as it was first built' if of else ''}, at least one, chosen at random); "
+             "these repeats were not counted in any result. "
+             + (f"{shown - n_repeats} of them {'was' if shown - n_repeats == 1 else 'were'} left out by the later exclusion rule, so "
+                f"the agreement rests on {n_repeats}. " if shown > n_repeats else ""))
     parts = [f"{r['measure']} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
              + (f", {'weighted ' if r['kappa_type'] != 'unweighted' else ''}kappa {r['kappa']}" if r["kappa"] != "" else "")
              + ")" for r in reliability if r["pairs"]]
@@ -485,8 +490,9 @@ def second_scorer_sentences(second, between):
                              if r["kappa"] != "" else "") + ")" for r in rows)
         # review of 1.26.31: the package's size was given as the number scored
         scored = s.get("n_scored", s["n_package"])
-        out.append(f"A second scorer ({s['scorer']}{again}) was given {s['n_package']} of the included images "
-                   f"({round(100 * s['fraction'])}% of each genotype, chosen at random) and scored "
+        out.append(f"A second scorer ({s['scorer']}{again}) was given {s['n_package']} of the {f'{s["of"]} ' if s.get('of') else ''}included images "
+                   f"({round(100 * s['fraction'])}% of each genotype"
+                   f"{' in the set as it was when the package was made' if s.get('of') else ''}, chosen at random) and scored "
                    f"{'all of them' if scored == s['n_package'] else f'{scored} of them'} {when}, blind to genotype, "
                    "from a copy of the coded images without the key, in a different random order and without "
                    "seeing the first scorer's answers"
@@ -850,18 +856,20 @@ def genotype_change_phrase(changes, first_unblinding=""):
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
               dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
-              form_changes=(), late_excluded=None, after_unblinding=(0, ""), genotype_changes=(), first_unblinding="",
+              form_changes=(), late_excluded=None, after_unblinding=(0, "", ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0, outlined_late=0, other_channel=(), no_neuron=(0, "")):
+              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
-    reliability, n_repeats: agreement of hidden repeats. dim_rows: the measured check of calls.
+    reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later.
+    after_unblinding: (codes scored late, the day, "3 images and 1 hidden repeat"). dim_rows: the measured check of calls.
     counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why.
     behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
-    another image now than when they were coded. outlined_late: images outlined, or whose outlines were changed, after the
-    genotypes were first revealed. other_channel: (images, channel) whose outlines were measured on another channel than the
-    reporter the blind set was last built with. no_neuron: (images, names) with outlines of a neuron the criteria do not have."""
+    another image now than when they were coded. outlined_late: (codes, in words) outlined, or whose outlines were changed,
+    after the genotypes were first revealed. other_channel: (codes, in words, channel) whose outlines were measured on another
+    channel than the reporter the blind set was last built with. no_neuron: (codes, in words, names) with outlines of a neuron
+    the criteria do not have."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -877,7 +885,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         str(b.get("imager_knew_genotype", "")).lower(),
         "[State whether the person who imaged the animals knew their genotype.]")
     ref = cfg["unblinding"]["reference_genotype"]
-    rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability, project)
+    rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability, project, repeats_shown, n_included if added else 0)
     from . import analysis
     weights = analysis.weights_change(project, cfg, history) if (reliability or second_scorers) else None
     if weights:         # review of 1.26.31 (Cohen 1968, p. 215: weights are set before the data are collected)
@@ -921,7 +929,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + (f" (and {repeats_scored} hidden repeat{'s' if repeats_scored != 1 else ''})" if repeats_scored else "")
         + " had been scored."
         # 1.26.4: scores saved after the genotypes were first revealed
-        + (f" [{after_unblinding[0]} image{'s were' if after_unblinding[0] != 1 else ' was'} scored, or had "
+        + (f" [{after_unblinding[2]} {'were' if after_unblinding[0] != 1 else 'was'} scored, or had "
            f"{'their' if after_unblinding[0] != 1 else 'its'} score changed, after the genotypes were first revealed on "
            f"{after_unblinding[1]}; those scores were not blind (merged.csv, column score_saved_after_unblinding). "
            "Say so, and report them separately.]" if after_unblinding[0] else "")
@@ -933,14 +941,14 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + (f"[Images added later were coded with other markers ({'; '.join(map(markers_said, added_with))}): say which images "
            "were shown with which.] " if added_with else "")
         + region_sentences(cfg, counted, used_mc, mc_note, centre_rule(project, counted))
-        + "".join(f" [The cells of {n} image{'s' if n != 1 else ''} were measured on the {channel} channel, before the reporter was changed "
+        + "".join(f" [The cells of {said} were measured on the {channel} channel, before the reporter was changed "
                   "and the blind set was built again (merged.csv, column outlines_measured_on). Save their outlines again to "
-                  "measure them on the reporter, or say so.]" for n, channel in other_channel)
-        + (f" [{no_neuron[0]} image{'s have' if no_neuron[0] != 1 else ' has'} outlines named {no_neuron[1]}, which the scoring criteria do "
+                  "measure them on the reporter, or say so.]" for _, said, channel in other_channel)
+        + (f" [{no_neuron[1]} {'have' if no_neuron[0] != 1 else 'has'} outlines named {no_neuron[2]}, which the scoring criteria do "
            "not have, so their brightness is not in these results. If that neuron was renamed, see summary.txt.]" if no_neuron[0] else "")
-        + (f" [Cells of {outlined_late} image{'s' if outlined_late != 1 else ''} were outlined, or their outlines changed or removed, after the "
+        + (f" [Cells of {outlined_late[1]} were outlined, or their outlines changed or removed, after the "
            f"genotypes were first revealed on {first_unblinding}; those regions were not blind (merged.csv, column "
-           "outlined_after_unblinding). Say so, and report their brightness separately.]" if outlined_late else "")
+           "outlined_after_unblinding). Say so, and report their brightness separately.]" if outlined_late[0] else "")
         # 1.27.0: how many spots and regions reached the detector maximum, by settings group and genotype
         + "".join(" " + x for x in [_saturation_sentence(saturation), day_sentence] if x)
         + "".join(" " + x for x in dim_sentence(cfg, dim_rows, dim_skipped, set_before=plan_status == "yes", unmeasured=dim_unmeasured)),
@@ -989,10 +997,10 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         *looked[1:],
         f"| Coding | {who('coded_by', '[name]')} ran the coding step; codes were random (seed kept in the key) |",
         f"| Scoring (outcome assessment) | Blind: {who('scored_by', '[name]')} saw coded images only"
-        + (f", except {after_unblinding[0]} image{'s' if after_unblinding[0] != 1 else ''} scored or changed after the genotypes were "
+        + (f", except {after_unblinding[2]} scored or changed after the genotypes were "
            "revealed" if after_unblinding[0] else "") + " |",
         "| Analysis | Measurements were computed automatically and joined to genotypes only at unblinding"
-        + (f"; the cells of {outlined_late} image{'s' if outlined_late != 1 else ''} were outlined, or their outlines changed, after "
-           "the genotypes were revealed, so not blind" if outlined_late else "") + " |",
+        + (f"; the cells of {outlined_late[1]} were outlined, or their outlines changed, after "
+           "the genotypes were revealed, so not blind" if outlined_late[0] else "") + " |",
     ]
     return "\n".join(lines) + "\n"
