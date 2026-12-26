@@ -255,6 +255,27 @@ def test_home_page_loads_previews_and_saves_the_form(desk):
     assert call(port, "GET", "/static/form.js")[0] == 200
 
 
+def test_criteria_and_plan_changed_after_a_look_at_the_form_are_the_ones_used(desk):
+    """1.30.0: the scoring window, opened before the first score only to look, went on asking the old criteria and wrote
+    down the old analysis plan, so the results were wrong (4 of 6 affected for 6 of 6) and no planned test ran."""
+    port, project, app = desk["port"], desk["project"], desk["app"]
+    call(port, "POST", "/api/select", {"path": str(project)})
+    first = call(port, "POST", "/api/score", {})[1]["url"]
+    asked = lambda: [n for n in app.scoring[1].project.cfg["scoring"]["neurons"]]
+    assert asked() == ["Neuron 1", "Neuron 2"]
+    cur = call(port, "POST", "/api/project-settings", {"action": "load"})[1]
+    keep = {"action": "save", "project_name": cur["project_name"], "sources": [dict(s, **{"from": i}) for i, s in enumerate(cur["sources"])]}
+    # nothing the window shows: it stays open, with what is typed in it, and has the new settings
+    st, r = call(port, "POST", "/api/project-settings", {**keep, "project_name": "Another name"})
+    assert st == 200 and r["changed"] and not r["form_changed"] and app.scoring[2] == first
+    assert app.scoring[1].project.cfg["project_name"] == "Another name"
+    # the criteria: the old window's server is gone, and Score opens one that asks the new ones
+    model = call(port, "POST", "/api/project-settings", {"action": "preset", "preset": "blank"})[1]["model"]
+    st, r = call(port, "POST", "/api/project-settings", {**keep, "form": model})
+    assert st == 200 and r["form_changed"] and not r["after_lock"] and app.scoring is None
+    assert call(port, "POST", "/api/score", {})[0] == 200 and asked() == ["Neuron 1"]
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 def test_required_questions_skip_when_their_neuron_is_not_seen():
     sc = {"neurons": ["A", "B"], "neuron_questions": [

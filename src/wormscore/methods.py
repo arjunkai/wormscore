@@ -613,7 +613,7 @@ def region_sentences(cfg, rows, used_mc, mc_note, centre=None):
             "excluding other regions. "
             + ("" if centre is None else "A pixel belonged to a drawn region if its centre was inside the line. " if centre else
                "Pixels under the line of a drawn region were counted as part of it. ")
-            + click_sentence(cfg, rows, used_mc)
+            + click_sentence(cfg, rows, cfg["measurement"])       # a click comes after the build, so the ring is the config's
             + "Reported values are the background-subtracted mean in the sharpest plane "
             "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
             "compared only between images taken on the same microscope with the same settings." + mc_note

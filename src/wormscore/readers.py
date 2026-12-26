@@ -15,12 +15,12 @@ import logging
 import os
 import re
 import struct
+import threading
 import warnings
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 from contextvars import ContextVar
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from functools import lru_cache
 from pathlib import Path
 
 import czifile
@@ -546,9 +546,24 @@ LEICA_DIMS = {5: "L", 9: "L", 10: "M"}      # DimID: lambda, excitation lambda, 
 
 # ------------------------------------------------------------------ Leica LIF
 
-@lru_cache(maxsize=None)
+_LIF_OPEN = {}                 # path: (size and time of the file when it was opened, LifFile)
+_LIF_LOCK = threading.Lock()
+
+
 def _lif(path):
-    return LifFile(str(path))
+    """The opened file, opened again when it is another file by now (1.30.1). It was kept until wormscore closed: images
+    added to a .lif were not found, and a rebuild cut its pictures out of the new file at the old file's places."""
+    path = str(path)
+    st = os.stat(path)
+    now = (st.st_size, st.st_mtime_ns)
+    with _LIF_LOCK:
+        had = _LIF_OPEN.get(path)
+        if had and had[0] == now:
+            return had[1]
+        if had:
+            had[1].close()
+        _LIF_OPEN[path] = (now, LifFile(path))
+        return _LIF_OPEN[path][1]
 
 
 def _lif_series(lf):
