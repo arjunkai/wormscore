@@ -40,6 +40,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   their numbers stay as they were, and `log.md` says it. A neuron cannot be moved, or taken out from between others, once images
   are scored: its calls would have gone to another neuron without a word. Outlines named after no neuron of the criteria are
   counted in `summary.txt`, on the Results card, in `merged.csv` (`outlines_of_no_neuron`) and in the draft.
+- **Lists of differences between two people go by the neuron's side**, as the agreement beside them always did. If you called the
+  left cell Neuron 1 and a second scorer the right one, `scorer_disagreements.csv` and the practice page listed calls that were
+  the same as different. A difference now names the neuron, its side and the other person's number for it.
 - **An answer changed after an image was saved, and never saved again, is said.** It was left out of the results while the image
   kept its green tick and the top said every image was scored. The list now marks the image "unsaved", the Score step and
   the question before Unblind give their number and codes, and `summary.txt` and `log.md` name them. The results still use the
@@ -55,7 +58,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   earlier version rebuilt the set, save those outlines again. If you changed answers and did not press Save, the images are marked
   now: open them, then save or put the answers back. If you renamed a neuron after its cells were outlined, Unblind again: summary.txt
   says how its outlines come back. If you moved a neuron in the list after scoring began, change the criteria back to the old order:
-  its calls count for another neuron until then.
+  its calls count for another neuron until then. If a second scorer numbered the neurons the other way round, Unblind again for a
+  true list of differences; the agreement figures stay the same.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

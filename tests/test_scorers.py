@@ -358,3 +358,49 @@ def test_disagreements_name_every_answer_as_the_form_does():
         ("ASE call", "score_n2_call"), ("ASE side", "score_n2_side"), ("ASE: Axon", "score_n2_axon"),
         ("Dendrite (left)", "score_left_dendrite"), ("Dendrite (right)", "score_right_dendrite"),
         ("posture", "score_a_posture")]
+
+
+# ---------------------------------------------------------------- two people who number the neurons the other way round
+
+LEFT = {"n1_call": "missing", "n1_dendrite": "no"}
+RIGHT = {"n1_call": "normal", "n1_dendrite": "yes"}
+
+
+def both_sides(first, second, sides=("left", "right")):
+    """The answers of one image: `first` about neuron 1 and `second` about neuron 2, with their sides."""
+    return {**first, "n1_side": sides[0], **{k.replace("n1", "n2"): v for k, v in second.items()}, "n2_side": sides[1]}
+
+
+def test_differences_are_listed_by_side_when_two_people_number_the_neurons_the_other_way_round(made):
+    """Every call the same, and between_scorers.csv said so: beside it the list named 32 differences, "Neuron 1 call" and more."""
+    project, pkg = made
+    base = {"usable": "yes", "count_this_image": "yes", "cells_seen": "2"}
+    write_scores(project, [{"code": r["code"], **base, **both_sides(LEFT, RIGHT)} for r in read_csv(project / "key" / "key.csv")])
+    codes = json.loads((pkg / "config.json").read_text(encoding="utf-8"))["scorer_package"]["order"]
+    sams = [{"code": c, **base, **both_sides(RIGHT, LEFT, ("right", "left"))} for c in codes]
+    write_scores(pkg, sams)
+    scorers.import_scores(project, pkg, log=quiet)
+    out = unblind(project, finished=True, log=quiet)
+    calls = next(r for r in read_csv(out / "between_scorers.csv") if r["measure"] == "neuron call")
+    assert (calls["same_answer"], calls["pairs"]) == ("8", "8")
+    assert [dict(r) for r in read_csv(out / "scorer_disagreements.csv")] == [{"note": "no disagreements"}]
+    # one call and one answer that do differ, on one image: named by the primary scorer's neuron, with the side and Sam's number
+    sams[0].update(n2_call="dim", n2_dendrite="can't tell")
+    write_scores(pkg, sams)
+    scorers.import_scores(project, pkg, log=quiet)
+    unblind(project, finished=True, log=quiet)
+    assert [(r["code"], r["answer"], r["primary"], r["second"]) for r in read_csv(out / "scorer_disagreements.csv")] == [
+        (codes[0], "Neuron 1 call (left; the second scorer's Neuron 2)", "missing", "dim"),
+        (codes[0], "Neuron 1: dendrite visible? (left; the second scorer's Neuron 2)", "no", "can't tell")]
+
+
+def test_differences_go_by_number_when_the_sides_do_not_settle_it(made):
+    project, pkg = made
+    base = {"usable": "yes", "count_this_image": "yes", "cells_seen": "2"}
+    write_scores(project, [{"code": r["code"], **base, **both_sides(LEFT, RIGHT)} for r in read_csv(project / "key" / "key.csv")])
+    codes = json.loads((pkg / "config.json").read_text(encoding="utf-8"))["scorer_package"]["order"]
+    write_scores(pkg, [{"code": c, **base, **both_sides(RIGHT, LEFT, ("right", "unknown"))} for c in codes[:1]])
+    scorers.import_scores(project, pkg, log=quiet)
+    out = unblind(project, finished=True, log=quiet)
+    assert [r["answer"] for r in read_csv(out / "scorer_disagreements.csv")] == [
+        "Neuron 1 call", "Neuron 1 side", "Neuron 1: dendrite visible?", "Neuron 2 call", "Neuron 2 side", "Neuron 2: dendrite visible?"]

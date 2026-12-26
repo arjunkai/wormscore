@@ -353,10 +353,13 @@ def between_scorers(project, rows, cfg):
         for x in stats.reliability(pairs, cfg):
             agree.append({"second_scorer": rec["scorer"], "package": sid, **x})
         for a, b in pairs:
+            # each neuron beside itself, by its side as in between_scorers.csv, however the two numbered them
+            b, other = stats.as_numbered(a, b, cfg)
             for label, f in disagreement_fields(cfg):
                 if a.get(f, "") != b.get(f, ""):
                     differ.append({k: safe_cell(v) for k, v in {
-                        "second_scorer": rec["scorer"], "code": a["code"], "answer": label,
+                        "second_scorer": rec["scorer"], "code": a["code"],
+                        "answer": label + stats.numbered_otherwise(f, a, other, cfg, "the second scorer's"),
                         "primary": a.get(f, ""), "second": b.get(f, "")}.items()})
         saved = sorted(v.get("score_saved", "") for v in second.values() if v.get("score_saved"))
         about.append({"scorer": rec["scorer"], "id": sid, "made": rec["made"], "fraction": rec["fraction"],

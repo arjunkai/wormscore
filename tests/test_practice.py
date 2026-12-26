@@ -205,3 +205,26 @@ def test_a_set_from_someone_else_cannot_write_outside_the_project_or_add_log_lin
     assert not any(line.startswith(("## 2026-01-01", "- forged", "- x", "- y")) for line in log.splitlines())
     assert PR._plain("a\x85b c d\x9fe", 50) == "a b c d e"
     assert "\n" not in rec["source"] and "\n" not in methods.practice_sentence(mine).strip()
+
+
+def test_where_you_differed_goes_by_side_as_the_agreement_does(fresh_project, tmp_path):
+    """You call the left cell Neuron 1 and the key calls the right one Neuron 1: the page said "Neuron calls 16 of 16, 100%"
+    and then "Where you differed (22)"."""
+    key = read_csv(fresh_project / "key" / "key.csv")
+    write_scores(fresh_project, [{"code": r["code"], "usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure",
+                                  "n1_side": "left", "n1_call": "missing", "n1_dendrite": "no",
+                                  "n2_side": "right", "n2_call": "normal", "n2_dendrite": "yes"} for r in key])
+    unblind(fresh_project, finished=True, log=lambda *a: None)
+    folder = tmp_path / "practice"
+    PR.make_practice_set(fresh_project, folder, log=lambda *a: None)
+    answers = json.loads((folder / PR.KEY_FILE).read_text(encoding="utf-8"))["answers"]
+    turned = [{"code": c, "count_this_image": "yes", "confidence": "sure", **a, **{
+        f"n{i}_{k}": a[f"n{3 - i}_{k}"] for i in (1, 2) for k in ("side", "call", "dendrite")}} for c, a in sorted(answers.items())]
+    write_scores(folder, turned)
+    r = PR.result(folder)
+    calls = next(m for m in r["measures"] if m["measure"] == "neuron call")
+    assert calls["same_answer"] == calls["pairs"] == 2 * len(turned) and r["differences"] == []
+    turned[0]["n2_call"] = "dim"               # your Neuron 2 is the key's Neuron 1, on the left
+    write_scores(folder, turned)
+    assert PR.result(folder)["differences"] == [{"code": turned[0]["code"], "answer": "Neuron 1: call (left; your Neuron 2)",
+                                                 "yours": "dim", "key": "missing"}]

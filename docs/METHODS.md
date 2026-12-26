@@ -1598,7 +1598,8 @@ Only when a second scorer's scores were imported.
   the optional extra statistics).
 - `scorer_disagreements.csv` lists each code and answer where the two differ, with no genotype: usable,
   cells seen, and from 1.26.27 every answer of the form, named as the form names it (e.g. "AWC call";
-  earlier versions listed only the calls, as "neuron 1 call").
+  earlier versions listed only the calls, as "neuron 1 call"). Neurons are set beside each other by their side when both people
+  gave it for every neuron, else by number, as in `between_scorers.csv`; up to 1.30.1 this list went by number only.
 - Every results table uses the primary scorer's answers only; the second scorer's answers are never
   merged in or used to settle disagreements.
 - The Methods draft says how many images the second scorer scored, the share, when, and that they

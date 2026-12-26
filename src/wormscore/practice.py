@@ -243,10 +243,12 @@ def result(folder, verify=True, partial=False):
     for c in sorted(codes, key=lambda c: order.get(c, 0)):
         k, m = key["answers"][c], mine[c]
         fields = ["usable"] if "no" in (k.get("usable"), m.get("usable")) else [f for f in k if f != "unusable_reason"]
-        for f in fields:
-            if str(k.get(f, "")) != str(m.get(f, "")):
-                differences.append({"code": c, "answer": _label(f, cfg), "yours": str(m.get(f, "")) or "-",
-                                    "key": str(k.get(f, "")) or "-"})
+        # each neuron beside itself, by its side as in the agreement above, however the two numbered them
+        a, (b, other) = pre(k), stats.as_numbered(pre(k), pre(m), cfg)
+        for f in (f"score_{f}" for f in fields):
+            if a.get(f, "") != b.get(f, ""):
+                differences.append({"code": c, "answer": _label(f[len("score_"):], cfg) + stats.numbered_otherwise(f, a, other, cfg, "your"),
+                                    "yours": b.get(f, "") or "-", "key": a.get(f, "") or "-"})
     out["differences"] = differences
     out["practised"] = _plain(max((str(mine[c].get("saved", "")) for c in codes), default=""), 10)
     return out

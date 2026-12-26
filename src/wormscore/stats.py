@@ -516,6 +516,24 @@ def matched_neurons(a, b, cfg):
     return list(range(1, n + 1))
 
 
+def as_numbered(a, b, cfg):
+    """(b with its answers under the numbers its neurons have in a, {number in a: number in b} where the two differ), so a
+    list of differences sets each neuron beside itself, as the agreement tables do (matched_neurons)."""
+    at = matched_neurons(a, b, cfg)
+    other = {i: j for i, j in enumerate(at, start=1) if i != j}
+    if not other:
+        return b, {}
+    place, cell = {str(j): i for i, j in enumerate(at, start=1)}, re.compile(r"score_n(\d+)_(.+)")
+    return {(f"score_n{place[m[1]]}_{m[2]}" if (m := cell.fullmatch(k)) and m[1] in place else k): v for k, v in b.items()}, other
+
+
+def numbered_otherwise(field, a, other, cfg, whose):
+    """' (left; Sam's Neuron 2)' behind an answer about a neuron that has another number in the second row, else ''."""
+    m = re.match(r"score_n(\d+)_", field)
+    j = other.get(int(m[1])) if m else None
+    return f" ({a[f'score_n{m[1]}_side']}; {whose} {cfg['scoring']['neurons'][j - 1]})" if j else ""
+
+
 def reliability(pairs, cfg):
     """Agreement between each hidden repeat and its original, both scored by the same person.
     pairs: (original row, repeat row) from merged.csv, both scored."""
