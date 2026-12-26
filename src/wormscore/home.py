@@ -280,18 +280,23 @@ def results_summary(p, scored, coded):
     from .ranks import LEFT_BEHIND, WHICH_LEFT
     out = Path(p) / "outputs" / "unblinded"
     try:
-        # "left": animals whose saved call the criteria no longer have; their genotype has no share then
-        pen = [{"system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
+        rows = _csv_rows(out / "penetrance.csv")
+        two = any((r.get("definition") or "").startswith("secondary") for r in rows)       # a second definition of affected
+        which = lambda r: "" if not two else "second" if (r.get("definition") or "").startswith("secondary") else "first"
+        # "left": animals whose saved call the criteria no longer have; their genotype has no share then. "again": a row for
+        # animals that have one already, by the second definition or pooled over microscopes
+        pen = [{"definition": which(r), "again": r.get("definition", "primary") != "primary",
+                "system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
                 "affected": int(r["animals_any_affected"]), "left": int(r.get(LEFT_BEHIND) or 0), "which": r.get(WHICH_LEFT) or "",
                 "share": "" if r.get(LEFT_BEHIND) not in (None, "", "0") else
                 share(int(r["animals_any_affected"]), int(r["animals"]))}
-               for r in _csv_rows(out / "penetrance.csv") if r.get("genotype")]
+               for r in rows if r.get("genotype")]
         tests = []
         for r in (_csv_rows(out / "fisher_tests.csv") if (out / "fisher_tests.csv").is_file() else []):
             pk = next((k for k in r if k.startswith("p_fisher")), None)
             if not pk or not r.get("genotype_a"):
                 continue
-            tests.append({"system": r["system"], "a": f"{r['genotype_a']} {r['a_affected']}",
+            tests.append({"definition": which(r), "system": r["system"], "a": f"{r['genotype_a']} {r['a_affected']}",
                           "b": f"{r['genotype_b']} {r['b_affected']}", "p": _p(r[pk]),
                           "p_corr": _p(r.get("p_bonferroni", "")), "n": int(float(r.get("n_tests") or 1)),
                           "role": r.get("outcome_role", "")})

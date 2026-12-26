@@ -54,6 +54,28 @@ def test_a_renamed_call_is_said_before_after_and_on_the_results_card(opened):
            "Change the criteria back, or score it again" in page.locator(".results-card").last.inner_text()
 
 
+def test_each_line_of_the_results_says_which_definition_of_affected_it_is(opened):
+    desk, page = opened
+    page.evaluate("openProjectSettings()")
+    page.locator(".an-more summary").click()
+    page.locator(".an-more .sf-check", has_text="missing").first.locator("input").check()
+    page.locator(".an-more .sf-check", has_text="Test it too").locator("input").check()
+    page.locator(".ps-foot button", has_text="Save").click()
+    page.wait_for_selector(".steps")
+    score_as_seen(desk.project, n2_call=("dim", "normal"))
+    finish(page, desk.project)
+    lines = card(page).locator("tbody tr").all_inner_texts()
+    assert [x.split("\t")[:3] for x in lines] == [["First", "control", "3/3"], ["First", "mutant", "3/3"], ["Second", "control", "0/3"], ["Second", "mutant", "3/3"]]
+    said = card(page).inner_text()
+    assert "Definition" in card(page).locator("thead").inner_text() and "The second definition of affected is the one under Analysis in Project settings." in said
+    assert card(page).locator(".r-tests li").all_inner_texts() == ["First definition: control 3/3 vs mutant 3/3: Fisher's exact p = 1",
+                                                                   "Second definition: control 0/3 vs mutant 3/3: Fisher's exact p = 0.1"]
+    looks_right(page, "results with two definitions of affected")
+    # an animal with a call that was renamed is one animal, however many definitions it stands under
+    said = shown_with(page, penetrance=[{**x, "left": 1, "which": "gone 1"} for x in page.evaluate("st.data.project.results.penetrance")])
+    assert "2 animals were scored with a call the criteria no longer have (gone)" in said
+
+
 # ---------------------------------------------------------------- a neuron renamed after scoring began
 
 def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):

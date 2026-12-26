@@ -77,6 +77,24 @@ def test_a_renamed_call_gives_no_percentage_and_says_so_everywhere(fresh_project
     assert "p_fisher_two_sided" in read_csv(out / "fisher_tests.csv")[0]
 
 
+def test_the_results_card_tells_the_two_definitions_of_affected_apart(fresh_project):
+    """With a second definition the card listed every genotype twice, and two p values, without saying which is which."""
+    edit_config(fresh_project, lambda c: c["unblinding"].update(secondary_defect_calls=["dim"], test_secondary=True))
+    prepare(fresh_project, log=quiet)
+    score_as_seen(fresh_project, n2_call=("dim", "normal"))           # every control dim, every mutant missing
+    unblind(fresh_project, finished=True, log=quiet)
+    card = project_status(fresh_project)["results"]
+    assert [(x["definition"], x["genotype"], x["affected"], x["again"]) for x in card["penetrance"]] == [
+        ("first", "control", 3, False), ("first", "mutant", 3, False), ("second", "control", 3, True), ("second", "mutant", 0, True)]
+    assert [(t["definition"], t["a"], t["b"], t["p"]) for t in card["tests"]] == [
+        ("first", "control 3/3", "mutant 3/3", "1"), ("second", "control 3/3", "mutant 0/3", "0.1")]
+    # a genotype pooled over microscopes has rows of its own too, told apart by the microscope beside them
+    edit_config(fresh_project, lambda c: c["unblinding"].update(secondary_defect_calls=[], test_secondary=False, allow_cross_microscope=["calls"]))
+    unblind(fresh_project, finished=True, log=quiet)
+    card = project_status(fresh_project)["results"]
+    assert [(x["definition"], x["system"] == "all microscopes", x["again"]) for x in card["penetrance"]] == [("", False, False)] * 2 + [("", True, True)] * 2
+
+
 def test_an_answer_renamed_by_hand_in_an_old_project_is_not_tested_either(fresh_project):
     """A project whose log never recorded its criteria runs its tests with a warning; not on answers like these."""
     outcome = {"name": "no dendrite", "questions": ["dendrite"], "defect_answers": ["no"], "unclear_answers": ["can't tell"]}

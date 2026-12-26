@@ -70,6 +70,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   images marks such codes.
 - **Bleed-through measured after Unblind is asked for.** It goes into the Methods draft, as the guide says, but only at the next
   Unblind, and nothing said so. The Results card does now.
+- **The Results card says which definition of affected a line belongs to.** With a second definition (Analysis settings) every
+  genotype stood there twice, and two p values, with nothing to tell them apart. An animal scored with a call that was renamed was
+  counted once for each definition.
 - **After images were added to an unblinded project** the Results card says that the set of images changed. It said that the
   genotypes had, which no image's had.
 - **A cell clicked just before Next image is not lost.** While it said "Finding its edge..." Next image went on without a question,

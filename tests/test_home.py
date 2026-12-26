@@ -299,6 +299,7 @@ def test_results_card_numbers_come_from_the_results_tables_not_the_key(desk):
     import shutil
     shutil.rmtree(project / "key")
     assert home.results_summary(project, 6, 6) == r
+    assert {x["definition"] for x in r["penetrance"] + r["tests"]} == {""}            # one definition of affected: nothing to tell apart
     table = [x for x in read_csv(project / "outputs" / "unblinded" / "penetrance.csv") if x.get("genotype")]
     assert sorted((x["genotype"], x["animals"], x["affected"]) for x in r["penetrance"]) \
         == sorted((x["genotype"], int(x["animals"]), int(x["animals_any_affected"])) for x in table)

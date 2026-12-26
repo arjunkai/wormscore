@@ -369,14 +369,17 @@ function resultsCard(p) {
   // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
   const cells = x => x.left ? ["not counted", "", ""] : [`${x.affected}/${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
   // animals scored with a call that was renamed or removed since: neither affected nor not affected
-  const left = r.penetrance.reduce((n, x) => n + (x.left || 0), 0);
+  const left = r.penetrance.reduce((n, x) => n + (x.again ? 0 : x.left || 0), 0);
+  // the second definition of affected (Analysis settings) gives every genotype a second row, and a second test
+  const two = r.penetrance.some(x => x.definition), nth = x => x.definition === "second" ? "Second" : "First";
   const words = [...new Set(r.penetrance.flatMap(x => (x.which || "").split("; ").map(w => w.replace(/ \d+$/, "")).filter(Boolean)))];
   return h("section", { class: "results-card", "aria-labelledby": "resHead" },
     h("div", { class: "r-top" },
       h("h3", { id: "resHead" }, "Results"),
       h("button", { class: "primary", "data-k": "results-top", onclick: () => act("/api/open", { what: "results" }) }, "Open results")),
     h("p", { class: "r-sub" }, `Penetrance: the share of animals with at least one affected neuron. ${r.scored} of ${r.coded} images were scored`
-      + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")),
+      + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")
+      + (two ? " The second definition of affected is the one under Analysis in Project settings." : "")),
     old.length ? warnNote(`These results are old: the ${listed(old)} changed after they were made. Click Unblind again to make them again.`)
       : p.results_changed?.length ? warnNote("The bleed-through was measured after the Methods draft was written. Click Unblind again to put it in the draft.") : null,
     left ? warnNote(`${plural(left, "animal")} ${left === 1 ? "was" : "were"} scored with a call the criteria no longer have (${words.join(", ")}), `
@@ -390,14 +393,14 @@ function resultsCard(p) {
       + `before the blind set was built again. ${n === 1 ? "It counts" : "They count"} here with the others. summary.txt names ${n === 1 ? "it" : "them"}.`)),
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
     h("table", { class: "r-table" },
-      h("thead", {}, h("tr", {}, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
+      h("thead", {}, h("tr", {}, two ? h("th", { scope: "col" }, "Definition") : null, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
         ["Affected animals", "Penetrance", "95% CI"].map(t => h("th", { scope: "col", class: "n" }, t)))),
-      h("tbody", {}, ...r.penetrance.map(x => h("tr", {}, many ? h("td", {}, x.system) : null,
+      h("tbody", {}, ...r.penetrance.map(x => h("tr", {}, two ? h("td", {}, nth(x)) : null, many ? h("td", {}, x.system) : null,
         h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), cells(x).map(t => h("td", { class: "n" }, t)))))),
     // one test reads as a sentence; several as a list
     r.tests.length ? h(r.tests.length > 1 ? "ul" : "div", { class: "r-tests" + (r.tests.length > 1 ? "" : " one") },
       ...r.tests.map(t => h(r.tests.length > 1 ? "li" : "p", {},
-      many ? t.system + ": " : "", wsGeno.nodes(h, t.a), " vs ", wsGeno.nodes(h, t.b), ": Fisher's exact ", h("i", {}, "p"), ` = ${t.p}`,
+      two ? `${nth(t)} definition: ` : "", many ? t.system + ": " : "", wsGeno.nodes(h, t.a), " vs ", wsGeno.nodes(h, t.b), ": Fisher's exact ", h("i", {}, "p"), ` = ${t.p}`,
       t.n > 1 ? [", corrected ", h("i", {}, "p"), ` = ${t.p_corr} (${t.n} tests)`] : null,
       t.role ? ` (${t.role})` : null))) : null,
     h("p", { class: "r-sub" }, "The results folder has the full tables and a draft Methods text. Fill in the [brackets] in the Methods before you use it."));
