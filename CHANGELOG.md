@@ -139,7 +139,7 @@ a word, ways a project could tell a genotype too early, and work that was lost.
     rebuild. In a file with several images that got more of them, and was scanned since by an earlier version, only the added ones can be
     checked.
   - *You built or rebuilt with an earlier version after files had swapped names, without Scan data in between,* also for the first time: codes
-    show each other's pictures. Scan data and Unblind cannot find that; a rebuild compares the pictures. Give the files their old names, Scan
+    show each other's pictures. Scan data and Unblind may not notice it; a rebuild compares the pictures. Give the files their old names, Scan
     data, rebuild keeping the codes, and score and outline again what was done since the first such build. Unblind names only what was scored
     since the last build before that rebuild. If there were more, compare the times (`merged.csv` has that of each score, `log.md` that of
     each build). *With Scan data in between* nothing marks them: score and outline the images again that were scored before that rebuild
