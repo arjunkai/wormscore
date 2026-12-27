@@ -61,19 +61,21 @@ const wsForm = (() => {
     });
   };
 
-  // A side pressed a second time, with the mouse or the space bar, is taken back. A radio button alone can't do that.
+  // A side pressed a second time, with the mouse or the space bar, is taken back. A radio button alone can't do that, and for
+  // one that is chosen the space bar sends no click.
   function takeBack(form) {
     let was = null;
-    const mine = e => { const r = e.target.closest?.("label")?.querySelector("input[type=radio]"); return r && /^n\d+_side$/.test(r.name) && r.checked ? r : null; };
-    form.addEventListener("pointerdown", e => { was = mine(e); }, true);
-    form.addEventListener("keydown", e => { if (e.key === " ") was = mine(e); }, true);
-    form.addEventListener("click", e => {
-      if (!was || e.target !== was) return;
-      was = null;
-      const none = form.querySelector(`input[name="${CSS.escape(e.target.name)}"][value=unknown]`);
+    const chosen = e => { const r = e.target.closest?.("label")?.querySelector("input[type=radio]"); return r && /^n\d+_side$/.test(r.name) && r.checked ? r : null; };
+    const back = r => {
+      const none = form.querySelector(`input[name="${CSS.escape(r.name)}"][value=unknown]`);
       none.checked = true;
-      none.dispatchEvent(new Event("input", { bubbles: true }));
-      none.dispatchEvent(new Event("change", { bubbles: true }));
+      for (const kind of ["input", "change"]) none.dispatchEvent(new Event(kind, { bubbles: true }));
+    };
+    form.addEventListener("pointerdown", e => { was = chosen(e); }, true);
+    form.addEventListener("click", e => { if (was && e.target === was) back(was); was = null; });
+    form.addEventListener("keydown", e => {
+      const r = e.key === " " && !e.repeat && chosen(e);
+      if (r) { e.preventDefault(); back(r); }
     });
   }
 

@@ -45,12 +45,12 @@ WATCH = r"""
   const CONTROLS = "button,input,select,textarea,summary,a[href],canvas,[role=button],[tabindex='0']";
   const plain = s => (s || "").replace(/\s+/g, " ").trim();
   const place = () => location.pathname.startsWith("/report") ? "Settings report" : location.pathname.startsWith("/metadata") ? "All fields page"
-    : document.querySelector("header.top .brand") ? "Home" : document.body?.classList.contains("browse") || document.querySelector("#browseInfo:not(.hidden)")
+    : document.querySelector(".side .brand") ? "Home" : document.body?.classList.contains("browse") || document.querySelector("#browseInfo:not(.hidden)")
     ? "Browse" : document.querySelector("#scoreForm") ? "Scoring" : "Other page";
   const part = e => {
     const dlg = e.closest(".dialog");
     if (dlg) return "window: " + plain(dlg.querySelector("h2")?.textContent).replace(/\d+(\.\d+)+/g, "(version)").replace(/“.*?”/g, "(name)").slice(0, 50);
-    const card = e.closest(".sf, .ps, .extra, .step, .results-card, .welcome, header, aside, .toolbar, .tab");
+    const card = e.closest(".sf, .ps, .extra, .step, .results-card, .welcome, header, .side, .toolbar, .tab, #list");
     if (!card) return "";
     const head = card.querySelector(".s-title, h2, h3");
     const known = { "settings ps": "Project settings", sf: "Scoring criteria", markPanel: "Outline cells", scoreForm: "Score", panel: "side panel", toolbar: "toolbar" };

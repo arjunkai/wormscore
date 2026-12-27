@@ -126,7 +126,7 @@ microscope under `saturation_value` in `config.json`.
     under `as_before()`, no differences.
 
   With the new reading, every difference was in the cases the release meant to change. The images
-  themselves are read the new way only by a new Scan data; the Build card then lists what changes
+  themselves are read the new way only by a new Scan data; the Build step then lists what changes
   for coded images, and images already scored keep their flat-field correction.
 
 ## 2. Which channel is the marker
@@ -176,7 +176,7 @@ UV") and the scanner's (Zoom 2.4), and Bio-Formats reads the same records; worms
 definitions inside such a file's sequential block name a placeholder objective ("Dummy2") and zoom 1 and
 are not used. In the sample files this changes 10 of 768 Leica images, all from a TCS SP5. A project
 scanned before 1.26.23 reads its slide and control images as before until it scans again. After a new
-Scan data the Build card says when a coded image's objective is now read, when its flat-field session
+Scan data the Build step says when a coded image's objective is now read, when its flat-field session
 changes (choose the slide images again), and, for any reason, when a coded image no longer passes the
 inclusion rules (an identity channel no longer found, say): a rebuild that keeps the codes would then stop.
 The minimum objective magnification decides which images are coded: a coded image is not left out for it
@@ -692,7 +692,7 @@ name, the share and the number of images.
 - nothing in the package is a link.
 
 Scores saved on the scoring page are checked the same way (review of 1.26.31; they were stored as sent):
-every answer must be one the scoring criteria allow (a side may also be "unknown", the page's "side ?"),
+every answer must be one the scoring criteria allow (a side may also be "unknown", which is saved while neither side is pressed),
 or the save is refused with a message and nothing is written. The answer to a per-neuron question that
 the neuron's call skips is cleared on saving, as the page clears it, and a draft restored on the page
 hides and clears such questions again. At unblinding, such an answer left in older scores is not
@@ -704,7 +704,7 @@ Findings of the 1.26.31 test audit, reproduced and fixed:
 - A second scorer's `scoring/` folder that is a Windows junction (not a symbolic link to Python) is
   refused like a link.
 - When a rebuild that keeps the codes builds coded images from other channels than before (a newer
-  reading names another channel the reporter), the Build log and the Build card give their number only;
+  reading names another channel the reporter), the Build log and the Build step give their number only;
   the codes are written to `key/channels_changed.csv`. The log named the codes, and `log.md` is open to
   the scorer: a reading changes for one file format, so those codes are one microscope's images, which
   can stand for a genotype.
@@ -797,7 +797,7 @@ to +60 degrees in 5-degree steps; 0 and 0 is the maximum projection).
 - Images over 1.5 million pixels are turned at half size (each pixel the brightest of 2 x 2) to stay
   quick.
 
-In the projection and in 3D, the keys line under the image shows the plane that holds the brightest
+In the projection and in 3D, the line under the image shows the plane that holds the brightest
 point under the cursor (only where the image is lit), and a double-click there opens that plane. It
 shows a plane number, never a brightness value.
 
@@ -920,7 +920,7 @@ metadata. From 1.26.25 a Leica zoom is read to two decimals, as LAS X shows an S
 saved by LAS AF): the file's many decimals differ
 between images taken at one zoom (a TCS SP5 recorded "3" as 2.99875 and 2.99879 in one session), which put
 each in a session of its own. A project scanned before reads its slide images as then until it scans again,
-and the Build card says when a coded image's session changes. Nikon and Olympus dates, written in the computer's locale, are read in the common forms, US
+and the Build step says when a coded image's session changes. Nikon and Olympus dates, written in the computer's locale, are read in the common forms, US
 month/day first; a date that can only be day first (a day above 12) and is written with AM or PM, or
 with no time, is read day first when Scan data was run with 1.26.18 or later (the day is then in `inventory.csv`, column
 `acquired_day`). Slide images are read by the same rule as the project's images. Leica files have a
@@ -1267,7 +1267,7 @@ is no neuron of the criteria are not in the results; the summary, merged.csv (`o
 
 Up to 1.30.1 calls stayed at their places and outlines under their names when the list changed. What such a version saved is read as it
 stands, so a project gives the numbers it gave there. `log.md` has the list for the time each image was scored. Where the call at a place was
-given for another name than the one that stands there now, the summary, the Results card and the Methods draft name the image, with both
+given for another name than the one that stands there now, the summary, the project's page and the Methods draft name the image, with both
 names, and so does the question before Unblind. `log.md` cannot tell a name that was put right (the call is right) from a neuron that was
 moved, taken out or replaced (it is another one's), so that is left to the reader. For an image scored in the very minute of a change, or
 after a change by hand in config.json, both names it can have been given for are named. An outline has no time: it is named when its name
@@ -1334,7 +1334,7 @@ out of the percentages. The penetrance has its 95% Wilson score interval (`ci95_
 `question_outcomes.csv`. Before 1.29.0 the interval was given only with a second definition or with
 pooling over microscopes.
 
-The tables keep one decimal. The summary, the Results card and the draft give whole percentages, with
+The tables keep one decimal. The summary, the project's page and the draft give whole percentages, with
 one decimal under 10% and over 90% (Cole 2015, Arch Dis Child 100:608, Table 1), each worked out from
 the counts.
 
@@ -1852,7 +1852,7 @@ scanned, and slide and control images are read at the level its own images were.
 - An ImageJ TIFF whose calibration is not in micrometres gets no z-step (it was read as micrometres in any
   unit); the pixel size was already refused.
 
-The Build card says what a rebuild would change for coded images (channels, pixel size, z-step, planes,
+The Build step says what a rebuild would change for coded images (channels, pixel size, z-step, planes,
 images that no longer pass the inclusion rules, imaging days).
 
 **Settings and bit depth**
@@ -1860,7 +1860,7 @@ images that no longer pass the inclusion rules, imaging days).
 - **Before 1.26.7,** gain and laser power were not read for Zeiss, Nikon and OME-TIFF, and Zeiss
   camera files were read as 16-bit. A project built earlier keeps its settings groups and saturation
   level until it runs Scan data again. If the new scan would change them for images that already have
-  a code, the Build card says what would change, and the rebuild that applies it records the same in
+  a code, the Build step says what would change, and the rebuild that applies it records the same in
   `log.md` (for example "4 coded images move from settings group A to B"). Scores never change. From
   the review of 1.26.31 it also says when coded images keep their group but their recorded settings,
   microscope name, z-step or objective are read differently (all of which the Methods draft reports);

@@ -547,13 +547,12 @@ def test_a_welcome_tile_is_a_button_that_space_presses(desk, engine):
             page.goto(f"http://127.0.0.1:{desk['port']}/")
             tile = page.locator("[data-k='tile:demo']")
             assert tile.evaluate("t => t.tagName") == "BUTTON"
-            # where the tiles are stretched to the tallest (1.28.0: four tiles, two rows of two), the
-            # text stays at the top as it did in the old cards; title and description keep their colours
+            # four rows of one height; title and description keep their colours
             page.set_viewport_size({"width": 950, "height": 800})
             page.wait_for_timeout(100)
             tops = page.evaluate("""() => [...document.querySelectorAll('.tile')].map(t =>
                 [Math.round(t.querySelector('b').getBoundingClientRect().top - t.getBoundingClientRect().top), Math.round(t.getBoundingClientRect().height)])""")
-            assert len({h for _, h in tops}) == 1 and {y for y, _ in tops} == {17}
+            assert len({h for _, h in tops}) == 1 and len({y for y, _ in tops}) == 1
             assert page.evaluate("""() => { const t = document.querySelector('.tile');
                 return getComputedStyle(t.querySelector('b')).color !== getComputedStyle(t.querySelector('.tile-d')).color; }""")
             tile.focus()

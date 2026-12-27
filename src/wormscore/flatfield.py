@@ -487,7 +487,7 @@ def add_sessions(project, folder, log=print):
     cfg = C.load(project)
     ff, sm = settings_of(cfg), summary(project)
     if not ff or not sm:
-        raise SystemExit("The flat-field correction is off. Turn it on with Slide images... first.")
+        raise SystemExit("The flat-field correction is off. Turn it on with Add slide images first.")
     corr = Correction(project, cfg)          # checks that the stored correction is intact
     check_folder(project, folder, cfg)
     skipped = []

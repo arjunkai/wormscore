@@ -59,7 +59,7 @@ def test_next_image_is_green_once_both_tabs_are_saved(chromium, fresh_project): 
         one_line = page.locator("#markTab").bounding_box()["height"]
         tab(page, "score")
         assert green(page) == [] and unsaved(page) == ["mark"]
-        assert page.get_by_role("button", name="2. Outline cells (optional) unsaved").bounding_box()["height"] == one_line
+        assert page.get_by_role("button", name="Outline cells (optional) unsaved").bounding_box()["height"] == one_line
         looks_right(page, "an outline that is not saved, seen from the Score tab", widths=(1536, 1000))
         tab(page, "mark")
         page.locator(OUTLINES).click()

@@ -378,7 +378,7 @@ def test_browse_after_unblind_and_its_pages(chromium, fresh_project):  # noqa: F
         page.locator("#listFind").fill("")
         for d in page.locator(".defs summary, details summary").all():
             d.click() if d.is_visible() else None
-        page.mouse.click(700, 840)                                  # a click elsewhere closes it
+        page.locator("#canvasWrap").click(position={"x": 4, "y": 4})        # a click elsewhere closes it
         page.wait_for_function("!document.querySelector('.defs[open]')")
         # draw and measure, and a measuring that fails
         box = page.locator("#cv").bounding_box()

@@ -23,7 +23,7 @@ def test_the_list_marks_an_image_with_changes_that_were_not_saved(chromium, fres
         was = page.evaluate("document.querySelector('#scoreForm').elements.n1_call.value")
         page.locator("[name=n1_call][value=dim]").check()
         show(page, "W0002")
-        assert row.get_attribute("aria-label") == "W0001, scored, but changes not saved" == "W0001, " + row.get_attribute("title")
+        assert row.get_attribute("aria-label") == "W0001, scored, but changes not saved" == row.get_attribute("title")
         # its box has a ring, the key says what the ring means, and the line above says how many there are
         ringed = "() => [...document.querySelectorAll('#list .l-nums .again')].map(b => b.textContent)"
         assert page.evaluate(ringed) == ["W0001"] and "look again" in page.locator("#list .l-key").text_content()

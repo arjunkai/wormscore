@@ -333,4 +333,4 @@ def test_the_home_page_shows_the_reading_of_a_chosen_file(tmp_path, monkeypatch)
         srv.server_close()
     assert got["text"] == K.check_reading(path) and asked[0][1] == {"file": True}
     js = (Path(home.__file__).parent / "static" / "home.js").read_text(encoding="utf-8")
-    assert "Check the reading..." in js and '"/api/check-reading"' in js
+    assert '"Check the reading"' in js and '"/api/check-reading"' in js

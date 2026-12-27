@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import Pretend, dialog, looks_right, press, toast, walk_desk  # noqa: E402, F401
+from pagewalk import dialog, looks_right, open_from_list, press, Pretend, toast, walk_desk  # noqa: E402, F401
 from test_every_control_home import JOB, RESULTS, opened  # noqa: E402, F401
 from test_every_control_scoring import DARK, browsing, fill, message  # noqa: E402
 from test_every_control_settings import cfg, save, settings  # noqa: E402, F401
@@ -228,7 +228,7 @@ def test_the_rest_of_the_settings(settings):  # noqa: F811
     assert "appears here once" in page.locator(".ps .pv").first.inner_text()
     page.route("**/api/project-settings", lambda r: r.fulfill(status=400, json={"ok": False, "error": "No window could be opened."})
                if (r.request.post_data_json or {}).get("action") == "browse" else r.continue_())
-    page.get_by_role("button", name="Browse...").first.click()
+    page.get_by_role("button", name="Browse").first.click()
     toast(page, "No window could be opened.")
     page.unroute("**/api/project-settings")
     page.locator(".ps-foot .btn").first.click()
@@ -262,7 +262,7 @@ def test_the_rest_of_the_criteria(settings, tmp_path):  # noqa: F811
     desk, go = settings
     page = go("form")
     assert "None. The call is the only answer" in page.locator(".sf").inner_text() or page.locator(".sf-q").count()
-    page.get_by_role("button", name="Export criteria...").click()
+    page.get_by_role("button", name="Export criteria").click()
     press(page, "Cancel")
     page.locator(".sf-more summary").click()
     page.locator("#sfCount").fill("")
@@ -298,15 +298,15 @@ def test_the_rest_of_the_criteria(settings, tmp_path):  # noqa: F811
     page.mouse.up()
     page.wait_for_timeout(100)
     page.get_by_label("Call 1", exact=True).fill("normal")
-    page.get_by_role("button", name="Start from a template...").click()
+    page.get_by_role("button", name="Start from a template").click()
     page.wait_for_timeout(300)
     page.route("**/api/project-settings", lambda r: r.fulfill(status=400, json={"ok": False, "error": "It could not be read."})
                if (r.request.post_data_json or {}).get("action") in ("preset", "export-criteria") else r.continue_())
     dialog(page).locator(".choice").first.click()
     toast(page, "It could not be read.")
     page.locator(".t-x").click()
-    page.get_by_role("button", name="Export criteria...").click()
-    press(page, "Choose a folder...")
+    page.get_by_role("button", name="Export criteria").click()
+    press(page, "Choose a folder")
     toast(page, "It could not be read.")
     page.unroute("**/api/project-settings")
     # the number of questions asked for each neuron is full: the next is asked for each side
@@ -344,7 +344,7 @@ def test_the_last_error_of_a_file_that_cannot_be_read(settings, monkeypatch):  #
     page = go("form")
     page.evaluate("() => { FileReader.prototype.readAsText = FileReader.prototype.readAsDataURL = function () { setTimeout(() => this.onerror()); }; }")
     with page.expect_file_chooser() as fc:
-        page.get_by_role("button", name="Import criteria...").click()
+        page.get_by_role("button", name="Import criteria").click()
     fc.value.set_files({"name": "x.json", "mimeType": "application/json", "buffer": b"{}"})
     toast(page, "That file could not be read.")
     page.locator(".t-x").click()
@@ -460,7 +460,7 @@ def test_saving_while_something_else_happens(chromium, fresh_project):  # noqa: 
         fill(page)
         page.keyboard.press("Control+Enter")
         message(page, "#saveMsg", "Every image is scored.")
-        page.locator("#list button").first.click()
+        open_from_list(page, "W0001")
         page.wait_for_function("st.code === 'W0001' && !st.loading")
         # closing the window with outlines that are not saved
         page.locator("#markTab").click()
@@ -503,7 +503,7 @@ def test_images_built_long_ago_and_quick_changes(chromium, fresh_project):  # no
     with serving(p) as (_, url):
         page = scoring(chromium, url)
         assert "built with wormscore 0.14.0 or later" in page.evaluate("why3dOff()")
-        assert "Before saving:" in page.locator("#flags").inner_text() and page.locator("#flags input").count() == 1
+        assert "A flag of a later version.\n\nI have read this" == page.locator("#flags").inner_text() and page.locator("#flags input").count() == 1
         page.evaluate("st.range = 'faint'; syncButtons()")               # an image that has no Faint
         assert page.evaluate("st.range") == "enhanced"
         page.locator("body").press("p")

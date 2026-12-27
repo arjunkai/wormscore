@@ -81,7 +81,7 @@ data (the scoring page warns if yours does).
 
 ## Try it in two minutes
 
-In the app, click **Try a demo...** and follow the five steps. Or from the command line:
+In the app, click **Try a demo** and follow the five steps. Or from the command line:
 
 ```
 wormscore demo my_demo
@@ -119,7 +119,7 @@ The analysis settings are recorded before scoring and locked while you score.
 Optional: a second scorer for agreement between scorers, hidden repeat images, practice sets for new
 scorers, flat-field correction, and checks for bleed-through and gut autofluorescence.
 
-**On a new microscope, check the reading first.** Click **Check the reading...** under Scan data and
+**On a new microscope, check the reading first.** Click **Check the reading** under Scan data and
 choose one of your files (or run `wormscore check-reading <file>`). It lists the objective, pixel size,
 z-step, bit depth, which channel is the reporter, and the detector and laser settings, each with where
 LAS X, ZEN, NIS-Elements or the FluoView software shows the same value. It reads the file and changes
@@ -142,7 +142,7 @@ with what you did and what you saw. The project's `log.md` helps; it never names
 ## Updates
 
 The downloaded app checks for a new version when it starts and offers **Update and restart**. The
-previous version is kept: **Settings > Go back** restores it. Updating does not change your results: new
+previous version is kept: **Preferences > Go back** restores it. Updating does not change your results: new
 options only run if you set them, and projects, codes and scores are never touched. For a study, keep
 one version from building the blind set to unblinding (the app reminds you) and cite that version.
 Every version stays on the [Releases page](https://github.com/arjunkai/wormscore/releases). With pip:
@@ -155,7 +155,7 @@ Do not commit or upload data that belongs to someone else.
 
 wormscore never sends your images, projects or scores anywhere. The only network requests are the
 update check (one request to GitHub's releases API for the latest version, sending nothing but the
-app's version in the User-Agent; off switch in Settings), an update you choose to install, and the real-image demo
+app's version in the User-Agent; off switch in Preferences), an update you choose to install, and the real-image demo
 download.
 
 ## Acknowledgements
@@ -173,7 +173,7 @@ MIT License (see [LICENSE](https://github.com/arjunkai/wormscore/blob/main/LICEN
 Each release has its own DOI on Zenodo; [doi:10.5281/zenodo.23520610](https://doi.org/10.5281/zenodo.23520610)
 lists all versions and resolves to the latest. GitHub's "Cite this repository" button (from
 [CITATION.cff](https://github.com/arjunkai/wormscore/blob/main/CITATION.cff)) gives the reference, as does
-**Settings > Copy citation** in the app. `log.md` in your project records which version ran each step.
+**Preferences > Copy citation** in the app. `log.md` in your project records which version ran each step.
 
 wormscore reads Leica files with [liffile](https://github.com/cgohlke/liffile), Zeiss files with
 [czifile](https://github.com/cgohlke/czifile), Olympus FluoView files with

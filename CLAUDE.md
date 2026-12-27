@@ -19,5 +19,6 @@ The two largest groups: a microscope's file read wrongly, and something changed 
 - Test: `python -m pytest -q <file>`. The whole run takes minutes: run it in parts.
 - A page changed: `python tools/page_coverage.py --check` names the tests that cover it. That number says what to test again, not that it is right.
 - Work on copies of projects. A copy of the app started for a test must not register the `wormscore://` link in Windows.
+- Before you change how a page looks, read "How the pages look" in `CONTRIBUTING.md`: the maintainer chose this look, and a new one needs their yes.
 - Words on screen are plain and short. Warn and record rather than block; block only for blinding, saved scores and lost work.
 - `src/wormscore/` holds the app, `src/wormscore/static/` its pages, `docs/METHODS.md` what the numbers mean, `docs/SOURCES.md` where they come from.

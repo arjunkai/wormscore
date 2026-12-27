@@ -43,6 +43,9 @@ function warnNote(text, extra = {}) {
   return h("p", { class: "warn-note", ...extra }, icon("warn", 16), h("span", { class: "sr" }, "Warning: "), h("span", {}, text));
 }
 
+// What stands at the top of a page: the same warning, across its width.
+const topNote = text => warnNote(text, { class: "warn-note banner" });
+
 // What the last scan reads differently, one line per change (1.26.21). 1.26.27: also an exclusion rule added
 // since the images were coded, which is no new reading, so the heading names neither (found by review)
 function scanNote(lines) {
@@ -423,6 +426,8 @@ function penetrance(r) {
     const at = v => `${v}%`;
     // the words stand beside the point, never over the interval's end, and never outside the figure
     const words = x => Math.min(74, Math.max(3, x.pct - 13));
+    // with three or four columns, or in a narrow window, there is no room beside a point: the same words stand under the name
+    const say = x => [h("b", {}, high(x)), `${x.affected} of ${x.animals} affected`, h("br"), "95% CI ", h("span", {}, low(x))];
     return h("div", { class: `r-plot n${rows.length}`, role: "img", "aria-label": rows.map(x => `${x.genotype}: ${x.affected} of ${x.animals} affected, ${x.share}`).join(". ") },
       h("div", { class: "r-area" },
         [0, 50, 100].map(v => h("div", { class: "r-line", style: `bottom:${v}%` }, h("span", {}, `${v}%`))),
@@ -430,20 +435,21 @@ function penetrance(r) {
           h("i", { class: "r-bar", style: `height:${at(x.pct)}` }),
           h("i", { class: "r-ci", style: `bottom:${at(x.low)};height:${at(x.high - x.low)}` }),
           h("i", { class: "r-pt", style: `bottom:${at(x.pct)}` }),
-          h("div", { class: "r-say", style: `bottom:${words(x)}%` }, h("b", {}, high(x)), `${x.affected} of ${x.animals} affected`, h("br"), `95% CI ${low(x)}`)))),
-      h("div", { class: "r-names" }, rows.map(x => h("span", {}, wsGeno.nodes(h, x.genotype)))));
+          h("div", { class: "r-say", style: `bottom:${words(x)}%` }, say(x))))),
+      h("div", { class: "r-names" }, rows.map(x => h("div", {}, wsGeno.nodes(h, x.genotype), h("div", { class: "r-under" }, say(x))))));
   }
   const nth = x => x.definition === "second" ? "Second" : "First";
   // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
   const cells = x => x.left ? ["", "", "not counted"] : [`${x.affected} of ${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
-  const row = x => { const [n, pct, ci] = cells(x);
-    return h("tr", {}, two ? h("td", {}, nth(x)) : null, many ? h("td", {}, x.system) : null, h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)),
-      h("td", { class: "r-span" }, FULL(x) ? h("div", { class: "r-track", title: `${short(x.low)} to ${short(x.high)}%`, "aria-hidden": "true" },
+  const drawn = rows.some(FULL), row = x => { const [n, pct, ci] = cells(x);
+    const which = [many ? x.system : "", two ? `${nth(x)} definition` : ""].filter(Boolean).join(", ");
+    return h("tr", {}, h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype), which ? h("small", {}, which) : null),
+      !drawn ? null : h("td", { class: "r-span" }, FULL(x) ? h("div", { class: "r-track", title: `${short(x.low)} to ${short(x.high)}%`, "aria-hidden": "true" },
         h("i", { class: "r-ci2", style: `left:${x.low}%;width:${x.high - x.low}%` }), h("i", { class: "r-pt2", style: `left:${x.pct}%` })) : null),
       h("td", { class: "n strong" }, pct), h("td", { class: "n" }, ci), h("td", { class: "n" }, n)); };
   return h("table", { class: "r-table" },
-    h("thead", {}, h("tr", {}, two ? h("th", { scope: "col" }, "Definition") : null, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
-      h("th", { scope: "col", class: "r-span" }, h("span", { class: "r-scale", "aria-hidden": "true" }, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")), h("span", { class: "sr" }, "Interval")),
+    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Genotype"),
+      !drawn ? null : h("th", { scope: "col", class: "r-span" }, h("span", { class: "r-scale", "aria-hidden": "true" }, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")), h("span", { class: "sr" }, "Interval")),
       ["Penetrance", "95% CI", "Affected"].map(t => h("th", { scope: "col", class: "n" }, t)))),
     h("tbody", {}, rows.map(row)));
 }
@@ -460,7 +466,7 @@ function tests(r) {
   const name = x => x.replace(/ \d+\/\d+$/, "");           // "control 0/10": the counts stand in the figure
   return h("ul", { class: "r-tests" }, r.tests.map(t => h("li", {},
     h("span", { class: "r-vs" }, wsGeno.nodes(h, name(t.a)), " vs ", wsGeno.nodes(h, name(t.b))),
-    h("span", { class: "r-how" }, [two ? `${nth(t)} definition` : "", many ? t.system : "", "Fisher's exact test", t.role].filter(Boolean).join(", ")),
+    h("span", { class: "r-how" }, [two ? `${nth(t)} definition` : "", many ? t.system : "", `Fisher's exact test${t.role ? ` (${t.role})` : ""}`].filter(Boolean).join(", ")),
     h("span", { class: "r-p" }, h("i", {}, "p"), " = ", sci(t.p), t.n > 1 ? h("small", {}, "corrected ", h("i", {}, "p"), " = ", sci(t.p_corr), ` (${t.n} tests)`) : null))));
 }
 
@@ -566,7 +572,7 @@ function renderMain(d) {
         : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, firstFour(p.rule_warnings, w => warnNote(w))) : null,
       // for a new microscope, before the blind set exists; the command works at any time
       built ? null : h("button", { class: "linkish", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
-        onclick: checkReading }, "Check what is read from a file")),
+        onclick: checkReading }, "Check the reading")),
     stepCard(2, sF, ["Set scoring criteria", wsHelp(h, "criteria", "scoring criteria")], "Choose the calls and questions, and what counts as a defect.",
       f ? formFact(f) : null,
       [h("button", { class: sF === "next" ? "primary" : "btn", "data-k": "form", disabled: busy || !ok, onclick: () => openProjectSettings("form") },
@@ -617,9 +623,9 @@ function renderMain(d) {
     h("header", { class: "p-head" },
       h("div", { class: "p-name" }, h("h2", { title: p.name || null }, p.name || "Project"), h("div", { class: "p-path", title: p.path }, shortPath(p.path))),
       h("div", { class: "p-tools" }, tools)),
-    !p.has_config ? h("div", { class: "banner" }, "This folder has no config.json. Open another project or make a new one.") : null,
-    p.config_error ? h("div", { class: "banner" }, "config.json needs a fix before the next step:\n" + p.config_error) : null,
-    busy && !runningHere ? h("div", { class: "banner" }, `"${job.title}" is running for another project.`) : null,
+    !p.has_config ? topNote("This folder has no config.json. Open another project or make a new one.") : null,
+    p.config_error ? topNote("config.json needs a fix before the next step:\n" + p.config_error) : null,
+    busy && !runningHere ? h("div", { class: "note" }, `"${job.title}" is running for another project.`) : null,
     activity(job),
     done ? h("div", { class: "stat done" }, h("div", { class: "stat-top" },
         h("p", {}, `${p.results.scored} of ${p.results.coded} images were scored`
@@ -1031,8 +1037,8 @@ function practiceView(p, job) {
         h("button", { class: "ghost", "data-k": "folder", disabled: !p.exists, onclick: () => act("/api/open", { what: "folder" }) }, icon("folder", 16), "Open folder"))),
     all ? null : h("div", { class: "note" }, h("b", {}, "Practice set"),
       h("span", {}, "Score every image on your own. When all are scored, your answers are compared with the answer key here.")),
-    r.error ? h("div", { class: "banner" }, r.error) : null,
-    p.config_error ? h("div", { class: "banner" }, "config.json needs a fix:\n" + p.config_error) : null,
+    r.error ? topNote(r.error) : null,
+    p.config_error ? topNote("config.json needs a fix:\n" + p.config_error) : null,
     activity(job),
     total ? countOf(scored, total) : null,
     compare,
@@ -1058,7 +1064,7 @@ function packageView(p, job) {
     h("div", { class: "note" }, h("b", {}, `Second-scorer package for ${p.package.scorer}`),
       h("span", {}, "Score every image on your own, without asking how anyone else scored it. When you have finished, "
         + "zip this whole folder and send it back to the person who gave it to you. Do not rename or change its files.")),
-    p.config_error ? h("div", { class: "banner" }, "config.json needs a fix:\n" + p.config_error) : null,
+    p.config_error ? topNote("config.json needs a fix:\n" + p.config_error) : null,
     activity(job),
     p.coded ? countOf(p.scored, p.coded) : null,
     h("ol", { class: "steps" },
@@ -1142,7 +1148,7 @@ function formSection(info) {
     h("button", { class: "ghost icon sm", title: "Remove", "aria-label": `Remove ${what}`, disabled: arr.length <= min,
       onclick: async () => {
         const q = confirm?.(j);
-        if (q && !(await ask(q.title, q.body, [{ value: true, label: "Remove" }]))) return;
+        if (q && !(await ask(q.title, q.body, [{ value: true, label: "Remove", plain: true }]))) return;
         arr.splice(j, 1);
         if (arr === m.neurons) m.neurons_from?.splice(j, 1);
         removedRow = true;
@@ -1589,9 +1595,8 @@ function formSection(info) {
       h("span", {}, `${info.locked} They were recorded in log.md and are what unblinding checks. To change them, start a new blind set`
         + (info.can_unlock ? ", or " : "."),
         info.can_unlock ? h("button", { class: "linkish", "data-k": "sfUnlock", onclick: unlock }, "change them anyway") : null)) : null,
-    info.locked && !off ? h("div", { class: "banner" }, "Unlocked for this save. Reason: " + reason
-      + " Saving writes the change and the reason to log.md; a change beyond wording stops the planned tests.") : null,
-    info.readonly && !info.locked ? h("div", { class: "banner" }, `These criteria use a setting the builder cannot show (${info.readonly}). `
+    info.locked && !off ? topNote(`Unlocked for this save (reason: \u201c${reason}\u201d). Saving writes the change and the reason to log.md; a change beyond wording stops the planned tests.`) : null,
+    info.readonly && !info.locked ? topNote(`These criteria use a setting the builder cannot show (${info.readonly}). `
       + "They are shown read-only here; change them in config.json.") : null].filter(Boolean));
   drawBanner();
   root.replaceChildren(banner, h("div", { class: "sf-cols" }, edit, prev));

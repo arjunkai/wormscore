@@ -655,8 +655,8 @@ def scan_change_lines(project, changes):
     from .flatfield import lock_reason
     steps = {
         "rebuild": "Rebuild, keeping the current codes, to use it.",
-        "slides": "Choose the slide images again to use it (Flat-field correction, Sessions..., Start again).",
-        "day": "Choose the slide images again to use it (Flat-field correction, Sessions..., Start again). "
+        "slides": "Choose the slide images again to use it (Flat-field correction, Sessions, Start again).",
+        "day": "Choose the slide images again to use it (Flat-field correction, Sessions, Start again). "
                "A rebuild alone uses it with the nearest day's slide images.",
         "zone": "Scan again on the computer that scanned before, or choose the slide images again. "
                 "Do not rebuild before that.",

@@ -31,7 +31,7 @@ press Enter; Escape closes it.
 ## Before you start
 
 **Check the reading of one file first** (two minutes, once per microscope). Click **Check the
-reading...** under Scan data (shown until the blind set is built) and choose one microscope file
+reading** under Scan data (shown until the blind set is built) and choose one microscope file
 (`wormscore check-reading <file>`; `--series N` for another image of the file, `--project <folder>` to
 use a project's markers instead of a GFP reporter; in the app the open project's markers are used).
 It lists, for one image, what Scan data would record: objective, pixel size, z-step, planes, bit depth,
@@ -45,13 +45,14 @@ button copies it).
 `wormscore copy D:\from\drive C:\data\my_copy` copies every file, checks each one by SHA-256 and makes
 the copies read-only.
 
-**Make a project.** **New project...** opens **Project settings**
+**Make a project.** **New project** opens **Project settings**
 (`wormscore init C:\projects\my_project`, then edit `config.json`).
 
 - Choose each folder of images. Images do not need converting: wormscore reads the microscope files
   as they are.
-- Write the genotype rules: a pattern such as `*ctrl*` and the genotype it means. The page counts how
-  the rules sort the scanned images, so a typo shows before you build anything. A rule that matches no image, or
+- Write the genotype rules: a pattern such as `*ctrl*` and the genotype it means. Beside them the page counts what
+  the rules make of the images, so a typo shows before you build anything: at first by the files' names, and after Scan data
+  image by image (one file can hold several). A rule that matches no image, or
   images that match no rule, are also named under Scan data and before the blind set is built. `*` stands for any
   text. A transgene's name can be typed as it is, with its square brackets; `[12]` or `[a-c]` stands for one of those.
 - Leave images out by pattern if you need to.
@@ -78,7 +79,7 @@ the reason and left out. It never stops the scan or the build.
 
 ### 2. Set scoring criteria
 
-**Set criteria...** opens the criteria: what the scorer answers for each image (see
+**Set criteria** opens the criteria: what the scorer answers for each image (see
 [Scoring criteria](#scoring-criteria)). Pressing Save records them in `log.md`, even if you keep the
 defaults. They lock at the first score.
 
@@ -101,12 +102,12 @@ you have not saved them. Excluded images and the reasons are in `outputs/exclude
 **Leaving images out by name.** For example a plate with the wrong reporter: add
 `"exclude": [{"match": "*pattern*", "reason": "why"}]` to that source.
 
-**Images taken after scoring started.** Scan data again, then click **Add or rebuild...** on the
+**Images taken after scoring started.** Scan data again, then click **Add or rebuild** on the
 Build step and choose **Add new images** (`wormscore prepare my_project --add-new-images`). Existing codes stay the same and new images get
 codes after the last one.
 
 **After scoring has started,** the folders and rules that built the blind set are locked. You can
-still add a folder for new images. **Change anyway...** unlocks them with a reason, which is written
+still add a folder for new images. **Change anyway** unlocks them with a reason, which is written
 to `log.md`:
 
 - A moved or renamed folder is followed by the coded images.
@@ -124,7 +125,7 @@ to `log.md`:
 
 For each coded image:
 
-1. Answer any yellow questions. They ask you to confirm something about the image.
+1. If there is a note at the top, read it and tick it, or answer what it asks.
 2. Give each neuron its call and answer the other questions.
 3. Click **Save score**.
 4. Optional: outline each cell body and click **Save outlines**. The quickest way is **Click a cell**: click once on a cell and
@@ -133,6 +134,10 @@ For each coded image:
    empty background, and two touching cells can share one, so check it against the image first.
 
 <img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/scoring.png" alt="The scoring page: a coded image of a worm head with the questions for each cell on the right" width="820">
+
+**From image to image.** The line at the top names the image that is open and how many are scored. The arrows beside it go to
+the image before and after; the line itself opens all images, a box for each: full once it is scored, half full once it was begun, with
+a ring if it was changed and not saved or has something new to confirm.
 
 **Keyboard.** Every question is a row of buttons. Tab to a question and press the number of the answer
 (1 for the first); the focus moves to the next question. The numbers show on the question that has the
@@ -145,7 +150,7 @@ page asks before leaving an image whose answers could not be stored.
 After a crash or a restart, open the image again and click Save. If the criteria change while the scoring window is open, it loads the
 new ones and asks whether to keep what you had not saved.
 
-**Interim totals...** on the Score step shows your answers so far, pooled over all images: images
+**Interim totals**, beside the number of images scored, shows your answers so far, pooled over all images: images
 scored and not usable (and why), the calls, the share of animals with a defect call, confidence, time
 per image and time left. It also compares the first and second half of the images you scored. Codes
 are in random order, so a large difference suggests the criteria are being applied differently over
@@ -159,12 +164,12 @@ Methods draft says how many were taken.
 
 Only when scoring is finished. Reveals the genotypes and writes the results tables and a draft Methods
 paragraph (see [Results](#results)). The confirmation says how many images are scored and that
-unscored ones are left out. Afterwards a **Results** card at the top of the project shows the
+unscored ones are left out. Afterwards the project's page shows how often each call was given, a Methods draft to copy, the
 penetrance per genotype and the planned Fisher tests, with **Open results**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/guide-results-dark.png">
-  <img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/guide-results.png" alt="The Results card after unblinding: affected animals per genotype and the Fisher test" width="820">
+  <img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/guide-results.png" alt="The results on the project's page: the penetrance of each genotype with its interval, how often each call was given, and the Methods draft" width="820">
 </picture>
 
 A score saved or changed after the first unblinding is no longer blind. The summary, `merged.csv` and
@@ -225,7 +230,7 @@ page; **Download CSV** gives the same table for a spreadsheet.
 
 `wormscore open my_image.czi`
 
-**Open image...**, in the list on the left under New project, shows one microscope file in the same
+**Open image**, in the menu on the left under Open project, shows one microscope file in the same
 viewer without making a project: planes, 3D, the display ranges, suggested cells, measuring an outline,
 and All fields in the file. Each image in the file (each series of a `.lif`, say) is a line on the left.
 Nothing is saved.
@@ -241,13 +246,13 @@ Nothing is saved.
 
 ## Scoring criteria
 
-**Set criteria...** on step 2 (later **Edit criteria...**, and **View criteria** once they are
+**Set criteria** on step 2 (later **Edit criteria**, and **View criteria** once they are
 locked) opens the criteria on their own page, with a live preview of the score panel. Project settings
 has the project name and image folders. Older versions and `log.md` call the criteria the score form.
 
 ### Templates
 
-**Start from a template...** offers:
+**Start from a template** offers:
 
 | Template | What the scorer answers |
 |---|---|
@@ -327,10 +332,10 @@ with Fisher's exact test.
 
 ### Sharing criteria between projects and labs
 
-**Export criteria...** saves the criteria, with their definitions and reference images, as one
+**Export criteria** saves the criteria, with their definitions and reference images, as one
 `.wormscore-criteria.json` file with a name, an optional version and an optional citation.
 
-**Import criteria...** in another project reads the file. Nothing is saved until you press Save. It
+**Import criteria** in another project reads the file. Nothing is saved until you press Save. It
 says so if the file was changed after it was exported or has no checksum.
 
 `log.md` records a SHA-256 checksum of the criteria in use, the same in every project for the same
@@ -342,9 +347,9 @@ published or adapted; for criteria made in the project it reads as it always did
 They also lock once a second-scorer package exists, so the questions cannot change while you score.
 Every save is written to `log.md`.
 
-If you must change them afterwards, **change them anyway...** on the locked criteria asks for a
+If you must change them afterwards, **change them anyway** on the locked criteria asks for a
 reason and writes the change and the reason to `log.md`. Unblinding lists each change with its reason
-in the summary and the Methods draft. **change them anyway...** is not offered once a second-scorer
+in the summary and the Methods draft. **change them anyway** is not offered once a second-scorer
 package exists.
 
 - **Fixing wording** (question text, rules, an answer's definition or reference image) keeps the
@@ -379,7 +384,7 @@ Set under **Markers** in **Project settings**, or in `config.json`.
   `"identity": [{"preset": "mCherry"}, {"preset": "BFP"}]`. The first one finds the cells.
 
 Markers are found at Scan data, so after a change run Scan data again and rebuild. Once scoring has
-started they are locked. **Change anyway...** records the change and your reason in `log.md`; it is
+started they are locked. **Change anyway** records the change and your reason in `log.md`; it is
 not offered while a second-scorer package exists. See [METHODS.md](METHODS.md), sections 2 and 6.
 
 ## Results
@@ -395,8 +400,8 @@ Unblinding writes to `outputs/unblinded/`:
 | `fisher_tests.csv` | Fisher's exact tests within each microscope, Bonferroni-corrected |
 | `methods_text.md` | a draft Methods paragraph on blinding, measurement and statistics |
 
-The Results card says when scores, outlines, genotypes or settings changed after the results were made: click
-**Unblind again...** to make them again. Close the results files in Excel first; Unblind changes nothing while
+The project's page says when scores, outlines, genotypes or settings changed after the results were made: click
+**Unblind again** to make them again. Close the results files in Excel first; Unblind changes nothing while
 one is open, and names it.
 
 To test against a control, choose it under **Analysis** in Project settings (**Compare each genotype
@@ -437,7 +442,7 @@ All optional and off unless set. The outcomes come from the scoring criteria; th
 - **Labelled sources** stay in `config.json`.
 
 **These settings are the analysis plan.** They are recorded before scoring and locked once scoring
-starts. **Change anyway...** on the locked card asks for a reason. The tests then run on the new
+starts. **Change anyway** beside the lock asks for a reason. The tests then run on the new
 settings and are marked as not set before scoring, and the summary and the Methods draft call them
 exploratory and give the reason. Clearing settings counts as changing them: deleting the plan from
 `config.json` by hand runs no planned test, the same as any other hand edit. See
@@ -448,7 +453,7 @@ change only before scoring (see [Hidden repeats](#hidden-repeats)).
 
 ## Optional features
 
-Each has its own card on the project's home page.
+Each has its own line under the five steps on the project's page.
 
 ### Hidden repeats
 
@@ -466,7 +471,7 @@ codes, which is possible only before scoring; after that it stays as it is.
 
 Inter-rater reliability: agreement between two people.
 
-1. After building the blind set, click **Make a package...** in the **Second scorer** card on the
+1. After building the blind set, click **Make a package** beside **Second scorer** on the
    home page (`wormscore export-scorer my_project D:\for_sam --scorer "Sam K" --percent 30`). Choose a name and
    a share of each genotype's images: 1 to 100%, at least one image per genotype, picked at random.
 2. Zip the package folder and send it. It holds those coded images in a new random order (plus their
@@ -474,7 +479,7 @@ Inter-rater reliability: agreement between two people.
    key, no file names, no analysis plan and no checksum list.
 3. The second scorer opens the folder in wormscore, which then shows only **Score**, and sends the
    folder back when finished.
-4. **Import scores...** (`wormscore import-scorer my_project D:\from_sam`) checks that it is the
+4. **Import scores** (`wormscore import-scorer my_project D:\from_sam`) checks that it is the
    package made from this project, with the same images and scoring criteria, and stores the answers
    in `scorers/`. A package from another project is refused. Importing the same package again
    replaces the answers imported before; when any differ, wormscore says how many, and `log.md`
@@ -491,7 +496,7 @@ your answers.
 Training against an answer key. Before scoring for real, a new scorer can practise on images someone
 has already scored.
 
-1. In a finished (unblinded) project, click **Make a practice set...** in the **Practice set** card
+1. In a finished (unblinded) project, click **Make a practice set** beside **Practice set**
    (`wormscore make-practice my_project D:\practice --n 20`). It copies that many coded images, taken
    in turn from each genotype, with your saved answers as the answer key. Only images you marked sure
    are used, unless you untick that or add `--any-confidence`. The set has no genotypes, file names
@@ -499,7 +504,7 @@ has already scored.
 2. The new scorer opens the folder in wormscore and scores every image. The set then shows the
    agreement with the key for each answer (percent agreement and kappa, weighted as above) and lists each image
    where the answers differ, with both answers.
-3. In their own project, before scoring, they click **Add a practice result...**
+3. In their own project, before scoring, they click **Add a practice result**
    (`wormscore add-practice my_project D:\practice`). It checks the set, computes the agreement again
    from its files and writes it to `log.md` with the key's SHA-256 (the same value is in the log of
    the project the set was made from). The Methods draft says the scorer practised.
@@ -511,14 +516,14 @@ cell at the edge of the field is not judged dimmer than one in the middle.
 
 1. In each imaging session, image a uniform fluorescent slide at the project's settings and, if you
    can, one or more dark images with the light off (their median is used).
-2. Choose the folder on the **Flat-field correction** card.
+2. Choose the folder beside **Flat-field correction** on the project's page.
 3. Build. The correction is applied before anything is shown or measured. A blind set already built
    is rebuilt with the same codes.
 
 It is recorded in `log.md` and the Methods draft.
 
 - **A day without slide images** uses the nearest day's, with a warning. The build never stops for it.
-- **Slide images for later days** can be added at any time with **Sessions... > Add slide images...**,
+- **Slide images for later days** can be added at any time with **Sessions > Add slide images**,
   also after scoring began. Images already coded do not change: once scoring has begun, added slide
   images are used only for images you add later, and a rebuild keeps every coded image as it was
   scored.
@@ -530,7 +535,7 @@ channel.
 
 1. Image animals that carry one marker only, at the project's settings. The result is the median over
    the images, with the range.
-2. Choose their folder on the **Bleed-through check** card.
+2. Choose their folder beside **Bleed-through check** on the project's page.
 
 wormscore reports the bleed-through as a percentage and records it in `log.md` and the Methods draft. Measured after Unblind, it
 goes into the draft when you click Unblind again.
@@ -548,7 +553,7 @@ After unblinding, for images that also recorded a channel the project does not u
 should carry no label: the app cannot tell, so the Methods draft asks you to confirm it. Gut granules
 glow in every channel; the reporter does not.
 
-**Check outlines** on the card measures each outline in the unlabelled channel and flags those that
+**Check outlines** measures each outline in the unlabelled channel and flags those that
 are bright there too. The flags are listed by genotype in `outputs/unblinded/autofluorescence.csv`,
 `log.md` and the Methods draft. **Browse images** then marks flagged codes and names their outlines.
 Flags never change a call.
@@ -583,8 +588,8 @@ version it used. What changed in each version is in the [changelog](../CHANGELOG
 ### The downloaded app (Windows and Mac)
 
 The app checks for a new version when it starts. If there is one, a window shows what is new, with
-**Update and restart**, **Not now** and **Skip this version**. Turn the check off in Settings (the
-gear at the top).
+**Update and restart**, **Not now** and **Skip this version**. Turn the check off in Preferences (at
+the bottom of the menu).
 
 Update does four things:
 
@@ -593,7 +598,7 @@ Update does four things:
 3. runs the new copy once to confirm its version;
 4. swaps it in after the app closes.
 
-**Going back.** The previous version is kept: **Settings > Go back to ...** swaps it back. Between
+**Going back.** The previous version is kept: **Preferences > Go back to ** swaps it back. Between
 Build and Unblind it warns as an update does (the Methods would cite two versions) and asks you to
 confirm; `wormscore update --rollback` then needs `--anyway`.
 
@@ -619,7 +624,7 @@ back. A copy installed with pip is told to run `pip install -U wormscore` instea
 
 ## The demo
 
-In the app: **Try a demo...**, then the steps in order (Scan data, Set scoring criteria, Build blind
+In the app: **Try a demo**, then the steps in order (Scan data, Set scoring criteria, Build blind
 set, Score, Unblind). From the command line:
 
 ```

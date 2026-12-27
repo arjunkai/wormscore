@@ -203,8 +203,8 @@ input[type="checkbox"]:checked { border-color: #dedede; background-color: #deded
 .said { flex: 1 1 0; min-width: 90px; color: var(--muted); line-height: 16px; }
 .said > span { display: block; }
 .said > span:empty { display: none; }
-/* an image that is being scored for the first time: "3 answers to go" says it all */
-.said > .quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* an image that is being scored for the first time: "3 answers to go" says it all, and "Unsaved changes" is only read out (.sr) */
+.said > .sr { display: inline; }
 .actions:has(.long) .said, .actions.warned .said { flex-basis: 100%; }      /* a longer message has a row of its own above the buttons */
 .actions:has(.long) button:first-of-type, .actions.warned button:first-of-type { margin-left: auto; }
 #saveMsg.err, #roiMsg.err { color: var(--text); font-weight: 500; }
@@ -233,7 +233,7 @@ input[type="checkbox"]:checked { border-color: #dedede; background-color: #deded
 #labelSeg .l1 { --c: var(--l1); } #labelSeg .l2 { --c: var(--l2); } #labelSeg .l3 { --c: var(--l3); } #labelSeg .l4 { --c: var(--l4); } #labelSeg .lbg { --c: var(--lbg); }
 .row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
 .row > span { flex: 0 0 58px; line-height: 30px; color: var(--muted); }
-#sugHelp { display: inline-flex; vertical-align: middle; }
+#sugHelp { display: inline-flex; vertical-align: top; }
 #sugList, #roiList { margin-top: 12px; }
 .item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .item .sw { width: 9px; height: 9px; border-radius: 50%; flex: none; }
@@ -287,6 +287,7 @@ body.browse .code { font-size: var(--text-lg); line-height: 20px; white-space: n
 .b-link:hover, a.b-report:hover { text-decoration-color: currentColor; }
 .b-links { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
 a.b-report { margin-right: auto; color: var(--muted); }
+.b-links > :first-child:not(.b-report) { margin-left: auto; }
 .new-tab { flex: none; color: var(--faint); }
 .b-head { font-size: var(--text-md); font-weight: 600; margin: 16px 0 8px; }
 .m-wrap { overflow-x: auto; margin: 12px 0; }
@@ -324,7 +325,7 @@ a.b-report { margin-right: auto; color: var(--muted); }
   .p-top, .tabs, .scroll, .actions { padding-inline: 12px; }
   .seg button { padding: 0 6px; } .toolbar { padding-inline: 6px; } .toolbar .chk { padding: 0 8px; }
   .wide-only { display: none; }
-  .said { flex-basis: 100%; } .said:not(:has(span:not(:empty):not(.quiet))) { display: none; } .actions button { flex: 1; }
+  .said { flex-basis: 100%; } .said:not(:has(span:not(:empty):not(.sr))) { display: none; } .actions button { flex: 1; }
 }
 /* narrow and tall, as a phone or half a screen: the answers go under the image */
 @media (max-width: 800px) and (min-height: 601px) {

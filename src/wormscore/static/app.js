@@ -258,7 +258,7 @@ function formValues() {
 // Not in projects with an identity channel, where 1, 2 and 3 switch the channel (since 1.0.0).
 function answerByKey(radio, k) {
   const f = $("#scoreForm");
-  const group = [...f.querySelectorAll(`input[type=radio][name="${CSS.escape(radio.name)}"]`)];
+  const group = [...f.querySelectorAll(`input[type=radio][name="${CSS.escape(radio.name)}"]:not(.none)`)];       // .none: no side said
   const pick = group[k - 1];
   if (!pick) return false;
   if (!pick.checked) {
@@ -437,8 +437,9 @@ const nextImage = () => step(1);
 $("#nextBtn").onclick = $("#aheadBtn").onclick = nextImage;
 $("#prevBtn").onclick = () => step(-1);
 
-// All images, opened from the line that names this one. In Browse the list always stands beside the image.
-function showList(on) {
+// All images, opened from the line that names this one. In Browse the list always stands beside the image. picked: an image was
+// chosen in it, so the keyboard goes to that image's first question (focusFirstQuestion) instead of back to the line.
+function showList(on, picked = false) {
   if (browsing()) return;
   const nav = $("#list"), btn = $("#allBtn"), had = nav.contains(document.activeElement);
   nav.classList.toggle("hidden", !on);
@@ -448,7 +449,7 @@ function showList(on) {
     // three full rows above the open image, so the list starts with a whole row
     if (all) all.scrollTop = Math.max(0, cur.offsetTop - all.offsetTop - 3 * 33);
     cur?.focus({ preventScroll: true });
-  } else if (had) btn.focus();
+  } else if (had) picked ? document.activeElement.blur() : btn.focus();
 }
 $("#allBtn").onclick = () => showList($("#list").classList.contains("hidden"));
 // Ten boxes to a row: the arrow keys go from box to box, not through the planes.
@@ -682,7 +683,7 @@ function renderList() {
     // the code's whole name is in the box; the eye gets its number
     const [, head, num] = /^(\D*0*)(.*)$/.exec(w.code);
     return h("button", { type: "button", class: `im ${at(w)}${w.code === st.code ? " cur" : ""}`, "aria-current": w.code === st.code ? "true" : null,
-      "aria-label": `${w.code}, ${said}`, title: `${w.code}, ${said}`, onclick: () => { showList(false); openWorm(w.code); } },
+      "aria-label": `${w.code}, ${said}`, title: `${w.code}, ${said}`, onclick: () => { showList(false, true); openWorm(w.code); } },
       h("small", {}, head), num);
   };
   const key = [["done", "scored", true], ["", "to score", true], ["begun", "started", st.worms.some(w => at(w) === "begun")],
@@ -694,7 +695,7 @@ function renderList() {
       marked ? `Cells are outlined on ${marked}.` : ""].filter(Boolean).join(" ")) : "");
   if (old) nums.scrollTop = top;
   $("#allBtn").disabled = !st.worms.length;
-  $("#progText").replaceChildren(`${n} of ${st.worms.length}`, h("span", { class: "wide-only" }, " scored"), changed ? ` \u00b7 ${changed} not saved` : "");
+  $("#progText").replaceChildren(`${n} of ${st.worms.length}`, changed ? ` \u00b7 ${changed} not saved` : h("span", { class: "wide-only" }, " scored"));
 }
 
 // Asks before unsaved outlines are left behind, in the app's own dialog. Stay has the focus, so one
@@ -1332,7 +1333,7 @@ function showMessage(msg, text, err) {
   const warn = err === "warn";
   msg.textContent = warn ? "" : text;
   // a longer message gets a row of its own above the buttons
-  msg.className = `${warn ? "warn" : err ? "err" : ""}${warn || text.length > 32 ? " long" : ""}${text === "Unsaved changes" && msg.id === "saveMsg" && !st.score ? " quiet" : ""}`.trim();
+  msg.className = `${warn ? "warn" : err ? "err" : ""}${warn || text.length > 32 ? " long" : ""}${text === "Unsaved changes" && msg.id === "saveMsg" && !st.score ? " sr" : ""}`.trim();
   msg.closest(".actions").classList.toggle("warned", warn);
   syncNext();
   if (!warn) return;

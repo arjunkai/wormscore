@@ -17,8 +17,8 @@ from wormscore.files import read_csv
 
 STEPS = {
     "rebuild": "Rebuild, keeping the current codes, to use it.",
-    "slides": "Choose the slide images again to use it (Flat-field correction, Sessions..., Start again).",
-    "day": "Choose the slide images again to use it (Flat-field correction, Sessions..., Start again). "
+    "slides": "Choose the slide images again to use it (Flat-field correction, Sessions, Start again).",
+    "day": "Choose the slide images again to use it (Flat-field correction, Sessions, Start again). "
            "A rebuild alone uses it with the nearest day's slide images.",
     "zone": "Scan again on the computer that scanned before, or choose the slide images again. Do not rebuild before that.",
 }
@@ -42,7 +42,7 @@ def test_every_line_is_shown_with_its_own_step(tmp_path, monkeypatch):
     assert out == [sentence(x, k) for x, k in pairs]
     assert out[0] == "2 coded images move from settings group A to B. Rebuild, keeping the current codes, to use it."
     assert out[2] == ("The flat-field zoom of 4 coded images is now the scan zoom. Choose the slide images again to "
-                      "use it (Flat-field correction, Sessions..., Start again).")
+                      "use it (Flat-field correction, Sessions, Start again).")
     for text, (_, kind) in zip(out, pairs):
         assert ";" not in text and "(and" not in text
         assert ("Rebuild, keeping" in text) == (kind == "rebuild")

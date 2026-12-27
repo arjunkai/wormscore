@@ -46,7 +46,7 @@ def test_a_renamed_call_is_said_before_after_and_on_the_results_card(opened):
     finish(page, desk.project)
     said = card(page).inner_text()
     assert "3 animals were scored with a call the criteria no longer have (missing), so their genotypes have no percentage." in said
-    assert "not counted" in said and "100%" not in said and "0/3" in said           # the controls keep theirs
+    assert "not counted" in said and "100%\t" not in said and "0 of 3" in said           # the controls keep theirs
     looks_right(page, "results with a call that was renamed")
     # one animal reads as one
     page.evaluate("""() => { const r = st.data.project.results.penetrance; r[1].left = 1; document.body.append(resultsCard(st.data.project)); }""")
@@ -64,12 +64,14 @@ def test_each_line_of_the_results_says_which_definition_of_affected_it_is(opened
     page.wait_for_selector(".steps")
     score_as_seen(desk.project, n2_call=("dim", "normal"))
     finish(page, desk.project)
-    lines = card(page).locator("tbody tr").all_inner_texts()
-    assert [x.split("\t")[:3] for x in lines] == [["First", "control", "3/3"], ["First", "mutant", "3/3"], ["Second", "control", "0/3"], ["Second", "mutant", "3/3"]]
+    lines = card(page).locator(".r-table tbody tr").all_inner_texts()
+    lines = [[c.strip() for c in x.split("\t")] for x in lines]
+    assert [[*x[0].split("\n"), x[-1]] for x in lines] == [["control", "First definition", "3 of 3"], ["mutant", "First definition", "3 of 3"],
+                                                           ["control", "Second definition", "0 of 3"], ["mutant", "Second definition", "3 of 3"]]
     said = card(page).inner_text()
-    assert "Definition" in card(page).locator("thead").inner_text() and "The second definition of affected is the one under Analysis in Project settings." in said
-    assert card(page).locator(".r-tests li").all_inner_texts() == ["First definition: control 3/3 vs mutant 3/3: Fisher's exact p = 1",
-                                                                   "Second definition: control 0/3 vs mutant 3/3: Fisher's exact p = 0.1"]
+    assert "The second definition of affected is the one under Analysis in Project settings." in said
+    assert [" ".join(x.split()) for x in card(page).locator(".r-tests li").all_inner_texts()] == [
+        "control vs mutant First definition, Fisher's exact test p = 1", "control vs mutant Second definition, Fisher's exact test p = 0.1"]
     looks_right(page, "results with two definitions of affected")
     # an animal with a call that was renamed is one animal, however many definitions it stands under
     said = shown_with(page, penetrance=[{**x, "left": 1, "which": "gone 1"} for x in page.evaluate("st.data.project.results.penetrance")])
@@ -171,7 +173,7 @@ def test_a_renamed_genotype_keeps_its_planned_test(opened):
     toast(page, "Saved. The analysis plan now says wild type where it said control.")
     finish(page, desk.project)
     said = card(page).inner_text()
-    assert "wild type 0/3" in said and "mutant 3/3" in said and "p = 0.1" in said and "exploratory" not in said
+    assert "wild type vs mutant" in said and "0 of 3 affected" in said and "3 of 3 affected" in said and "p = 0.1" in said and "(exploratory)" not in said
     looks_right(page, "results after a genotype was renamed")
 
 
@@ -181,10 +183,10 @@ def test_project_settings_tell_no_count_by_genotype_while_blind(opened):
     desk, page = opened
     page.evaluate("openProjectSettings()")
     page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('scanned images')")
-    assert page.locator(".ps .pv").inner_text() == "6 scanned images. How the rules sort them is hidden while you score blind."
+    assert " ".join(page.locator(".ps .pv").inner_text().split()) == "What the rules make of the images 6 scanned images. How the rules sort them is hidden while you score blind."
     page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 1']").fill("*ctrl*")
     page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('check the spelling')")
-    assert page.locator(".ps .pv").inner_text().endswith("hidden while you score blind. Some images match no rule, or a rule matches no image: check the spelling.")
+    assert " ".join(page.locator(".ps .pv").inner_text().split()).endswith("hidden while you score blind. Some images match no rule, or a rule matches no image: check the spelling.")
     looks_right(page, "project settings while blind")
     page.locator(".ps-foot .btn").first.click()
     press(page, "Discard changes")

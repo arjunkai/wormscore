@@ -2,6 +2,8 @@
 answered by the test, a page whose state and answers a test can set, and a check of how a screen looks."""
 import copy
 import json
+import os
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -76,6 +78,15 @@ LOOK = r"""
 """
 
 
+# a folder: every screen the tests look at is photographed too, so that somebody can look through all of them
+SHOTS = os.environ.get("WORMSCORE_SHOTS")
+
+
+def photograph(page, where, theme, width):
+    name = re.sub(r"[^A-Za-z0-9]+", "-", os.environ.get("PYTEST_CURRENT_TEST", "").split("::")[-1].split(" ")[0].split("[")[0])[5:45]
+    page.screenshot(path=os.path.join(SHOTS, f"{name}--{re.sub(r'[^A-Za-z0-9]+', '-', where)[:44]}--{theme or 'dark'}-{width}.png"))
+
+
 def looks_right(page, where="", themes=("dark", "light"), widths=()):
     """Fails with a list when something on the screen is cut off, too pale, unnamed, overlapping or too wide."""
     page.wait_for_timeout(180)          # a message or a window that is still fading in
@@ -89,6 +100,8 @@ def looks_right(page, where="", themes=("dark", "light"), widths=()):
             if was:
                 page.evaluate("t => { document.documentElement.dataset.theme = t; }", t)
             wrong += [f"[{where} {t} {w}] {x}" for x in page.evaluate(LOOK)]
+            if SHOTS:
+                photograph(page, where, t, w)
     if was:
         page.evaluate("t => { document.documentElement.dataset.theme = t; }", was)
     page.set_viewport_size(size)

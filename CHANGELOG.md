@@ -195,8 +195,24 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
 - **Locked criteria** have one button, Close. Save said "Saved." with nothing to save. Unlocked and not changed, Cancel no longer says
   that you changed them; the same for folders, markers and analysis settings.
 - **Browse images:** the images in the list stand further apart, and long file names break between their parts.
-- A suggested spot you used is drawn once, under its neuron's name. No text is smaller than 13 px. The first screen says what
-  wormscore does.
+- A suggested spot you used is drawn once, under its neuron's name. The first screen says what wormscore does.
+
+### A new look
+
+The pages look different. Files, numbers and saved scores are the same, and so is how an image is drawn.
+
+- **Scoring:** the image has the whole height of the window, with its controls in one line under it. One line above the answers names
+  the image and says how many are scored. It opens a box for each image: full when scored, half full when begun. With 200 images it shows
+  six rows and starts where you are. The scoring rules and the keys open from the same place.
+- **Answers are buttons,** in rows, with the question beside them. Pressing one again takes it back. The side of a neuron is asked the same
+  way, and is saved as "unknown" while neither is pressed, as before. The line beside Save says how many answers are missing.
+- **The project's page** is five rows, each with one button. What is optional stands below them. When a project is finished its steps are one
+  line, and the page shows the results: the penetrance with its interval, how often each call was given, and the Methods draft to copy.
+  These are the numbers of the files in `outputs/unblinded`.
+- **Project settings** count how many images each genotype rule catches while you type, also before the first scan. While a project is
+  scored blind they still give no number by genotype.
+- **A note to read before saving** has one sign, in the note. The list of images no longer repeats it.
+- "Settings" at the bottom left is now "Preferences".
 
 ## 1.30.1
 

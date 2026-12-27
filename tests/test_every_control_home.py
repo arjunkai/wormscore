@@ -26,7 +26,7 @@ def open_home(chromium, desk, project=True):  # noqa: F811
     page = chromium.new_page(viewport=SIZE)
     page.goto(desk.url)
     page.wait_for_function("typeof st === 'object' && st.data")
-    page.wait_for_selector(".steps, .welcome, .note")
+    page.wait_for_selector(".steps:visible, .welcome:visible, .note:visible, .five:visible")          # a finished study has its steps in one line
     return page
 
 
@@ -82,7 +82,7 @@ def test_the_first_screen_and_the_project_list(bare, tmp_path, monkeypatch):
     assert page.evaluate("document.activeElement.id") == "psName" and (empty / "config.json").is_file()
     page.get_by_role("button", name="Cancel").last.click()
     page.wait_for_selector(".steps")
-    assert "First tell wormscore where your images are" in step(page, 1).inner_text()
+    assert "First say where your images are" in step(page, 1).inner_text()
     looks_right(page, "a new project")
     page.locator("[data-k=folders]").click()
     page.wait_for_function("document.activeElement.id === 'srcPath0'")
@@ -245,7 +245,7 @@ def test_every_update_window(opened):
     put(result={"ok": False, "message": "The new version did not start."})
     assert "The new version did not start." in box.inner_text()
     put(result={"ok": True}, previous="1.28.0")
-    toast(page, "Settings can go back to 1.28.0")
+    toast(page, "Preferences can go back to 1.28.0")
     put(**new_version(phase="restarting"))
     assert "Restarting wormscore" in box.inner_text()
 
@@ -501,11 +501,11 @@ def test_every_card_after_unblind(opened):
     page.locator("[data-k=pr-make]").click()
     page.locator("#prN").fill("0")
     page.locator("#prSure").uncheck()
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     assert "Choose 1 to 500 images." in dialog(page).inner_text()
     looks_right(page, "make a practice set")
     page.locator("#prN").fill("5")
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     page.wait_for_timeout(150)
     assert fake.last("practice") == {"action": "make", "n": 5, "sure_only": False}
     page.locator("[data-k=pr-make]").click()
@@ -521,7 +521,7 @@ def test_every_card_between_build_and_unblind(opened):
     page.locator("[data-k=pr-add]").click()
     looks_right(page, "add a practice result")
     fake.answers["practice"] = {"ok": True, "result": {"total": 20}}
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     toast(page, "Practice result recorded (20 images).")
     fake.show(practice={"sets_made": 0, "results": [
         {"total": 20, "source": "Old worms", "measure": "neuron call", "percent": 90, "kappa": 0.8, "practised": "2026-12-01", "same_criteria": False},
@@ -529,7 +529,7 @@ def test_every_card_between_build_and_unblind(opened):
     assert "90% agreement on neuron calls, kappa 0.8 · 2026-12-01" in text() and "Other criteria" in text()
     # second scorer
     page.locator("[data-k=pk-make]").click()
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     assert "Give the second scorer a short name" in dialog(page).inner_text()
     page.locator("#pkPct").fill("50")
     assert "50% · about 3 images" in dialog(page).inner_text()
@@ -553,7 +553,7 @@ def test_every_card_between_build_and_unblind(opened):
     press(page, "Cancel")
     page.locator("[data-k=pk-import]").click()
     looks_right(page, "import scores")
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     page.wait_for_timeout(150)
     assert fake.last("second-scorer") == {"action": "import"}
     # bleed-through
@@ -584,12 +584,12 @@ def test_the_flat_field_card(opened):
     page.locator("[data-k=ff-set]").click()
     page.locator("#ffAcross").uncheck()
     page.locator("#ffBetween").uncheck()
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     assert "Choose at least one thing to correct." in dialog(page).inner_text()
     looks_right(page, "flat-field")
     page.locator("#ffAcross").check()
     page.locator("#ffDark").check()
-    press(page, "Choose folder...")
+    press(page, "Choose folder")
     assert sent() == {"action": "set", "across_field": True, "between_sessions": False, "dark": True}
     page.locator("[data-k=ff-set]").click()
     press(page, "Cancel")

@@ -116,8 +116,8 @@ def test_the_scoring_server_has_neither_page(fresh_project, served):
         line for line in server_py.splitlines() if line.lstrip().startswith(("from", "import")))), \
         "server.py must not import the report or metadata pages"
     # nothing new among the files the scoring server hands out: the pages carry their own styles and script
-    assert set(STATIC_FILES) == {"app.js", "form.js", "terms.js", "style.css", "icon.svg", "icon-192.png",
-                                 "icon-512.png", "manifest.webmanifest"}
+    assert set(STATIC_FILES) == {"app.js", "form.js", "terms.js", "style.css", "form.css", "geist.woff2", "icon.svg",
+                                 "icon-192.png", "icon-512.png", "manifest.webmanifest"}
 
 
 def test_a_second_scorers_package_never_opens_browse_or_the_report(fresh_project, tmp_path):

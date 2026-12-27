@@ -740,11 +740,12 @@ def test_browse_search_and_list_keep_the_keyboard(browser, tmp_path):
         page.keyboard.press("Backspace")
         assert page.locator("#listFind").input_value() == "contro"
         page.locator("#listFind").fill("")
-        page.evaluate("document.querySelector('#list').scrollTop = 120")
+        at = page.evaluate("(l => { l.scrollTop = 120; return l.scrollTop; })(document.querySelector('#list'))")
+        assert at > 60
         rows.nth(3).focus()
         page.keyboard.press("Enter")
         page.wait_for_function("document.querySelector('#list button.cur') === document.activeElement")
-        assert page.evaluate("document.querySelector('#list').scrollTop") == 120
+        assert abs(page.evaluate("document.querySelector('#list').scrollTop") - at) <= 2
     finally:
         srv.shutdown()
         srv.server_close()

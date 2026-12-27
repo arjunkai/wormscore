@@ -5,6 +5,7 @@ scoring server's static files are not touched and a saved report opens anywhere.
 
 The colours are the home screen's tokens (home.css, read here so the two never drift apart). On screen the
 page follows the app's theme; printed, it is always light, with the accent on the logo and one rule only."""
+import base64
 import html
 import re
 from pathlib import Path
@@ -22,6 +23,13 @@ def tokens_css():
     blocks = [f"{sel.strip()} {{{body}}}" for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
               if sel.strip() in keep]
     return "\n".join(blocks)
+
+
+def font_css():
+    """The app's font, written into the page like the rest, so that a saved report looks the same where wormscore is not installed."""
+    data = base64.b64encode((STATIC / "geist.woff2").read_bytes()).decode("ascii")
+    return ('@font-face { font-family: "Geist"; font-weight: 200 800; '
+            f'src: url("data:font/woff2;base64,{data}") format("woff2"); }}')
 
 
 def logo_svg(size=24):
@@ -44,7 +52,7 @@ BASE_CSS = """
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: var(--text-md)/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font: var(--text-md)/1.5 var(--font);
 }
 .doc { max-width: 1180px; margin: 0 auto; padding: var(--space-xl) var(--space-xl) var(--space-2xl); }
 .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-lg);
@@ -116,5 +124,5 @@ def page(title, body, theme="dark", css="", script="", footer_left=""):
     return (f'<!doctype html>\n<html lang="en" data-theme="{"light" if theme == "light" else "dark"}">\n<head>\n'
             f'<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<meta name="generator" content="wormscore {esc(__version__)}">\n'
-            f"<title>{esc(title)}</title>\n<style>\n{tokens_css()}\n{BASE_CSS}\n{print_css}\n{css}\n</style>\n</head>\n"
+            f"<title>{esc(title)}</title>\n<style>\n{font_css()}\n{tokens_css()}\n{BASE_CSS}\n{print_css}\n{css}\n</style>\n</head>\n"
             f"<body>\n{body}\n" + (f"<script>\n{script}\n</script>\n" if script else "") + "</body>\n</html>\n")

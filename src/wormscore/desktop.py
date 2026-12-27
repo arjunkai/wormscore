@@ -132,7 +132,7 @@ class Desktop:
             # maximized; not the position, which could be on a screen that is no longer there).
             last = self.sizes().get(kind) or {"w": size[0], "h": size[1], "max": True}
             w = self.webview.create_window(title, url, width=last["w"], height=last["h"], maximized=last["max"],
-                                           min_size=(720, 520), background_color="#121417", text_select=True)
+                                           min_size=(720, 520), background_color="#131313", text_select=True)
             self.windows[kind], self.urls[kind] = w, url
             self.state[kind] = dict(last)
         w.events.resized += lambda width, height: self.on_resized(kind, width, height)

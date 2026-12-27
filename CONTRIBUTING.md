@@ -42,6 +42,20 @@ When you change something:
 - keep wording on screen plain and short, and never let the scoring page receive a genotype, file name or
   brightness number.
 
+## How the pages look
+
+The colours and sizes stand at the top of `home.css` (every page but scoring) and `style.css` (scoring and Browse images), with the
+same names and values; a test keeps them alike. `form.css` has what both draw: the questions and the font.
+
+- Around an image there is only black and neutral grey, because a colour beside it changes how bright a cell seems. Nothing there moves.
+- Green says two things: done, and the one thing to do next. A page has one green button; beside an image it is white.
+- One sign for one warning, where it belongs. The same thing is not marked again in a list, a tab or a heading.
+- Each step has one button, all in one column. Lesser buttons are grey text. Only the row at the top of a project has symbols.
+- What is not needed now waits behind one line: all images, the steps of a finished project, more tests.
+- An answer can be taken back by pressing it again.
+- *p* and gene names are in italics, and a percentage never stands without its interval.
+- Look at a changed page at 1440 x 790 and at 420 wide, dark and light, and scoring with 1, 20 and 200 images.
+
 How a version goes out is in [RELEASING.md](RELEASING.md).
 
 By contributing you agree that your contribution is released under the project's [MIT license](LICENSE).
