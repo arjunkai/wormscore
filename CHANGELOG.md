@@ -130,9 +130,12 @@ a word, ways a project could tell a genotype too early, and work that was lost.
     a set with a second scorer or hidden repeats, images were scored again after Unblind, or a genotype was renamed more than once:
     then only sentences change, no result does.
   - *An earlier version renamed, moved, replaced or took out a neuron after scoring or outlining began:* no number changes, but calls or
-    brightness can stand under another neuron. Unblind again and read what `summary.txt` says. If you only put a name right, or added or took
-    out the last neuron, the calls are right. If you only moved, added or took out a neuron, the outlines are. Score, or outline, the other
+    brightness can stand under another neuron. Unblind again and read what `summary.txt` says. If you only put a name right, or only added
+    or only took out the last neuron, the calls are right; if another cell took its place, they are not. If you only moved, added or took
+    out a neuron, the outlines are. Score, or outline, the other
     images again, or put back the list they were scored with: the same names in the same order bring back what was saved.
+  - *A scoring window was left open while an earlier version changed the neurons after the first score:* what was scored in that window
+    afterwards counts for the new list, and nothing marks it. Score those images again.
   - *A tested question was taken out and put back:* take it out, save, add it with the same words, save, and score the images again that
     you scored since. If you ticked a call under "Skip when" to get past "IndexError", untick it: it counts as a change, and the planned
     tests do not run until then.

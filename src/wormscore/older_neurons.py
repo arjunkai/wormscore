@@ -192,10 +192,13 @@ def sentences(calls, drawn, images, codes=lambda cs: "", then=""):
     for c, said in calls.items():
         alike.setdefault(said, []).append(c)
     if calls:
+        # a last neuron that another took the place of was taken out too, and its calls count for the other: so that is said only where every name is the same
+        kinds = [([x for x in alike.items() if x[0].startswith("Calls given under") is same], what)
+                 for same, what in ((False, "put a name right"), (True, "added or took out the last neuron"))]
         out.append(f"{images(calls)} {'were' if len(calls) != 1 else 'was'} scored when the neurons were listed differently"
                    + (", or may have been. " if any(" or " in said for said in alike) else ". ")
-                   + " ".join(f"{said}{codes(cs)}." for said, cs in alike.items())
-                   + f" If you only put a name right, or added or took out the last neuron, they are right. If not, score {'these images' if len(calls) != 1 else 'this image'} again{then}.")
+                   + " ".join(" ".join(f"{said}{codes(cs)}." for said, cs in part) + f" If you only {what}, they are right." for part, what in kinds if part)
+                   + f" If not, score {'these images' if len(calls) != 1 else 'this image'} again{then}.")
     if drawn:
         out.append(f"{images(drawn)} may have been outlined when the neurons were listed differently{codes(drawn)}. If you only moved, added or took "
                    f"out a neuron, the outlines of {', '.join(dict.fromkeys(n for ns in drawn.values() for n in ns))} are right. If you put names "
