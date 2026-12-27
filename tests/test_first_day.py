@@ -64,6 +64,26 @@ def test_an_answered_image_is_not_left_unsaved_without_a_word(chromium, fresh_pr
         page.close()
 
 
+def test_a_note_to_confirm_counts_among_the_answers(chromium, fresh_project):  # noqa: F811
+    """An image with a note is answered once the note is confirmed too: before that Save would refuse it, so nothing is asked."""
+    f = fresh_project / "blind" / "W0001" / "meta.json"
+    meta = json.loads(f.read_text(encoding="utf-8"))
+    meta["flags"] = [{"id": "saturation", "text": "A suggested cell has pixels at the detector's maximum."}]
+    f.write_text(json.dumps(meta), encoding="utf-8")
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        fill(page)
+        page.locator("#nextBtn").click()
+        at(page, "W0002")
+        page.evaluate("void openWorm('W0001')")
+        at(page, "W0001")
+        page.locator("[name=flag_saturation]").check()
+        page.locator("#nextBtn").click()
+        page.locator("#leaveDlg").wait_for()
+        assert "Save this score first?" in page.locator("#leaveDlg").inner_text() and page.evaluate("st.code") == "W0001"
+        page.close()
+
+
 def test_answers_that_were_never_saved_are_said_before_and_after_unblind(fresh_project):
     score_as_seen(fresh_project)
     p = Project(fresh_project)
