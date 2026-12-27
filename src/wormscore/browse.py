@@ -96,6 +96,13 @@ def built_since_unblinding(project):
     return last == "built"
 
 
+def stamp_key(project, out=None):
+    """Records the key as it is now as the one that was unblinded: at Unblind, and when a genotype rule is changed afterwards. That is
+    no new blind set, but Browse said "off while this project is scored blind", with the results on the page."""
+    out = Path(out or Path(project) / "outputs" / "unblinded")        # out: the results while they are being written
+    (out / KEY_STAMP).write_text(key_checksum(Path(project) / "key" / "key.csv") + "\n", encoding="utf-8")
+
+
 def key_checksum(key):
     """SHA-256 of key.csv's bytes."""
     return hashlib.sha256(bytes_of(key)).hexdigest()

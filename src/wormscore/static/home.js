@@ -386,7 +386,7 @@ function resultsCard(p) {
       + `so ${left === 1 ? "its genotype has" : "their genotypes have"} no percentage. Change the criteria back, or score ${left === 1 ? "it" : "them"} again, then Unblind again.`) : null,
     r.files_changed ? warnNote(`The file${r.files_changed === 1 ? "" : "s"} of ${plural(r.files_changed, "coded image")} ${r.files_changed === 1 ? "holds" : "hold"} `
       + `another image now than when ${r.files_changed === 1 ? "it was" : "they were"} coded, or ${r.files_changed === 1 ? "has" : "have"} another name, so ${r.files_changed === 1 ? "its genotype" : "their genotypes"} may be wrong. summary.txt names ${r.files_changed === 1 ? "it" : "them"}.`) : null,
-    r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
+    r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind${r.not_blind_codes?.length ? `: ${r.not_blind_codes.slice(0, 5).join(", ")}${r.not_blind_codes.length > 5 ? ` and ${r.not_blind_codes.length - 5} more` : ""}` : ""}.`) : null,
     r.outlines_left ? warnNote(`${plural(r.outlines_left, "image")} ${r.outlines_left === 1 ? "has" : "have"} outlines named ${listed(r.outlines_named)}, `
       + "and the scoring criteria have no such neuron, so their brightness is not in the results."
       + (r.outlines_renamed ? " If it only got another name, outline the cell again under that name, then Unblind again." : "")) : null,
@@ -495,7 +495,8 @@ function renderMain(d) {
         ? "The genotypes have been revealed. Scores you save from now on are marked as not blind; report them separately."
         : "Score each coded image. File names and genotypes stay hidden.",
       building ? "Available when the blind set is built." : built ? `Scored ${p.scored} of ${p.coded}.`
-        + (p.unsaved?.length ? ` ${plural(p.unsaved.length, "image")} with changes that were never saved.` : "") : null,
+        + (p.unsaved?.length ? ` ${plural(p.unsaved.length, "image")} with changes that were never saved.` : "")
+        + (p.begun?.length ? ` ${plural(p.begun.length, "image")} with answers that were never saved.` : "") : null,
       [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score,
          title: !built && !building ? "Build the blind set first."
            : p.unblinded ? "Scores saved now are marked as not blind" : null },
@@ -1577,7 +1578,7 @@ async function openProjectSettings(section) {
   const mk = cur.markers;
   model.markers = { reporter: mk.reporter, identity: mk.identity, spots_from: mk.spots_from };
   let mkReason = "";         // why the markers are changed after scoring began (to log.md)
-  const foldersAtOpen = JSON.stringify([model.project_name, model.sources]);
+  const foldersAtOpen = JSON.stringify(model.sources);
   // Two pages: the scoring criteria (opened from step 2) and the project's name and image folders.
   const criteria = section === "form";
   const form = criteria ? formSection(cur.form) : null;
@@ -1900,7 +1901,7 @@ async function openProjectSettings(section) {
       form?.showError(e.message);      // no criteria form on the folders page
       return false;
     }
-    const foldersChanged = !criteria && JSON.stringify([model.project_name, model.sources]) !== foldersAtOpen;
+    const foldersChanged = !criteria && JSON.stringify(model.sources) !== foldersAtOpen;       // not the project's name: that needs no scan
     const builtNow = st.data.project?.coded !== null && st.data.project?.coded !== undefined;
     if (!criteria && !scanned && r.folders_missing?.length) toast(`Saved. ${missingText(r.folders_missing)}`);
     else toast(r.markers_changed && scanned ? (builtNow ? "Saved. Next: Scan data again, then rebuild keeping the codes."
@@ -1914,6 +1915,7 @@ async function openProjectSettings(section) {
       : r.form_changed ? "Saved and recorded in log.md."
       : rebuild ? "Saved and recorded in log.md. Rebuilding the blind set with new codes."
       : !foldersChanged ? (r.analysis_changed?.length ? "Saved and recorded in log.md." : "Saved.")
+      : r.folders_followed ? (st.data.project?.unblinded ? "Saved. Click Unblind again, so the results use it." : "Saved. The coded images follow.")
       : scanned ?"Saved. Run Scan data again so the new folders and rules are used." : "Saved. Next: Scan data.", "ok");
     leave();
     refresh(true);
@@ -2376,8 +2378,12 @@ async function unblind(again = false) {
   const late = p.unsaved || [], one = late.length === 1;
   const unsaved = late.length ? h("p", { class: "m-warn" }, `${plural(late.length, "image")} ${one ? "has" : "have"} answers that were changed after ${one ? "its" : "their"} last Save and never saved `
     + `(${late.slice(0, 5).join(", ")}${late.length > 5 ? ` and ${late.length - 5} more` : ""}). The results use the saved answers. To use the changed ones, open ${one ? "it" : "each"} and click Save score first.`) : null;
+  // answered and never saved: to the results nobody has looked at these images
+  const begun = p.begun || [], single = begun.length === 1, some = codes => codes.slice(0, 5).join(", ") + (codes.length > 5 ? ` and ${codes.length - 5} more` : "");
   // scored when the neurons were listed differently (an earlier version): the last moment to score them again blind
-  const listed = (p.listed_otherwise || []).map(x => h("p", { class: "m-warn" }, x));
+  const listed = [begun.length ? h("p", { class: "m-warn" }, `${plural(begun.length, "image")} ${single ? "was" : "were"} answered and never saved (${some(begun)}), so ${single ? "it is" : "they are"} left out. `
+    + `To use the answers, open ${single ? "it" : "each"} and click Save score first.`) : null,
+    ...(p.listed_otherwise || []).map(x => h("p", { class: "m-warn" }, x))].filter(Boolean);
   let anyway = false;
   if (p.scored < p.min_scored && left > 0) {
     anyway = await ask("Fewer images scored than the minimum",
@@ -2392,7 +2398,9 @@ async function unblind(again = false) {
       h("div", { class: "m-list" },
         h("p", {}, counts + (left ? ` The ${plural(left, "unscored image")} ${left === 1 ? "is" : "are"} left out of the results.` : "")),
         unsaved, ...listed,
-        h("p", {}, "You will see which genotype each code was. A score saved after this is no longer blind: report it as a separate, unblinded look.")),
+        h("p", {}, again ? "The results are made again from the scores, outlines and genotypes as they are now. Scores saved since the first Unblind are marked as not blind."
+          + (p.browse === "locked" ? " You will see which genotype each code was." : "")
+          : "You will see which genotype each code was. A score saved after this is no longer blind: report it as a separate, unblinded look.")),
       [{ value: true, label: left ? `Unblind with ${plural(p.scored, "scored image")}` : "Unblind", danger: left > 0 }]);
     if (!go) return;
   }

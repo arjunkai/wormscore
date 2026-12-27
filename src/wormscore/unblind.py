@@ -16,7 +16,7 @@ from statistics import median
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
 from .files import (OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
-                    recorded, refuse_if_open, saved_after, score_history, unsaved_changes, write_csv)       # (recorded re-exported)
+                    recorded, refuse_if_open, saved_after, score_history, never_saved, unsaved_changes, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
 
@@ -449,6 +449,12 @@ def _unblind(project, out, finished, anyway, log):
                      f"{'their' if n != 1 else 'its'} last Save and never saved: {', '.join(unsaved)}. These results use the "
                      f"saved answers. To use the changed ones, open {'each image' if n != 1 else 'the image'} in the scoring "
                      "window and click Save score, then unblind again (they then count as changed after the first unblinding).")
+    begun = [c for c in never_saved(project) if c in key]
+    if begun:
+        n = len(begun)
+        lines.append(f"WARNING: {images_said(begun, key)} {'were' if n != 1 else 'was'} answered and never saved: {', '.join(begun)}. "
+                     f"{'They are' if n != 1 else 'It is'} not in these results. To use the answers, open {'each image' if n != 1 else 'the image'} "
+                     "in the scoring window and click Save score, then unblind again (they then count as given after the first unblinding).")
     if outlined_late:
         lines.append(f"WARNING: {images_said(outlined_late, key)} had cells outlined, or outlines changed or removed, after this project was "
                      f"first unblinded ({earlier}): {', '.join(outlined_late)}. Which cell was outlined, and where its edge was "
@@ -565,15 +571,19 @@ def _unblind(project, out, finished, anyway, log):
         for s in summary:
             del s["animals_with_a_neuron_uncalled"]
     lines.append("")
-    lines.append("Neuron 1 drawn-region mean above background (sharpest plane), by settings group and call;")
-    lines.append("compare only within a settings group (same microscope and settings). median [min-max] (n)")
-    tab = defaultdict(list)
-    for r in counted:
-        v = r.get("n1_roi_mean_best_minus_bg")
-        if v not in ("", None):
-            tab[(r["settings_group"], r.get("score_n1_call", ""))].append(float(v))
-    for (grp, call), vals in sorted(tab.items()):
-        lines.append(f"  group {grp} {call:10s} {median(vals):10.1f} [{min(vals):.1f}-{max(vals):.1f}] (n={len(vals)})")
+    # every neuron under its own name: only the first one's stood here, as "Neuron 1", whatever the criteria call it
+    for i, name in enumerate(sc["neurons"], 1):
+        tab = defaultdict(list)
+        for r in counted:
+            v = r.get(f"n{i}_roi_mean_best_minus_bg")
+            if v not in ("", None):
+                tab[(r["settings_group"], r.get(f"score_n{i}_call", ""))].append(float(v))
+        if i > 1 and not tab:
+            continue
+        lines.append(f"{name} drawn-region mean above background (sharpest plane), by settings group and call;")
+        lines.append("compare only within a settings group (same microscope and settings). median [min-max] (n)")
+        for (grp, call), vals in sorted(tab.items()):
+            lines.append(f"  group {grp} {call:10s} {median(vals):10.1f} [{min(vals):.1f}-{max(vals):.1f}] (n={len(vals)})")
     # 1.27.0: one line for every group that mixes stack shapes, and only when a sum over planes is reported (an outlined
     # region's stack_sum_minus_bg, per_neuron.csv); it was one long line per group, also when no region was outlined
     from .confounds import stack_shape_line
@@ -993,8 +1003,8 @@ def _unblind(project, out, finished, anyway, log):
         other_image=(len(other_image), images_said(other_image, key))),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
-    (out / KEY_STAMP).write_text(key_checksum(project / "key" / "key.csv") + "\n", encoding="utf-8")
+    from .browse import stamp_key      # review of 1.26.31: what Browse checks (not file times)
+    stamp_key(project, out)
     freshness.record(made, out)
     append_log(project, "unblinded", [*([lines[-1]] if stale else []),
         f"{len(scores)} images scored at unblinding"
@@ -1009,6 +1019,7 @@ def _unblind(project, out, finished, anyway, log):
            f"({left_text(behind, cfg)}): no percentage and no test for their genotypes."] if behind else []),
         *([f"{images_said(unsaved, key)} with answers changed after the last Save and never saved: the saved ones were used."]
           if unsaved else []),
+        *([f"{images_said(begun, key)} answered and never saved: not in the results."] if begun else []),
         *([f"Images built with {methods.markers_said(built_with, methods._markers_of(cfg))}; Project settings now say "
            f"{methods.markers_said(methods._markers_of(cfg), built_with)}."] if built_with else []),
         *([f"{images_said(other_channel, key)} with outlines measured on the reporter before the last build "

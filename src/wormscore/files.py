@@ -240,18 +240,29 @@ def history_for(project, fields):
     return Path(project) / "scoring" / f"score_history{f'_{last + 1}' if last else ''}.csv", True, files.get(last)
 
 
-def unsaved_changes(project):
-    """The codes of images whose saved score is not their last answers: changed afterwards, and never saved. Results
-    use the saved score."""
+def _drafts_and_scores(project):
     def read(*name):
         try:
             got = json.loads(text_of(Path(project).joinpath(*name)))
         except (OSError, ValueError):
             return {}
         return got if isinstance(got, dict) else {}
-    scores = read("scoring", "scores.json")
-    return sorted(c for c, d in read(DRAFTS, "drafts.json").items() if c in scores and isinstance(d, dict)
-                  and isinstance(d.get("values"), dict) and differs_from_saved(d["values"], scores[c]))
+    return {c: d["values"] for c, d in read(DRAFTS, "drafts.json").items() if isinstance(d, dict) and isinstance(d.get("values"), dict)}, \
+        read("scoring", "scores.json")
+
+
+def unsaved_changes(project):
+    """The codes of images whose saved score is not their last answers: changed afterwards, and never saved. Results
+    use the saved score."""
+    drafts, scores = _drafts_and_scores(project)
+    return sorted(c for c, values in drafts.items() if c in scores and differs_from_saved(values, scores[c]))
+
+
+def never_saved(project):
+    """The codes of images that were answered and never saved. Their answers are a draft, which no result reads: the image counted as
+    one nobody had looked at, and only its line in the scorer's list said otherwise."""
+    drafts, scores = _drafts_and_scores(project)
+    return sorted(c for c in drafts if c not in scores)
 
 
 FIRST_SCORE_TITLE = "first score: score form locked"

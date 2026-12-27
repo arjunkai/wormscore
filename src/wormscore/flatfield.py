@@ -974,7 +974,7 @@ def record_build(project, key_rows, used=None):
                           "none": sum(r.get("flat_field", "").startswith("not corrected") for r in rows)}
     rows = [r for r in key_rows if not r.get("repeat_of")]
     first = [r for r in rows if not r.get("added_on")]
-    note = count(rows) | ({"first": count(first)} if len(first) < len(rows) else {})
+    note = count(rows) | {"first": count(first)}
     (Path(project) / "outputs" / FOLDER / "build.json").write_text(json.dumps(note), encoding="utf-8")
     if used is not None:        # codes made by this build, with those an Add new images left as they were
         before = used_record(project)

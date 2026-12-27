@@ -459,8 +459,14 @@ def _save(project, body):
     elif checked:
         append_log(project, S.CHECKED_TITLE,
                    ["Checked before the first score and kept as it was."] + S.form_log_lines(cfg, project))
+    followed = False           # the coded images follow a changed folder or rule at once: nothing to scan
     if was_locked and folders_reason(body):
+        from .browse import browse_state, stamp_key
+        open_now = browse_state(project)[0] == "after"
         lines = folder_changes(project, old_raw, raw, folders_reason(body))
+        followed = bool(lines)
+        if lines and open_now:
+            stamp_key(project)
         if lines:
             append_log(project, FOLDERS_TITLE, lines
                        + ([analysis.RENAMED_LOG + json.dumps(new_names, sort_keys=True)] if new_names else [])
@@ -487,7 +493,7 @@ def _save(project, body):
             "neurons_renamed": [list(x) for x in renamed.items()],
             "genotypes_renamed": [list(x) for x in sorted(new_names.items())],
             "analysis_changed": sorted(analysis_changed),
-            "markers_changed": bool(marker_lines)}
+            "markers_changed": bool(marker_lines), "folders_followed": followed}
 
 
 def write(project, raw):

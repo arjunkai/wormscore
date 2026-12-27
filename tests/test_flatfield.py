@@ -209,7 +209,7 @@ def test_an_image_without_usable_slide_images_is_built_as_recorded_with_a_warnin
     rec = pipeline.R.read(img, img["marker_channel"])[0]
     got = np.array(Image.open(p / "blind" / key[0]["code"] / "planes" / "z00.png"))
     assert np.array_equal(got[..., 0].astype(np.uint16) * 256 + got[..., 1], rec)
-    assert FF.build_note(p) == {"same": 0, "other": 0, "none": 2}
+    assert FF.build_note(p) == {"same": 0, "other": 0, "none": 2, "first": {"same": 0, "other": 0, "none": 2}}
     assert methods.flat_field_sentence(p, pipeline.C.load(p)).endswith(
         "2 images had no usable slide images and were used as recorded (listed in key.csv, column flat_field). ")
     assert (p / "log.md").read_text(encoding="utf-8").count(f"- {warn}") == 1

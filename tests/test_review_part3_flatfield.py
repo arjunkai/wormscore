@@ -547,7 +547,7 @@ def test_images_without_their_own_session_use_the_average_flat_and_are_counted_e
     assert said.count(WARN) == 1
     log = (p / "log.md").read_text(encoding="utf-8")
     assert log.count(f"- {WARN}") == 1
-    assert FF.build_note(p) == {"same": 0, "other": 2, "none": 0}
+    assert FF.build_note(p) == {"same": 0, "other": 2, "none": 0, "first": {"same": 0, "other": 2, "none": 0}}
     text = methods.flat_field_sentence(p, C.load(p))
     assert ("(2 sessions, 2 reference images; no dark images were taken, so the camera offset was taken as zero). The "
             "reference light across the field ranged down to 50.0% of its mean; session brightness factors ranged "

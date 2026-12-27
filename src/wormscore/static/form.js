@@ -7,7 +7,16 @@ const wsForm = (() => {
   // defs (optional): {answer: {text, image}}; an answer's definition is also its tooltip.
   const radios = (h, name, options, defs = {}) =>
     options.map((o, i) => h("label", { title: defs?.[o]?.text || null }, h("input", { type: "radio", name, value: o }), ` ${o}`,
-      i < 9 ? h("span", { class: "opt-k", "aria-hidden": "true" }, String(i + 1)) : null));
+      i < 9 && !counted(options) ? h("span", { class: "opt-k", "aria-hidden": "true" }, String(i + 1)) : null));
+
+  // Which answer a number key gives: the one at that place, or where the answers are numbers, that number ("3+" for 3 and more).
+  // There too it was the place: 2 gave the second answer, which is "1", and the next question had the keyboard already.
+  const counted = options => { const n = options.filter(o => o !== "can't tell"); return n.length > 1 && n.every(o => /^\d/.test(o)); };
+  function byKey(options, k) {
+    if (!counted(options)) return k - 1;
+    const same = options.findIndex(o => parseInt(o, 10) === k), more = options.findIndex(o => /^\d+\+$/.test(o));
+    return same >= 0 ? same : more >= 0 && k > parseInt(options[more], 10) ? more : -1;
+  }
   const MAX_BUTTONS = 7;       // more answers than this stay a list
 
   // One extra question: its text, then its answers as buttons, like the call (wormscore 1.11.0), so
@@ -165,5 +174,5 @@ const wsForm = (() => {
   // True if a required question asked for each side is unanswered for either side.
   const missingSide = (values, sc) => (sc.side_questions || []).some(q => q.required && SIDES.some(([s]) => !values[`${s}_${q.id}`]));
 
-  return { radios, order, neurons, sides, animal, meanings, zoom, syncSkips, missingRequired, missingSide, missingAnimal };
+  return { radios, byKey, order, neurons, sides, animal, meanings, zoom, syncSkips, missingRequired, missingSide, missingAnimal };
 })();

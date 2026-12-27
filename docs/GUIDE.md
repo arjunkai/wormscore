@@ -136,9 +136,9 @@ For each coded image:
 <img src="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/scoring.png" alt="The scoring page: a coded image of a worm head with the questions for each cell on the right" width="820">
 
 **Keyboard.** Every question is a row of buttons. Tab to a question and press the number of the answer
-(1 for the first); the focus moves to the next question. The numbers show on the question that has the
+(1 for the first; in a count, the number you counted); the focus moves to the next question. The numbers show on the question that has the
 focus. **Ctrl+Enter** saves and opens the next unscored image, on both tabs. **N** (or **Next image**) moves on
-without saving. In a project with an identity channel, 1, 2 and 3 switch the channel, so answer with
+without saving; if every question is answered it asks whether to save first. In a project with an identity channel, 1, 2 and 3 switch the channel, so answer with
 the mouse or the arrow keys.
 
 **Unsaved answers are kept.** They are stored as a draft (`scoring_drafts/`, never counted as scores), and the
