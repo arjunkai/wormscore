@@ -249,6 +249,9 @@ The pages look different. Files, numbers and saved scores are the same, and so i
 - **In Planes the wheel goes from plane to plane,** and at 2x and 3x the image can be dragged and the scale stays in view. The names of outlined
   cells that touch no longer lie on each other.
 - An image that is marked not usable is not asked for a confidence, and none is saved for it.
+- **Calls, levels and genotype rules stand in columns, one line each,** with six dots to drag instead of arrows. Clicked, the dots offer Move up and
+  Move down. A long description opens while it is written. A reference image stands small in its line; clicked, it opens in the middle of the window,
+  where it can be exchanged or removed. A new call starts without the tick for a defect: "unsure" was counted as one unless somebody took it away.
 - "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
 
 ## 1.30.1

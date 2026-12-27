@@ -275,12 +275,16 @@ made before 1.10.0 keep normal / dim / missing.
 
 ### Neurons, calls and definitions
 
-- **Neurons and calls:** name the neurons and the calls, and tick which calls count as a defect.
+- **Neurons and calls:** name the neurons and the calls, and tick which calls count as a defect. Each call is one line: its name, what it
+  looks like, the tick, and an X that removes it. A new call starts without the tick.
+- **Their order:** drag the six dots in front of a row, or click them for **Move up** and **Move down**. With the keyboard on the dots, the
+  arrow keys move the row. Neurons, levels, questions and genotype rules have the same dots.
 - **What each answer means:** each call, and each answer of a Choice or Scale question, can have a
   short definition and a **reference image** (PNG or JPEG), for example what "dim" looks like. The
   scoring page shows them in a **What each answer means** box above the neurons. Click a thumbnail to
   see it larger, beside the image being scored. A definition is also the answer's tooltip.
-- **Reference images** should come from outside the blind set, such as a pilot or a published figure.
+- **Reference images** are added with the picture sign at the end of the line. Click the small picture to see it large, to choose another one
+  or to remove it. They should come from outside the blind set, such as a pilot or a published figure.
   They are copied into the project's `criteria/` folder and go into second-scorer packages. The
   definitions and each image's SHA-256 are written to `log.md` with the criteria, and the Methods
   draft says they were shown.
