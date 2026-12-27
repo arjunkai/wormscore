@@ -285,7 +285,8 @@ def test_what_was_scored_on_another_picture_is_named_after_the_rebuild_that_puts
     assert {c: picture(p, c) for c in codes} == right
     (line,) = [x for x in heard if "another picture now" in x]
     assert line.startswith("Warning: 2 coded images show another picture now. The last build (") and "Score and outline every image again that was " \
-           "scored or outlined since then, also one with answers that were not saved. Unblinding names the ones that still need it." in line
+           "scored or outlined since the first build from such files, also one with answers that were not saved. Unblinding names only what was scored " \
+           "since the last build, and outlines made on another picture: if there were more such builds, compare the times" in line
     assert line in (p / "log.md").read_text(encoding="utf-8") and not any(c in line for c in codes)       # which ones would tell their genotype
     assert Project(p).drafts() == {}                                    # of no image, so that this does not tell it either
     said = lambda: (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")

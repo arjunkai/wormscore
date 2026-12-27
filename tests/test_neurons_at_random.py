@@ -256,8 +256,9 @@ class Kept:
         given = {code: [(n, n) for n in self.names] if code in as_saved else
                  [(n, self.given_for.get(code, {}).get(c, n)) for i, (n, c) in enumerate(zip(self.names, self.cells), 1) if calls.get(c) and f"n{i}_call" in there]
                  for code, calls in self.calls.items()}
-        said = lambda xs: f"Calls given for {', '.join(b for _, b in xs)} now count for {', '.join(a for a, _ in xs)}" if any(a != b for a, b in xs) else older_neurons.SAME
-        named = {code: said(xs) for code, xs in sorted(given.items()) if any(a != b for a, b in xs) or xs and code in self.first and code not in as_saved}
+        said = lambda code, xs: f"Calls given for {', '.join(b for _, b in xs)} now count for {', '.join(a for a, _ in xs)}" if any(a != b for a, b in xs) \
+            else f"Calls given under the list {', '.join(self.first[code][0])} now count under the list {', '.join(self.names)}"
+        named = {code: said(code, xs) for code, xs in sorted(given.items()) if any(a != b for a, b in xs) or xs and code in self.first and code not in as_saved}
         assert older_neurons.noted(self.project, cfg)[0] == named, self.story()
         for code, calls in as_saved.items():
             assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == calls, (code, self.did)

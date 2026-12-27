@@ -383,8 +383,9 @@ def other_picture_lines(project, codes, added):
     n = len(codes)
     return [f"Warning: {plural(n, 'coded image')} show{'' if n != 1 else 's'} another picture now. The last build ({built or 'no date'}) was made from "
             "image files that had swapped names since the scan, or were others." + (
-                " Score and outline every image again that was scored or outlined since then, also one with answers that were not saved. "
-                "Unblinding names the ones that still need it." if worked else "")]
+                " Score and outline every image again that was scored or outlined since the first build from such files, also one with answers that were "
+                "not saved. Unblinding names only what was scored since the last build, and outlines made on another picture: if there were more such "
+                "builds, compare the times (scoring/scores.csv has that of each score, this log that of each build)." if worked else "")]
 
 
 SCANNED_FILE = "scanned_files.csv"        # in outputs: what tells the image files apart without reading them, as Scan data saw them

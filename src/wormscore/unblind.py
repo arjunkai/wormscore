@@ -482,8 +482,7 @@ def _unblind(project, out, finished, anyway, log):
                      f"have no such neuron: {', '.join(no_neuron)}. Their brightness is not in these results. That is as it should be "
                      "for a neuron that was taken out, or a cell that was outlined again under its new name."
                      + (f"{renamed}, then unblind again." if renamed else ""))
-    lines += [("NOTE: " if older_neurons.SAME in x else "WARNING: ") + x
-              for x in older_neurons.sentences(calls_then, drawn_then, images, lambda codes: ": " + ", ".join(codes), ", then unblind again")]
+    lines += ["WARNING: " + x for x in older_neurons.sentences(calls_then, drawn_then, images, lambda codes: ": " + ", ".join(codes), ", then unblind again")]
     if replaced:
         n = len(replaced)
         lines.append(f"WARNING: the file{'s' if n != 1 else ''} of {plural(n, 'coded image')} hold{'' if n != 1 else 's'} another "

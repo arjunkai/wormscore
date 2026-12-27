@@ -459,7 +459,7 @@ class Project:
                 d.pop(code)
             else:
                 d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **({"range": shown} if shown else {}),
-                           **older_neurons.listed(self.path, self.cfg["scoring"]["neurons"])}
+                           **older_neurons.listed(self.path, self.cfg["scoring"]["neurons"], True)}
             folder = self.path / DRAFTS
             folder.mkdir(exist_ok=True)
             tmp = folder / "drafts.json.tmp"
@@ -718,7 +718,8 @@ def make_handler(project):
                 rois = older_neurons.plain(project.load("rois.json", {}).get(code, []))
                 score = project.load("scores.json", {}).get(code)
                 draft = project.draft_of(code, project.drafts(), {code: score} if score else {})
-                if draft and (said := older_neurons.draft_said(project.path, project.cfg["scoring"]["neurons"], draft)):
+                got = older_neurons.lists(project.path, project.cfg["scoring"]["neurons"], True)
+                if draft and (said := older_neurons.said_of(older_neurons.as_score(draft), got)):
                     draft = {**draft, "said": said}
                 return self.send_json({"meta": project.meta(code), "img_v": project.image_version(code), "score": score,
                                        "rois": rois, "rois_v": project.rois_version(code, rois),

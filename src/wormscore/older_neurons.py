@@ -3,7 +3,7 @@
 Such a version left a call at its place in the list and an outline under its name. There they stay: log.md cannot tell a name that was put
 right from a neuron that was moved. So nothing is worked out here. The images are named until they are scored, or outlined, again. One rule goes
 first: under exactly the list an image was scored with, its calls are as they were saved, and it is not named; under any other list it is named,
-whichever version changed the list, and how. So once this version changes the list, what the earlier one saved is kept (AS_SAVED), and every
+also where every call stands under the name it was given for: that name can be another cell's by now. So once this version changes the list, what the earlier one saved is kept (AS_SAVED), and every
 change starts from that.
 """
 import json
@@ -17,12 +17,11 @@ from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD
 THEN = "called_for"            # in a saved score: {neuron: the name its call was given for}, once this version changed the list as well
 AS_SAVED = "as_saved"          # and its answers as an earlier version saved them, with the list they had ("neurons") and the neurons they stand at
 #                                now ("at", in the list "list"); in an outline see first_drawn
-SAME = "Each call counts for the neuron it was given for"
 
 
-def lists(project, now):
+def lists(project, now, unsaved=False):
     """[(minute, names)]: the lists of neurons in log.md, oldest first, to the one there is now, from where all that was saved stood with its
-    neuron: nothing was saved yet, or this version changed the list and noted the rest (neurons.follow)."""
+    neuron: nothing was saved yet (unsaved: but answers there can have been), or this version changed the list and noted the rest (neurons.follow)."""
     out, when, title, f = [], "", "", Path(project) / "log.md"
     for line in text_of(f).splitlines() if f.is_file() else []:
         if line.startswith("## "):
@@ -34,13 +33,13 @@ def lists(project, now):
                 names = json.loads(line.split(": ", 1)[1])["neurons"]
             except (ValueError, KeyError, TypeError):
                 continue
-            out = [(when, names)] if title in NOTHING_SAVED_TITLES else out if out and out[-1][1] == names else [*out, (when, names)]
+            out = [(when, names)] if title in NOTHING_SAVED_TITLES and not unsaved else out if out and out[-1][1] == names else [*out, (when, names)]
     return out if out and out[-1][1] == now else [*out, ("", now)]                  # changed by hand: nobody knows when
 
 
-def listed(project, now):
+def listed(project, now, unsaved=False):
     """What is kept with a score, an outline or unsaved answers in such a project: the list there is. So their time has to tell nothing."""
-    return {WHOSE: now} if len(lists(project, now)) > 1 else {}
+    return {WHOSE: now} if len(lists(project, now, unsaved)) > 1 else {}
 
 
 def _under(s, got):
@@ -122,15 +121,15 @@ def as_score(draft):
     return {**(draft.get("values") or {}), "saved": draft.get("at"), **{k: draft[k] for k in (THEN, WHOSE, AS_SAVED) if k in draft}}
 
 
-def said_of(xs):
-    """'Calls given for A, B now count for B, A' of the neurons that have a call, "" when each stands under the name it was given for."""
-    then, now = (", ".join(x) for x in [*zip(*((b, a) for a, b in xs))] or ((), ()))
-    return f"Calls given for {then} now count for {now}" if then.lower() != now.lower() else ""
-
-
-def draft_said(project, now, draft):
-    xs = given_for(as_score(draft), lists(project, now))[:len(now)]
-    return said_of([x for i, x in enumerate(xs, 1) if i in given(draft.get("values") or {})])
+def said_of(s, got, has=None):
+    """'Calls given for A, B now count for B, A' of a score, or of unsaved answers, from under another list than the one there is, "" of all others.
+    has: the places that have an answer in the results."""
+    now, here = got[-1][1], ", ".join
+    xs = [x for i, x in enumerate(given_for(s, got)[:len(got[-1][1])], 1) if i in (given(s) if has is None else has)]
+    if any(a.lower() != b.lower() for a, b in xs):
+        return f"Calls given for {here(b for _, b in xs)} now count for {here(a for a, _ in xs)}"
+    under = [s[AS_SAVED]["neurons"]] if AS_SAVED in s else [now] if s.get(WHOSE) else _under(s, got)
+    return "" if now in under or not xs else f"Calls given under the list {' or '.join(map(here, under))} now count under the list {here(now)}"
 
 
 def stands_at(r, got):
@@ -140,7 +139,7 @@ def stands_at(r, got):
 
 
 def left_behind(r, got):
-    """Whether an earlier version gave the neuron of this outline another name, or put another neuron in its place."""
+    """Whether an earlier version gave the neuron of this outline another name, or put another neuron in its place, since it was saved."""
     return r["label"] not in got[-1][1] and bool(r.get(UNTOLD) or any(stands_at(r, got)))
 
 
@@ -150,10 +149,9 @@ def plain(rois):
 
 
 def outlined(project, now, before, rois):
-    """Outlines as they are saved. One that was there and is left as it was while another is drawn stays as it was kept, and so does one of no neuron
-    there is; saved with nothing changed, all others are looked at again."""
-    new, same = listed(project, now), plain(before) == rois
-    return [next((b for b, p in zip(before, plain(before)) if p == r and not (same and r.get("label") in now)), {**r, **new}) for r in rois]
+    """An image's outlines as they are saved: all of them were looked at under the list there is, whatever was changed."""
+    new = {WHOSE: now} if plain(before) != before else listed(project, now)
+    return [{**r, **new} for r in rois]
 
 
 def noted(project, cfg):
@@ -162,12 +160,8 @@ def noted(project, cfg):
     now, table = cfg["scoring"]["neurons"], Path(project) / "scoring" / "scores.csv"
     got, (scores, _, rois) = lists(project, now), saved(project)
     rows = {r["code"]: r for r in read_csv(table)} if table.is_file() else scores              # the results have the calls of the table
-    calls = {}
-    for c, s in sorted(scores.items()):
-        xs = [x for i, x in enumerate(given_for(s, got)[:len(now)], 1) if i in given(rows.get(c, {}))]
-        other = s[AS_SAVED]["neurons"] != now if AS_SAVED in s else not s.get(WHOSE) and all(names != now for names in _under(s, got))
-        calls[c] = said_of(xs) or (SAME if xs and other else "")
-    drawn = {c: [n for n in now for r in rs if r.get("label") == n and (r.get(UNTOLD) or stands_at(r, got) != {n})] for c, rs in sorted(rois.items())}
+    calls = {c: said_of(s, got, given(rows.get(c, {}))) for c, s in sorted(scores.items())}
+    drawn = {c: [n for n in now for r in rs if r.get("label") == n and (r.get(UNTOLD) or stands_at(r, got) - {n})] for c, rs in sorted(rois.items())}
     return ({c: said for c, said in calls.items() if said}, {c: xs for c, xs in drawn.items() if xs},
             {r["label"] for rs in rois.values() for r in rs if r.get("label") not in (None, "background") and left_behind(r, got)})
 
@@ -175,7 +169,7 @@ def noted(project, cfg):
 def on_page(project, cfg, then, only=None):
     """The sentences for the home page. They come from log.md and what is saved, so none of it is a genotype. only: the images in the results,
     once there are any; a hidden repeat is none."""
-    calls, drawn = ({c: xs for c, xs in got.items() if (xs != SAME if only is None else c in only)} for got in noted(project, cfg)[:2])
+    calls, drawn = ({c: xs for c, xs in got.items() if only is None or c in only} for got in noted(project, cfg)[:2])
     return on_page_said(sentences(calls, drawn, lambda cs: plural(len(cs), "image"), lambda cs: ": " + codes_said(cs), then), only is None)
 
 
@@ -191,8 +185,6 @@ def sentences(calls, drawn, images, codes=lambda cs: "", then=""):
     out, alike = [], {}
     for c, said in calls.items():
         alike.setdefault(said, []).append(c)
-    same = alike.pop(SAME, [])
-    calls = [c for c in calls if c not in same]
     if calls:
         out.append(f"{images(calls)} {'were' if len(calls) != 1 else 'was'} scored when the neurons were listed differently"
                    + (", or may have been. " if any(" or " in said for said in alike) else ". ")
@@ -202,6 +194,4 @@ def sentences(calls, drawn, images, codes=lambda cs: "", then=""):
         out.append(f"{images(drawn)} may have been outlined when the neurons were listed differently{codes(drawn)}. If you only moved, added or took "
                    f"out a neuron, the outlines of {', '.join(dict.fromkeys(n for ns in drawn.values() for n in ns))} are right. If you put names "
                    f"right, outline the cells again{then}.")
-    if same:                                 # nothing to do about these
-        out.append(f"{images(same)} {'were' if len(same) != 1 else 'was'} scored when the neurons were listed differently{codes(same)}. {SAME}.")
     return out

@@ -86,7 +86,7 @@ def follow(project, cfg, old, sent=None):
     """The list `old` becomes the one in cfg (sent: see called_now), and each neuron keeps its calls and outlines: {"files": {file: its new
     text}, "now": {neuron: its name now}, "outlined": on how many images outlines get another name, "said": the line for log.md, "" when
     nothing is saved yet}. Writes nothing."""
-    from .older_neurons import AS_SAVED, THEN, UNTOLD, arranged, as_score, first_drawn, first_saved, given_for, left_behind, lists
+    from .older_neurons import AS_SAVED, THEN, UNTOLD, arranged, as_score, first_drawn, first_saved, given_for, left_behind, lists, stands_at
     new, (scores, drafts, rois) = cfg["scoring"]["neurons"], saved(project)
     got = lists(project, old)
     calls = {c: given_for(s, got) for c, s in scores.items()}
@@ -96,7 +96,8 @@ def follow(project, cfg, old, sent=None):
     names = list(dict.fromkeys([*old, *(n for xs in calls.values() for n, _ in xs), *(n for a in first.values() if a for n in a["at"]),
                                 *(n for xs in drawn.values() for x, a in xs.items() for n in (x, a["at"] if a else x))]))
     kept = {n for c, xs in calls.items() for i, (n, _) in enumerate(xs, 1) if i in given(scores[c])} \
-        | {n for a in first.values() if a for i, n in enumerate(a["at"], 1) if i in given(a)} | {r["label"] for rs in outlines.values() for r in rs if not left_behind(r, got)}
+        | {n for a in first.values() if a for i, n in enumerate(a["at"], 1) if i in given(a)} \
+        | {r["label"] for rs in outlines.values() for r in rs if not left_behind(r, got) and r["label"] in (r.get(WHOSE) or [r["label"]])}
     now = dict(zip(names, called_now(names, old, new, sent, kept)))
     twice = next((n for n in names if now[n] != n and any(o != n and now[o].lower() == now[n].lower() and o in kept for o in names)), None)
     labels, notes = {}, {}
@@ -106,10 +107,13 @@ def follow(project, cfg, old, sent=None):
         to |= {x: y for x, y in back.items() if y not in [to[z] for z in to if z not in back]}
         twice = twice or next((x for x in to if to[x] != x and [*to.values()].count(to[x]) > 1), None)
         labels |= {c: changed} if (changed := {x: y for x, y in to.items() if x != y}) else {}
-        for x, a in xs.items():
+        for r in outlines[c]:
+            x, a = r["label"], xs[r["label"]]
             if a:
                 sure = to[x] == back.get(x) and len({names_.index(a["label"]) for names_ in a["lists"]}) == 1
                 notes.setdefault(c, {})[x] = {UNTOLD: not sure and (x in back or a["maybe"]), AS_SAVED: {**a, "at": now[a["at"]], "list": new}}
+            elif r.get(WHOSE):               # saved here: it can be another neuron's only if an earlier version changed the list since
+                notes.setdefault(c, {})[x] = {UNTOLD: bool(r.get(UNTOLD) or stands_at(r, got) - {x}), WHOSE: None if x in r[WHOSE] else new}
     if twice:
         raise ValueError(f'"{now[twice]}" is the name of a neuron that was taken out, and its calls and outlines are kept under it. Give '
                          f'"{twice}" another name. To have the other one back, use Add neuron and call it "{now[twice]}".')
@@ -122,6 +126,7 @@ def follow(project, cfg, old, sent=None):
         then = {now.get(n, n): x for i, (n, x) in enumerate(xs, 1) if i in given(s) and x.lower() not in (n.lower(), now.get(n, n).lower())}
         return {k: v for k, v in placed(s, [now.get(n, n) for n, _ in xs], new).items() if k != THEN} | ({THEN: then} if then else {})
     then, scores = scores, {c: moved(s, first[c]) for c, s in scores.items()}
+    got = lists(project, old, True)
     for c, d in drafts.items():              # answers of a neuron that is not in the list cannot be saved any more
         s = moved(as_score(d), first_saved(as_score(d), got))
         drafts[c] = {**{k: v for k, v in d.items() if k not in (THEN, WHOSE, AS_SAVED)}, **{k: s[k] for k in (THEN, AS_SAVED) if k in s},
