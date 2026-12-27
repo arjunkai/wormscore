@@ -141,9 +141,9 @@ the image before and after; the line itself opens all images, a box for each: fu
 a ring if it was changed and not saved or has something new to confirm.
 
 **Keyboard.** Every question is a row of buttons. Tab to a question and press the number of the answer
-(1 for the first); the focus moves to the next question. The numbers show on the question that has the
+(1 for the first; in a count, the number you counted); the focus moves to the next question. The numbers show on the question that has the
 focus. **Ctrl+Enter** saves and opens the next unscored image, on both tabs. **N** (or **Next image**) moves on
-without saving. In a project with an identity channel, 1, 2 and 3 switch the channel, so answer with
+without saving; if every question is answered it asks whether to save first. In a project with an identity channel, 1, 2 and 3 switch the channel, so answer with
 the mouse or the arrow keys.
 
 **Unsaved answers are kept.** They are stored as a draft (`scoring_drafts/`, never counted as scores), and the

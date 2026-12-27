@@ -259,7 +259,7 @@ function formValues() {
 function answerByKey(radio, k) {
   const f = $("#scoreForm");
   const group = [...f.querySelectorAll(`input[type=radio][name="${CSS.escape(radio.name)}"]:not(.none)`)];       // .none: no side said
-  const pick = group[k - 1];
+  const pick = group[wsForm.byKey(group.map(el => el.value), k)];
   if (!pick) return false;
   if (!pick.checked) {
     pick.checked = true;
@@ -703,14 +703,19 @@ function renderList() {
 // asks before outlines saved from another window are replaced (words: REPLACE_OUTLINES).
 const LEAVE_OUTLINES = { title: "Leave without saving the outlines?", go: "Leave without saving", stay: "Stay",
   text: "The outlines you drew on this image are not saved. Your score is not affected." };
+// Every question is answered and Save was not pressed: the next image opened without a word, and in the results the animal was missing.
+const SAVE_FIRST = { title: "Save this score first?", save: "Save and go on", go: "Go on without saving",
+  text: "Every question is answered, but not saved. Only saved images count in the results." };
 const REPLACE_OUTLINES = { title: "Replace the other window's outlines?", go: "Replace them", stay: "Cancel",
   text: "Another window saved outlines for this image after you opened it. Saving yours replaces them, and they cannot be got back." };
 function confirmLeave(words = LEAVE_OUTLINES) {
   const m = $("#leaveDlg"), stay = $("#leaveStay"), go = $("#leaveGo"), opener = document.activeElement;
   $("#leaveTitle").textContent = words.title;
   $("#leaveText").textContent = words.text;
-  stay.textContent = words.stay;
+  stay.textContent = words.save || words.stay;
   go.textContent = words.go;
+  stay.className = words.save ? "primary" : "btn";
+  go.className = words.save ? "btn" : "btn danger";
   return new Promise(resolve => {
     const done = leave => {
       m.classList.add("hidden");
@@ -723,7 +728,7 @@ function confirmLeave(words = LEAVE_OUTLINES) {
       if (e.key === "Escape") { e.preventDefault(); done(false); }
       else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === stay ? go : stay).focus(); }
     };
-    stay.onclick = () => done(false);
+    stay.onclick = () => done(words.save ? "save" : false);
     go.onclick = () => done(true);
     st.dialogOpen = true;
     m.classList.remove("hidden");
@@ -738,9 +743,15 @@ async function openWorm(code) {
   if (st.finding && !browsing() && await st.finding.done === false && st.tab === "mark") return;
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
+  if (st.formDirty && !st.saving && !st.loading && !st.renewing && !browsing() && st.code && st.code !== code && !openAnswers($("#scoreForm")).problems.length) {
+    const said = await confirmLeave(SAVE_FIRST);
+    if (!said) return;
+    if (said === "save") { setTab("score"); st.goOnTo = code; return $("#scoreForm").requestSubmit(); }
+  }
   // review of 1.26.31: no draft while this image's score saves; the draft would land after the score
   if (st.formDirty && !st.saving && !(await keepAnswers())) return;
   st.formDirty = st.roisDirty = false;
+  if (st.code !== code) st.lastAsked = null;       // a number key begins at the new image's first question
   // Clicking codes quickly starts several loads; only the latest may fill the page.
   const seq = (st.openSeq = (st.openSeq || 0) + 1);
   // Saving waits until this image is on screen, so a held Ctrl+Enter can never save a score
@@ -1635,7 +1646,7 @@ function fillForm() {
     if (el.type === "radio") el.checked = s[el.name] === el.value;
     else el.value = s[el.name];
   }
-  saveMessage(st.score ? `Saved ${st.score.saved}` : "");
+  saveMessage(st.score ? `Saved ${st.score.saved}` : st.cfg.revealed ? "The genotypes have been revealed: a score you save now is marked as not blind." : "");
   markAvailable(!!st.score);
   syncUsable();
   wsForm.syncSkips(f, st.cfg.scoring);
@@ -1736,6 +1747,8 @@ async function saveAllAndNext() {
 
 $("#scoreForm").addEventListener("submit", async e => {
   e.preventDefault();
+  const goOnTo = st.goOnTo;          // "Save and go on": the image to open once this one is saved
+  st.goOnTo = null;
   // One save at a time, and only for an image that is on screen. Ctrl+Enter pressed again while the first one saves changes
   // nothing: the image was saved and stayed, on its Outline tab, where the same keys did nothing.
   if (st.saving) return;
@@ -1782,7 +1795,7 @@ $("#scoreForm").addEventListener("submit", async e => {
         // The window stays on this image, so the warning is read.
         st.saveAndNext = false;
         saveMessage("Score saved, replacing one from another window. Use one scoring window at a time.", "warn");
-      } else saveMessage(`Saved ${r.saved}`);
+      } else saveMessage(`Saved ${r.saved}${r.not_blind ? ", marked as not blind" : ""}`);
     } else {
       // an answer was changed while saving: that change is not in the saved score yet. A save that
       // replaced another window's score says that first; the unsaved change still shows as a draft.
@@ -1792,6 +1805,7 @@ $("#scoreForm").addEventListener("submit", async e => {
     }
     markAvailable(true);
     await loadList();
+    if (goOnTo && !st.formDirty && !r.replaced && st.worms.some(w => w.code === goOnTo)) return openWorm(goOnTo);
     if (st.saveAndNext) {
       st.saveAndNext = false;
       const next = nextUnscored();
@@ -2006,10 +2020,13 @@ document.addEventListener("keydown", e => {
   }
   // a number answers the focused question: from one of its answers, or from the question itself after the
   // next image opened (focusFirstQuestion)
-  // or from a "?" opened with the keyboard: the question that had the keyboard before it
-  const on = t.classList?.contains("tip-btn") && st.lastAsked?.isConnected && st.lastAsked.offsetParent ? st.lastAsked : t;
+  // or, from a "?" or anything beside the form, the question that had the keyboard last, and on a new image the first one: after a
+  // press on Faint, or on the list of keys itself, the numbers did nothing
+  const beside = !browsing() && st.tab === "score" && !t.closest?.("#scoreForm, #list, .dialog");
+  const on = !beside && !t.classList?.contains("tip-btn") ? t
+    : st.lastAsked?.isConnected && st.lastAsked.offsetParent ? st.lastAsked : $$("#scoreForm fieldset").find(x => x.offsetParent) || t;
   const asked = on.type === "radio" ? on : on.tagName === "FIELDSET" ? on.querySelector("input[type=radio]") : null;
-  if (asked && /^[1-9]$/.test(k) && !st.cfg.identity && asked.closest("#scoreForm") && answerByKey(asked, +k)) {
+  if (asked && /^[0-9]$/.test(k) && !st.cfg.identity && asked.closest("#scoreForm") && answerByKey(asked, +k)) {
     e.preventDefault();
     return;
   }

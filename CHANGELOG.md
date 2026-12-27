@@ -40,6 +40,17 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   exists. While a project is scored blind these places now say the same whatever the images are. What the rules match is told before
   the build and again after Unblind. The log gives how many images were added, not their microscope or imaging day, nor whether one has a
   genotype that the analysis plan names; the key has them.
+- **A number key gives the number you counted.** In a question whose answers are numbers (cells seen, a count, a scale) the key 2 gave the
+  second answer, which is "1", and the next question had the keyboard before anybody looked. Such a question no longer shows key signs. In all
+  others a key still gives the answer at that place. After a press beside the form (Faint, the list of keys) the number keys go on
+  where they were; they did nothing until an answer was clicked.
+- **An image that is answered and not saved is not left without a question.** Next image stands beside Save score: the next image opened, and in the
+  results the animal was missing. It now asks "Save this score first?" when every answer is given. Images with answers that were never saved are
+  counted at the Score step, named in the question before Unblind, and named in `summary.txt`.
+- **The scoring page says when a score is no longer blind:** when an image without a score is opened after Unblind, and after Save. The Results card names the
+  codes of such scores.
+- **After a genotype rule is changed following Unblind,** Browse images stays open. It said "off while this project is scored blind", with the
+  results on the page. The message after Save says Unblind again; it asked for a scan that nothing needed. A new project name asks for none either.
 - **What was changed in the minute after Unblind is no longer called blind.** The log gave the minute only, so a call changed
   within it, with the genotypes on screen, was counted without a word, and an image left out by a rule in that minute read as
   left out before. `log.md` now gives the second, and within a minute the order of the log decides.
@@ -106,6 +117,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   again: the draft still said "4 of 24 regions" and the card still warned. Now the card, `summary.txt` and the Methods draft give no
   number of a check made before outlines, genotypes or the images in the results changed, and ask you to run it again. Browse
   images marks such codes.
+- **`summary.txt` gives the brightness of every neuron, under its name.** Only the first one's stood there, as "Neuron 1", whatever the criteria call
+  it. `per_neuron.csv` had them all. In the Methods draft a written rule for telling the neurons apart ends with a full stop.
 - **Bleed-through measured after Unblind is asked for.** It goes into the Methods draft, as the guide says, but only at the next
   Unblind, and nothing said so. The Results card does now.
 - **The Results card says which definition of affected a line belongs to.** With a second definition (Analysis settings) every
@@ -143,6 +156,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
     images again, or put back the list they were scored with: the same names in the same order bring back what was saved.
   - *A scoring window was left open while an earlier version changed the neurons after the first score:* what was scored in that window
     afterwards counts for the new list, and nothing marks it. Score those images again.
+  - *You scored with the number keys, in a project without an identity channel:* in every version since 1.11.0 a question whose answers are numbers can hold one less than you pressed (0 for 1, 1 for 2),
+    also "cell bodies seen". Calls and yes/no answers are not affected. Look at a few images; if they are wrong, give those answers again and save.
   - *A tested question was taken out and put back:* take it out, save, add it with the same words, save, and score the images again that
     you scored since. If you ticked a call under "Skip when" to get past "IndexError", untick it: it counts as a change, and the planned
     tests do not run until then.

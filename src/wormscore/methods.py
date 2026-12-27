@@ -643,7 +643,7 @@ def neuron_order_sentence(cfg):
     """Which cell each numbered neuron was, or that the numbers are the scorer's own order."""
     names, said = cfg["scoring"]["neurons"], C.neuron_order(cfg)
     if len(names) > 1 and said:
-        return f"The neurons ({_and(names)}) were told apart by this written rule: \"{said}\" "
+        return f"The neurons ({_and(names)}) were told apart by this written rule: \"{said}\"{'' if said[-1:] in '.!?' else '.'} "
     if C.only_numbered(cfg):
         return (f"The scoring criteria did not say which cell was {_or(names)}, so the numbers are the order the scorer "
                 "chose. ")

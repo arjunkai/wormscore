@@ -186,7 +186,7 @@ def project_status(path):
     from .rescan import scored_blind
     if st["flat_field"] and st["flat_field"]["build"]:       # while scored blind without the images added later (FF.record_build)
         first = st["flat_field"]["build"].pop("first", None)
-        if first and scored_blind(p):
+        if scored_blind(p):            # none in the record of an earlier version, which can count added ones: then nothing is said
             st["flat_field"]["build"] = first
     if st["flat_field"] and st["flat_field"]["on"]:
         st["flat_field"]["on"] = {k: v for k, v in st["flat_field"]["on"].items() if k != "checksum"}
@@ -229,8 +229,8 @@ def project_status(path):
         st["scored"] = len(saved)
     except (OSError, ValueError):
         st["scored"] = 0
-    from .files import unsaved_changes          # scored images whose answers were changed later and never saved
-    st["unsaved"] = unsaved_changes(p)
+    from .files import never_saved, unsaved_changes          # scored images whose answers were changed later, and images answered, never saved
+    st["unsaved"], st["begun"] = unsaved_changes(p), [c for c in never_saved(p) if (p / "blind" / c).is_dir()]
     st["scoring_started"] = (p / "scoring").is_dir() and any((p / "scoring").iterdir())
     st["unblinded"] = (p / "outputs" / "unblinded" / "summary.txt").is_file()
     # asked about before Unblind: an image scored again after it is not blind any more
@@ -375,6 +375,7 @@ def results_summary(p, scored, coded):
         otherwise, left = [], set()
     on = [r["calls_given_on"] for r in merged if r.get("calls_given_on")]        # the reporter before the last rebuild
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
+            "not_blind_codes": sorted(r["code"] for r in merged if r.get("score_saved_after_unblinding") == "yes"),
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),
             "other_image": sum(bool(r.get("made_on_another_image")) for r in merged),

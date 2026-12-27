@@ -8,7 +8,16 @@ const wsForm = (() => {
   const radios = (h, name, options, defs = {}, signs = {}) =>
     options.map((o, i) => h("label", { title: defs?.[o]?.text || null }, h("input", { type: "radio", name, value: o }),
       signs[o] ? h("i", { class: `lit ${signs[o]}`, "aria-hidden": "true" }) : null, ` ${o}`,
-      i < 9 ? h("span", { class: "opt-k", "aria-hidden": "true" }, String(i + 1)) : null));
+      i < 9 && !counted(options) ? h("span", { class: "opt-k", "aria-hidden": "true" }, String(i + 1)) : null));
+
+  // Which answer a number key gives: the one at that place, or where the answers are numbers, that number ("3+" for 3 and more).
+  // There too it was the place: 2 gave the second answer, which is "1", and the next question had the keyboard already.
+  const counted = options => { const n = options.filter(o => o !== "can't tell"); return n.length > 1 && n.every(o => /^\d/.test(o)); };
+  function byKey(options, k) {
+    if (!counted(options)) return k - 1;
+    const same = options.findIndex(o => parseInt(o, 10) === k), more = options.findIndex(o => /^\d+\+$/.test(o));
+    return same >= 0 ? same : more >= 0 && k > parseInt(options[more], 10) ? more : -1;
+  }
   const MAX_BUTTONS = 7;       // more answers than this stay a list
 
   // A small sign beside each call (lit, faint, gone), as long as every call's own word says which it is: a made-up
@@ -225,5 +234,5 @@ const wsForm = (() => {
       + SIDES.reduce((n, [s]) => n + asked(sc.side_questions, q => `${s}_${q.id}`), 0) + asked(sc.animal_questions, q => `a_${q.id}`);
   }
 
-  return { radios, order, neurons, sides, animal, meanings, zoom, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
+  return { radios, byKey, order, neurons, sides, animal, meanings, zoom, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
 })();

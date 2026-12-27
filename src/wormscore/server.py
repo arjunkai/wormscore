@@ -19,7 +19,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C, neurons, older_neurons
-from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, history_files, history_for, patiently, text_of
+from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, first_revealed, history_files, history_for, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -534,7 +534,6 @@ class Project:
     def note_outlined_late(self, code, before, rois):
         """Outlines keep no time, so nothing told the ones drawn, changed or removed once the genotypes were revealed
         from the ones made blind. Those are named here ({code: time}); a project never unblinded gets no such file."""
-        from .files import first_revealed
         if before == rois or self.cfg.get("scorer_package") or not first_revealed(self.path):
             return
         late = self.load(OUTLINED_LATE, {})
@@ -698,6 +697,7 @@ def make_handler(project):
                 return self.send_json({"project_name": project.cfg["project_name"], "project_id": project.id,
                                        "can_start": getattr(project, "can_start", False), "edition": project.edition, **project.shown(),
                                        "has_home": bool(getattr(project, "show_home", None)),
+                                       "revealed": bool(first_revealed(project.path)),        # a score saved now is not blind
                                        "neurons_known": sorted(project.pages),
                                        "min_scored": project.cfg["unblinding"]["min_scored_worms"]})
             if parts == ["api", "worms"]:
@@ -826,6 +826,8 @@ def make_handler(project):
                         told["version"] = project.score_version(code, body)     # the score just written
                         if before != loaded:
                             told["replaced"] = True
+                    if first_revealed(project.path):
+                        told["not_blind"] = True
                     return self.send_json({"ok": True, "saved": saved, **told})
                 if what == "draft":
                     values, kept = body.get("values"), False

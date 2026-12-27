@@ -164,9 +164,14 @@ def test_the_page_counts_the_corrected_images_of_the_first_build_while_blind(stu
     (project / "outputs" / FF.FOLDER).mkdir(parents=True, exist_ok=True)
     rows = [{"code": f"W{i}", "repeat_of": "", "added_on": "", "flat_field": FF.SAME if i else "nearest day, 2026-03-01"} for i in range(3)]
     FF.record_build(project, rows)
-    assert FF.build_note(project) == {"same": 2, "other": 1, "none": 0}
+    assert FF.build_note(project) == {"same": 2, "other": 1, "none": 0, "first": {"same": 2, "other": 1, "none": 0}}
     FF.record_build(project, [*rows, {"code": "W3", "repeat_of": "", "added_on": "2026-12-27", "flat_field": "not corrected: no date"}])
     assert FF.build_note(project) == {"same": 2, "other": 1, "none": 1, "first": {"same": 2, "other": 1, "none": 0}}
     assert home.project_status(project)["flat_field"]["build"] == {"same": 2, "other": 1, "none": 0}
     monkeypatch.setattr(rescan, "scored_blind", lambda p: False)           # after Unblind: all of them
     assert home.project_status(project)["flat_field"]["build"] == {"same": 2, "other": 1, "none": 1}
+    # the record of an earlier version does not say whether images were added: nothing while blind, all of it after
+    (project / "outputs" / FF.FOLDER / "build.json").write_text(json.dumps({"same": 2, "other": 1, "none": 1}), encoding="utf-8")
+    assert home.project_status(project)["flat_field"]["build"] == {"same": 2, "other": 1, "none": 1}
+    monkeypatch.undo()
+    assert home.project_status(project)["flat_field"]["build"] is None
