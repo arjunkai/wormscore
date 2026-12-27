@@ -194,23 +194,27 @@ function dragRow(e, j, go, begun) {
 }
 
 function moveMenu(dots, j, n, go) {
+  const at = dots.getBoundingClientRect(), what = dots.getAttribute("aria-label");
+  // the page may have been drawn anew under the open menu (a name was typed just before): the same dots on it
+  const now = () => dots.isConnected ? dots : document.querySelector(`.grip[aria-label="${CSS.escape(what)}"]`);
   const shut = back => {
     menu.remove();
     removeEventListener("pointerdown", beside, true);
     removeEventListener("scroll", gone, true);
-    dots.setAttribute("aria-expanded", "false");
-    if (back) dots.focus({ preventScroll: true });
+    now()?.setAttribute("aria-expanded", "false");
+    if (back) now()?.focus({ preventScroll: true });
   };
-  const gone = () => shut(false), beside = e => { if (!menu.contains(e.target)) shut(false); };
+  // when its row is scrolled away; the last bit of a scroll that began before the menu opened does not count
+  const gone = () => { const r = now()?.getBoundingClientRect(); if (!r || Math.abs(r.top - at.top) > 6) shut(false); }, beside = e => { if (!menu.contains(e.target)) shut(false); };
   const item = (text, sign, to) => h("button", { type: "button", role: "menuitem", tabindex: -1, disabled: to < 0 || to >= n, onclick: () => { shut(true); go(to); } }, icon(sign, 14), text);
-  const menu = h("div", { class: "move-menu", role: "menu", "aria-label": dots.getAttribute("aria-label"), onkeydown: e => {
+  const menu = h("div", { class: "move-menu", role: "menu", "aria-label": what, onkeydown: e => {
     const all = [...menu.querySelectorAll("button:not(:disabled)")], k = all.indexOf(document.activeElement);
     if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); shut(true); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(k + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
   } }, item("Move up", "up", j - 1), item("Move down", "down", j + 1));
   document.body.append(menu);
-  const r = dots.getBoundingClientRect(), m = menu.getBoundingClientRect();
-  Object.assign(menu.style, { left: `${Math.max(8, r.left)}px`, top: `${r.bottom + 4 + m.height > innerHeight - 8 ? r.top - m.height - 4 : r.bottom + 4}px` });
+  const m = menu.getBoundingClientRect();
+  Object.assign(menu.style, { left: `${Math.max(8, at.left)}px`, top: `${at.bottom + 4 + m.height > innerHeight - 8 ? at.top - m.height - 4 : at.bottom + 4}px` });
   dots.setAttribute("aria-expanded", "true");
   menu.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
   addEventListener("pointerdown", beside, true);
@@ -1352,7 +1356,13 @@ function formSection(info) {
   };
   // what an answer looks like, beside its name, and at its end a small picture. A row is one line high whatever stands in it: a long text ends in "...",
   // and while it is written its box opens over the rows below. The preview has all of it, as the scorer sees it.
-  const open = el => { el.style.height = "auto"; el.style.height = `${el.scrollHeight + 2}px`; };
+  const close = el => { el.parentElement.classList.remove("open"); el.style.height = ""; el.scrollTop = 0; };
+  const open = el => {
+    edit.querySelectorAll(".open > .grow").forEach(x => { if (x !== el) close(x); });
+    el.parentElement.classList.add("open");
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  };
   const looks = (what, name, tok, get, put) => {
     const d = get();
     if (off && !d.text && !d.image) return h("div", { class: "it-def" });
@@ -1361,7 +1371,7 @@ function formSection(info) {
       h("textarea", { class: "f-input grow", rows: 1, disabled: off, placeholder: "Optional", "aria-label": `${what}: definition`, maxlength: 300, title: d.text || null,
         onkeydown: e => { if (e.key === "Enter") e.preventDefault(); },
         onfocus: e => { const box = e.target; open(box); if (!box.selectionEnd) box.setSelectionRange(box.value.length, box.value.length); },
-        onblur: e => { e.target.style.height = ""; e.target.scrollTop = 0; },
+        onblur: e => close(e.target),
         oninput: e => {
           const box = e.target;
           if (box.value.includes("\n")) box.value = box.value.replace(/\s*\n\s*/g, " ");

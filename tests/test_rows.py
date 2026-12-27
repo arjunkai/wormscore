@@ -81,8 +81,20 @@ def test_nobody_has_to_drag(settings):  # noqa: F811
     page.get_by_text("Extra questions").first.click()                      # a press beside it closes it
     assert menu.count() == 0
     dots.click()
+    page.locator(".main").evaluate("e => e.dispatchEvent(new Event('scroll'))")          # the end of a scroll from before: the row did not move
+    assert menu.count() == 1
     page.locator(".main").evaluate("e => e.scrollBy(0, 30)")
     page.wait_for_function("!document.querySelector('.move-menu')")
+    # a name was typed just before: the page is drawn anew under the menu, and Escape goes back to the same dots
+    page.get_by_label("Call 1", exact=True).click()
+    page.keyboard.press("End")
+    page.keyboard.type("!")
+    page.get_by_label("Move call 1", exact=True).click()
+    page.wait_for_timeout(120)
+    assert menu.count() == 1
+    page.keyboard.press("Escape")
+    assert page.evaluate(FOCUS) == "Move call 1"
+    page.get_by_label("Call 1", exact=True).fill("normal")
     move(page, "call 1", "down")
     assert names(page) == ["dim", "normal", "missing"] and page.evaluate(FOCUS) == "Move call 2"
     page.keyboard.press("Enter")                                           # with the keyboard alone: the menu, its arrows, a choice
