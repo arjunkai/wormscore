@@ -313,13 +313,13 @@ def _unblind(project, out, finished, anyway, log):
     from . import freshness                          # what the home page compares, to say when results are old
     from . import older_neurons
     from .files import read_scores
-    from .neurons import ANSWER
+    from .neurons import ANSWER, WHOSE
     made = freshness.made_from(project, cfg)         # before the scores are read: one saved meanwhile is not in them
     f = project / "scoring" / "scores.csv"
     scores = {r["code"]: r for r in (read_scores(f) if f.exists() else [])}
     from .server import scores_of                    # an image that has its first list again is as it was saved (older_neurons.py)
     for c, s in scores_of(project).items():
-        if c in scores and s.get(older_neurons.AS_SAVED):
+        if c in scores and (s.get(older_neurons.AS_SAVED) or s.get(WHOSE)):
             scores[c].update({k: s.get(k, "") for k in scores[c] if ANSWER.fullmatch(k)})
     need = cfg["unblinding"]["min_scored_worms"]
     key = {r["code"]: r for r in read_csv(project / "key" / "key.csv")}

@@ -57,7 +57,7 @@ def test_it_keeps_the_numbers_it_had_and_names_the_images(fresh_project, names, 
     was, log = in_scoring(fresh_project), text(fresh_project, "log.md")
     (fresh_project / "outputs" / "unblinded" / "summary.txt").unlink()                    # as before the first Unblind
     core = f"6 images were scored when the neurons were listed differently. Calls given for {given} now count for {count}"
-    end = "If you only put a name right, they are right. If not, score these images again"
+    end = "If you only put a name right, or added or took out the last neuron, they are right. If not, score these images again"
     assert project_status(fresh_project)["listed_otherwise"][0] == f"{core}: W0001 to W0006. {end} before you unblind."
     assert text(fresh_project, "log.md") == log
     assert whose(fresh_project) == stands(fresh_project) and in_scoring(fresh_project) == was
@@ -90,7 +90,7 @@ def test_an_image_scored_under_another_list_is_named_also_where_the_names_are_th
     now = ", ".join(lists[-1])
     core = "6 images were scored when the neurons were listed differently. Calls given " + (
         f"under the list A, B, C now count under the list {now}" if len(lists) == 1 else "for A, B now count for A, C")
-    end = "If you only put a name right, they are right. If not, score these images again"
+    end = "If you only put a name right, or added or took out the last neuron, they are right. If not, score these images again"
     assert f"WARNING: {core}: W0001, W0002, W0003, W0004, W0005, W0006. {end}, then unblind again." in summary(fresh_project).splitlines()
     assert f"[{core}. {end}, or say so" in draft(fresh_project)
     assert project_status(fresh_project)["results"]["listed_otherwise"][0] == f"{core}: W0001 to W0006. {end}, then Unblind again."
@@ -107,22 +107,48 @@ def test_a_call_under_the_same_name_that_is_another_cells_is_not_said_to_be_righ
     assert "Calls given under the list A, B, C now count under the list A: W0001" in said(fresh_project, "Calls given under")
 
 
-@pytest.mark.parametrize("how, given", [([0, 1, 2], "Calls given for B, A, C now count for A, B, C"),
-                                        ([1, 0, 2], "Calls given under the list B, A, C now count under the list A, B, C")])
-def test_names_typed_over_each_other_here_are_named_as_well(fresh_project, how, given):
-    """The list of the first images put back: the ones scored under the other list take the new names with them, and nothing said so."""
+@pytest.mark.parametrize("how", [[0, 1, 2], [1, 0, 2]])
+def test_images_scored_under_the_last_list_there_was_are_never_named(fresh_project, how):
+    """This version follows every change exactly, so from there on it is known which cell each call is of. Once the first images had been scored
+    again nothing was named, and one move here named all the others."""
     codes = sorted({c for c, _ in three(fresh_project)})
     for c in codes:
         saved_at(fresh_project, c, later(-60) + ":10")
     older_change(fresh_project, ["B", "A", "C"], later(-50))
     for c in codes[3:]:
         scored_there(fresh_project, c, ("dim", "missing", "normal"), later(-40) + ":10")
-    neurons(fresh_project, ["A", "B", "C"], how)
     whose(fresh_project)
-    assert given in said(fresh_project, "Calls given") and codes_of(said(fresh_project, "Calls given")) == {*codes[3:]}
-    neurons(fresh_project, ["A", "X", "C"], [0, 1, 2])                          # a new name here is one that is named too
+    assert codes_of(said(fresh_project)) == {*codes[:3]}
+    neurons(fresh_project, ["A", "B", "C"], how)                                 # the list of the first three is back
     whose(fresh_project)
-    assert codes_of(said(fresh_project, "Calls given")) == {*codes}
+    assert "scored when" not in summary(fresh_project)
+    neurons(fresh_project, ["A", "X", "C"], [0, 1, 2])
+    whose(fresh_project)
+    assert codes_of(said(fresh_project, "Calls given")) == {*codes[:3]}
+    for c in codes[:3]:
+        again(fresh_project, c)
+    neurons(fresh_project, ["C", "X", "A"], [2, 1, 0])
+    whose(fresh_project)
+    scores = json.loads(text(fresh_project / "scoring", "scores.json"))
+    assert "scored when" not in summary(fresh_project) and not any(older_neurons.AS_SAVED in s for s in scores.values())
+
+
+def test_an_outline_left_under_a_name_no_neuron_has_is_named_when_one_gets_it(fresh_project):
+    """B was called N there, and the cell is outlined again under N here, as asked. Then another neuron is added and called B: the first outline of N
+    counted as its brightness, and no image was named."""
+    truth = three(fresh_project)
+    codes = sorted({c for c, _ in truth})
+    older_change(fresh_project, ["A", "N", "C"], later(-3))
+    for c in codes[:4]:
+        page = Project(fresh_project)
+        page.save_rois(c, [*older_neurons.plain(page.load("rois.json", {})[c]), circle("N", 100)])
+    noted = lambda: older_neurons.noted(fresh_project, Project(fresh_project).cfg)
+    assert not {*codes[:4]} & {*noted()[1]}                                     # silent while no neuron has the name
+    neurons(fresh_project, ["A", "N", "C", "B"], [0, 1, 2, None])
+    now = whose(fresh_project)
+    assert now[(codes[0], "B")][1] == truth[(codes[0], "B")][1] and {*codes} == codes_of(said(fresh_project, "outlined when"))
+    Project(fresh_project).save_rois(codes[0], [circle(n, 90) for n in "ANCB"])           # its own cell now: one save ends it
+    assert codes[0] not in noted()[1] and codes[1] in noted()[1]
 
 
 def test_the_outlines_are_named_too_and_what_makes_them_right(fresh_project):
@@ -354,7 +380,7 @@ def test_where_log_md_does_not_tell_the_time_that_is_said(fresh_project):
     saved_at(fresh_project, codes[0], minute + ":30")
     whose(fresh_project)
     assert said(fresh_project).startswith("WARNING: 1 image was scored when the neurons were listed differently, or may have been. Calls given for A or B, B or A, C "
-                                          f"now count for B, A, C: {codes[0]}. If you only put a name right, they are right. If not, score this image again")
+                                          f"now count for B, A, C: {codes[0]}. If you only put a name right, or added or took out the last neuron, they are right. If not, score this image again")
     f = fresh_project / "config.json"
     c = json.loads(f.read_text(encoding="utf-8"))
     c["scoring"]["neurons"] = ["B", "A", "X"]

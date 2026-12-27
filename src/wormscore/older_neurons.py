@@ -3,7 +3,8 @@
 Such a version left a call at its place in the list and an outline under its name. There they stay: log.md cannot tell a name that was put
 right from a neuron that was moved. So nothing is worked out here. The images are named until they are scored, or outlined, again. One rule goes
 first: under exactly the list an image was scored with, its calls are as they were saved, and it is not named; under any other list it is named,
-also where every call stands under the name it was given for: that name can be another cell's by now. So once this version changes the list, what the earlier one saved is kept (AS_SAVED), and every
+also where every call stands under the name it was given for: that name can be another cell's by now. Only the images scored under the last list
+that version had are certain for good, because every change here is followed exactly. So once this version changes the list, what the earlier one saved is kept (AS_SAVED), and every
 change starts from that.
 """
 import json
@@ -15,6 +16,7 @@ from .neurons import ANSWER, KEPT_LOG, WHOSE, given, saved
 from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD
 
 THEN = "called_for"            # in a saved score: {neuron: the name its call was given for}, once this version changed the list as well
+SILENT = "of_no_neuron"        # in an outline: saved here again while no neuron had its name, so nothing is asked until one has
 AS_SAVED = "as_saved"          # and its answers as an earlier version saved them, with the list they had ("neurons") and the neurons they stand at
 #                                now ("at", in the list "list"); in an outline see first_drawn
 
@@ -64,7 +66,8 @@ def given_for(s, got):
 
 
 def first_saved(s, got):
-    """AS_SAVED of a score, as it is under the list there is now. None for a score of this version, or where the list it had is not certain."""
+    """AS_SAVED of a score, as it is under the list there is now. None for a score that goes with its neurons: one of this version, or given under
+    the last list an earlier one had; and where the list it had is not certain."""
     a, now = s.get(AS_SAVED), got[-1][1]
     if a and a["list"] == now:
         return a
@@ -75,7 +78,7 @@ def first_saved(s, got):
         place = [i if own else then.index(n) if n in then else len(stands) for i, n in enumerate(was)]
         at = [stands[p] if p < len(stands) else n for p, n in zip(place, was)]
         return {**a, "at": at, "list": now}
-    if len(got) < 2 or s.get(WHOSE) or len(could := _under(s, got)) > 1:
+    if len(got) < 2 or s.get(WHOSE) or len(could := _under(s, got)) > 1 or could == [now]:
         return None
     return {"neurons": could[0], "at": stands[:max(given(s), default=0)], "list": now, **{k: v for k, v in s.items() if ANSWER.fullmatch(k)}}
 
@@ -107,12 +110,13 @@ def arranged(s, a, new):
 
 
 def under_its_list(project, scores):
-    """The scores, those that have their first list again since an earlier version put it back as they were saved."""
+    """The scores, those that have their first list again since an earlier version put it back as they were saved: certain, as first_saved."""
     if any(AS_SAVED in s for s in scores.values()):
         from . import config as C
         now = C.load(project)["scoring"]["neurons"]
         got = lists(project, now)
-        return {c: arranged(s, first_saved(s, got), now) if AS_SAVED in s and s[AS_SAVED]["neurons"] == now != s[AS_SAVED]["list"] else s for c, s in scores.items()}
+        back = lambda s: {k: v for k, v in arranged(s, first_saved(s, got), now).items() if k != AS_SAVED} | {WHOSE: now}
+        return {c: back(s) if len(got) > 1 and AS_SAVED in s and s[AS_SAVED]["neurons"] == now else s for c, s in scores.items()}
     return scores
 
 
@@ -145,13 +149,15 @@ def left_behind(r, got):
 
 def plain(rois):
     """Outlines as they were drawn, without what is noted in them here."""
-    return [{k: v for k, v in r.items() if k not in (UNTOLD, WHOSE, AS_SAVED)} for r in rois]
+    return [{k: v for k, v in r.items() if k not in (UNTOLD, WHOSE, AS_SAVED, SILENT)} for r in rois]
 
 
 def outlined(project, now, before, rois):
-    """An image's outlines as they are saved: all of them were looked at under the list there is, whatever was changed."""
-    new = {WHOSE: now} if plain(before) != before else listed(project, now)
-    return [{**r, **new} for r in rois]
+    """An image's outlines as they are saved. Those of the neurons there are were looked at, whatever was changed. One that an earlier version left
+    under a name no neuron has keeps what is known of it, for when one gets that name."""
+    new, got = {WHOSE: now} if plain(before) != before else listed(project, now), lists(project, now)
+    left = {b["label"]: {**b, SILENT: True} for b in before if b.get("label") not in (None, "background", *now) and left_behind(b, got)}
+    return [left.get(r.get("label")) or {**r, **new} for r in rois]
 
 
 def noted(project, cfg):
@@ -163,7 +169,7 @@ def noted(project, cfg):
     calls = {c: said_of(s, got, given(rows.get(c, {}))) for c, s in sorted(scores.items())}
     drawn = {c: [n for n in now for r in rs if r.get("label") == n and (r.get(UNTOLD) or stands_at(r, got) - {n})] for c, rs in sorted(rois.items())}
     return ({c: said for c, said in calls.items() if said}, {c: xs for c, xs in drawn.items() if xs},
-            {r["label"] for rs in rois.values() for r in rs if r.get("label") not in (None, "background") and left_behind(r, got)})
+            {r["label"] for rs in rois.values() for r in rs if r.get("label") not in (None, "background") and left_behind(r, got) and not r.get(SILENT)})
 
 
 def on_page(project, cfg, then, only=None):
@@ -189,7 +195,7 @@ def sentences(calls, drawn, images, codes=lambda cs: "", then=""):
         out.append(f"{images(calls)} {'were' if len(calls) != 1 else 'was'} scored when the neurons were listed differently"
                    + (", or may have been. " if any(" or " in said for said in alike) else ". ")
                    + " ".join(f"{said}{codes(cs)}." for said, cs in alike.items())
-                   + f" If you only put a name right, they are right. If not, score {'these images' if len(calls) != 1 else 'this image'} again{then}.")
+                   + f" If you only put a name right, or added or took out the last neuron, they are right. If not, score {'these images' if len(calls) != 1 else 'this image'} again{then}.")
     if drawn:
         out.append(f"{images(drawn)} may have been outlined when the neurons were listed differently{codes(drawn)}. If you only moved, added or took "
                    f"out a neuron, the outlines of {', '.join(dict.fromkeys(n for ns in drawn.values() for n in ns))} are right. If you put names "

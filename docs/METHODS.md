@@ -1276,8 +1276,8 @@ or their outlines saved, again: what is saved in such a project from now on keep
 whose name it has; `scores.json` then keeps the name the call was given for (`called_for`), and `rois.json` marks the outline
 (`neurons_changed`). One rule goes first: under exactly the list an image was scored with (the same names in the same order), its calls are
 as that version saved them, and it is not named, whatever the list was in between. Under any other list it is named, also after a change here,
-and also where every call stands under the name it was given for: that name can be another cell's by now. Where only this version changed the list,
-each call is known to have gone with its neuron, and no image is named. So its answers and their list are kept with the score
+and also where every call stands under the name it was given for: that name can be another cell's by now. The images scored under the last list the
+earlier version had are certain: from there every change is followed exactly, as where only this version changed the list, and none of them is named. So its answers and their list are kept with the score
 (`as_saved`) until it is scored again, and every change starts from them; an outline has its first name again under a list it can be from. Answers that were not saved stand at their places too, and the scoring
 page says so when it brings them back.
 

@@ -97,7 +97,7 @@ def follow(project, cfg, old, sent=None):
                                 *(n for xs in drawn.values() for x, a in xs.items() for n in (x, a["at"] if a else x))]))
     kept = {n for c, xs in calls.items() for i, (n, _) in enumerate(xs, 1) if i in given(scores[c])} \
         | {n for a in first.values() if a for i, n in enumerate(a["at"], 1) if i in given(a)} \
-        | {r["label"] for rs in outlines.values() for r in rs if not left_behind(r, got) and r["label"] in (r.get(WHOSE) or [r["label"]])}
+        | {r["label"] for rs in outlines.values() for r in rs if not left_behind(r, got)}
     now = dict(zip(names, called_now(names, old, new, sent, kept)))
     twice = next((n for n in names if now[n] != n and any(o != n and now[o].lower() == now[n].lower() and o in kept for o in names)), None)
     labels, notes = {}, {}
@@ -113,7 +113,7 @@ def follow(project, cfg, old, sent=None):
                 sure = to[x] == back.get(x) and len({names_.index(a["label"]) for names_ in a["lists"]}) == 1
                 notes.setdefault(c, {})[x] = {UNTOLD: not sure and (x in back or a["maybe"]), AS_SAVED: {**a, "at": now[a["at"]], "list": new}}
             elif r.get(WHOSE):               # saved here: it can be another neuron's only if an earlier version changed the list since
-                notes.setdefault(c, {})[x] = {UNTOLD: bool(r.get(UNTOLD) or stands_at(r, got) - {x}), WHOSE: None if x in r[WHOSE] else new}
+                notes.setdefault(c, {})[x] = {UNTOLD: bool(r.get(UNTOLD) or stands_at(r, got) - {x}), WHOSE: None}
     if twice:
         raise ValueError(f'"{now[twice]}" is the name of a neuron that was taken out, and its calls and outlines are kept under it. Give '
                          f'"{twice}" another name. To have the other one back, use Add neuron and call it "{now[twice]}".')

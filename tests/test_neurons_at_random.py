@@ -2,7 +2,7 @@
 was given for which cell. The faults with neurons came from orders nobody had thought of: a page left open, wormscore started again,
 a list that an earlier version had changed. What such a version saved is right where it left it, a call at its place in the list and an
 outline under its name, and goes with that neuron from there. Each of its images is named under any other list than its own, however that
-came about: by the arrows, by names typed over each other or new ones, here or there.
+came about: by the arrows, by names typed over each other or new ones, here or there; but for those scored under the last list there was.
 RANDOM_SEEDS=0-200 runs more of them than the few here (27 found one)."""
 import datetime as dt
 import json
@@ -192,7 +192,8 @@ class Kept:
                     self.older_list(f"{clock:%Y-%m-%d %H:%M}")
                     lists.append(list(self.names))
         if any(names != lists[0] for names in lists):
-            self.first, self.there = {**scored, **self.first}, [*self.there, *lists]
+            self.first = {code: x for code, x in {**scored, **self.first}.items() if x[0] != self.names}
+            self.there = [*self.there, *lists]
         self.by_cell()
 
     def by_place(self):
