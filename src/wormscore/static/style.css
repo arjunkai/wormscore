@@ -250,6 +250,7 @@ input[type="checkbox"]:checked { border-color: #dedede; background-color: #deded
 .dialog h2 { margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 550; letter-spacing: -.01em; }
 .dialog p { color: var(--muted); }
 .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.dlg-foot:has(.primary) { flex-direction: row-reverse; justify-content: flex-start; }          /* the main button at the right, as in every window */
 .conn, .load-err { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: var(--radius-lg); background: #1d1d1d; color: var(--text); box-shadow: 0 0 0 1px #8a8a8a, var(--shadow); }
 .conn { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: min(720px, calc(100vw - 32px)); }
 .load-err { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 4; max-width: min(480px, calc(100% - 32px)); }

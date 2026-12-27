@@ -390,3 +390,84 @@ def test_many_genotypes_and_microscopes_are_rows_under_each_other(chromium, walk
                 const r = document.createRange(); r.selectNodeContents(words[0]); return [words.length, r.getBoundingClientRect().right <= c.right]; })""")
             assert said == [[1, True]] * len(few), (width, said)
     page.close()
+
+
+# ---------------------------------------------------------------- what a first day with the new pages showed
+
+def test_any_answer_is_taken_back_by_pressing_it_again(chromium, fresh_project):  # noqa: F811
+    """The notes said so and only a side did it. A slip could not be undone: another answer was the only way out."""
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        value = lambda n: page.evaluate("n => document.querySelector(`#scoreForm [name=${n}]:checked`)?.value ?? null", n)
+        press = lambda n, v: page.locator("#scoreForm label", has=page.locator(f"[name={n}][value='{v}']")).click()
+        press("usable", "yes")
+        for name, answer in (("n1_call", "dim"), ("cells_seen", "2"), ("confidence", "fairly sure")):
+            press(name, answer)
+            assert value(name) == answer
+            press(name, answer)
+            assert value(name) is None, name
+            press(name, answer)
+            page.locator(f"[name={name}][value='{answer}']").focus()
+            page.keyboard.press("Space")
+            assert value(name) is None, name
+        press("n1_call", "dim")
+        press("n1_call", "normal")                      # another answer is no taking back
+        assert value("n1_call") == "normal" and value("usable") == "yes"
+        page.close()
+
+
+def test_the_list_of_ten_images_has_no_scroll_bar_and_shows_a_whole_ring(chromium, fresh_project):  # noqa: F811
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        room = """n => { st.worms = Array.from({ length: n }, (_, i) => ({ code: `W${String(i + 1).padStart(4, '0')}`, scored: i < 5, draft: i === 4 })); renderList();
+            const l = document.querySelector('.l-nums'), r = l.querySelector('.again').getBoundingClientRect(), b = l.getBoundingClientRect();
+            return [l.scrollHeight > l.clientHeight, r.top - b.top >= 3 && r.left - b.left >= 3]; }"""
+        page.locator("#allBtn").click()
+        assert [page.evaluate(room, n) for n in (10, 60, 200)] == [[False, True], [False, True], [True, True]]
+        page.close()
+
+
+def test_help_stands_inside_the_window_and_is_not_squeezed(chromium, fresh_project):  # noqa: F811
+    """Near the right edge a sentence stood in eight short lines."""
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        page.evaluate("markAvailable(true); setTab('mark')")
+        for b in page.locator(".tip-btn:visible").all():
+            b.click()
+            page.wait_for_timeout(60)
+            box = page.locator(".tip-bubble.on").bounding_box()
+            assert box["width"] > 200 and box["x"] >= 8 and box["x"] + box["width"] <= page.viewport_size["width"] - 8, b.get_attribute("aria-label")
+        page.close()
+
+
+def test_the_pages_of_a_project_begin_at_the_same_place(chromium, walk_desk):  # noqa: F811
+    """The title of the scoring criteria stood 71 px further left than the project's, so it jumped when the page was opened."""
+    page = open_home(chromium, walk_desk)
+    for width in (1280, 1440, 1776):
+        page.set_viewport_size({"width": width, "height": 790})
+        at = page.locator("#main h2").first.bounding_box()["x"]
+        for key in ("form", "settings"):
+            page.locator(f"[data-k={key}]").click()
+            page.wait_for_selector(".ps-foot")
+            assert page.locator("#main h2").first.bounding_box()["x"] == at, (width, key)
+            page.locator(".ps-foot .btn").first.click()
+            page.wait_for_selector(".steps")
+    # and there the label follows the names while they are typed
+    page.locator("[data-k=form]").click()
+    page.locator("[aria-label='Neuron 1 name']").fill("AWA")
+    page.locator("[aria-label='Neuron 2 name']").fill("AWB")
+    assert page.locator("label[for=sfOrder]").inner_text() == "How to tell AWA from AWB (optional)"
+    page.close()
+
+
+def test_what_is_wrong_in_a_window_does_not_push_its_buttons_away(chromium, walk_desk):  # noqa: F811
+    """"Write a reason first" came up above the button that had just been pressed, and the next press missed it."""
+    score(walk_desk.project)
+    page = open_home(chromium, walk_desk)
+    page.locator("[data-k=form]").click()
+    page.locator("[data-k=sfUnlock]").click()
+    go = page.get_by_role("button", name="Unlock the criteria")
+    at = go.bounding_box()
+    go.click()
+    assert "Write a reason first." in page.locator("#mErr").inner_text() and go.bounding_box() == at
+    page.close()

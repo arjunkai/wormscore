@@ -569,7 +569,7 @@ def test_every_control_of_browse(chromium, fresh_project):  # noqa: F811
         page.locator("#sugToggle").uncheck()
         page.locator("#sugToggle").check()
         page.locator("#saveRois").click()
-        message(page, "#measureOut", "Draw a cell region to measure it.")
+        message(page, "#roiMsg", "Draw round a cell first.")
         page.locator("#sugList button").first.click()
         page.locator("#roiList button").first.click()
         page.locator("#list button").nth(2).click()
