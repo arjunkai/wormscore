@@ -53,6 +53,10 @@ same names and values; a test keeps them alike. `form.css` has what both draw: t
 - One sign for one warning, where it belongs. The same thing is not marked again in a list, a tab or a heading.
 - Each step has one button, all in one column. Lesser buttons are grey text. Only the row at the top of a project has symbols.
 - What is not needed now waits behind one line: all images, the steps of a finished project, more tests.
+- A list that people change has one line for each row, in columns with a word above each. Six dots at the left move a row: dragged, pressed for a
+  menu, or with the arrow keys (`grip` in `home.js`). An X at the right removes it. A long text ends in "..." and opens over the rows below while
+  it is written, so nothing moves.
+- A box that is drawn again while somebody types is named by its place ("level 2"), not by the words in it: the page finds the cursor by that name.
 - An answer can be taken back by pressing it again.
 - *p* and gene names are in italics, and a percentage never stands without its interval.
 - Look at a changed page at 1440 x 790 and at 420 wide, dark and light, and scoring with 1, 20 and 200 images.
