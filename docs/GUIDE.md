@@ -138,7 +138,11 @@ For each coded image:
 
 **From image to image.** The line at the top names the image that is open and how many are scored. The arrows beside it go to
 the image before and after; the line itself opens all images, a box for each: full once it is scored, half full once it was begun, with
-a ring if it was changed and not saved or has something new to confirm.
+a ring if it was changed and not saved or has something new to confirm. **Next image** goes to the next one that is not
+scored; once all are, the button is the way back to the project, where Unblind is.
+
+**Looking.** In Planes the wheel goes from plane to plane. At 2x and 3x the image is larger than the window: drag it to move it.
+The scale stays in view.
 
 **Keyboard.** Every question is a row of buttons. Tab to a question and press the number of the answer
 (1 for the first; in a count, the number you counted); the focus moves to the next question. The numbers show on the question that has the
@@ -166,7 +170,7 @@ Methods draft says how many were taken.
 Only when scoring is finished. Reveals the genotypes and writes the results tables and a draft Methods
 paragraph (see [Results](#results)). The confirmation says how many images are scored and that
 unscored ones are left out. Afterwards the project's page shows how often each call was given, a Methods draft to copy, the
-penetrance per genotype and the planned Fisher tests, with **Open results**.
+penetrance per genotype and the planned Fisher tests, with **Open results folder** for the full tables.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/arjunkai/wormscore/main/docs/img/guide-results-dark.png">
@@ -194,7 +198,9 @@ scored or saved.
 - **It is off while you score,** from Build blind set until Unblind, and in a second scorer's package.
   The button shows a lock and says why.
 - **After unblinding** it opens again, to look up a code (for example W0010) with its genotype, file
-  and saved score.
+  and saved score. The list shows what each neuron was called, and the search finds it: `missing`, or `not usable`.
+- **An image in the wrong group.** **Change**, beside its genotype, opens Project settings with a rule for that one file. After scoring has
+  begun it asks for a reason. Then click **Unblind again**; the results name the image. A file with several images moves as a whole.
 - **Brightness before the build.** Enhanced and Faint are set from each image alone until the blind set exists,
   so compare brightness between images with Standard.
 - **If the key folder is moved away during scoring** (for example to keep it sealed elsewhere),

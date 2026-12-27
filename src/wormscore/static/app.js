@@ -428,14 +428,33 @@ function addHelp() {
   $("#markIntro").append(wsHelp(h, "roi", "an ROI") || "");
 }
 
-// The image after (or before) this one in the list.
+// The image after (or before) this one in the list: the two arrows beside its code.
 function step(by) {
   const w = st.worms[st.worms.findIndex(w => w.code === st.code) + by];
   if (w) openWorm(w.code);
 }
-const nextImage = () => step(1);
-$("#nextBtn").onclick = $("#aheadBtn").onclick = nextImage;
+// The button at the bottom, and N: the next image that is not scored. It went to the one after this, scored or not, and after the last one
+// nothing said that all were done. Then it is the way back to the project, where Unblind is. In Browse it goes through all of them.
+const allScored = () => !browsing() && st.worms.length > 0 && st.worms.every(w => w.scored);
+function nextImage() {
+  if (browsing()) return step(1);
+  const next = nextUnscored();
+  if (next) openWorm(next.code);
+}
+$("#aheadBtn").onclick = () => step(1);
 $("#prevBtn").onclick = () => step(-1);
+$("#nextBtn").onclick = () => allScored() ? api("/api/home", {}).catch(() => {}) : nextImage();
+function syncGoing() {
+  const here = st.worms.findIndex(w => w.code === st.code), last = here === st.worms.length - 1, b = $("#nextBtn");
+  const all = allScored(), home = all && !!st.cfg.has_home, on = browsing() ? !last : home || !all && !!nextUnscored();
+  $("#aheadBtn").disabled = !st.meta || last;
+  $("#prevBtn").disabled = !st.meta || here <= 0;
+  b.disabled = !st.meta || !on;
+  b.textContent = home ? "Back to project" : "Next image";
+  b.title = browsing() ? (last ? "This is the last image in the list" : "Next image (N)")
+    : all ? "Every image is scored. Unblind is on the project's page." : on ? "The next image that is not scored (N). Unsaved answers are kept as a draft."
+    : "This is the last image to score";
+}
 
 // All images, opened from the line that names this one. In Browse the list always stands beside the image. picked: an image was
 // chosen in it, so the keyboard goes to that image's first question (focusFirstQuestion) instead of back to the line.
@@ -476,7 +495,9 @@ function buildForm() {
   $("#rules").replaceChildren(...sc.rules.map(r => h("li", {}, r)));
   // review of 1.26.31: each option has its value, so a reason with two spaces is sent as spelled
   $("#reasonSelect").append(...sc.unusable_reasons.map(r => h("option", { value: r }, r)));
-  $("#countLabel").textContent = sc.count_question.label;
+  // the usual question left open whether a dim cell counts. A question somebody wrote has their own words
+  const usual = sc.count_question.label === "Marker-positive cell bodies seen";
+  $("#countLabel").replaceChildren(sc.count_question.label, usual ? wsHelp(h, "cells_seen", "a cell body seen") : "");
   $("#countOptions").replaceChildren(...radios("cells_seen", sc.count_question.options));
   $("#countField").className = wsForm.fits(sc.count_question.options).trim();
 
@@ -493,7 +514,7 @@ function buildForm() {
   st.label = labels[0];
   $("#labelSeg").replaceChildren(...labels.map((l, i) =>
     h("button", { type: "button", "data-label": l, class: `${i === 0 ? "on " : ""}${l === "background" ? "lbg" : `l${i + 1}`}`,
-      "aria-pressed": String(i === 0),
+      "aria-pressed": String(i === 0), title: l === "background" ? "Optional: each cell is already measured against a ring around it" : null,
       onclick: e => { st.label = l; $$("#labelSeg button").forEach(x => setOn(x, x === e.currentTarget)); } },
     l === "background" ? "Background" : l)));
 }
@@ -541,12 +562,16 @@ function setupBrowse() {
 function browseRow(w) {
   // after unblinding: outlines the gut autofluorescence check flagged (1.25.0)
   const af = w.autofluor ? "Possible gut autofluorescence" : null;
-  const said = [w.coded ? w.code : null, w.genotype, w.file, w.location, w.note, af].filter(Boolean).join(", ");
+  // after Unblind: what was found to be wrong, each once ("2 missing"). The search knows every call, also "normal"
+  const wrong = (w.calls || []).filter(c => c === "not usable" || (st.cfg.scoring.defect_calls || []).includes(c));
+  const calls = [...new Set(wrong)].map(c => { const n = wrong.filter(x => x === c).length; return n > 1 ? `${n} ${c}` : c; }).join(", ");
+  const said = [w.coded ? w.code : null, w.genotype, calls, w.file, w.location, w.note, af].filter(Boolean).join(", ");
   return h("button", { class: `brow${w.coded ? " coded" : ""}${w.code === st.code ? " cur" : ""}`, "aria-current": w.code === st.code ? "true" : null,
     title: said, "aria-label": said, onclick: () => openWorm(w.code) },
     // Open image: one file, so each row is an image in it
     h("span", { class: "b-main" }, w.coded ? w.code : st.cfg.single ? w.location || w.file : w.file || w.code),
     st.cfg.single ? null : h("span", { class: "b-sub" }, w.genotype ? wsGeno.nodes(h, w.genotype) : "no genotype"),
+    calls ? h("span", { class: "b-sub b-calls" }, calls) : null,
     w.coded || st.cfg.single ? null : h("span", { class: "b-sub" }, w.location),
     w.note ? h("span", { class: "b-note" }, w.note.startsWith("Left out") ? "Left out" : w.note) : null,
     af ? h("span", { class: "b-note" }, "Gut autofluorescence?") : null);
@@ -585,7 +610,9 @@ function renderInfo(r) {
       // a folder breaks after a separator, never inside a folder name
       h("dd", {}, x.k === "Folder" ? (x.v.match(/[^\\/]*[\\/]?/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")])
         : x.k === "File" ? (x.v.match(/[^_.-]*[_.-]*/g) || []).filter(Boolean).flatMap(p => [p, h("wbr")])
-        : x.k === "Genotype" ? wsGeno.nodes(h, x.v) : x.v)]),
+        : x.k === "Genotype" ? [...wsGeno.nodes(h, x.v), !st.cfg.has_home || st.cfg.single ? null
+          : h("button", { type: "button", class: "b-link b-change", title: "Give this file another genotype, in Project settings", onclick: () => api("/api/home", { regroup: st.code }).catch(() => {}) }, "Change")]
+        : x.v)]),
       // 1.27.0: every field of the original file, on a page of its own (metadata.py). The last row of the image's
       // details, as OMERO.web keeps Original Metadata at the end of the image's Acquisition panel
       h("dt", {}, "Metadata"), h("dd", {}, h("a", { class: "b-link", href: `/metadata/${encodeURIComponent(st.code)}`,
@@ -660,7 +687,7 @@ function renderList() {
   };
   if (browsing()) {
     const q = (st.listFind.value || "").trim().toLowerCase();
-    const shown = st.worms.filter(w => !q || [w.code, w.file, w.genotype, w.location, w.autofluor ? "gut autofluorescence" : ""].some(x => (x || "").toLowerCase().includes(q)));
+    const shown = st.worms.filter(w => !q || [w.code, w.file, w.genotype, w.location, (w.calls || []).join(" "), w.autofluor ? "gut autofluorescence" : ""].some(x => (x || "").toLowerCase().includes(q)));
     // The search box stays where it is: taking it out of the page while it is typed in lost the
     // keyboard after the first letter.
     if (nav.firstChild !== st.listFind) nav.prepend(st.listFind);
@@ -696,6 +723,7 @@ function renderList() {
   if (old) nums.scrollTop = top;
   $("#allBtn").disabled = !st.worms.length;
   $("#progText").replaceChildren(`${n} of ${st.worms.length}`, changed ? ` \u00b7 ${changed} not saved` : h("span", { class: "wide-only" }, " scored"));
+  syncGoing();
 }
 
 // Asks before unsaved outlines are left behind, in the app's own dialog. Stay has the focus, so one
@@ -1211,6 +1239,7 @@ function draw() {
   cv.style.height = `${g.fh * fit}px`;
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, g.fw, g.fh);
+  $("#scale").hidden = true;
   if (!vals) {
     if (!$("#loadErr").classList.contains("hidden")) return;     // the error box says it instead
     ctx.fillStyle = MUTED;
@@ -1251,6 +1280,7 @@ function draw() {
   }
   ctx.imageSmoothingEnabled = st.zoom === 1;
   ctx.drawImage(off, g.ox, g.oy, m.width * g.s, m.height * g.s);
+  Object.assign(st, { placed: [], named: [] });
 
   // Scale bar at the image's lower left corner, so it stays next to the worm.
   const len = (10 / m.display_um_per_px) * st.zoom;
@@ -1258,9 +1288,12 @@ function draw() {
   ctx.fillStyle = "#fff";
   ctx.shadowColor = "#000";
   ctx.shadowBlur = 3 * st.zoom;
-  ctx.fillRect(bx, by, len, 3 * st.zoom);
-  ctx.font = `${14 * st.zoom}px system-ui`;
-  ctx.fillText("10 µm", bx, by - 6 * st.zoom);
+  if (st.zoom === 1) {
+    ctx.fillRect(bx, by, len, 3);
+    ctx.font = "14px system-ui";
+    ctx.fillText("10 µm", bx, by - 6);
+  } else $("#scale i").style.width = `${len * fit}px`;        // larger than the window: the image's corner is out of view, so the bar stands in the window's
+  $("#scale").hidden = st.zoom === 1;
   if (status3d) {
     const wrap = $("#canvasWrap");
     const sx = cv.width / (parseFloat(cv.style.width) || cv.width);    // canvas pixels per screen pixel
@@ -1270,14 +1303,40 @@ function draw() {
   ctx.shadowBlur = 0;
 
   if (st.tab === "mark" && !in3d) {
-    if ($("#sugToggle").checked) for (const c of m.candidates)
-      if (!st.rois.some(r => r.type === "candidate" && r.rank === c.rank)) drawCandidate(c);     // in use: it has its neuron's name
+    const spots = $("#sugToggle").checked ? m.candidates.filter(c => !st.rois.some(r => r.type === "candidate" && r.rank === c.rank)) : [];     // in use: it has its neuron's name
+    st.placed = [...spots.map(spotBox), ...st.rois.map(roiBox)];
+    st.named = [];
+    spots.forEach(drawCandidate);
     for (const r of st.rois) drawRoi(r);
     if (st.drawing) drawRoi(st.drawing, true);
   }
 }
 
 const toScreen = (x, y) => [st.geom.ox + x * st.geom.s, st.geom.oy + y * st.geom.s];
+
+// A name stands to the right of its outline, as ever, or where that place is taken, at the first free one around it: of two cells that touch
+// the names lay on each other. st.placed: what is taken, the outlines themselves and the names written so far.
+const around = (x, y, rx, ry) => [x - rx, y - ry, x + rx, y + ry];
+const spotBox = c => around(...toScreen(c.x, c.y), Math.max(c.r * st.geom.s + 4, 8), Math.max(c.r * st.geom.s + 4, 8));
+function roiBox(r) {
+  if (r.type === "ellipse") return around(...toScreen(r.cx, r.cy), Math.max(r.rx * st.geom.s, 1), Math.max(r.ry * st.geom.s, 1));
+  if (r.type === "candidate") { const c = st.meta.candidates.find(c => c.rank === r.rank), n = Math.max(c.r * st.geom.s, 3); return around(...toScreen(c.x, c.y), n, n); }
+  const at = r.points.map(p => toScreen(...p)), xs = at.map(p => p[0]), ys = at.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+function putName(text, x, y, own) {
+  const z = st.zoom, w = ctx.measureText(text).width, up = 11 * z, gap = 5 * z, [x0, y0, x1, y1] = own, mid = (x0 + x1 - w) / 2;
+  const takes = ([a, b]) => [a, b - up, a + w, b + 3 * z];
+  const free = ([a, b]) => { const p = takes([a, b]);
+    return p[0] >= 0 && p[1] >= 0 && p[2] <= cv.width && p[3] <= cv.height
+      && !st.placed.some(q => q.join() !== own.join() && p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]); };
+  const all = [[x, y], [x1 + gap, y1], [x0 - gap - w, y0 + up / 2], [x0 - gap - w, y1], [mid, y0 - gap], [mid, y1 + gap + up]];
+  const clear = p => { const [a, b, c, d] = takes(p); return !st.named.some(q => a < q[2] && q[0] < c && b < q[3] && q[1] < d); };
+  const at = all.find(free) || all.find(clear) || [x, y];          // in a crowd it may lie on an outline, but on no name
+  st.placed.push(takes(at));
+  st.named.push(takes(at));
+  ctx.fillText(text, ...at);
+}
 
 function drawCandidate(c) {
   const [x, y] = toScreen(c.x, c.y);
@@ -1290,7 +1349,7 @@ function drawCandidate(c) {
   ctx.stroke();
   ctx.fillStyle = SUGGEST;
   ctx.font = `bold ${13 * st.zoom}px system-ui`;
-  ctx.fillText(`S${c.rank}`, x + c.r * st.geom.s + 6, y - 4);
+  putName(`S${c.rank}`, x + c.r * st.geom.s + 6, y - 4, spotBox(c));
   ctx.restore();
 }
 
@@ -1322,7 +1381,7 @@ function drawRoi(r, live = false) {
   ctx.stroke();
   ctx.fillStyle = st.colors[r.label] || "#fff";
   ctx.font = `bold ${13 * st.zoom}px system-ui`;
-  ctx.fillText(r.label, lx, ly);
+  if (live) ctx.fillText(r.label, lx, ly); else putName(r.label, lx, ly, roiBox(r));          // while it is drawn the name keeps its place
   ctx.restore();
 }
 
@@ -1412,7 +1471,30 @@ cv.addEventListener("dblclick", e => {
   showDepth(0);
   setZ(z - 1);
 });
-const endTurnDrag = () => { if (st.turnDrag) { st.turnDrag = null; syncCursor(); } };
+const endTurnDrag = () => { if (st.turnDrag || st.pan) { st.turnDrag = st.pan = null; syncCursor(); } };
+// At 2x and 3x the image is larger than the window: dragging moves it. On the Outline tab a drag draws.
+const canPan = () => st.zoom > 1 && st.view !== "3d" && st.tab !== "mark";
+cv.addEventListener("pointerdown", e => {
+  if (!canPan() || e.button !== 0 || e.pointerType === "touch") return;          // a finger scrolls by itself
+  const wrap = $("#canvasWrap");
+  st.pan = { x: e.clientX, y: e.clientY, left: wrap.scrollLeft, top: wrap.scrollTop };
+  cv.setPointerCapture(e.pointerId);
+  cv.style.cursor = "grabbing";
+});
+cv.addEventListener("pointermove", e => {
+  if (st.pan) $("#canvasWrap").scrollTo(st.pan.left - (e.clientX - st.pan.x), st.pan.top - (e.clientY - st.pan.y));
+});
+// In Planes the wheel goes from plane to plane, one for each notch, as in ImageJ. In the other views it scrolls.
+let wheeled = 0;
+$("#canvasWrap").addEventListener("wheel", e => {
+  if (st.view !== "plane" || e.ctrlKey || !st.meta || !e.deltaY) return;
+  e.preventDefault();
+  if (Math.sign(e.deltaY) !== Math.sign(wheeled)) wheeled = 0;
+  wheeled += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;          // lines (Firefox) or pixels
+  if (Math.abs(wheeled) < 60) return;
+  setZ(st.z + Math.sign(wheeled));
+  wheeled = 0;
+}, { passive: false });
 cv.addEventListener("pointerup", endTurnDrag);
 cv.addEventListener("pointercancel", endTurnDrag);
 
@@ -1662,6 +1744,7 @@ function syncUsable() {
   $("#neurons").classList.toggle("hidden", usable === "no");
   $("#sideQs").classList.toggle("hidden", usable === "no");
   $("#animalQs").classList.toggle("hidden", usable === "no");
+  $("#confField").classList.toggle("hidden", usable === "no");          // sure of what? Nothing was judged
 }
 
 // What a save still needs: said in words, and the places on the page.
@@ -1762,7 +1845,7 @@ $("#scoreForm").addEventListener("submit", async e => {
   const { v, flag_answers } = answersNow(e.target);
   if (v.usable === "no") {
     // answers about cells do not apply to an unusable image, so they are not saved
-    for (const k of Object.keys(v)) if (k === "cells_seen" || /^(n\d+|a|left|right)_/.test(k)) delete v[k];
+    for (const k of Object.keys(v)) if (k === "cells_seen" || k === "confidence" || /^(n\d+|a|left|right)_/.test(k)) delete v[k];
   }
   const { problems, places } = openAnswers(e.target, v, flag_answers);
   markMissing(places);
@@ -1813,6 +1896,10 @@ $("#scoreForm").addEventListener("submit", async e => {
       const next = nextUnscored();
       if (next) return openWorm(next.code);
       return saveMessage(`Saved ${r.saved}. Every image is scored.`);
+    }
+    if (allScored() && !st.formDirty && !r.replaced) {          // said on both tabs: the other one opens now
+      saveMessage(`Saved ${r.saved}. Every image is scored.`);
+      roiMessage("Every image is scored.");
     }
     // nothing to outline on an unusable image; after a warning the Score tab stays, so it is read
     if (v.usable === "yes" && !st.formDirty && !r.replaced) {
@@ -1866,7 +1953,7 @@ function syncNext() {
 
 function syncCursor() {
   cv.style.touchAction = st.view === "3d" ? "none" : "";    // a finger drag turns the stack instead of scrolling
-  cv.style.cursor = st.view === "3d" ? "grab" : st.tab === "mark" ? "crosshair" : "default";
+  cv.style.cursor = st.view === "3d" || canPan() ? "grab" : st.tab === "mark" ? "crosshair" : "default";
 }
 
 // Toggle buttons show their state with a class and tell screen readers with aria-pressed.
@@ -1894,10 +1981,7 @@ function syncButtons() {
     : "For dim cells and thin processes: bright spots all look equally bright. Same for every image from this microscope";
   $$("[data-zoom]").forEach(b => setOn(b, +b.dataset.zoom === st.zoom));
   $("#zSlider").disabled = st.view !== "plane";
-  const here = st.worms.findIndex(w => w.code === st.code), last = here === st.worms.length - 1;
-  $("#nextBtn").disabled = $("#aheadBtn").disabled = !st.meta || last;
-  $("#prevBtn").disabled = !st.meta || here <= 0;
-  $("#nextBtn").title = last ? "This is the last image in the list" : "Next image (N). Unsaved answers are kept as a draft.";
+  syncGoing();
   $("#zSlider").value = st.z;
   $("#zText").textContent = st.meta ? (st.view === "plane" ? `plane ${st.z + 1} of ${st.meta.n_z}` : `all ${st.meta.n_z}`) : "-";
   const in3d = st.view === "3d", off3d = st.meta ? why3dOff() : "No image";
@@ -1973,6 +2057,7 @@ $$("[data-zoom]").forEach(b => (b.onclick = () => {
   const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / Math.max(wrap.scrollWidth, 1);
   const cy = (wrap.scrollTop + wrap.clientHeight / 2) / Math.max(wrap.scrollHeight, 1);
   st.zoom = +b.dataset.zoom;
+  syncCursor();
   syncButtons();
   draw();
   wrap.scrollLeft = cx * wrap.scrollWidth - wrap.clientWidth / 2;

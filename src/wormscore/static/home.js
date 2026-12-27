@@ -402,6 +402,8 @@ function resultsCard(p) {
     ...(r.listed_otherwise || []).map(x => warnNote(x)),
     ...(r.scored_on || []).map(([reporter, n]) => warnNote(`${plural(n, "image")} ${n === 1 ? "was" : "were"} scored while ${reporter} was shown, the reporter `
       + `before the blind set was built again. ${n === 1 ? "It counts" : "They count"} here with the others. summary.txt names ${n === 1 ? "it" : "them"}.`)),
+    r.regrouped?.length ? warnNote(`The genotype of ${plural(r.regrouped.length, "image")} was changed after scoring began: ${r.regrouped.slice(0, 5).join(", ")}`
+      + `${r.regrouped.length > 5 ? ` and ${r.regrouped.length - 5} more` : ""}. summary.txt says when and why.`) : null,
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
   ].filter(Boolean);
   const calls = r.calls && r.calls.rows.length ? callsPart(r) : null, methods = r.methods ? methodsPart(r.methods) : null;
@@ -606,7 +608,7 @@ function renderMain(d) {
       p.unblinded && !again ? "Results are in outputs\\unblinded." : null,
       again ? [h("button", { class: s4 === "next" ? "primary" : "btn", "data-k": "step4", disabled: busy || !p.scored, title: AGAIN, onclick: () => unblind(true) }, "Unblind again")]
         : p.unblinded
-        ? [p.results && !busy ? null : h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results"),     // else at the top
+        ? [p.results && !busy ? null : h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results folder"),     // else at the top
            p.results ? null : h("button", { class: "btn", "data-k": "step4", disabled: busy || !built || !p.scored, title: AGAIN, onclick: () => unblind(true) }, "Unblind again")]
         : [h("button", { class: s4 === "next" && st.finished ? "primary" : "btn", "data-k": "step4", disabled: busy || !built || !p.scored || !st.finished,
              title: !built ? "Build the blind set first." : !p.scored ? "Score at least one image first."
@@ -640,7 +642,7 @@ function renderMain(d) {
           + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")),
         h("div", { class: "stat-act" },
           h("button", { class: "ghost", "data-k": "step4", disabled: busy || !built || !p.scored, title: AGAIN, onclick: () => unblind(true) }, icon("again", 16), "Unblind again"),
-          h("button", { class: "primary", "data-k": "results-top", title: "The folder with the full tables and the draft Methods text", onclick: () => act("/api/open", { what: "results" }) }, "Open results"))))
+          h("button", { class: "primary", "data-k": "results-top", title: "The folder with the full tables and the draft Methods text", onclick: () => act("/api/open", { what: "results" }) }, "Open results folder"))))
       : built && !building && p.coded ? h("div", { class: "stat" }, h("div", { class: "stat-top" },
           h("p", {}, h("span", {}, "Scored "), `${p.scored} of ${p.coded}`),
           p.scored && !p.unblinded ? h("button", { class: "ghost", "data-k": "interim", disabled: busy,
@@ -1272,7 +1274,7 @@ function formSection(info) {
       onclick: () => { m.neurons.push(`Neuron ${m.neurons.length + 1}`); m.neurons_from?.push(null); drawAll(); } }, "Add neuron"),
     m.neurons.length > 1 ? [
       h("label", { class: "f-label", for: "sfOrder" }, howToTell()),
-      h("div", { class: "f-help" }, "Shown while scoring. Go by position, not by brightness. Left empty, the results say that the "
+      h("div", { class: "f-help" }, "Shown while scoring. Go by position, not by brightness, and say which one it is when only one can be seen. Left empty, the results say that the "
         + "scorer chose the order."),
       text(m.order || "", v => { m.order = v; }, { id: "sfOrder", maxlength: 300, placeholder: "For example: Neuron 1 is the one nearer the nose" }),
     ] : null,
@@ -1671,7 +1673,14 @@ const psHelp = text => h("div", { class: "f-help" }, text);
 const psPart = (id, name, lock, ...lines) => h("section", { class: "ps-part" },
   h("div", { class: "ps-h" }, h("h4", { id }, name), lock), lines);
 
-async function openProjectSettings(section) {
+// "Change" beside an image's genotype in Browse images: Project settings open with a rule for that file, the first of its folder's.
+async function takeAsk(wish) {
+  st.askTaken = wish.id;
+  api("/api/asked", {}).catch(() => {});
+  if (await canLeaveSettings()) openProjectSettings("folders", wish);
+}
+
+async function openProjectSettings(section, wish) {
   let cur;
   try { cur = await api("/api/project-settings", { action: "load" }); }
   catch (e) {
@@ -1759,9 +1768,9 @@ async function openProjectSettings(section) {
   // (1.15.0, 1.16.0). Recorded in log.md at each save, Build and the first score; locked from the first score.
   // Folders and rules after scoring began (1.21.2): a moved drive, a wrong genotype rule or a late exclusion
   // is allowed with a reason; each is recorded, and the results and Methods say so.
-  const unlockFolders = async () => {
+  const unlockFolders = async example => {
     const box = h("textarea", { id: "srcReason", class: "f-input", rows: 3, maxlength: 500,
-      placeholder: "For example: the images moved to a new drive." });
+      placeholder: typeof example === "string" ? example : "For example: the images moved to a new drive." });
     const go = await ask("Change the image folders after scoring began?", h("div", { class: "sf-unlock" },
       h("p", {}, h("b", {}, "Moved or renamed folder"), ": the coded images follow. Scores do not change."),
       h("p", {}, h("b", {}, "Genotype rules"), ": each coded image's genotype is worked out again; the changes are listed in key\\changes_after_scoring.csv. "
@@ -1959,6 +1968,12 @@ async function openProjectSettings(section) {
       h("div", { class: "f-help sf-config" }, "The other statistics settings and the rest are in config.json: ",
         h("button", { class: "linkish", onclick: () => tryLeave("config") }, "edit config.json"), "."));
     back();
+    // a long path shows its end, where the folder's name is, until somebody types in it
+    for (const el of box.querySelectorAll("[id^=srcPath]")) {
+      const end = () => { el.title = el.value; if (document.activeElement !== el) el.scrollLeft = el.scrollWidth; };
+      el.addEventListener("blur", () => setTimeout(end));
+      setTimeout(end);
+    }
     if (focusLast === "src") $$(".ps .src").at(-1)?.querySelector("input")?.focus();
     else if (focusLast) $$(".ps .rules").filter(r => r.contains(document.activeElement)).flatMap(r => [...r.querySelectorAll(":scope > .rule:not(.dflt)")]).at(-1)?.querySelector("input")?.focus();
   };
@@ -2073,6 +2088,17 @@ async function openProjectSettings(section) {
     const name = $("#psName");
     name?.focus();
     name?.setSelectionRange(name.value.length, name.value.length);
+  } else if (wish) {
+    const at = model.sources.findIndex(s => s.name === wish.source);
+    if (at < 0) return;
+    if (at < locked && !srcReason) await unlockFolders(`For example: ${wish.match} was in the wrong tube.`);
+    if (at < locked && !srcReason) return;            // no reason, no change
+    model.sources[at].genotypes.unshift({ match: wish.match, genotype: "" });
+    draw();
+    preview();
+    const to = $$(".ps .src")[at]?.querySelector("[aria-label='Genotype, rule 1']");
+    to?.focus();
+    to?.scrollIntoView({ block: "center" });
   } else if (section === "folders") $("#srcPath0")?.focus();
   else $("#psTitle")?.focus({ preventScroll: true });
 }
@@ -2576,6 +2602,7 @@ async function refresh(soon) {
     st.lastRunning = d.job.running;
     st.data = d;
     render();
+    if (d.ask && d.ask.id !== st.askTaken) takeAsk(d.ask);
   } catch (e) {
     if (e.fromApp) {
       connectionBack();

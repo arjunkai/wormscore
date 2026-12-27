@@ -164,7 +164,7 @@ def test_every_answer_every_refusal_and_the_last_image(chromium, fresh_project):
         message(page, "#saveMsg", "pick a reason")
         looks_right(page, "not usable", DARK)
         page.locator("#reasonSelect").select_option(index=2)
-        page.locator("[name=confidence][value=unsure]").check()
+        assert page.locator("#confField").is_hidden()
         page.locator("[name=notes]").fill("a note\nof three\nlines")
         save.click()
         message(page, "#saveMsg", "Saved")
@@ -189,7 +189,7 @@ def test_every_answer_every_refusal_and_the_last_image(chromium, fresh_project):
         page.locator("#aheadBtn").click()
         page.wait_for_function("st.code === 'W0006' && !st.loading && st.drawn")
         assert page.locator("#aheadBtn").is_disabled()
-        assert page.locator("#nextBtn").is_disabled() and page.locator("#nextBtn").get_attribute("title") == "This is the last image in the list"
+        assert page.locator("#nextBtn").is_enabled() and "The next image that is not scored" in page.locator("#nextBtn").get_attribute("title")        # W0003, before this one
         fill(page)
         page.route("**/api/worm/W0006/score", lambda r: r.fulfill(status=500, json={"ok": False, "error": "scores.csv is open in another program (Excel?)."}))
         save.click()

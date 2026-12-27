@@ -232,10 +232,30 @@ class Browse:
             self._af = (stamp, by_code)
         return self._af[1]
 
-    def summary(self, it):
+    def scores(self):
+        """The saved scores by code, for the list: read once, not once for each image."""
+        try:
+            return json.loads(text_of(self.path / "scoring" / "scores.json"))
+        except (AttributeError, OSError, ValueError):          # one image on its own has no project
+            return {}
+
+    def regroup(self, code):
+        """What the home page needs to write a genotype rule for one image's file: its folder in the settings, and a pattern that fits it."""
+        it = self.items.get(code) or {}
+        row, img = it.get("row") or {}, it.get("img") or {}
+        rel, name = (img.get("relative_path") or row.get("relative_path") or row.get("file") or "").replace("\\", "/"), row.get("file") or ""
+        same = {((x.get("img") or {}).get("relative_path") or x["row"].get("file") or "").replace("\\", "/") for x in self.items.values()
+                if x["row"].get("file") == name and x["row"].get("source") == row.get("source")}
+        return {"source": row.get("source", ""), "match": name if len(same) < 2 and name else rel} if rel or name else None
+
+    def summary(self, it, scores=None):
         r = it["row"]
         out = {"code": it["id"], "coded": it["coded"], "genotype": r.get("genotype", ""),
                "file": r.get("file", ""), "location": r.get("location_in_file", ""), "note": it["note"]}
+        got = (scores or {}).get(it["id"]) if it["coded"] else None          # coded: the project is unblinded, or Browse would be off
+        if got:
+            out["calls"] = ["not usable"] if got.get("usable") == "no" else \
+                [got[k] for k in (f"n{i}_call" for i in range(1, len(self.cfg["scoring"]["neurons"]) + 1)) if got.get(k)]
         flagged = [x for x in self.autofluor().get(it["id"]) or [] if x.get("possibly_gut_autofluorescence") == "True"]
         if it["coded"] and flagged:
             out["autofluor"] = len(flagged)
@@ -573,7 +593,8 @@ def make_handler(b):
                                        # 1.28.0: one file opened on its own (single.py), and the projects that record it
                                        "single": b.single, "recorded_in": getattr(b, "recorded_in", [])})
             if parts == ["api", "worms"]:
-                return self.send_json({"worms": [b.summary(it) for it in b.items.values()]})
+                scores = b.scores()
+                return self.send_json({"worms": [b.summary(it, scores) for it in b.items.values()]})
             if len(parts) == 3 and parts[:2] == ["api", "worm"] and parts[2] in b.items:
                 b.record_view(parts[2])      # written down before anything about it is sent
                 got = b.get(parts[2])
@@ -601,8 +622,13 @@ def make_handler(b):
             parts = [p for p in self.path.split("/") if p]
             if parts == ["api", "home"]:
                 go = getattr(b, "show_home", None)        # set by home.py: the project's own page comes to the front
+                try:
+                    code = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}").get("regroup")
+                except (AttributeError, json.JSONDecodeError):
+                    return self.send_error(400)
+                ask = b.regroup(code) if isinstance(code, str) else None
                 if go:
-                    go()
+                    go(ask) if ask else go()
                 return self.send_json({"ok": bool(go)})
             # Measuring, and the outline of a cell clicked, are all this page can ask for; nothing is saved.
             if len(parts) != 4 or parts[:2] != ["api", "worm"] or parts[2] not in b.items \

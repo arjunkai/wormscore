@@ -78,6 +78,11 @@ main { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 400px;
 #canvasWrap { flex: 1; overflow: auto; display: grid; background: #000; min-height: 0; }
 /* margin: auto centres the canvas but, unlike place-items, keeps all of it reachable by scrolling when zoomed */
 #cv { display: block; margin: auto; cursor: crosshair; image-rendering: auto; }
+#canvasWrap > * { grid-area: 1 / 1; }
+/* the scale at 2x and 3x, in the window's corner while the image moves under it */
+#scale { position: sticky; left: 16px; bottom: 16px; z-index: 1; align-self: end; justify-self: start; color: #fff; font: 14px/18px system-ui; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+#scale[hidden] { display: none; }
+#scale i { display: block; height: 3px; margin-top: 3px; background: #fff; box-shadow: 0 0 3px #000; }
 
 .toolbar { display: flex; align-items: center; gap: 5px 10px; padding: 5px 20px 7px; }
 .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: #161616; }
@@ -274,6 +279,11 @@ body.browse #list { position: static; padding: 12px 8px; border-radius: 0; backg
 .brow.coded { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; }
 .b-main { font-weight: 500; overflow-wrap: anywhere; }
 .b-sub { color: var(--faint); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.brow.coded .b-calls { margin-left: auto; color: var(--muted); white-space: nowrap; }
+/* the help sign hangs beside the question's last word: in the line it broke two lines into three */
+#countLabel { position: relative; } #countLabel .tip { position: absolute; right: -9px; bottom: 0; margin: 0; }
+@container (max-width: 318px) { #countLabel .tip { right: 0; } }
+.b-change { margin-left: 10px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .b-note { color: var(--warn); font-size: var(--text-xs); }
 body.browse .p-top { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 body.browse .code-row { align-items: center; }

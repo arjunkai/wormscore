@@ -17,7 +17,7 @@
 <main>
   <section id="viewer">
     <p id="readbackWarn" class="img-warn hidden" role="alert"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span class="sr">Warning: </span><span>This browser window changes image data, so images can show speckle that is not real. Use a normal window (not Private), or turn off fingerprinting protection for this page.</span></p>
-    <div id="canvasWrap"><canvas id="cv" role="img" aria-label="Image"></canvas></div>
+    <div id="canvasWrap"><canvas id="cv" role="img" aria-label="Image"></canvas><div id="scale" hidden aria-hidden="true">10 µm<i></i></div></div>
     <div id="loadErr" class="load-err hidden" role="alert"><span id="loadErrText"></span><button id="loadErrRetry" type="button" class="primary">Try again</button></div>
     <!-- how the image is shown: under it, so that the image has the whole width and nothing stands above it -->
     <div class="toolbar">
@@ -68,7 +68,7 @@
       <div class="more">
         <details class="defs"><summary>Scoring rules</summary><div class="pop"><ul id="rules"></ul></div></details>
         <details class="defs keys-pop"><summary>Keys</summary><div class="pop" id="keysText">
-          <div><span>Next plane</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+          <div><span>Next plane</span><span><kbd>←</kbd> <kbd>→</kbd> or the wheel</span></div>
           <div><span>Projection or planes</span><kbd>P</kbd></div>
           <div><span>3D</span><kbd>D</kbd></div>
           <div><span>Standard, Enhanced, Faint</span><kbd>E</kbd></div>
@@ -107,7 +107,7 @@
         <div id="animalQs"></div>
 
         <div class="q-group">
-          <fieldset class="radio-set auto">
+          <fieldset class="radio-set auto" id="confField">
             <legend>Confidence <span id="confHelp"></span></legend>
             <div class="opts">
               <label><input type="radio" name="confidence" value="sure"> Sure<span class="opt-k" aria-hidden="true">1</span></label>

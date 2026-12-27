@@ -237,7 +237,15 @@ The pages look different. Files, numbers and saved scores are the same, and so i
 - **Project settings** count how many images each genotype rule catches while you type, also before the first scan. While a project is
   scored blind they still give no number by genotype.
 - **A note to read before saving** has one sign, in the note. The list of images no longer repeats it.
-- "Settings" at the bottom left is now "Preferences".
+- **Next image** goes to the next image that is not scored. Once all are, the page says so and the button leads back to the project. The arrows beside
+  the code still go one by one.
+- **An image in the wrong group** can be moved from the image itself: Browse images has "Change" beside the genotype. The results name
+  the images whose genotype was changed after scoring began.
+- **Browse images** shows after Unblind what each neuron was called, and its search finds it.
+- **In Planes the wheel goes from plane to plane,** and at 2x and 3x the image can be dragged and the scale stays in view. The names of outlined
+  cells that touch no longer lie on each other.
+- An image that is marked not usable is not asked for a confidence, and none is saved for it.
+- "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
 
 ## 1.30.1
 

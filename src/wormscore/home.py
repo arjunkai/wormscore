@@ -326,6 +326,18 @@ def methods_draft(out):
     return "\n".join(x for x in lines[:end] if not x.startswith("# ")).strip()
 
 
+def regrouped(merged):
+    """The codes whose genotype was changed after scoring began (merged.csv, "control -> mutant (date)"), without those of a genotype that only
+    got another name: every image of it has the new one, and nothing else has."""
+    was = {r["code"]: (r.get("genotype_changed_after_scoring") or "").split(" -> ")[0] or r.get("genotype", "") for r in merged}
+    now = {r["code"]: r.get("genotype", "") for r in merged}
+    to, fro = {}, {}
+    for c in was:
+        to.setdefault(was[c], set()).add(now[c])
+        fro.setdefault(now[c], set()).add(was[c])
+    return sorted(c for c in was if was[c] != now[c] and not (len(to[was[c]]) == 1 and len(fro[now[c]]) == 1))
+
+
 def results_summary(p, scored, coded):
     """Headline numbers for the home screen once a project is unblinded: penetrance per microscope
     and genotype, and the planned Fisher tests. Read from the results tables, never from the key."""
@@ -375,7 +387,7 @@ def results_summary(p, scored, coded):
         otherwise, left = [], set()
     on = [r["calls_given_on"] for r in merged if r.get("calls_given_on")]        # the reporter before the last rebuild
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
-            "not_blind_codes": sorted(r["code"] for r in merged if r.get("score_saved_after_unblinding") == "yes"),
+            "not_blind_codes": sorted(r["code"] for r in merged if r.get("score_saved_after_unblinding") == "yes"), "regrouped": regrouped(merged),
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),
             "other_image": sum(bool(r.get("made_on_another_image")) for r in merged),
@@ -816,6 +828,7 @@ class HomeApp:
         # Project settings open with unsaved changes (the page says so). wormscore's own window
         # closes without asking the page, so the window asks before closing (desktop.py).
         self.settings_dirty = False
+        self.ask = None              # what another window asked this page to open (show_home)
         self.home_url = ""
         self.upd = {"info": None, "error": None, "checking": False, "dismissed": False,
                     "phase": "", "frac": None, "message": "", "result": None}
@@ -960,6 +973,7 @@ class HomeApp:
         recent = [project_status(p) for p in s["recent"]]
         return {"version": __version__, "theme": s["theme"], "recent": recent, "can_start": self.can_start,
                 "own_window": DESKTOP is not None,
+                "ask": self.ask if self.ask and self.ask["project"] == s["project"] else None,
                 "update": self.update_view(recent),
                 "project": project_status(s["project"]) if s["project"] else None,
                 "scoring_url": self.scoring[2] if self.scoring and self.scoring[0] == s["project"] else None,
@@ -1195,11 +1209,13 @@ class HomeApp:
                                    lambda port: single.make_server(path, channel, projects, port=port)),
                 "recorded_in": self.scoring[1].project.recorded_in}
 
-    def show_home(self):
+    def show_home(self, ask=None):
         """The way back from the scoring window: the home window comes to the front, on the project that is scored. A page
-        with changes in Project settings that are not saved stays as it is."""
+        with changes in Project settings that are not saved stays as it is. ask: a genotype rule to begin there (Browse images, "Change")."""
         if self.scoring and self.viewer != "image" and not self.settings_dirty:
             remember(self.scoring[0])
+        if ask and self.scoring and self.viewer == "browse":
+            self.ask = {**ask, "id": time.time_ns() // 1000, "project": self.scoring[0]}
         if DESKTOP:
             DESKTOP.open("home", self.home_url, HOME_TITLE, (1200, 820))
         elif self.open_windows and self.home_url:       # an Edge or browser window: finding it can take a few seconds
@@ -1240,7 +1256,7 @@ class HomeApp:
 
     # Actions that never touch the image libraries: they answer at once, even while numpy and scipy
     # are still loading in the background.
-    LIGHT_ROUTES = {"select", "dirty", "forget", "guide", "theme", "show", "settings", "update", "open"}
+    LIGHT_ROUTES = {"select", "asked", "dirty", "forget", "guide", "theme", "show", "settings", "update", "open"}
     # review of 1.26.31: routes that start a step or a scoring server, refused while an update is under way
     WORK_ROUTES = {"demo", "run", "second-scorer", "practice", "bleed", "flat-field", "autofluor", "score", "browse",
                    "open-image"}
@@ -1255,6 +1271,8 @@ class HomeApp:
             if not (Path(p) / "config.json").is_file():
                 raise ValueError("That folder has no config.json.")
             remember(p)
+        elif route == "asked":
+            self.ask = None
         elif route == "dirty":
             self.settings_dirty = body.get("dirty") is True
         elif route == "forget":

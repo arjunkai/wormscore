@@ -552,7 +552,7 @@ def test_a_replaced_score_is_said_when_an_answer_changed_while_it_saved(playwrig
         page.route("**/score", lambda route: held.append(route))
         page.locator("#scoreForm button[type=submit]").click()
         page.wait_for_function("st.saving === true")
-        page.locator("label", has_text="Fairly sure").click()                     # an answer changes meanwhile
+        page.locator("[name=notes]").fill("something else")                       # an answer changes meanwhile
         page.wait_for_timeout(100)
         held[0].continue_()
         page.wait_for_function("document.querySelector('#saveMsg').classList.contains('warn')")
