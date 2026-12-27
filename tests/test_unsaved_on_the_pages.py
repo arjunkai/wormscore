@@ -1,4 +1,5 @@
 """The scoring page and the home page say which images have answers that were changed and never saved."""
+import json
 import time
 
 import pytest
@@ -106,6 +107,24 @@ def test_the_home_page_says_it_at_the_score_step_and_before_unblind(home_page): 
     assert "2 images have answers that were changed after their last Save and never saved (W0001, W0002). " in said[2]
     assert "open each and click Save score first." in said[2]
     assert "never saved (W0001, W0002, W0003, W0004, W0005 and 1 more). " in said[6]
+    # answered and never saved at all: such an image is left out of the results
+    f = desk.project / "scoring" / "scores.json"
+    scores = json.loads(f.read_text(encoding="utf-8"))
+    for n in (1, 2, 6):
+        f.write_text(json.dumps({c: s for c, s in scores.items() if c not in codes[:n]}), encoding="utf-8")
+        page.evaluate("refresh(true)")
+        page.wait_for_function("n => st.data.project.begun.length === n", arg=n)
+        assert f" {n} image{'s' if n > 1 else ''} with answers that were never saved." in step(page, 4).inner_text()
+        page.evaluate(ask_to_unblind)
+        said[n] = dialog(page).inner_text()
+        looks_right(page, "unblind with answers that were never saved")
+        press(page, "Cancel")
+    assert "1 image was answered and never saved (W0001), so it is left out. To use the answers, open it and click Save score first." in said[1]
+    assert "2 images were answered and never saved (W0001, W0002), so they are left out. To use the answers, open each and click Save score first." in said[2]
+    assert "6 images were answered and never saved (W0001, W0002, W0003, W0004, W0005 and 1 more), so they are left out." in said[6]
+    f.write_text(json.dumps(scores), encoding="utf-8")
+    page.evaluate("refresh(true)")
+    page.wait_for_function("st.data.project.scored === 6")
     # so are images scored before an earlier version changed the neurons: scored again after Unblind they are not blind any more
     page.evaluate("() => { st.data.project.listed_otherwise = ['6 images were scored when the neurons were listed differently.']; unblind(); }")
     assert "6 images were scored when the neurons were listed differently." in dialog(page).inner_text()

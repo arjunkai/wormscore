@@ -139,6 +139,11 @@ def test_number_keys_go_on_after_a_press_beside_the_form(chromium, fresh_project
         page.locator("[data-range=full]").click()
         page.keyboard.press("1")                              # a new image: its first question, not the one that was next on the image before
         assert (value("usable"), value("n1_call"), value("n2_call")) == ("yes", None, None)
+        page.locator("[data-range=enhanced]").click()         # the button keeps the keyboard while the next image opens
+        page.keyboard.press("n")
+        at(page, "W0003")
+        page.keyboard.press("1")
+        assert (value("usable"), value("n1_call"), value("n2_call")) == ("yes", None, None)
         page.close()
 
 

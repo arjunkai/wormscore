@@ -80,6 +80,7 @@ def test_a_double_click_finds_one_cell_and_leaves_the_view(chromium, fresh_proje
         page = opened(chromium, url)
         ready(page)
         marking(page)
+        page.wait_for_function("st.planesDone")          # the hint knows the plane once all are there, and comes with a move of the mouse
         x, y = page.evaluate(SPOT, 1)
         page.mouse.move(x - 2, y)
         page.mouse.move(x, y)

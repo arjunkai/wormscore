@@ -147,6 +147,12 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
         in shown_with(page, other_image=2)
     assert "1 image was scored or outlined while another image was shown. Score and outline it again, then Unblind again. summary.txt names it." \
         in shown_with(page, other_image=1)
+    # saved with the genotypes on screen
+    codes = [f"W{i:04d}" for i in range(1, 8)]
+    assert "1 score in these results was saved after the genotypes were revealed, so not blind: W0001." in shown_with(page, not_blind=1, not_blind_codes=codes[:1])
+    assert "7 scores in these results were saved after the genotypes were revealed, so not blind: W0001, W0002, W0003, W0004, W0005 and 2 more." \
+        in shown_with(page, not_blind=7, not_blind_codes=codes)
+    assert "3 scores in these results were saved after the genotypes were revealed, so not blind." in shown_with(page, not_blind=3)       # results of an earlier version
     # scored on the reporter there was before a rebuild
     assert "5 images were scored while GFP was shown, the reporter before the blind set was built again. They count here with the others. " \
            "summary.txt names them." in shown_with(page, scored_on=[["GFP", 5]])
@@ -175,6 +181,20 @@ def test_a_renamed_genotype_keeps_its_planned_test(opened):
     said = card(page).inner_text()
     assert "wild type vs mutant" in said and "0 of 3 affected" in said and "3 of 3 affected" in said and "p = 0.1" in said and "(exploratory)" not in said
     looks_right(page, "results after a genotype was renamed")
+
+
+def test_a_rule_changed_after_unblind_asks_for_unblind_again(opened):
+    """The message asked for a scan, which nothing needed: the coded images follow, and only the results are old."""
+    desk, page = opened
+    score_as_seen(desk.project)
+    finish(page, desk.project)
+    page.evaluate("openProjectSettings()")
+    page.locator("[data-k=srcUnlock0]").click()
+    page.locator("#srcReason").fill("the strain has another name")
+    press(page, "Unlock the image folders")
+    page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 2']").fill("*mutant*.tif")          # the same images by another rule
+    page.locator(".ps-foot button", has_text="Save").click()
+    toast(page, "Saved. Click Unblind again, so the results use it.")
 
 
 # ---------------------------------------------------------------- Project settings while a project is scored blind
