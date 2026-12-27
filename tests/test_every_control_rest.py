@@ -17,6 +17,7 @@ from test_review_part3_page import chromium, make_project, serving  # noqa: E402
 from test_review_part3_page import opened as scoring  # noqa: E402
 from test_scoring_page import playwright  # noqa: E402, F401
 
+from wormscore.files import patiently  # noqa: E402
 from wormscore.unblind import unblind  # noqa: E402
 
 quiet = lambda *a, **k: None
@@ -236,7 +237,7 @@ def test_the_rest_of_the_settings(settings):  # noqa: F811
     f.write_text(json.dumps(kept), encoding="utf-8")
     # saved before the first scan, and with nothing but markers changed after it
     for d in ("blind", "key"):
-        shutil.rmtree(p / d)
+        patiently(lambda: shutil.rmtree(p / d))          # the app reads in it now and then, and Windows lets nobody delete what is read
     page.evaluate("refresh(true)")
     page.wait_for_function("st.data.project.coded === null")
     page = go()
@@ -247,7 +248,7 @@ def test_the_rest_of_the_settings(settings):  # noqa: F811
     page.locator(".an-more summary").click()
     page.locator(".an-more").get_by_label("Any defect call").check()
     save(page)
-    shutil.rmtree(p / "outputs")
+    patiently(lambda: shutil.rmtree(p / "outputs"))
     page.evaluate("refresh(true)")
     page.wait_for_function("st.data.project.scanned === null")
     page = go()
