@@ -133,8 +133,18 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
     finish(page, desk.project)
     assert "outlines named" not in card(page).inner_text()
     assert "6 images have outlines named Neuron 1 and Neuron 2, and the scoring criteria have no such neuron, so their brightness is not in " \
-           "the results. summary.txt says what to do if you only renamed it." in shown_with(page, outlines_left=6, outlines_named=["Neuron 1", "Neuron 2"])
+           "the results." in shown_with(page, outlines_left=6, outlines_named=["Neuron 1", "Neuron 2"])
     assert "1 image has outlines named Neuron 2, and the" in shown_with(page, outlines_left=1, outlines_named=["Neuron 2"])
+    # scored or outlined before an earlier version changed the neurons
+    assert '5 images were scored or outlined ("AWA" became "ASEL"; "AWC" and "AWB" changed places). If that was not only a new name or a new ' \
+           "place, score them again. summary.txt names them." in shown_with(page, neurons_changed=[5, ['"AWA" became "ASEL"', '"AWC" and "AWB" changed places']])
+    assert 'An earlier version changed the neurons after 1 image was scored or outlined ("AWA" became "ASEL"). If that was not only a new name or a new ' \
+           "place, score it again. summary.txt names it." in shown_with(page, neurons_changed=[1, ['"AWA" became "ASEL"']])
+    # while its code showed another image
+    assert "2 images were scored or outlined while another image was shown. Score and outline them again, then Unblind again. summary.txt names them." \
+        in shown_with(page, other_image=2)
+    assert "1 image was scored or outlined while another image was shown. Score and outline it again, then Unblind again. summary.txt names it." \
+        in shown_with(page, other_image=1)
     # scored on the reporter there was before a rebuild
     assert "5 images were scored while GFP was shown, the reporter before the blind set was built again. They count here with the others. " \
            "summary.txt names them." in shown_with(page, scored_on=[["GFP", 5]])

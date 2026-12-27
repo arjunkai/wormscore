@@ -31,6 +31,8 @@ project scores, measures and reports exactly as before. Screens and buttons may 
   developmental stage and growth temperature, and for how animals were picked for imaging (ARRIVE 2.0
   items 8a and 3).
 
+- **A rebuild after a scored image's file was overwritten.** It always stops now; it could keep that image's picture as it is.
+
 ### If users ask
 
 Found by a review in December 2026 of the reporting guidelines (ARRIVE 2.0, MDAR, QUAREP-LiMi) and of

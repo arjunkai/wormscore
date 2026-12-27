@@ -18,7 +18,7 @@ from functools import cached_property
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config as C, neurons
+from . import config as C, neurons, older_neurons
 from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, history_files, history_for, patiently, text_of
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -415,15 +415,15 @@ class Project:
     def load(self, name, default):
         with self.files:
             if name == "scores.json":
-                return neurons.scores(self.path, self.cfg)
-            text = neurons.read(self.path, "scoring", name, cfg=self.cfg)
+                return older_neurons.scores(self.path, self.cfg)
+            text = older_neurons.read(self.path, "scoring", name, cfg=self.cfg)
             return default if text is None else json.loads(text)
 
     def settle(self):
-        """What an earlier version saved is put in order before anything is saved here (neurons.settle)."""
+        """What an earlier version saved is put in order before anything is saved here (older_neurons.settle)."""
         try:
             with self.files:
-                neurons.settle(self.path, self.cfg)
+                older_neurons.settle(self.path, self.cfg)
         except SystemExit as exc:
             raise FileBusy(str(exc))
 
@@ -439,7 +439,7 @@ class Project:
         after it would drop every other image's draft."""
         with self.files:
             try:
-                return json.loads(neurons.read(self.path, DRAFTS, "drafts.json", cfg=self.cfg) or "{}")
+                return json.loads(older_neurons.read(self.path, DRAFTS, "drafts.json", cfg=self.cfg) or "{}")
             except (FileNotFoundError, ValueError):
                 return {}
 

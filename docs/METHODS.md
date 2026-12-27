@@ -1246,10 +1246,17 @@ because one before it is taken out, go to its new place in `scores.json` and `sc
 was. The criteria page knows which neuron is which: a name typed over another one is a new name, while a neuron that is taken out and
 one that is added are two neurons. The calls and outlines of a neuron that was taken out are kept (in `scores.json` after the places
 of the list, with `neurons` saying whose they are) and come back when a neuron gets its name, also on an image that was scored again
-meanwhile. So do the answers to a question that was taken out. An added neuron has no calls, so an
-animal is in no share until its image is scored again. `log.md` says each of these. Up to 1.30.1 calls stayed at their places; at the
-next change of the list they go to the neurons `log.md` gives for the time each image was scored. Outlines whose name
+meanwhile. So do the answers to a question that was taken out, when it is added again with the same words and asked in the same way. An
+added neuron has no calls, so an animal is in no share until its image is scored again. `log.md` says each of these. Outlines whose name
 is no neuron of the criteria are not in the results; the summary, merged.csv (`outlines_of_no_neuron`) and the Methods draft name them.
+
+Up to 1.30.1 calls stayed at their places and outlines at their names when the list changed. What such a version saved is read by the
+list `log.md` gives for the time each image was scored, and for an outline by the last list that had its name. The same name is the same neuron; a new name in the place of one that is gone is that one with another name.
+Unblinding reads the scores so and leaves the files as they are; before a later version saves the first score, draft or outline, or changes
+the list, the files are put in that order once, and `log.md` says it. `log.md` does not tell whether a new name was another cell, nor
+whether neurons in another order were moved or only had their names put right. The images scored or outlined before such a change, and
+one scored in the very minute of a change, are
+named in the summary and marked in merged.csv (`neurons_changed_since`) until they are scored, and their cells outlined, again.
 
 ### merged.csv and the summary
 

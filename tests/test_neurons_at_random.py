@@ -9,7 +9,7 @@ import random
 import pytest
 
 from wormscore import config as C
-from wormscore import neurons as N
+from wormscore import neurons, older_neurons
 from wormscore.files import read_csv
 from wormscore.server import Project
 from wormscore.unblind import unblind
@@ -48,7 +48,7 @@ class Kept:
     def outlines(self, code, cells):
         """What a page sends: the image's outlines, with new ones for these cells."""
         new = {n: self.circle(n) for n, c in zip(self.names, self.cells) if c in cells}
-        there = json.loads(N.read(self.project, "scoring", "rois.json") or "{}").get(code) or []
+        there = json.loads(older_neurons.read(self.project, "scoring", "rois.json") or "{}").get(code) or []
         return [r for r in there if r["label"] not in new] + [*new.values()], {c: new[n]["cx"] for n, c in zip(self.names, self.cells) if c in cells}
 
     # ---- this version, through the app and its pages
@@ -107,9 +107,14 @@ class Kept:
             elif what == "back" and set(self.out) - {n for n, _ in rows} and len(rows) < 6:
                 rows.append((self.rng.choice(sorted(set(self.out) - {n for n, _ in rows})), None))
         self.did.append([n for n, _ in rows])
-        r = criteria(self.app, lambda m: m.update(neurons=[n for n, _ in rows]), [i for _, i in rows])
-        assert r["ok"]
         gone = {n: c for i, (n, c) in enumerate(zip(self.names, self.cells)) if i not in [p for _, p in rows]}
+        kept = {n for n, c in {**self.out, **gone}.items() if any(c in x for x in (*self.calls.values(), *self.drawn.values()))}
+        save = lambda: criteria(self.app, lambda m: m.update(neurons=[n for n, _ in rows]), [i for _, i in rows])
+        if any(i is not None and n != self.names[i] and n in kept for n, i in rows):
+            with pytest.raises(ValueError, match="is the name of a neuron that was taken out"):
+                save()
+            return
+        assert save()["ok"]
         before, self.cells, self.names = self.cells, [], [n for n, _ in rows]
         for n, i in rows:
             if i is None and n not in self.out:
@@ -122,9 +127,9 @@ class Kept:
     def older(self, monkeypatch, steps):
         clock = dt.datetime.now() - dt.timedelta(days=2)
         with monkeypatch.context() as m:
-            m.setattr(N, "settled", lambda *a: {})
-            m.setattr(N, "settle", lambda *a: None)
-            m.setattr(N, "left_beside", lambda *a: {})
+            m.setattr(older_neurons, "settled", lambda *a: {})
+            m.setattr(older_neurons, "settle", lambda *a: None)
+            m.setattr(neurons, "left_beside", lambda *a: {})
             for what in ["score", *self.rng.choices(["score", "score", "outline", "list", "list"], k=steps)]:
                 clock += dt.timedelta(minutes=5)
                 code = self.rng.choice(self.codes)
@@ -159,13 +164,13 @@ class Kept:
     def right(self):
         cfg = C.load(self.project)
         assert cfg["scoring"]["neurons"] == self.names
-        scores, rois = N.scores(self.project), json.loads(N.read(self.project, "scoring", "rois.json") or "{}")
+        scores, rois = older_neurons.scores(self.project), json.loads(older_neurons.read(self.project, "scoring", "rois.json") or "{}")
         for code, calls in self.calls.items():
             assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == [calls.get(c, "") for c in self.cells], (code, self.did)
         for code, drawn in self.drawn.items():
             at = {r["label"]: r["cx"] for r in rois[code]}
             assert [at.get(n) for n in self.names] == [drawn.get(c) for c in self.cells], (code, self.did)
-        drafts = json.loads(N.read(self.project, "scoring_drafts", "drafts.json") or "{}")
+        drafts = json.loads(older_neurons.read(self.project, "scoring_drafts", "drafts.json") or "{}")
         for code, calls in self.unsaved.items():
             got = (drafts.get(code) or {}).get("values") or {}
             assert not got or [got.get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == [calls.get(c, "") for c in self.cells], (code, self.did)
@@ -173,7 +178,7 @@ class Kept:
     def results(self):
         """per_neuron.csv, after an Unblind: each neuron's call, and the brightness that was measured in its outline."""
         table = {(r["code"], r["region"]): r["mean_best_minus_bg"] for r in read_csv(self.project / "scoring" / "roi_measurements.csv")} \
-            if N.settled(self.project) == {} and self.drawn else None
+            if older_neurons.settled(self.project) == {} and self.drawn else None
         for r in read_csv(unblind(self.project, finished=True, anyway=True, log=lambda *a: None) / "per_neuron.csv"):
             cell = self.cells[self.names.index(r["neuron"])]
             assert r["call"] == self.calls[r["code"]].get(cell, ""), (r["code"], r["neuron"], self.did)

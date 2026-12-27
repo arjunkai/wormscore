@@ -234,6 +234,8 @@ def saved_answers_left(project, cfg):
 
 CHANGE_TITLE = "score form changed after scoring began"
 AFTER_LOG = "Score form after this change: "        # not FORM_LOG: unblinding must keep checking the form from before scoring
+# in an outline, or a score, from before a version up to 1.30.1 changed the neurons: what log.md does not tell about whose it is (older_neurons.py)
+UNTOLD = "neurons_changed"
 OUTLINE_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
 # written only while nothing is in scoring/ yet
 SAVED_TITLE, CHECKED_TITLE = NOTHING_SAVED_TITLES = "score form saved in Project settings", "score form checked in Project settings"
@@ -241,9 +243,8 @@ SAVED_TITLE, CHECKED_TITLE = NOTHING_SAVED_TITLES = "score form saved in Project
 
 def outline_texts(project, names, marks):
     """{file: its new text} of the three outline files once outlines have other names ({code: {name: new one}}) or are marked ({code: {name:
-    neurons.UNTOLD}}); nothing else in them changes. All names at once, so that none is changed twice."""
+    UNTOLD}}); nothing else in them changes. All names at once, so that none is changed twice."""
     from .files import text_of
-    from .neurons import UNTOLD
     f, meas, table = (Path(project) / "scoring" / n for n in OUTLINE_FILES)
     new = lambda c, name: names.get(c, {}).get(name, name)
     out = {f: {c: [{**r, "label": new(c, r["label"]), **({UNTOLD: marks[c][r["label"]]} if r["label"] in marks.get(c, {}) else {})} if r.get("label") else r

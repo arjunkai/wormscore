@@ -11,9 +11,10 @@ import pytest
 
 from wormscore import editconfig as E
 from wormscore import files, neurons as N
+from wormscore import older_neurons
 from wormscore.files import read_csv
 from wormscore.home import project_status
-from wormscore.scoreform import OUTLINE_FILES
+from wormscore.scoreform import AFTER_LOG, FORM_LOG, OUTLINE_FILES
 from wormscore.server import Project, score_fields
 from wormscore.unblind import unblind
 from test_answers_left_behind import score_as_seen
@@ -173,6 +174,20 @@ def test_the_name_of_a_neuron_taken_out_is_not_given_to_another_one(fresh_projec
     assert whose(fresh_project) == only(truth, "A", "C")
 
 
+def test_the_name_of_a_neuron_that_was_never_scored_is_free_once_it_is_out(fresh_project):
+    """D is added, no image is scored with it, and it is taken out again: nothing is kept under its name, so another neuron can have it."""
+    truth = three(fresh_project)
+    neurons(fresh_project, ["A", "B", "C", "D"], [0, 1, 2, None])
+    neurons(fresh_project, ["C", "A", "B"], [2, 0, 1])
+    neurons(fresh_project, ["C", "A", "D"], [0, 1, 2])
+    assert whose(fresh_project) == only(truth, "A", "C", B="D")
+    # but it cannot take the name of one that has calls: C goes, and one that was just added is called C
+    neurons(fresh_project, ["C", "A", "D", "E"], [0, 1, 2, None])
+    with pytest.raises(ValueError, match='"C" is the name of a neuron that was taken out, and its calls and outlines are kept under it. Give "E" another name'):
+        neurons(fresh_project, ["A", "D", "C"], [1, 2, 3])
+    assert whose(fresh_project) == {**only(truth, "A", "C", B="D"), **{(c, "E"): ("", "") for c, _ in truth}}
+
+
 @pytest.mark.parametrize("saves", [[(["A", "B"], None), (["A", "B", "D"], None)], [(["A", "B", "D"], [0, 1, None])]])
 def test_a_neuron_that_was_never_scored_has_no_calls(fresh_project, saves):
     truth = three(fresh_project)
@@ -284,8 +299,8 @@ def older_change(project, names, when):
     c["scoring"]["neurons"] = names
     f.write_text(json.dumps(c), encoding="utf-8")
     log = project / "log.md"
-    record = json.dumps({**json.loads(text(project, "log.md").rsplit(N.FORM_LOG, 1)[1].splitlines()[0]), "neurons": names}, sort_keys=True)
-    log.write_text(text(project, "log.md") + f"\n## {when} score form changed after scoring began\n- Reason given: r\n- {N.AFTER_LOG}{record}\n",
+    record = json.dumps({**json.loads(text(project, "log.md").rsplit(FORM_LOG, 1)[1].splitlines()[0]), "neurons": names}, sort_keys=True)
+    log.write_text(text(project, "log.md") + f"\n## {when} score form changed after scoring began\n- Reason given: r\n- {AFTER_LOG}{record}\n",
                    encoding="utf-8")
 
 
@@ -333,7 +348,7 @@ def test_what_an_earlier_version_moved_is_read_right_and_put_in_order_once(fresh
     assert whose(fresh_project) == truth and {n for n, b in settled.items() if b != was[n]} == {"scores.json", "scores.csv", "score_history.csv", "rois.json"}
     # from here on it is this version's own work: nothing is looked up in the log any more, and nothing is written again
     again(fresh_project, codes[0])
-    assert text(fresh_project, "log.md").count(N.KEPT_LOG) == 1 and N.settled(fresh_project) == {}
+    assert text(fresh_project, "log.md").count(N.KEPT_LOG) == 1 and older_neurons.settled(fresh_project) == {}
     # the list from before scoring began: the planned test runs
     neurons(fresh_project, ["A", "B", "C"])
     assert whose(fresh_project) == truth
@@ -350,7 +365,7 @@ def test_a_project_whose_list_never_changed_is_left_as_it_is(fresh_project):
     """Nothing to put in order: no file but the ones a save always writes changes, and log.md gets no line."""
     three(fresh_project)
     log, was = text(fresh_project, "log.md"), in_scoring(fresh_project)
-    assert N.settled(fresh_project) == {}
+    assert older_neurons.settled(fresh_project) == {}
     p = Project(fresh_project)
     code = sorted(p.load("scores.json", {}))[0]
     again(fresh_project, code)
@@ -411,25 +426,19 @@ def test_images_scored_after_an_earlier_version_moved_a_neuron_are_put_right_too
     assert whose(fresh_project) == {(c, n): truth.get((c, want.get(n, n)), ("", "")) for c in {c for c, _ in truth} for n in names}
 
 
-@pytest.mark.parametrize("second", ["10", "30", "50", None])
-def test_a_score_from_the_minute_of_an_earlier_versions_change(fresh_project, second):
-    """log.md gives the minute of a change; the copy of config.json from just before it gives the second. Without that copy it cannot be told
-    whether the image was scored before or after, and the image is named."""
+def test_a_score_from_the_minute_of_an_earlier_versions_change_is_named(fresh_project):
+    """log.md gives the minute of a change: whether the image was scored before or after it cannot be told."""
     truth = three(fresh_project)
     code, minute = max(c for c, _ in truth), later(5)
-    if second:
-        folder = fresh_project / "config_backups"
-        folder.mkdir(exist_ok=True)
-        (folder / f"config-{minute.replace('-', '').replace(':', '').replace(' ', '-')}{second}-000000.json").write_bytes(
-            (fresh_project / "config.json").read_bytes())
     older_change(fresh_project, ["B", "A", "C"], minute)
     saved_at(fresh_project, code, minute + ":30")
-    a, b = (truth[(code, n)] for n in "AB")
-    before = second == "50"                                               # scored on the page that asked for A first
-    got = whose(fresh_project)
-    assert {n: got[(code, n)][0] for n in "AB"} == ({"A": a[0], "B": b[0]} if before else {"A": b[0], "B": a[0]})
+    whose(fresh_project)
     said = f"scored in the minute in which the neurons changed ({minute})"
-    assert (said in summary(fresh_project)) == (second is None)
+    assert said in summary(fresh_project)
+    assert [r["code"] for r in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv") if said in r["neurons_changed_since"]] == [code]
+    for _ in range(2):                                                         # scored again: it is not in doubt any more
+        again(fresh_project, code, n1_call="dim", n2_call="missing")
+    assert whose(fresh_project)[(code, "B")][0] == "dim" and said not in summary(fresh_project)
 
 
 def test_unsaved_answers_go_with_their_neuron(fresh_project):

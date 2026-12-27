@@ -186,6 +186,32 @@ def test_nothing_is_lost_while_the_new_page_cannot_be_loaded_or_the_work_not_kep
     page.close(run_before_unload=False)
 
 
+def test_a_page_whose_neurons_are_not_known_says_so_and_keeps_nothing(chromium, app, fresh_project):  # noqa: F811
+    """The list was changed by hand while the tab was open: a call could go to another neuron. The app's own copy of the answers goes with them."""
+    three(fresh_project, NEURONS)
+    page = opened(chromium, app.start_scoring()["url"], "W0002")
+    was = outlines(fresh_project, "W0002"), text(fresh_project, "scoring/scores.json")
+    page.locator("[name=n1_call][value=missing]").check()
+    kept(page)
+    draw(page, 2, 90)
+    app.stop_scoring()
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["scoring"]["neurons"] = ["Neuron 2", "Neuron 1", "Neuron 3"]
+    f.write_text(json.dumps(c), encoding="utf-8")
+    back(page, app, loads=False)
+    answer(page, "Not yet", loads=False)
+    assert page.evaluate("window.old && st.formDirty && st.roisDirty")
+    page.evaluate("() => { dispatchEvent(new Event('focus')); }")
+    said = answer(page, "Load the new list")
+    assert "The neurons changed" in said and "This window has an old list of neurons, so nothing can be saved from it any more. Your answers and the outlines " \
+        "you drew on W0002 are not saved. Note them down, then load the new list." in said
+    form = page.evaluate("Object.fromEntries(new FormData(document.querySelector('#scoreForm')))")
+    assert page.evaluate("st.code") == "W0002" and form["n2_call"] == "missing"
+    assert (outlines(fresh_project, "W0002"), text(fresh_project, "scoring/scores.json")) == was
+    page.close(run_before_unload=False)
+
+
 def test_a_code_that_is_gone_after_a_new_build(chromium, app, fresh_project):  # noqa: F811
     page = opened(chromium, app.start_scoring()["url"], "W0006")
     cur = E.current(fresh_project)

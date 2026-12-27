@@ -873,7 +873,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
               replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0, new_names=None, scored_on=(),
-              same_plan=True, not_told=(0, "", "")):
+              same_plan=True, not_told=(0, "", ""), other_image=(0, "")):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later. rel_left:
@@ -885,7 +885,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
     after the genotypes were first revealed. other_channel: (codes, in words, channel) whose outlines were measured on another
     channel than the reporter the blind set was last built with; scored_on: the same for scores. no_neuron: (codes, in words,
     names) with outlines of a neuron the criteria do not have. not_told: (codes, in words, what changed) scored or outlined before an
-    earlier version changed the neurons (neurons.not_told)."""
+    earlier version changed the neurons (older_neurons.not_told). other_image: (codes, in words) scored or outlined while another image was shown."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -966,6 +966,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                   "measure them on the reporter, or say so.]" for _, said, channel in other_channel)
         + (f" [{no_neuron[1]} {'have' if no_neuron[0] != 1 else 'has'} outlines named {no_neuron[2]}, which the scoring criteria do "
            "not have, so their brightness is not in these results.]" if no_neuron[0] else "")
+        + (f" [{other_image[1]} {'were' if other_image[0] != 1 else 'was'} scored or outlined while another image was shown. Score and outline "
+           f"{'them' if other_image[0] != 1 else 'it'} again (summary.txt).]" if other_image[0] else "")
         + (f" [{not_told[1]} {'were' if not_told[0] != 1 else 'was'} scored or outlined before the neurons were changed ({not_told[2]}). If that was "
            "not only a new name or a new place, score and outline them again, or say so (summary.txt).]" if not_told[0] else "")
         + (f" [Cells of {outlined_late[1]} were outlined, or their outlines changed or removed, after the "

@@ -356,6 +356,7 @@ package exists.
   their genotypes get no percentage until you score those images again or change the criteria back.
 - **A neuron that you rename or move** keeps its calls and outlines. What was saved for a neuron that you take out is kept, and
   comes back when you add a neuron with its name. A neuron that you add has no calls until you score the images again.
+- **A question that you take out** keeps its answers in the same way: they come back when you add it again with the same words.
 
 Leaving the criteria or Project settings with unsaved changes asks whether to save them.
 
@@ -558,6 +559,7 @@ Flags never change a call.
 | `config.json` | every parameter | yes |
 | `log.md` | every run: parameters, software versions, counts | yes |
 | `outputs/manifest.csv`, `inventory.csv`, `excluded.csv` | what was found and what was left out | yes |
+| `outputs/scanned_files.csv` | size, date and number on the drive of each image file, for the check before the first build | yes |
 | `outputs/browsed_images.csv` | images viewed with Browse images before the build (only if you browsed) | yes |
 | `outputs/auto_measurements.csv` | numbers for suggested spots | avoid until done |
 | `blind/` | images for scoring, named by code | used by the app |

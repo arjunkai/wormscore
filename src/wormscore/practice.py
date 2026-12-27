@@ -57,7 +57,7 @@ def _scores(folder):
     """The saved scores of a project or set, by code (scores.csv, as unblinding reads them)."""
     f = Path(folder) / "scoring" / "scores.csv"
     from .files import read_scores
-    from .neurons import settled
+    from .older_neurons import settled
     return {r["code"]: r for r in read_scores(f, settled(folder).get(f))} if f.is_file() else {}
 
 

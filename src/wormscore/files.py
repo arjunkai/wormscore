@@ -112,7 +112,7 @@ def write_texts(files):
 
 
 def read_csv(path, text=None):
-    """The rows of a table; text: what is read in place of the file (neurons.settled)."""
+    """The rows of a table; text: what is read in place of the file (older_neurons.settled)."""
     with io.StringIO(text, newline=None) if text else patiently(lambda: open(path, encoding="utf-8")) as fh:
         return list(csv.DictReader(fh))
 
@@ -232,11 +232,11 @@ def history_for(project, fields):
 def unsaved_changes(project):
     """The codes of images whose saved score is not their last answers: changed afterwards, and never saved. Results
     use the saved score."""
-    from . import neurons
+    from . import older_neurons
 
     def read(*name):
         try:
-            got = json.loads(neurons.read(project, *name) or "{}")
+            got = json.loads(older_neurons.read(project, *name) or "{}")
         except (OSError, ValueError, SystemExit):
             return {}
         return got if isinstance(got, dict) else {}

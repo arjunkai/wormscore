@@ -317,6 +317,7 @@ def results_summary(p, scored, coded):
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}),
+            "other_image": sum(bool(r.get("made_on_another_image")) for r in merged),
             "neurons_changed": [len(changed), list(dict.fromkeys(x for said in changed for x in said))]} if pen else None
 
 

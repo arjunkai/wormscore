@@ -28,9 +28,10 @@ from . import __version__
 from . import config as C
 from . import measure as M
 from . import readers as R
-from .files import append_log, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
+from .files import append_log, local_time, now, plural, read_csv, write_csv  # noqa: F401  (re-exported)
 from .browse import browse_log_line
-from .rescan import CODED_FILE, PUT_BACK, REPLACED_FILE, held_by, note_other_reporter, note_replaced, replaced_images, scored_blind
+from .rescan import (CODED_FILE, PUT_BACK, REPLACED_FILE, held_by, note_other_image, note_other_reporter, note_replaced, replaced_images,
+                     scored_blind, worked_on)
 from .rescan import CHANNEL_COLUMNS, CHANNELS_FILE, channel_record, next_letter, same_reading, scan_changes  # noqa: F401  (re-exported)
 from .scoreform import form_log_lines
 from .inclusion import INCOMPLETE, below_minimum, include_reason  # noqa: F401  (moved in 1.26.23; re-exported)
@@ -164,7 +165,8 @@ def inventory(project, log=print, progress=None):
     write_csv(inv_file, rows, inventory_fields(cfg))
     write_csv(project / "outputs" / SCANNED_FILE, [{"local_path": p, **file_marks(s)} for p, s in {i["local_path"]: i["_seen"] for i in images}.items()],
               ["local_path", "size", "modified", "file_id"])
-    replaced = len(note_replaced(project, before, rows))
+    at = {(i["local_path"], i["location_in_file"]): i for i in images}
+    replaced = len(note_replaced(project, before, rows, lambda code, r: built_from(project, code, at[r["local_path"], r["location_in_file"]])))
     roles = Counter(m["role"] for m in manifest)
     rule = ("Channel rule: marker = channel whose metadata matches the configured excitation line, emission "
             "band, dye or channel name (and Leica LUT, if set); if several match, the one channel named by a "
@@ -333,6 +335,56 @@ def as_scanned(images, log):
             return True                     # the build says which file it cannot read
     with ThreadPoolExecutor(4) as pool:
         return all(list(pool.map(same, scanned)))
+
+
+def last_built(project):
+    """The minute of the last build of every image, from log.md, "" when it has none."""
+    f = project / "log.md"
+    return max(re.findall(r"^## (\d{4}-\d\d-\d\d \d\d:\d\d) prepare\s*$", f.read_text(encoding="utf-8"), re.M) if f.is_file() else [], default="")
+
+
+def built_from(project, code, img):
+    """Whether this code's picture, on which all work of the project was done, is this image: the last build was before the first score."""
+    from .files import score_history
+    first = min((local_time(r["saved"]) for r in score_history(project) if r.get("saved")), default="")
+    if not (last_built(project) < first if first else not worked_on(project)):
+        return False
+    try:
+        picture = M.unpack16(np.array(Image.open(project / "blind" / code / "mip.png")))
+        return np.array_equal(R.read(img, R.pick(img["channel_roles"], "MARKER")).max(0), picture)
+    except Exception:       # no such picture, channel or file: not known to be it
+        return False
+
+
+def other_pictures(project, new, key):
+    """The codes whose picture is another image in the build under way (its folder: new) than in the one there is. The files are the ones that
+    were scanned, so the last build was made from others."""
+    out = []
+    for d in sorted(new.iterdir()):
+        was = project / "blind" / d.name
+        if not (was / "mip.png").is_file() or (was / "mip.png").read_bytes() == (d / "mip.png").read_bytes():
+            continue
+        planes = [json.loads((x / "meta.json").read_text(encoding="utf-8"))["n_z"] for x in (was, d)]
+        if planes[0] != planes[1] and str(planes[0]) == key.get(d.name, {}).get("n_z"):
+            continue                        # a newer version reads more planes of the same image
+        if not np.array_equal(np.array(Image.open(was / "mip.png")), np.array(Image.open(d / "mip.png"))):
+            out.append(d.name)
+    return out
+
+
+def other_picture_lines(project, codes, added):
+    """The Build log's line about these codes, after note_other_image has kept what was made on their other picture. Unsaved answers of all
+    images are set aside: which code has none any more would tell a scorer which these are. added: {code: when it was added}."""
+    built, worked, drafts = last_built(project), worked_on(project), project / "scoring_drafts" / "drafts.json"
+    when = lambda c: max(built, f"{a[:4]}-{a[4:6]}-{a[6:8]} {a[9:11]}:{a[11:13]}" if (a := added.get(c)) else "")
+    note_other_image(project, {c: when(c) for c in codes})
+    if drafts.is_file():
+        drafts.replace(drafts.with_name(f"superseded_{dt.datetime.now():%Y%m%d_%H%M%S}.json"))
+    n = len(codes)
+    return [f"Warning: {plural(n, 'coded image')} show{'' if n != 1 else 's'} another picture now. The last build ({built or 'no date'}) was made from "
+            "image files that had swapped names since the scan, or were others." + (
+                " Score and outline every image again that was scored or outlined since then, also one with answers that were not saved. "
+                "Unblinding names the ones that still need it." if worked else "")]
 
 
 SCANNED_FILE = "scanned_files.csv"        # in outputs: what tells the image files apart without reading them, as Scan data saw them
@@ -1266,6 +1318,9 @@ def _build(project, reassign, add, log, run):
         run["phase"] = "saving"
         blind.rmdir()
     else:
+        old, swapped = {r["code"]: r for r in (read_csv(key_file) if key_file.is_file() and not reassign else [])}, []
+        if old and corr is None and not any("flat_field" in r for r in old.values()):          # a correction changes a picture too
+            swapped = [c for c in other_pictures(project, blind, old) if not {c, old[c].get("repeat_of")} & {*moved, *run["reporter"][0]}]
         previous = project / PREVIOUS
         if real.exists():
             try:
@@ -1289,7 +1344,8 @@ def _build(project, reassign, add, log, run):
         write_csv(key_file, key_rows)
         for f in (REPLACED_FILE, CODED_FILE):       # the key records the files as they are now
             (project / "key" / f).unlink(missing_ok=True)
-        for line in other_reporter_lines(project, *run["reporter"]) if run.get("reporter", ([],))[0] else ():
+        for line in [*(other_reporter_lines(project, *run["reporter"]) if run.get("reporter", ([],))[0] else ()),
+                     *(other_picture_lines(project, swapped, kept) if swapped else ())]:
             scan_lines.append(line)
             log(line)
     # 1.26.22: the channels each coded image was built from, right after the key. Adding keeps the record of the

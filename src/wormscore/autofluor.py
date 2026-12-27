@@ -62,8 +62,8 @@ def in_results(project):
 
 
 def _outlines(project):
-    from . import neurons
-    return json.loads(neurons.read(project, "scoring", "rois.json") or "{}")
+    from . import older_neurons
+    return json.loads(older_neurons.read(project, "scoring", "rois.json") or "{}")
 
 
 def made_from(project, counted=None):

@@ -246,6 +246,88 @@ def test_an_outline_or_an_unsaved_answer_belongs_to_its_picture_as_a_score_does(
     assert {c: picture(p, c) for c in codes} == pictures
 
 
+def as_before(monkeypatch, project, **build):
+    """A build as versions up to 1.30.1 made it: whatever the files hold now goes under the codes."""
+    from wormscore import pipeline
+    with monkeypatch.context() as m:
+        for look in ("as_scanned", "unmoved"):
+            m.setattr(pipeline, look, lambda *a: True)
+        m.setattr(pipeline, "other_pictures", lambda *a: [])
+        prepare(project, log=quiet, **build)
+
+
+def test_what_was_scored_on_another_picture_is_named_after_the_rebuild_that_puts_it_right(own_files, monkeypatch):
+    """Names swapped, and built again at once by an earlier version. The changelog says: old names back, Scan data, rebuild. The scores given
+    since the wrong build then stood on the other animal without a word: 1/5 and 2/5 where 0/5 and 3/5 was right."""
+    p, call = own_files, {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "n1_call": "dim", "n2_call": "normal",
+                          "flag_answers": {}, "notes": ""}
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    two, codes = sorted((code_of(p, a.name), code_of(p, b.name))), [r["code"] for r in read_csv(p / "key" / "key.csv")]
+    right = {c: picture(p, c) for c in codes}
+    server, outline = Project(p), lambda x: [{"type": "ellipse", "label": "Neuron 1", "cx": x, "cy": 60, "rx": 8, "ry": 8, "source": "drawn"}]
+    for c in codes:
+        server.save_score(c, call)
+    log = (p / "log.md").read_text(encoding="utf-8")                    # the builds before were hours ago
+    (p / "log.md").write_text(re.sub(r"(?m)^## \d{4}(?=.* prepare$)", "## 2020", log), encoding="utf-8")
+    swap(a, b)
+    as_before(monkeypatch, p)
+    assert picture(p, two[0]) != right[two[0]]
+    for c in codes:
+        Project(p).save_score(c, call)
+    spot = {"type": "candidate", "rank": 1, "label": "Neuron 2", "source": "suggestion S1"}
+    Project(p).save_rois(two[0], outline(60) + [spot])
+    assert Project(p).set_draft(two[1], {"usable": "yes", "n1_call": "missing"})
+    swap(a, b)
+    inventory(p, log=quiet)
+    heard = []
+    prepare(p, log=heard.append)
+    assert {c: picture(p, c) for c in codes} == right
+    (line,) = [x for x in heard if "another picture now" in x]
+    assert line.startswith("Warning: 2 coded images show another picture now. The last build (") and "Score and outline every image again that was " \
+           "scored or outlined since then, also one with answers that were not saved. Unblinding names the ones that still need it." in line
+    assert line in (p / "log.md").read_text(encoding="utf-8") and not any(c in line for c in codes)       # which ones would tell their genotype
+    assert Project(p).drafts() == {}                                    # of no image, so that this does not tell it either
+    said = lambda: (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")
+    assert f"2 images were scored or outlined while their codes showed another image than now: {two[0]}, {two[1]}. " in said()
+    assert project_status(p)["results"]["other_image"] == 2
+    assert "2 images were scored or outlined while another image was shown." in (p / "outputs" / "unblinded" / "methods_text.md").read_text(encoding="utf-8")
+    for c in two:
+        Project(p).save_score(c, call)
+    monkeypatch.setattr("wormscore.server.Project.note_outlined_late", quiet)
+    Project(p).save_rois(two[0], Project(p).load("rois.json", {})[two[0]])           # saved again as it was: drawn on the other animal still
+    assert f"1 image was scored or outlined while its code showed another image than now: {two[0]}." in said()
+    Project(p).save_rois(two[0], outline(80) + [spot])                 # the suggested spot is this picture's own, though it is called S1 again
+    assert "another image than now" not in said() and "made_on_another_image" not in read_csv(p / "outputs" / "unblinded" / "merged.csv")[0]
+    prepare(p, log=heard.append)                                        # and once more: nothing to say
+    assert "another picture now" not in heard[-1] and [x for x in heard if "another picture now" in x] == [line]
+
+
+def test_files_that_swapped_names_before_a_first_build_by_an_earlier_version(own_files, monkeypatch):
+    """The pictures are those of the files as they are named now. The next scan said that they were not, and what it advised gave two images
+    each other's genotype."""
+    import shutil
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    shutil.rmtree(p / "key")
+    shutil.rmtree(p / "blind")
+    log = (p / "log.md").read_text(encoding="utf-8")
+    (p / "log.md").write_text(re.sub(r"(?m)^## \d{4}(?=.* prepare$)", "## 2020", log), encoding="utf-8")
+    swap(a, b)
+    as_before(monkeypatch, p)
+    log = (p / "log.md").read_text(encoding="utf-8")
+    (p / "log.md").write_text(re.sub(r"(?m)^## \d{4}(?=.* prepare$)", "## 2020", log), encoding="utf-8")
+    score_as_seen(p)
+    for _ in range(2):
+        inventory(p, log=quiet)
+        assert project_status(p)["scan_changes"] == [] and replaced_images(p) == []
+    swap(a, b)                                                          # now they do hold another image than the one coded
+    inventory(p, log=quiet)
+    assert "The files of 2 coded images hold another image now" in project_status(p)["scan_changes"][0]
+    swap(a, b)
+    inventory(p, log=quiet)
+    assert project_status(p)["scan_changes"] == []
+
+
 def test_one_file_that_got_another_name_is_noticed_and_said_in_the_singular(own_files):
     p = own_files
     score_as_seen(p)

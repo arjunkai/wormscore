@@ -19,8 +19,14 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   checksum of each image's pixels, which is kept through every scan until a rebuild. A .lif that only got more images is not one of
   them. Two mislabelled files that were swapped kept their old genotypes, and a rebuild put each other's picture under the saved
   scores. The Build step now gives their number (never which ones), a rebuild stops once scoring has begun, and Unblind names them
-  in `summary.txt`, on the Results card and in the Methods draft. A rebuild, and Add new images, check the files they read as well: if
-  one changed since the last Scan data, nothing is made and Scan data comes first. The pictures were taken from it without a word.
+  in `summary.txt`, on the Results card and in the Methods draft. Every build checks the files it reads as well: if one changed or
+  swapped names since the last Scan data, nothing is made and Scan data comes first. The pictures were taken from it without a word, with
+  another order of channels even those of another channel. The first build compares size, date and number on the drive, which Scan data
+  now keeps in `outputs/scanned_files.csv`.
+- **Outlines and unsaved answers belong to their picture, as a score does.** With nothing scored yet, the Build step advised a rebuild after
+  two files had swapped names, and said that none was scored: the code then showed the other animal under the outlines. It stops now.
+  When a rebuild does put another picture under a code, because the build before used files that had swapped names, the images that
+  were scored or outlined on the one before are named by Unblind until that is done again (`made_on_another_image` in `merged.csv`).
 - **The Build step no longer tells which image you just scored.** When a newer reading gave some images other channels, it said how many
   of them were already scored. That number went up on saving one of them, and such images are often those of one microscope.
 - **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
@@ -47,6 +53,11 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   What was saved for a neuron you take out is kept, and comes back when you add one with its name. A neuron you add has no calls until
   you score the images again; it got those of the one that was at its place before. Outlines named after no neuron of the criteria are
   counted in `summary.txt`, on the Results card, in `merged.csv` (`outlines_of_no_neuron`) and in the draft.
+- **What an earlier version saved goes with its neurons too.** Unblind reads it so, and before anything new is saved it is put in order
+  once, which `log.md` says. A project whose list never changed stays as it is. `log.md` does not tell whether a new name was another cell,
+  or whether two names were only put right: then the results name the images to score again (`neurons_changed_since` in `merged.csv`).
+- **A question you take out and put back with the same words is the same question.** It got a new name inside the project, so its answers
+  stayed away, "0/0", and its planned test could not run again.
 - **An image scored while a neuron or a question was out of the criteria** no longer takes the other images' answers for it out of
   `scores.csv`. Once it was back, the results said 0/0 until another image was saved. An image that was scored again meanwhile keeps
   its own answers for it too; they were gone without a word.
@@ -94,7 +105,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **A scoring page left open takes over what you change on the home page.** A browser tab, as on a Mac, went on with what it had. It
   did not ask a new required question, gave an outline a neuron's old name, and after a build with new codes saved the answers for
   the picture on screen under another animal's code. It now loads the new criteria and images, and first asks whether to keep what
-  is not saved: each answer and outline with its neuron. After a new build it says what is not saved, and cannot save it any more.
+  is not saved: each answer and outline with its neuron, also when wormscore was started again since. After a new build, or when
+  the neurons were changed outside this version, it says what is not saved, and cannot save it any more.
 - **A package looked at in Finder or Explorer is still used.** One `.DS_Store`, which a Mac leaves in a folder somebody opens, gave
   "The images of W0003 in the package were changed, so its scores cannot be used". Such files are passed over, in practice sets
   too, and when an image was changed the message names the file.
@@ -107,7 +119,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   percentages were too low, and an agreement can have left out pairs, so Unblind again. Projects where an image file was renamed
   or replaced after the build: Scan data again, then read the Build step before you rebuild. If you rebuilt after files swapped
   names without Scan data in between, codes show each other's pictures: give the files their old names, Scan data, rebuild keeping
-  the codes, and save outlines drawn since the wrong rebuild again. In a file that holds several images, got more of them and was
+  the codes, and score and outline again what was done since the wrong rebuild. Unblind names those images. If you did scan before
+  that rebuild, nothing marks them: score the images again that were scored before it (`merged.csv` has the time of each score, `log.md`
+  that of the rebuild). In a file that holds several images, got more of them and was
   scanned since with an earlier version, only the added ones can be checked. If you looked at Project settings after adding images
   to a project that was being scored, say so in your Methods: the genotypes of the added images could be worked out from the
   counts. Say so too if the Build step said while you scored how many of the images with other channels were already scored, and
@@ -116,16 +130,17 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   others: say so if there are any. Projects whose markers were changed after the build: Unblind again for a true draft; if the
   reporter changed after images were scored or outlined, and an earlier version rebuilt the set, nothing marks them: score them
   and save their outlines again, or say so (merged.csv has the time of each score, `log.md` that of the rebuild). If you changed
-  answers and did not press Save, the images are marked now: open them, then save or put the answers back. If you renamed a neuron
-  after its cells were outlined, Unblind again: summary.txt says how its outlines come back. If you scored an image again while a
+  answers and did not press Save, the images are marked now: open them, then save or put the answers back. If you renamed, moved,
+  replaced or took out a neuron after scoring or outlining began, Unblind again: calls or brightness stood under another neuron, or
+  nowhere. If `summary.txt` then names images, and a new name was another cell, or you had only put two names right, score and
+  outline those images again. If you took a tested question out and put it back, take it out, save, add it again with the same words, save,
+  and score the images again that you scored since. If you scored an image again while a
   neuron or a question was out, its earlier answers for it are only in score_history.csv: open the image, give them again and
   save. If you changed the criteria after scoring began, rows added to score_history.csv since stand in the order of the criteria
   of their time (`log.md` has them), not of its first line; scores.csv and the results are right. If you scored in a browser tab
   that was open before you added a question, the images saved in it have no answer to it (an empty cell in scores.csv): open them,
   answer it and save. If the tab was open before a build with new codes, look again at the first image you saved in it: the
-  answers can be for another picture. If you moved a neuron in the list after scoring began, took one out from between others, or
-  took the last one out and added another one, calls count for another neuron: put the old list back (`log.md` has it), save, and
-  Unblind again. Images you scored since are put right too. You can then make the change again. If Unblind stopped with
+  answers can be for another picture. If Unblind stopped with
   "IndexError", Unblind again. If you ticked a call under "Skip when" to get past it, untick it first: it counts as a change, and
   the planned tests do not run until then. If a second scorer numbered the neurons the other way round, Unblind again for a true
   list of differences; the agreement figures stay the same. Unblind again also if one person had two packages, if images were

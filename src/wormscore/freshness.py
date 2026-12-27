@@ -81,7 +81,7 @@ def made_from(project, cfg):
     bleed = _bleed(p)
     from .rescan import made_on_another_reporter         # until these are scored again on the reporter there is now
     on = json.dumps(made_on_another_reporter(p)[0], sort_keys=True)
-    from .neurons import settled                         # what an earlier version saved is compared as it is read
+    from .older_neurons import settled                         # what an earlier version saved is compared as it is read
     now, table, outlines = settled(p, cfg), p / "scoring" / "scores.csv", p / "scoring" / "roi_measurements.csv"
     return {"scores": _scores(table, now.get(table)) + (_sha(on.encode()) if on != "{}" else ""),
             "outlines": _file(outlines, now.get(outlines)),

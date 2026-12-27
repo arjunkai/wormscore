@@ -308,10 +308,10 @@ def _unblind(project, out, finished, anyway, log):
     sc = cfg["scoring"]
     opt = lambda p: read_csv(p) if p.exists() else []
     from . import freshness                          # what the home page compares, to say when results are old
-    from . import neurons
+    from . import older_neurons
     from .files import read_scores
     made = freshness.made_from(project, cfg)         # before the scores are read: one saved meanwhile is not in them
-    now, f = neurons.settled(project, cfg), project / "scoring" / "scores.csv"      # what an earlier version saved, as it is read
+    now, f = older_neurons.settled(project, cfg), project / "scoring" / "scores.csv"      # what an earlier version saved, as it is read
     scores = {r["code"]: r for r in (read_scores(f, now.get(f)) if f.exists() else [])}
     need = cfg["unblinding"]["min_scored_worms"]
     key = {r["code"]: r for r in read_csv(project / "key" / "key.csv")}
@@ -326,14 +326,15 @@ def _unblind(project, out, finished, anyway, log):
     after_unblinding = sorted(c for c, s in scores.items() if c in key and saved_after(s.get("saved"), revealed))
     f = project / "scoring" / OUTLINED_LATE              # outlines drawn, changed or removed since then
     outlined_late = sorted(c for c in (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}) if c in key)
-    from .rescan import made_on_another_reporter, replaced_images
+    from .rescan import made_on_another_image, made_on_another_reporter, replaced_images
+    other_image = {c: made for c, made in sorted(made_on_another_image(project).items()) if c in key}
     # scores given, and outlines measured, on the reporter before the last rebuild
     scored_on, other_channel = ({c: v for c, v in on.items() if c in key} for on in made_on_another_reporter(project))
     rois = defaultdict(dict)
     f = project / "scoring" / "roi_measurements.csv"
     for r in read_csv(f, now.get(f)) if f.exists() else []:
         rois[r["code"]][r["region"]] = r
-    not_told = {c: said for c, said in neurons.not_told(project, cfg).items() if c in key}
+    not_told = {c: said for c, said in older_neurons.not_told(project, cfg).items() if c in key}
     # outlines of a neuron the criteria do not have: taken out, or renamed by a version that left its outlines behind
     no_neuron = {c: sorted(x for x in got if x != "background" and x not in sc["neurons"]) for c, got in sorted(rois.items()) if c in key}
     no_neuron = {c: names for c, names in no_neuron.items() if names}
@@ -389,6 +390,9 @@ def _unblind(project, out, finished, anyway, log):
     if no_neuron:
         for r in rows:
             r["outlines_of_no_neuron"] = "; ".join(no_neuron.get(r["code"], ()))
+    if other_image:
+        for r in rows:
+            r["made_on_another_image"] = "; ".join(other_image.get(r["code"], ()))
     if not_told:
         for r in rows:
             r["neurons_changed_since"] = "; ".join(not_told.get(r["code"], ()))
@@ -444,6 +448,11 @@ def _unblind(project, out, finished, anyway, log):
                      f"markers now in Project settings ({methods.markers_said(methods._markers_of(cfg), built_with)}): the blind set was not built again after they "
                      "were changed. The Methods draft describes what was shown. To use the new markers, run Scan data, rebuild "
                      "keeping the codes, and unblind again.")
+    if other_image:
+        n = len(other_image)
+        lines.append(f"WARNING: {images_said(other_image, key)} {'were' if n != 1 else 'was'} scored or outlined while {'their codes' if n != 1 else 'its code'} "
+                     f"showed another image than now: {', '.join(other_image)}. An earlier build was made from image files that had swapped "
+                     f"names, or were others. Score and outline {'these images' if n != 1 else 'this image'} again, then unblind again.")
     for channel in sorted(set(scored_on.values())):
         mine = sorted(c for c, v in scored_on.items() if v == channel)
         lines.append(f"WARNING: {images_said(mine, key)} {'were' if len(mine) != 1 else 'was'} scored while {channel} was shown, the reporter before "
@@ -971,7 +980,8 @@ def _unblind(project, out, finished, anyway, log):
         **{name: sorted((len(mine), images_said(mine, key), channel) for channel in set(on.values())
                         for mine in [[c for c, v in on.items() if v == channel]])
            for name, on in (("other_channel", other_channel), ("scored_on", scored_on))},
-        no_neuron=(len(no_neuron), images_said(no_neuron, key), no_names), not_told=(len(not_told), images_said(not_told, key), changed)),
+        no_neuron=(len(no_neuron), images_said(no_neuron, key), no_names), not_told=(len(not_told), images_said(not_told, key), changed),
+        other_image=(len(other_image), images_said(other_image, key))),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from .browse import KEY_STAMP, key_checksum      # review of 1.26.31: what Browse checks (not file times)
@@ -995,6 +1005,7 @@ def _unblind(project, out, finished, anyway, log):
         *([f"{images_said(other_channel, key)} with outlines measured on the reporter before the last build "
            "(merged.csv, outlines_measured_on)."] if other_channel else []),
         *([f"{images_said(scored_on, key)} scored while another reporter was shown (merged.csv, calls_given_on)."] if scored_on else []),
+        *([f"{images_said(other_image, key)} scored or outlined while another image was shown (merged.csv, made_on_another_image)."] if other_image else []),
         *([f"{images_said(no_neuron, key)} with outlines named {no_names}, which the scoring criteria do not have: not in the "
            "results (merged.csv, outlines_of_no_neuron)."] if no_neuron else []),
         *([f"{images_said(not_told, key)} scored or outlined before an earlier version changed the neurons ({changed}): not certain which "

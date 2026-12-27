@@ -163,13 +163,14 @@ REPLACED_FILE = "replaced_images.csv"
 CODED_FILE = "coded_pixels.csv"
 
 
-def note_replaced(project, before, rows):
+def note_replaced(project, before, rows, shown=lambda code, row: False):
     """Called by Scan data with the inventory it replaces and the new one. An image is known by the checksum of its
     pixels, so a file that only got more images (a Leica .lif), or was saved again with other details, is not one of
     these. Where the coded pixels' checksum is not known (an earlier version scanned the changed file), the file's own
     checksum tells it if the file holds a single image, and nothing is said otherwise. Until this record existed two
     files that swapped names after scoring kept their old genotypes, and a rebuild put each other's picture under the
-    saved scores, without a word."""
+    saved scores, without a word. shown: whether a code's picture is the image that is at its place now (pipeline.inventory): a version up
+    to 1.30.1 built from files that had swapped names since the scan, and the key has the checksum of the scan."""
     project = Path(project)
     key_path, record, kept = (project / "key" / f for f in ("key.csv", REPLACED_FILE, CODED_FILE))
     if not key_path.is_file():
@@ -185,14 +186,16 @@ def note_replaced(project, before, rows):
             continue
         old, s = was.get(place(r), {}), now.get(place(r))
         coded = known.get(r["code"]) or (old.get("pixel_sha256", "") if old.get("file_sha256") == r.get("file_sha256") else "")
-        if coded and (s is None or s.get("file_sha256") != r.get("file_sha256")):
-            keep.append({"code": r["code"], "pixel_sha256": coded})
         if s is None:                  # not at its place: only known to be renamed when its pixels are found elsewhere
             other = bool(coded) and coded in at
-        elif not r.get("file_sha256") or s.get("file_sha256") == r["file_sha256"] or not s.get("pixel_sha256"):
+        elif not r.get("file_sha256") or not s.get("pixel_sha256") or (s.get("file_sha256") == r["file_sha256"] and r["code"] not in known):
             other = False
         else:
             other = coded != s["pixel_sha256"] if coded else in_file[r.get("local_path")] == 1
+            if other and r["code"] not in known and shown(r["code"], s):
+                other, coded = False, s["pixel_sha256"]
+        if coded and (s is None or s.get("file_sha256") != r.get("file_sha256") or s.get("pixel_sha256") not in ("", coded)):
+            keep.append({"code": r["code"], "pixel_sha256": coded})
         if other:
             out.append({"code": r["code"], "local_path": r.get("local_path"), "location_in_file": r.get("location_in_file"),
                         "coded_file_sha256": r.get("file_sha256"), "coded_pixel_sha256": coded,
@@ -293,6 +296,54 @@ def note_other_reporter(project, codes, was, now_on):
     else:
         (project / "key" / OTHER_REPORTER).unlink(missing_ok=True)
     return [sum(r["made"] == what and r["code"] in codes for r in rows) for what in ("score", "outlines")]
+
+
+# What was scored or outlined while a code showed another image than it does since a rebuild: a version up to 1.30.1 built the pictures from files
+# that had swapped names since the scan. In the key folder: the codes tell which images those are. "stamp": the score's time, or an outline's
+# shape. Once it is not there any more, the image was scored, or the cell outlined, on the picture there is now.
+OTHER_IMAGE = "made_on_another_image.csv"
+
+
+def _made(project):
+    """{"score": {code: [its time]}, "outlines": {code: [a short name for each outline's shape]}}."""
+    from .files import text_of
+    from .server import scores_of
+    read = lambda name: json.loads(text_of(f)) if (f := project / "scoring" / name).is_file() else {}
+    measured = {(c, r.get("region")): r for c, rows in read("roi_measurements.json").items() for r in rows}
+
+    def shape(c, r):         # a suggested spot has its number only, and is another cell in another picture: its brightness tells
+        r = {**(measured.get((c, r.get("label")), {}) if r.get("type") == "candidate" else {}), **r}
+        return hashlib.sha256(json.dumps({k: v for k, v in r.items() if k not in ("code", "label", "region", "neurons_changed")},
+                                         sort_keys=True).encode()).hexdigest()[:16]
+    return {"score": {c: [s.get("saved") or ""] for c, s in scores_of(project).items()},
+            "outlines": {c: [shape(c, r) for r in got] for c, got in read("rois.json").items()}}
+
+
+def _on_another_image(project):
+    f, now = project / "key" / OTHER_IMAGE, None
+    for r in read_csv(f) if f.is_file() else []:
+        now = now or _made(project)
+        if r["stamp"] in now[r["made"]].get(r["code"], ()):
+            yield r["code"], r["made"], r["stamp"]
+
+
+def made_on_another_image(project):
+    """{code: ["outlines", "score"]}: what is still from before a rebuild that gave the code another picture."""
+    out = {}
+    for c, what, _ in _on_another_image(Path(project)):
+        out.setdefault(c, set()).add(what)
+    return {c: sorted(made) for c, made in sorted(out.items())}
+
+
+def note_other_image(project, since):
+    """Called by a rebuild after which codes show another image: {code: when the one before was made}. A score from before that was given on
+    another one again, or on this one; outlines have no time, so they are all taken to be made on it."""
+    from .files import local_time
+    now, rows = _made(project), {*_on_another_image(project)}
+    for c, built in since.items():
+        rows |= {(c, "score", s) for s in now["score"].get(c, ()) if local_time(s) >= built} | {(c, "outlines", s) for s in now["outlines"].get(c, ())}
+    if rows:
+        write_csv(project / "key" / OTHER_IMAGE, [dict(zip(("code", "made", "stamp"), r)) for r in sorted(rows)])
 
 
 _scan_changes = {}

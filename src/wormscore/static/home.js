@@ -389,6 +389,8 @@ function resultsCard(p) {
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     r.outlines_left ? warnNote(`${plural(r.outlines_left, "image")} ${r.outlines_left === 1 ? "has" : "have"} outlines named ${listed(r.outlines_named)}, `
       + "and the scoring criteria have no such neuron, so their brightness is not in the results.") : null,
+    r.other_image ? warnNote(`${plural(r.other_image, "image")} ${r.other_image === 1 ? "was" : "were"} scored or outlined while another image was shown. `
+      + `Score and outline ${r.other_image === 1 ? "it" : "them"} again, then Unblind again. summary.txt names ${r.other_image === 1 ? "it" : "them"}.`) : null,
     r.neurons_changed?.[0] ? warnNote(`An earlier version changed the neurons after ${plural(r.neurons_changed[0], "image")} ${r.neurons_changed[0] === 1 ? "was" : "were"} scored or outlined `
       + `(${r.neurons_changed[1].join("; ")}). If that was not only a new name or a new place, score ${r.neurons_changed[0] === 1 ? "it" : "them"} again. summary.txt names ${r.neurons_changed[0] === 1 ? "it" : "them"}.`) : null,
     ...(r.scored_on || []).map(([reporter, n]) => warnNote(`${plural(n, "image")} ${n === 1 ? "was" : "were"} scored while ${reporter} was shown, the reporter `
