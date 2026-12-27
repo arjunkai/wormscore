@@ -63,7 +63,7 @@ DEFAULTS = {
         "same_field_tolerance_um": 5.0,
     },
     # For byte-identical copies of an image, keep the one whose path contains the first
-    # matching text here; otherwise the shortest path.
+    # matching text here; otherwise the one that has a code, otherwise the shortest path.
     "duplicate_preference": [],
 
     "display": {
@@ -491,13 +491,13 @@ def analysis_plan(cfg):
     return plan if used else {}
 
 
-def duplicate_rank(cfg, rel_path):
+def duplicate_rank(cfg, rel_path, coded=False):
     """How to choose among copies of one image: the copy whose path (inside its folder) contains the earliest
-    duplicate_preference text, then the shortest path. Review of 1.26.31: Scan data took any matching text
-    and Build the earliest, so they could keep different copies."""
+    duplicate_preference text, then the one that has a code, then the shortest path. Review of 1.26.31: Scan data took any matching text
+    and Build the earliest, so they could keep different copies. A copy with a shorter path made the coded file "missing"."""
     prefs = cfg["duplicate_preference"]
     first = next((i for i, t in enumerate(prefs) if t in rel_path), len(prefs))
-    return first, len(rel_path), rel_path
+    return first, not coded, len(rel_path), rel_path
 
 
 def identity_extra_page(cfg):

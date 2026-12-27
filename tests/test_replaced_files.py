@@ -241,6 +241,52 @@ def test_the_old_copy_of_a_replaced_file_gets_no_code_of_its_own(own_files):
         prepare(p, add=True, log=quiet)
 
 
+@pytest.mark.parametrize("same", ["file", "pixels"])
+def test_a_copy_of_a_coded_file_is_passed_over(own_files, same):
+    """Beside a coded file lay a copy with a shorter path. The scan kept the copy, so the coded one was missing: Add new images stopped, and
+    the card said that its file "has another name"."""
+    p = own_files
+    score_as_seen(p)
+    f = data(p) / "demo_mutant_01.ome.tif"
+    copy = f.with_name("a.ome.tif")
+    copy.write_bytes(f.read_bytes())
+    if same == "pixels":                                    # saved once more: other bytes, the same picture
+        with tifffile.TiffFile(f) as t:
+            stack, meta = t.asarray(), t.ome_metadata.replace("<Image ", "<!-- again --><Image ", 1)
+        tifffile.imwrite(copy, stack, photometric="minisblack", description=meta.encode(), metadata=None)
+    new = f.with_name("demo_control_09.ome.tif")
+    new.write_bytes((data(p) / "demo_control_01.ome.tif").read_bytes())
+    replace(new)
+    codes = {r["code"] for r in read_csv(p / "key" / "key.csv")}
+    inventory(p, log=quiet)
+    assert project_status(p)["scan_changes"] == [] and replaced_images(p) == []
+    prepare(p, add=True, log=quiet)
+    assert [r["file"] for r in read_csv(p / "key" / "key.csv") if r["code"] not in codes] == [new.name]
+    # the copy is named where a scan and a build name what they leave out
+    if same == "file":
+        said = {r["relative_path"]: (r["role"], r["note"]) for r in read_csv(p / "outputs" / "manifest.csv")}
+        assert said["a.ome.tif"] == ("duplicate (byte-identical copy of another file)", "same file as demo_mutant_01.ome.tif")
+    else:
+        (left,) = read_csv(p / "outputs" / "excluded.csv")
+        assert left["local_path"] == str(copy) and left["reason"].startswith("identical pixels to demo_mutant_01.ome.tif")
+    assert "file_holds_another_image_now" not in read_csv(unblind(p, finished=True, log=quiet) / "merged.csv")[0]
+
+
+def test_among_copies_the_preferred_one_still_comes_first(own_files):
+    """A folder named in duplicate_preference is the lab's own choice; it holds for the next build with new codes."""
+    p = own_files
+    f = data(p) / "demo_mutant_01.ome.tif"
+    (data(p) / "best").mkdir()
+    (data(p) / "best" / f.name).write_bytes(f.read_bytes())
+    inventory(p, log=quiet)
+    assert not any("best" in r["relative_path"] for r in read_csv(p / "outputs" / "inventory.csv"))
+    c = json.loads((p / "config.json").read_text(encoding="utf-8"))
+    (p / "config.json").write_text(json.dumps({**c, "duplicate_preference": ["best"]}), encoding="utf-8")
+    inventory(p, log=quiet)
+    prepare(p, reassign=True, log=quiet)
+    assert [r["local_path"] for r in read_csv(p / "key" / "key.csv") if r["file"] == f.name] == [str(data(p) / "best" / f.name)]
+
+
 def test_the_same_image_saved_again_is_not_another_image(own_files):
     f = data(own_files) / "demo_control_01.ome.tif"
     with tifffile.TiffFile(f) as t:

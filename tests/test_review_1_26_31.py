@@ -1029,7 +1029,7 @@ def test_scan_and_build_keep_the_same_copy_of_a_duplicate():
     # Scan data's choice among byte-identical files (readers.inventory_files): the same rule
     import inspect
     from wormscore import readers
-    assert "C.duplicate_rank(cfg, r[\"relative_path\"])" in inspect.getsource(readers)
+    assert "C.duplicate_rank(cfg, r[\"relative_path\"]" in inspect.getsource(readers)
     assert min(paths, key=lambda p: C.duplicate_rank(cfg, p)) == "raw/sub/longer/x.lif"       # earliest text first
     images = [{"pixel_sha256": "same", "relative_path": p, "local_path": "D:/data/" + p, "location_in_file": "",
                "system": "s", "genotype": "g", "original_path": p} for p in paths]

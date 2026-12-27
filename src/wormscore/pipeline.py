@@ -83,9 +83,9 @@ def inventory(project, log=print, progress=None):
     # 1.26.8: progress covers both halves of the scan, the file checksums and then the pixel checksum of
     # each image. It used to cover the first only and stood at 100% for most of the run.
     from .browse import browse_state
-    blind = browse_state(project)[0] == "locked"
+    blind, key = browse_state(project)[0] == "locked", project / "key" / "key.csv"
     manifest, images = R.scan(cfg, log=log, progress=(lambda done, total: progress(done, 2 * total)) if progress else None,
-                              names=not blind)
+                              names=not blind, coded={r["local_path"] for r in read_csv(key)} if key.is_file() else ())
     rows, by_pixels = [], {}
     weights = [max(1, int(img.get("n_z") or 1) * int(img.get("width") or 1) * int(img.get("height") or 1)) for img in images]
     read_so_far, to_read = 0, sum(weights) or 1
@@ -221,11 +221,12 @@ def load_images(project):
     return out
 
 
-def drop_identical(images, cfg):
-    """The same image saved inside two files (identical pixels) is kept once: the copy whose path
-    contains the first matching duplicate_preference text, otherwise the shortest path."""
+def drop_identical(images, cfg, coded=()):
+    """The same image saved inside two files (identical pixels) is kept once: the copy whose path contains the first matching
+    duplicate_preference text, then the one that has a code (coded: {(path, location in the file)}), otherwise the shortest path."""
     def rank(s):
-        return C.duplicate_rank(cfg, s.get("relative_path") or s["local_path"]) + (s["local_path"], s["location_in_file"])
+        place = s["local_path"], s["location_in_file"]
+        return C.duplicate_rank(cfg, s.get("relative_path") or s["local_path"], place in coded) + place
     groups = {}
     for s in images:
         groups.setdefault(s.get("pixel_sha256") or id(s), []).append(s)
@@ -875,7 +876,7 @@ def _build(project, reassign, add, log, run):
                                                   "location_in_file")} | {"reason": reason})
         else:
             images.append(img)
-    images, copies = drop_identical(images, cfg)
+    images, copies = drop_identical(images, cfg, coded)
     excluded += copies
     if add:           # the picture of a replaced file, kept under another name, has a code: with a second one the animal counted twice
         made_from = {r["coded_pixel_sha256"] for r in replaced_images(project)} - {""}

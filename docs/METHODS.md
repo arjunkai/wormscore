@@ -24,8 +24,8 @@ Every file in every source folder is listed in `outputs/manifest.csv` with its S
 role:
 
 - raw image;
-- duplicate: byte-identical to another file. The copy kept is set by `duplicate_preference`,
-  otherwise the shortest path;
+- duplicate: byte-identical to another file. The copy kept is set by `duplicate_preference`, otherwise the one that has a
+  code, otherwise the shortest path;
 - derived: projections, channel splits and exports recognized by Fiji-style names such as `MAX_`,
   `Projections of`, `C1-`;
 - metadata sidecar;
@@ -700,7 +700,7 @@ Findings of the 1.26.31 test audit, reproduced and fixed:
 - Browse images draws NeuroPAL's extra identity channels in their colours (it drew them white: its
   settings did not include them).
 - `duplicate_preference` picks the same copy at Scan data and at Build: the copy whose path contains the
-  earliest listed text, then the shortest path (Scan data took any listed text).
+  earliest listed text, then the one that has a code, then the shortest path (Scan data took any listed text).
 - With flat-field correction, a corrected value above 65535 (what a coded image can hold) is clipped as
   before, and is now also counted as saturated.
 - A settings error during an interim look (or any home-page request) is reported instead of dropping

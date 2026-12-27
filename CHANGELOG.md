@@ -72,6 +72,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   reason, 5 images were "10 images", also when they had their first genotype again.
 - **The old copy of a replaced file gets no code of its own.** Kept in the folder under another name, Add new images coded the same
   picture again, and that animal counted twice. It is now left out, and `outputs/excluded.csv` says why.
+- **A copy beside a coded file no longer stops a build.** When the copy had the shorter path, Scan data listed it in place of the
+  coded file, and Add new images and a rebuild stopped with "no longer pass the inclusion rules or are missing". The file that has a
+  code now comes first; `outputs/manifest.csv` or `excluded.csv` names the copy.
 - **A gut autofluorescence check older than the outlines says so.** Remove the outlines it flagged, as it advises, and Unblind
   again: the draft still said "4 of 24 regions" and the card still warned. Now the card, `summary.txt` and the Methods draft give no
   number of a check made before outlines, genotypes or the images in the results changed, and ask you to run it again. Browse
@@ -129,8 +132,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   result does. If you renamed a genotype after scoring and its planned test did not run, give the rules their old name in every
   folder, save, then the new name again, and Unblind. If you replaced an image file, kept the old one in the folder under another
   name and used Add new images since, that animal counts twice: leave the copy out with an exclusion rule (Project settings, with
-  a reason), and Unblind again. If you changed outlines after a gut autofluorescence check, run it again: a check made by an
-  earlier version kept no record of its outlines, so only ones that were removed show.
+  a reason), and Unblind again. If Add new images stopped because of a copy of a coded file, Scan data again, then add. If you
+  changed outlines after a gut autofluorescence check, run it again: a check made by an earlier version kept no record of its
+  outlines, so only ones that were removed show.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

@@ -2371,10 +2371,11 @@ def _no_formula(text):
     return text
 
 
-def scan(cfg, log=print, progress=None, names=True):
+def scan(cfg, log=print, progress=None, names=True, coded=()):
     """Walk every source folder. Returns (manifest rows for every file, image records).
     progress, if given, is called with (bytes checksummed so far, total bytes). names=False: the log names no
-    folder or file, because a strain's name is often in it (a scan while the project is scored blind)."""
+    folder or file, because a strain's name is often in it (a scan while the project is scored blind). coded: the paths of
+    the files that have codes."""
     manifest, images = [], []
     for src in cfg["sources"]:
         if not Path(src["path"]).is_dir():
@@ -2427,7 +2428,7 @@ def scan(cfg, log=print, progress=None, names=True):
         for group in by_hash.values():
             if len(group) < 2:
                 continue
-            keep = min(group, key=lambda r: C.duplicate_rank(cfg, r["relative_path"]))
+            keep = min(group, key=lambda r: C.duplicate_rank(cfg, r["relative_path"], r["local_path"] in coded))
             for r in group:
                 if r is not keep:
                     r["role"] = "duplicate (byte-identical copy of another file)"
