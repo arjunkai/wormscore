@@ -1229,7 +1229,8 @@ This one stops the tests and takes the percentages out:
   as not affected. The rule is wormscore's own. A group with such an animal gets no share, interval or median, also not one of its other
   animals: leaving the animals out by what was seen in them would change the share. Its row in the results tables gets
   `animals_with_an_answer_not_in_the_criteria` and `answers_not_in_the_criteria`. Up to 1.30.1 such an answer was read as
-  "not one of the defects", so a share came out too low.
+  "not one of the defects", so a share came out too low. An agreement (hidden repeats, a second scorer) leaves a pair with such an
+  answer out of the figures that need it, and the summary and the Methods draft say how many pairs that is.
 
 The markers named in the Methods draft (the reporter, the identity channel, and where the suggested cells came from) are the ones
 Build wrote to `log.md`, because those are what the scorer saw. When `config.json` names others, the summary warns. A rebuild that
