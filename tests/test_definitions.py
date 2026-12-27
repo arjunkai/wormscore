@@ -183,7 +183,8 @@ console.log(JSON.stringify([out.length, out[0].attrs.open, text(out[0]), none.le
     out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
     # closed on the scoring page until opened (each definition is also its answer's tooltip)
     assert out[0] == 1 and out[1] is False and out[3] == 0 and out[4] == "weaker"
-    assert out[2] == "What each answer means (3)|Call|dim|weaker|missing|||Dendrite|short|ends early"
+    assert out[2] == "What each answer means (3)|Call|dim|weaker|missing||||Compare shape and position. Its brightness depends on how it was saved, " \
+                     "not on this project's display range.|Dendrite|short|ends early"          # the last sentence stands under the picture once it is opened
 
 
 def test_a_package_says_when_a_reference_image_is_missing(fresh_project, tmp_path):

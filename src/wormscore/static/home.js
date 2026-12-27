@@ -2091,11 +2091,12 @@ async function openProjectSettings(section, wish) {
   } else if (wish) {
     const at = model.sources.findIndex(s => s.name === wish.source);
     if (at < 0) return;
-    if (at < locked && !srcReason) await unlockFolders(`For example: ${wish.match} was in the wrong tube.`);
+    if (at < locked && !srcReason) await unlockFolders(`For example: ${wish.file} was in the wrong tube.`);
     if (at < locked && !srcReason) return;            // no reason, no change
     model.sources[at].genotypes.unshift({ match: wish.match, genotype: "" });
     draw();
     preview();
+    if (wish.images > 1) toast(`${wish.file} holds ${wish.images} images. The rule is for all of them.`, "ok");
     const to = $$(".ps .src")[at]?.querySelector("[aria-label='Genotype, rule 1']");
     to?.focus();
     to?.scrollIntoView({ block: "center" });

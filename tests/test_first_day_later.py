@@ -2,6 +2,7 @@
 image itself, finding an image by what was seen on it, and ten words, names and gestures that did not do what was expected."""
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -13,7 +14,9 @@ from test_production_pass import score  # noqa: E402
 from test_review_part3_page import chromium, opened, serving  # noqa: E402, F401
 from test_scoring_page import playwright  # noqa: E402, F401
 
+from wormscore import config as C  # noqa: E402
 from wormscore import home  # noqa: E402
+from wormscore.browse import Browse  # noqa: E402
 from wormscore.browse import make_server as browse_server  # noqa: E402
 from wormscore.pipeline import read_csv  # noqa: E402
 from wormscore.server import Project  # noqa: E402
@@ -103,6 +106,39 @@ def test_one_image_is_moved_to_the_other_group_from_the_image(chromium, walk_des
     page.wait_for_selector(".results-card")
     assert f"The genotype of 1 image was changed after scoring began: {code}. summary.txt says when and why." in page.locator(".r-notes").inner_text()
     image.close()
+    page.close()
+
+
+def test_the_rule_for_an_image_fits_its_file_and_no_other():
+    """A rule reads square brackets as a set of letters, so the rule for "worm [1].czi" was one for "worm 1.czi"."""
+    def asked(code, *files):
+        items = {}
+        for n, (rel, place) in enumerate(files, start=1):
+            row = {"source": "mine", "file": rel.split("/")[-1], "location_in_file": place}
+            items[f"W{n}"] = {"id": f"W{n}", "coded": True, "row": row, "img": {**row, "relative_path": rel.replace("/", "\\")}}
+        return Browse.regroup(SimpleNamespace(items=items), code)
+    files = ["worm [1].czi", "worm 1.czi", "x[ab].czi", "xa.czi", "x[a-c]1.tif", "xa1.tif", "Ex[flp-17p::GFP] 2.nd2", "day 1/w1.tif", "day 2/w1.tif", "day [2]/w1.tif"]
+    for n, name in enumerate(files, start=1):
+        got = asked(f"W{n}", *[(x, "whole file") for x in files])
+        assert [x for x in files if C.matches(got["match"], x)] == [name] and got["images"] == 1, got
+    # every image of a Leica file has the file's genotype
+    leica = [("a.lif", "Series 1"), ("a.lif", "Series 2"), ("b.lif", "Series 1")]
+    assert asked("W2", *leica) == {"source": "mine", "file": "a.lif", "match": "a.lif", "images": 2} and asked("W3", *leica)["images"] == 1
+    assert asked("W9", *leica) is None
+
+
+def test_it_is_said_that_a_file_moves_with_all_its_images(chromium, walk_desk):  # noqa: F811
+    score(walk_desk.project)
+    page = open_home(chromium, walk_desk)
+    source = json.loads((walk_desk.project / "config.json").read_text(encoding="utf-8"))["sources"][0]["name"]
+    page.evaluate("s => { takeAsk({ id: 1, source: s, file: 'day [1].lif', match: 'day [[]1].lif', images: 12 }); }", source)
+    page.locator("#srcReason").wait_for()
+    assert page.locator("#srcReason").get_attribute("placeholder") == "For example: day [1].lif was in the wrong tube."
+    page.locator("#srcReason").fill("it was in the wrong tube")
+    page.get_by_role("button", name="Unlock the image folders").click()
+    toast(page, "day [1].lif holds 12 images. The rule is for all of them.")
+    assert page.locator("[aria-label^='Pattern'][aria-label$='rule 1']").input_value() == "day [[]1].lif"
+    looks_right(page, "a rule for a file with several images")
     page.close()
 
 

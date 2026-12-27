@@ -114,7 +114,7 @@ def test_the_home_page_says_it_at_the_score_step_and_before_unblind(home_page): 
         f.write_text(json.dumps({c: s for c, s in scores.items() if c not in codes[:n]}), encoding="utf-8")
         page.evaluate("refresh(true)")
         page.wait_for_function("n => st.data.project.begun.length === n", arg=n)
-        assert f" {n} image{'s' if n > 1 else ''} with answers that were never saved." in step(page, 4).inner_text()
+        assert f"{n} image{'s' if n > 1 else ''} with answers that were never saved." in step(page, 4).inner_text()
         page.evaluate(ask_to_unblind)
         said[n] = dialog(page).inner_text()
         looks_right(page, "unblind with answers that were never saved")

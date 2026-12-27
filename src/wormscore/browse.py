@@ -240,13 +240,17 @@ class Browse:
             return {}
 
     def regroup(self, code):
-        """What the home page needs to write a genotype rule for one image's file: its folder in the settings, and a pattern that fits it."""
-        it = self.items.get(code) or {}
-        row, img = it.get("row") or {}, it.get("img") or {}
-        rel, name = (img.get("relative_path") or row.get("relative_path") or row.get("file") or "").replace("\\", "/"), row.get("file") or ""
-        same = {((x.get("img") or {}).get("relative_path") or x["row"].get("file") or "").replace("\\", "/") for x in self.items.values()
-                if x["row"].get("file") == name and x["row"].get("source") == row.get("source")}
-        return {"source": row.get("source", ""), "match": name if len(same) < 2 and name else rel} if rel or name else None
+        """What the home page needs to write a genotype rule for one image's file: its folder in the settings, a pattern that fits this file and
+        no other (a [ in its name stands for itself: "worm [1].czi" as a rule is "worm 1.czi"), and how many images the file holds."""
+        path = lambda x: ((x.get("img") or {}).get("relative_path") or x["row"].get("relative_path") or x["row"].get("file") or "").replace("\\", "/")
+        it = self.items.get(code)
+        if not it or not path(it):
+            return None
+        source, name = it["row"].get("source", ""), it["row"].get("file") or path(it)
+        here = [x for x in self.items.values() if x["row"].get("source", "") == source]
+        alone = {path(x) for x in here if (x["row"].get("file") or path(x)) == name} == {path(it)}
+        return {"source": source, "file": name, "match": (name if alone else path(it)).replace("[", "[[]"),
+                "images": len({x["row"].get("location_in_file", "") for x in here if path(x) == path(it)})}
 
     def summary(self, it, scores=None):
         r = it["row"]
