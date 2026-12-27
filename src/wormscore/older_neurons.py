@@ -171,7 +171,8 @@ def on_page(project, cfg, then, only=None):
     """The sentences for the home page. They come from log.md and what is saved, so none of it is a genotype. only: the images in the results,
     once there are any; a hidden repeat is none."""
     calls, drawn = ({c: xs for c, xs in got.items() if only is None or c in only} for got in noted(project, cfg)[:2])
-    return sentences(calls, drawn, lambda cs: plural(len(cs), "image"), lambda cs: ": " + codes_said(cs), then)
+    rest = "all in summary.txt" + (" after Unblind" if only is None else "")
+    return sentences(calls, drawn, lambda cs: plural(len(cs), "image"), lambda cs: ": " + codes_said(cs, rest), then)
 
 
 def sentences(calls, drawn, images, codes=lambda cs: "", then=""):
