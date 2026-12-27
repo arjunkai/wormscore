@@ -130,7 +130,10 @@ class Kept:
         try:
             assert criteria(self.app, lambda m: m.update(neurons=[n for n, _ in rows]), [i for _, i in rows])["ok"]
         except ValueError as exc:
-            assert taken and "is the name of a neuron that was taken out" in str(exc)
+            # or two outlines of an image would get one name
+            to = {self.names[i]: n for n, i in rows if i is not None}
+            labels = [[to.get(r["label"], r["label"]) for r in rs] for rs in Project(self.project).load("rois.json", {}).values()]
+            assert (taken or any(len({*xs}) < len(xs) for xs in labels)) and "is the name of a neuron that was taken out" in str(exc), f"{exc} {rows} {self.story()}"
             return
         # only a name under which an earlier version left nothing but outlines can be another neuron's, and they are its outlines then
         assert not taken & (has(self.calls) | nobodys) and taken <= self.left, (taken, self.did)
@@ -149,7 +152,7 @@ class Kept:
                     self.given_for.setdefault(code, {}).update({self.cells[-1]: given} if given != n else {})
         self.out.update(gone)
         called = dict(zip(self.cells, self.names))
-        self.given_for = {code: {c: n for c, n in xs.items() if called.get(c) != n} for code, xs in self.given_for.items()}
+        self.given_for = {code: {c: n for c, n in xs.items() if called.get(c) != n or code in self.first} for code, xs in self.given_for.items()}
         self.unsaved = {code: {c: x for c, x in calls.items() if c in self.cells} for code, calls in self.unsaved.items()}
 
     def age(self, days):
@@ -193,7 +196,7 @@ class Kept:
     def by_place(self):
         """The record as such a version sees it: self.places {code: [(neuron, the name it was given for, call)]}, self.under {code: {name: its outline}}."""
         scores, named = Project(self.project).load("scores.json", {}), {**dict(zip(self.cells, self.names)), **{c: n for n, c in self.out.items()}}
-        cell = {n: c for c, n in named.items()}
+        cell = {**self.out, **dict(zip(self.names, self.cells))}                   # the name of one that is out can be another one's meanwhile
         # an answer that stood at no neuron's place, and whose own neuron has another one, is only in the file
         lost = lambda s, i, n: (n, s.get(older_neurons.THEN, {}).get(n, n), s.get(f"n{i}_call", ""))
         self.places = {code: [(n, self.given_for.get(code, {}).get(cell[n], n), self.calls[code].get(cell[n], "")) if n in cell else lost(scores[code], i, n)
@@ -238,6 +241,9 @@ class Kept:
         self.other = True
         older_change(self.project, list(self.names), when)
 
+    def story(self):
+        return json.dumps({"did": self.did, "names": self.names, "cells": self.cells, "out": self.out, "first": self.first, "of nobody": self.nobodys, "calls": self.calls})
+
     # ---- held against the record
     def right(self):
         cfg, p = C.load(self.project), Project(self.project)
@@ -255,7 +261,7 @@ class Kept:
         for code, calls in self.calls.items():
             if code in as_saved:
                 continue
-            assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == [calls.get(c, "") for c in self.cells], (code, self.did)
+            assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == [calls.get(c, "") for c in self.cells], f"{code} {self.story()}"
         for code, drawn in self.drawn.items() if not self.put_back else ():      # an outline has its first name again then: test_older_neurons.py
             at = {r["label"]: r["cx"] for r in rois[code]}
             assert [at.get(n) for n in self.names] == [drawn.get(c) for c in self.cells], (code, self.did)
@@ -269,8 +275,9 @@ class Kept:
         table = {(r["code"], r["region"]): r["mean_best_minus_bg"] for r in read_csv(self.project / "scoring" / "roi_measurements.csv")} if self.drawn else {}
         for r in read_csv(unblind(self.project, finished=True, anyway=True, log=lambda *a: None) / "per_neuron.csv"):
             i = self.names.index(r["neuron"])
-            first = self.first.get(r["code"], ([], []))
-            assert r["call"] == (first[1][i] if first[0] == self.names else self.calls[r["code"]].get(self.cells[i], "")), (r["code"], r["neuron"], self.did)
+            first, there = self.first.get(r["code"], ([], [])), f"n{i + 1}_call" in read_csv(self.project / "scoring" / "scores.csv")[0]
+            call = first[1][i] if first[0] == self.names else self.calls[r["code"]].get(self.cells[i], "") if there else ""        # see right()
+            assert r["call"] == call, f"{r['code']} {r['neuron']} {self.story()}"
             assert r["roi_mean_best_minus_bg"] == table.get((r["code"], r["neuron"]), ""), (r["code"], r["neuron"], self.did)
 
 
