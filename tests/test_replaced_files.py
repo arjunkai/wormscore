@@ -70,7 +70,7 @@ def test_two_files_that_swapped_names_after_scoring(own_files):
     inventory(p, log=heard.append)
     assert any("the files of 2 coded images hold another image now" in x for x in heard)
     (line,) = project_status(p)["scan_changes"]
-    assert line.endswith("2 of them are already scored, so a rebuild stops: it could put another picture under a saved score. Put the files back as they were, "
+    assert line.endswith("2 of them are already scored or outlined, so a rebuild stops: it could put another picture under a saved score or outline. Put the files back as they were, "
                          "with their old names, and Scan data again. If the old names were wrong, change the genotype rules after that "
                          "(Project settings, with a reason).")
     said = line + "".join(heard) + (p / "log.md").read_text(encoding="utf-8")[len(before):]
@@ -141,6 +141,47 @@ def test_a_rebuild_looks_at_the_files_itself(own_files, state):
     assert {c: picture(p, c) for c in codes} == pictures
 
 
+@pytest.mark.parametrize("how", ["dates", "one date", "copied", "copied, one date", "scanned by 1.30.1"])
+def test_the_first_build_looks_whether_the_files_are_the_ones_that_were_scanned(own_files, tmp_path, how):
+    """Two files swapped names between Scan data and the first build: the pictures came from the new files, all else from the scan (with another
+    order of channels the mCherry was shown as GFP), and no step said a word."""
+    import os
+    import shutil
+    p, there = own_files, data(own_files)
+    shutil.rmtree(p / "key")
+    shutil.rmtree(p / "blind")
+    a, b = there / "demo_control_01.ome.tif", there / "demo_mutant_01.ome.tif"
+    if "one date" in how:                                      # as Windows gives files it unpacks from a zip
+        for f in there.iterdir():
+            os.utime(f, ns=(1_700_000_000_000_000_000,) * 2)
+    b.write_bytes(b.read_bytes().ljust(a.stat().st_size, b"\0")) if b.stat().st_size < a.stat().st_size else None
+    os.utime(b, ns=(a.stat().st_mtime_ns if "one date" in how else 1_600_000_000_000_000_000,) * 2)
+    inventory(p, log=quiet)
+    if how.startswith("copied"):                               # the whole folder, to another place and back
+        shutil.copytree(there, tmp_path / "copy")
+        shutil.rmtree(there)
+        shutil.copytree(tmp_path / "copy", there)
+        prepare(p, log=quiet)
+        return
+    if how == "scanned by 1.30.1":
+        (p / "outputs" / "scanned_files.csv").unlink()
+    swap(a, b)
+    heard = []
+    with pytest.raises(SystemExit) as stopped:
+        prepare(p, log=heard.append)
+    assert str(stopped.value) == "No build was made: image files were changed, or swapped names, since the last Scan data. Scan data again, then build."
+    assert not (p / "key" / "key.csv").exists() and not (p / "blind").exists()
+    assert [x for x in heard if x.startswith("Checking 6 image files")] == heard[:len(heard)] if how == "scanned by 1.30.1" else heard == []
+    swap(a, b)                                                 # the old names back, or another scan
+    prepare(p, log=quiet)
+    shutil.rmtree(p / "key")
+    shutil.rmtree(p / "blind")
+    swap(a, b)
+    inventory(p, log=quiet)
+    prepare(p, log=quiet)
+    assert project_status(p)["scan_changes"] == []
+
+
 def test_new_codes_and_added_images_come_from_the_files_that_were_scanned_too(own_files, tmp_path):
     """Built from files that had swapped names since the scan, the pictures were right, and the next scan said that they were not: with
     the old names back, as it advised, two images had each other's genotype."""
@@ -181,6 +222,28 @@ def test_before_the_first_score_a_rebuild_uses_the_files_as_they_are(own_files):
     prepare(p, log=heard.append)
     assert any("2 coded images are built from the image that is in their files now" in x for x in heard)
     assert (picture(p, cb), picture(p, ca)) == was and not (p / "key" / REPLACED_FILE).exists()
+
+
+@pytest.mark.parametrize("work", ["outlines", "answers not saved"])
+def test_an_outline_or_an_unsaved_answer_belongs_to_its_picture_as_a_score_does(own_files, work):
+    """Nothing was scored, so the card recommended a rebuild and it said "None was scored". The code then showed the other animal, and its
+    outlines and answers stayed: a brightness of 1893.99 in the results where that picture gives 1.84."""
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    code, codes = code_of(p, a.name), [r["code"] for r in read_csv(p / "key" / "key.csv")]
+    pictures = {c: picture(p, c) for c in codes}
+    if work == "outlines":
+        Project(p).save_rois(code, [{"type": "ellipse", "label": "Neuron 1", "cx": 60, "cy": 60, "rx": 8, "ry": 8, "source": "drawn"}])
+    else:
+        assert Project(p).set_draft(code, {"usable": "yes", "n1_call": "dim"})
+    swap(a, b)
+    inventory(p, log=quiet)
+    (line,) = project_status(p)["scan_changes"]
+    assert "Scoring has begun, so a rebuild stops: it could put another picture under a saved score or outline. Put the files back" in line
+    with pytest.raises(SystemExit, match="other images now than when they were coded, or have other names, and scoring has begun. A rebuild could put another "
+                                         "picture under a saved score or outline."):
+        prepare(p, log=quiet)
+    assert {c: picture(p, c) for c in codes} == pictures
 
 
 def test_one_file_that_got_another_name_is_noticed_and_said_in_the_singular(own_files):
@@ -229,7 +292,7 @@ def test_the_card_never_says_which_image_was_just_scored(own_files):
     # once the genotypes are known the numbers may be: here none was left to score
     unblind(p, finished=True, log=quiet)
     (line,) = project_status(p)["scan_changes"]
-    assert "1 of them is already scored, so a rebuild stops" in line
+    assert "1 of them is already scored or outlined, so a rebuild stops" in line
 
 
 def test_a_package_stops_a_rebuild_in_the_same_words(own_files, tmp_path):
@@ -238,7 +301,7 @@ def test_a_package_stops_a_rebuild_in_the_same_words(own_files, tmp_path):
     scorers.export_package(p, "Sam", tmp_path / "pack", fraction=.3, log=quiet)
     replace(data(p) / "demo_mutant_02.ome.tif")
     inventory(p, log=quiet)
-    assert "A second scorer has a package, so a rebuild stops: it could put another picture under a saved score." in project_status(p)["scan_changes"][0]
+    assert "A second scorer has a package, so a rebuild stops: it could put another picture under a saved score or outline." in project_status(p)["scan_changes"][0]
     with pytest.raises(SystemExit, match="and a second scorer has a package. A rebuild could"):
         prepare(p, log=quiet)
 

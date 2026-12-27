@@ -218,14 +218,30 @@ def scored_blind(project):
     return browse_state(project)[0] == "locked"
 
 
+def worked_on(project):
+    """The images (originals) that have a score, outlines or unsaved answers, their own or a hidden repeat's: work that belongs to their picture."""
+    from .files import DRAFTS, text_of
+    project, codes = Path(project), set(locked_codes(project)[0])
+    try:
+        repeat_of = {r["code"]: r.get("repeat_of") or r["code"] for r in read_csv(project / "key" / "key.csv")}
+    except (OSError, KeyError):
+        repeat_of = {}
+    for f in (project / "scoring" / "rois.json", project / DRAFTS / "drafts.json"):
+        try:
+            codes |= {repeat_of.get(c, c) for c, got in json.loads(text_of(f)).items() if got}
+        except (OSError, ValueError, AttributeError):
+            pass
+    return codes
+
+
 def held_by(project, codes):
-    """What a rebuild would put other pictures under, of these codes: "1 of them is already scored", "" for nothing. While the
+    """What a rebuild would put other pictures under, of these codes: "1 of them is already scored or outlined", "" for nothing. While the
     project is scored blind only that scoring has begun, or that a second scorer has a package, whichever images it is."""
-    scored, packaged = locked_codes(project)
+    worked, packaged = worked_on(project), locked_codes(project)[1]
     if scored_blind(project):
-        return "scoring has begun" if scored else "a second scorer has a package" if packaged else ""
+        return "scoring has begun" if worked else "a second scorer has a package" if packaged else ""
     return " and ".join(f"{k} of them {'are' if k != 1 else 'is'} {what}" for k, what in (
-        (len(set(codes) & scored), "already scored"), (len(set(codes) & packaged), "in a second scorer's package")) if k)
+        (len(set(codes) & worked), "already scored or outlined"), (len(set(codes) & packaged), "in a second scorer's package")) if k)
 
 
 # The old names first: a rule for the names of now would leave the genotypes as they are, since the key has the names of the build.
@@ -599,7 +615,7 @@ def scan_change_lines(project, changes):
         if kind == "replaced":
             held = held_by(project, changes["replaced"])
             out.append(f"{line[:1].upper()}{line[1:]}. " + (
-                f"{held[:1].upper()}{held[1:]}, so a rebuild stops: it could put another picture under a saved score. {PUT_BACK}"
+                f"{held[:1].upper()}{held[1:]}, so a rebuild stops: it could put another picture under a saved score or outline. {PUT_BACK}"
                 if held else steps["rebuild"]))
             continue
         if kind.startswith("channels"):

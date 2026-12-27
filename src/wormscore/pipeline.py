@@ -162,6 +162,8 @@ def inventory(project, log=print, progress=None):
     inv_file = project / "outputs" / "inventory.csv"
     before = read_csv(inv_file) if inv_file.is_file() else []
     write_csv(inv_file, rows, inventory_fields(cfg))
+    write_csv(project / "outputs" / SCANNED_FILE, [{"local_path": p, **file_marks(s)} for p, s in {i["local_path"]: i["_seen"] for i in images}.items()],
+              ["local_path", "size", "modified", "file_id"])
     replaced = len(note_replaced(project, before, rows))
     roles = Counter(m["role"] for m in manifest)
     rule = ("Channel rule: marker = channel whose metadata matches the configured excitation line, emission "
@@ -331,6 +333,31 @@ def as_scanned(images, log):
             return True                     # the build says which file it cannot read
     with ThreadPoolExecutor(4) as pool:
         return all(list(pool.map(same, scanned)))
+
+
+SCANNED_FILE = "scanned_files.csv"        # in outputs: what tells the image files apart without reading them, as Scan data saw them
+
+
+def file_marks(s):
+    """Of a file's stat: its size, its full date, and its own number on the drive ("" when the drive has none)."""
+    return {"size": str(s.st_size), "modified": str(s.st_mtime_ns), "file_id": f"{s.st_dev}:{s.st_ino}" if s.st_ino else ""}
+
+
+def unmoved(project, images, log):
+    """as_scanned for the first build, right after the scan, without reading every file again. Files that swapped names have each other's date,
+    or, when a program gave them all one date, each other's number on the drive. In a project that was copied every number is new, and that
+    is no change. After a scan by a version up to 1.30.1, which kept none of this, the checksums tell it."""
+    f = project / "outputs" / SCANNED_FILE
+    was, now = {r["local_path"]: r for r in read_csv(f)} if f.is_file() else {}, {}
+    for path in {s["local_path"] for s in images}:
+        if path not in was:
+            return as_scanned(images, log)
+        try:
+            now[path] = file_marks(Path(path).stat())
+        except OSError:
+            continue                        # the build says which file it cannot read
+    owner = {was[p]["file_id"]: p for p in now if was[p]["file_id"]}
+    return all(m["size"] == was[p]["size"] and m["modified"] == was[p]["modified"] and owner.get(m["file_id"], p) == p for p, m in now.items())
 
 
 def missing_files(images):
@@ -847,13 +874,13 @@ def _build(project, reassign, add, log, run):
     C.check(cfg)
     tidy_unfinished_build(project, log)
     if not add and not reassign and replaced_images(project):
-        # a score belongs to the picture it was given on
+        # a score, an outline and an unsaved answer belong to the picture they were made on
         codes = [r["code"] for r in replaced_images(project)]
         held = held_by(project, codes)
         if held:
             raise SystemExit(f"Nothing was changed. The files of {plural(len(codes), 'coded image')} hold other images now than "
                              f"when they were coded, or have other names, and {held}. A rebuild could put another picture under a saved "
-                             f"score. {PUT_BACK} Until then you can go on scoring: the coded images are as they were.")
+                             f"score or outline. {PUT_BACK} Until then you can go on scoring: the coded images are as they were.")
     marks = {"centre": True, "faint": True, "grainy": True} if reassign or not (project / "key" / "key.csv").is_file() \
         else blind_set_marks(project)
     images, excluded = [], []
@@ -907,9 +934,9 @@ def _build(project, reassign, add, log, run):
         raise SystemExit(f"{len(gone)} image file{'s' if len(gone) != 1 else ''} cannot be found, for example "
                          f"{gone[0]}. The blind set was not changed. Connect the drive, or correct the folder in Project "
                          "settings, then build again.")
-    if key_file.is_file() and not as_scanned(render, log):
+    if not (as_scanned(render, log) if key_file.is_file() else unmoved(project, render, log)):
         raise SystemExit("No build was made: image files were changed, or swapped names, since the last Scan data. Scan data again, then "
-                         "read the Build step.")
+                         + ("read the Build step." if key_file.is_file() else "build."))
     _check_space(project, len(render), log)
     from . import flatfield as FF
     corr = FF.load(project, cfg)          # None unless the project turned the correction on (1.21.0)
@@ -1017,7 +1044,7 @@ def _build(project, reassign, add, log, run):
         if not add and ch["replaced"]:       # none of them scored (checked at the start)
             n = len(ch["replaced"])
             scan_lines.append(f"Warning: {plural(n, 'coded image')} {'are' if n != 1 else 'is'} built from the image that is in "
-                              f"{'their files' if n != 1 else 'its file'} now, which is another one than before. None was scored.")
+                              f"{'their files' if n != 1 else 'its file'} now, which is another one than before. None was scored or outlined.")
         for line in scan_lines:
             log(line)
     key_changes = []          # the old key set aside, the new seed: made once the images are rendered

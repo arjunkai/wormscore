@@ -2382,7 +2382,8 @@ def scan(cfg, log=print, progress=None, names=True, coded=()):
             raise SystemExit(f"Source folder not found: {src['path']}\nFix 'path' for source "
                              f"'{src.get('name', src['path'])}' in config.json.")
     all_files = {src["path"]: sorted(p for p in Path(src["path"]).rglob("*") if p.is_file()) for src in cfg["sources"]}
-    total = sum(p.stat().st_size for files in all_files.values() for p in files) or 1
+    seen = {p: p.stat() for files in all_files.values() for p in files}          # before any is read: pipeline.unmoved compares them
+    total = sum(s.st_size for s in seen.values()) or 1
     # Checksums run on a few threads at once (hashing releases Python's lock, and each thread
     # holds only a 1 MB block), which roughly halves the time on large data. Results are
     # looked up by path, so the order of rows does not depend on which thread finished first.
@@ -2454,7 +2455,7 @@ def scan(cfg, log=print, progress=None, names=True, coded=()):
             for img in found:
                 img.update({"source": row["source"], "file": p.name, "relative_path": row["relative_path"],
                             "local_path": row["local_path"], "original_path": row["original_path"],
-                            "file_sha256": row["sha256"], "genotype": C.genotype_for(src, row["relative_path"])})
+                            "file_sha256": row["sha256"], "genotype": C.genotype_for(src, row["relative_path"]), "_seen": seen[p]})
                 images.append(img)
         manifest += rows
     return manifest, images
