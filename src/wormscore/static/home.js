@@ -1151,8 +1151,9 @@ function formSection(info) {
   };
   const callDef = (c, j) => defLine(`Call ${j + 1}`, token(c), () => ({ text: c.def || "", image: c.image || "" }),
     p => { if ("text" in p) c.def = p.text; if ("image" in p) c.image = p.image; });
-  const answerDef = (q, j, a) => defLine(`Question ${j + 1}, answer ${a}`, token(q, a), () => (q.defs ||= {})[a] || { text: "", image: "" },
-    p => { q.defs ||= {}; q.defs[a] = { text: "", image: "", ...q.defs[a], ...p }; });
+  // called by its place: a name that was just changed can't be found again when the page is drawn anew, and "Add definition" did nothing
+  const answerDef = (q, j, i, what = "answer", a = () => q.options[i]) => defLine(`Question ${j + 1}, ${what} ${i + 1}`, token(q, a()),
+    () => (q.defs ||= {})[a()] || { text: "", image: "" }, p => { q.defs ||= {}; q.defs[a()] = { text: "", image: "", ...q.defs[a()], ...p }; });
   // a renamed answer keeps its definition
   const renameDef = (q, from, to) => {
     if (!q.defs || from === to || !q.defs[from] || q.defs[to]) return;
@@ -1258,7 +1259,7 @@ function formSection(info) {
             { placeholder: "Answers, separated by commas", "aria-label": `Question ${j + 1}: answers`,
               onchange: () => { q.defect = q.defect.filter(d => q.options.includes(d)); drawAllSoon(); } }) : null,
           q.type === "choice" && q.options.length ? h("div", { class: "sf-defs", role: "group", "aria-label": `Question ${j + 1}: definitions` },
-            q.options.map(a => h("div", {}, h("div", { class: "sf-def-term" }, a), answerDef(q, j, a)))) : null,
+            q.options.map((a, i) => h("div", {}, h("div", { class: "sf-def-term" }, a), answerDef(q, j, i)))) : null,
           q.type === "scale" ? levelsEditor(q, j) : null,
           q.type === "count" ? countInputs(q, j) : null,
           check(!!q.cant_tell, `Add a “can't tell” answer (that ${perAnimal ? "animal" : perSide ? "side" : "neuron"} is left out of the results)`,
@@ -1291,7 +1292,7 @@ function formSection(info) {
       h("span", { class: "sf-end" }, k === 0 ? "best" : k === q.options.length - 1 ? "worst" : ""),
       text(lv, v => { renameDef(q, q.options[k], v.trim()); q.options[k] = v.trim(); },
         { "aria-label": `Question ${j + 1}: level ${k + 1}`, onchange: drawAllSoon }),
-      tools(q.options, k, `level ${k + 1}`, 2)), h("div", { class: "sf-level-def" }, answerDef(q, j, lv))]),
+      tools(q.options, k, `level ${k + 1}`, 2)), h("div", { class: "sf-level-def" }, answerDef(q, j, k, "level"))]),
     q.options.length > (info.warn_levels || 5) ? h("div", { class: "pv warn sf-levels-warn" },
       `${q.options.length} levels. Scales with many levels are prone to reduced repeatability; 4 to 5 levels has been suggested (Gibson-Corley et al. 2013). `
       + "Keep a published scale as it is. Hidden repeats or a second scorer then report a weighted kappa for it.") : null,

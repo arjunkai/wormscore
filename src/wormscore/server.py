@@ -37,6 +37,7 @@ class LocalServer(ThreadingHTTPServer):
     server's connections block it for about a minute otherwise); a second live server is
     still refused there."""
     allow_reuse_address = sys.platform != "win32"
+    request_queue_size = 128          # Python's 5 are not enough for two pages that open at once: Windows turned a script or a picture away
 
     def server_bind(self):
         if sys.platform == "win32" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):

@@ -44,6 +44,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   second answer, which is "1", and the next question had the keyboard before anybody looked. Such a question no longer shows key signs. In all
   others a key still gives the answer at that place. After a press beside the form (Faint, the list of keys) the number keys go on
   where they were; they did nothing until an answer was clicked.
+- **"Add definition" works right after a level or an answer was named.** The page looked for its old name: nothing opened, and what was typed next
+  was lost.
+- **Two windows that open at the same moment get all their files.** Only five requests could wait, and Windows turned the others away, so now and then a page
+  came without its logo or its script and had to be opened again.
 - **An image that is answered and not saved is not left without a question.** Next image stands beside Save score: the next image opened, and in the
   results the animal was missing. It now asks "Save this score first?" when every answer is given. Images with answers that were never saved are
   counted at the Score step, named in the question before Unblind, and named in `summary.txt`.
