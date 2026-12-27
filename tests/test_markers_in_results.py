@@ -97,7 +97,7 @@ def test_when_only_the_place_of_suggested_cells_changed_that_is_what_is_said(pro
 def test_outlines_measured_on_the_reporter_before_a_rebuild_are_named(project):
     score_as_seen(project)
     repeat = next(r for r in read_csv(project / "key" / "key.csv") if r.get("repeat_of"))
-    other = next(r["code"] for r in read_csv(project / "key" / "key.csv") if r["code"] not in (repeat["code"], repeat["repeat_of"]))
+    other = next(r["code"] for r in read_csv(project / "key" / "key.csv") if not r.get("repeat_of") and r["code"] != repeat["repeat_of"])
     p = Project(project)
     p.save_rois(repeat["code"], [circle()])
     p.save_rois(other, [circle()])
