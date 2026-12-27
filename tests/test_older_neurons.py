@@ -141,6 +141,8 @@ def test_the_name_the_calls_were_given_for_typed_back_ends_it(fresh_project):
     truth = three(fresh_project)
     older_change(fresh_project, ["A", "N", "C"], later(5))
     assert whose(fresh_project) == {**only(truth, "A", "C"), **{(c, "N"): (truth[(c, "B")][0], "") for c, _ in truth}}
+    page, code = Project(fresh_project), min(c for c, _ in truth)
+    page.save_rois(code, older_neurons.plain(page.load("rois.json", {})[code]))              # looked at and saved as they are: B's is no neuron's still
     assert neurons(fresh_project, ["A", "B", "C"], [0, 1, 2])["ok"]
     assert whose(fresh_project) == truth and "listed differently" not in summary(fresh_project)
 

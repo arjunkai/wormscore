@@ -83,10 +83,10 @@ def plain(rois):
 
 
 def outlined(project, now, before, rois):
-    """Outlines as they are saved. One that was there and is left as it was while another is drawn stays as it was kept; saved with nothing changed,
-    all of them are looked at again."""
-    new = listed(project, now)
-    return [next((b for b, p in zip(before, plain(before)) if p == r), {**r, **new}) if plain(before) != rois else {**r, **new} for r in rois]
+    """Outlines as they are saved. One that was there and is left as it was while another is drawn stays as it was kept, and so does one of no neuron
+    there is; saved with nothing changed, all others are looked at again."""
+    new, same = listed(project, now), plain(before) == rois
+    return [next((b for b, p in zip(before, plain(before)) if p == r and not (same and r.get("label") in now)), {**r, **new}) for r in rois]
 
 
 def noted(project, cfg):
