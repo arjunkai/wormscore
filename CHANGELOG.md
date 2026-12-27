@@ -46,7 +46,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   stood in one table and one test with the ones scored on the new one, without a word, and the brightness of outlines stays the old
   channel's until they are saved again. `summary.txt`, `merged.csv` (`calls_given_on`, `outlines_measured_on`), `log.md` and the draft
   say so, and the Results card for the scores. No number changes. After a rebuild by an earlier version, `log.md` has the time and the reporter
-  of each build, and only what was made on the other reporter is named. Where that cannot be told, it says so.
+  of each build, and only what was made on the other reporter is named. Where that cannot be told, it says so. While the project is scored
+  blind, the rebuild gives no number and no channel: they could tell which of the scored images are from one microscope.
 - **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
   the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
 - **A neuron you rename or move after scoring keeps its calls and outlines.** Calls are saved by the neuron's place in the list and

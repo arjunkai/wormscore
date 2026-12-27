@@ -107,8 +107,9 @@ def test_outlines_measured_on_the_reporter_before_a_rebuild_are_named(project):
     inventory(project, log=quiet)
     heard = []
     prepare(project, log=heard.append)
-    said = "the outlines of 2 images were measured on GFP, the reporter before this build"
-    assert any(said in x for x in heard) and said in text(project, "log.md")
+    said = "Warning: what was already scored or outlined stays on the reporter it was made on until it is scored, or its outlines saved, again; " \
+           "unblinding says which images these are."
+    assert said in heard and said in text(project, "log.md") and "GFP, the reporter before" not in text(project, "log.md")     # it is scored blind
     out = unblind(project, finished=True, log=quiet)
     marked = {r["code"]: r["outlines_measured_on"] for r in read_csv(out / "merged.csv") if r["outlines_measured_on"]}
     assert marked == {repeat["code"]: "GFP", other: "GFP"}
@@ -182,6 +183,7 @@ def test_a_reporter_that_was_changed_and_changed_back(project):
     reporter(project, "mCherry")
     score_again(project, codes[:2])                  # one image scored, and one outlined, on mCherry
     Project(project).save_rois(codes[2], [circle()])
+    unblind(project, finished=True, log=quiet)                                  # while it is scored blind the Build log gives no numbers
     heard = []
     reporter(project, "GFP", heard.append)
     assert [x for x in heard if "the reporter before this build" in x] == [
@@ -220,7 +222,7 @@ def test_after_a_rebuild_by_an_earlier_version_only_what_was_made_on_the_other_r
     said = text(unblind(project, finished=True, log=quiet), "summary.txt")
     assert f"measured on GFP or mCherry, the reporter before the blind set was built again (log.md does not tell which): {codes[0]}." in said
     (project / "key" / OTHER_REPORTER).unlink()
-    heard = []
+    heard = []                                                                  # unblinded by now
     reporter(project, "GFP", heard.append)
     n = len(codes) - 4
     assert [x.split(", the reporter")[0] for x in heard if "the reporter before this build" in x] == [
@@ -270,6 +272,49 @@ def test_a_newer_reading_of_some_images_does_not_tell_which_was_scored(project):
                   and f.name != "meta.json" and "GFP" in (x := f.read_text(encoding="utf-8")) and codes[0] in x]
         assert {f.parent.name for f in listed} <= {"key"}, listed          # nothing outside the key folder names the image and the channel
     assert said[0] == said[1] and any("other channels than before" in x for x in said[0])
+
+
+@pytest.mark.parametrize("by", ["an earlier version", "this one"])
+@pytest.mark.parametrize("work", ["one outlined", "all scored, one outlined", "one scored again"])
+def test_no_line_of_a_blind_project_depends_on_which_image_was_scored_or_outlined(project, by, work):
+    """Twins: two images of one microscope, controls or mutants, were read with the other channel at first, and right by a later build. The scorer
+    does the same in both. When the reporter was changed then, "the outlines of 1 image were measured on GFP" came up only if the outlined image
+    was not one of the two: whoever knows which microscope had the mutants knew what it is."""
+    from test_channel_record import swap_reporter_and_identity
+    key = read_csv(project / "key" / "key.csv")
+    mine = {g: [r["code"] for r in key if r["genotype"] == g and not r.get("repeat_of")][:2] for g in ("control", "mutant")}
+    f = project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    f.write_text(json.dumps({**c, "identity": {"preset": "mCherry"}}), encoding="utf-8")
+    inventory(project, log=quiet)
+    seen = []
+    for g, two in mine.items():
+        shutil.copytree(project, there := project.with_name(g) / "p")
+        for code in two:
+            swap_reporter_and_identity(there, code)
+        prepare(there, log=quiet)
+        if work != "one outlined":
+            score_as_seen(there)
+        Project(there).save_rois(mine["control"][0], [circle()])
+        for code in two:                                                        # read right, and built again
+            swap_reporter_and_identity(there, code)
+        heard = []
+        prepare(there, log=heard.append)
+        if by == "an earlier version":
+            (there / "key" / OTHER_REPORTER).unlink(missing_ok=True)
+        if work == "one scored again":
+            score_again(there, mine["control"][:1])
+        for name, other in (("mCherry", "GFP"), ("GFP", "mCherry")):
+            E.save(there, body(there, reporter=name, identity=other, unlock_reason="the other channel"))
+            inventory(there, log=quiet)
+            prepare(there, log=heard.append)
+        log = text(there, "log.md").split("prepare")[-1]
+        status = {k: v for k, v in project_status(there).items() if k not in ("path", "name")}
+        seen.append(([x for x in heard if x.startswith("Warning")], [x for x in log.splitlines() if x.startswith("- Warning")], json.dumps(status, default=str)))
+        told = {r["code"] for r in read_csv(there / "key" / OTHER_REPORTER)} if (there / "key" / OTHER_REPORTER).is_file() else set()
+        if work != "one outlined":                                              # and Unblind says it
+            assert set(given_on(unblind(there, finished=True, log=quiet))) <= told
+    assert seen[0] == seen[1]
 
 
 def build(title, reporter="GFP", identity=None):

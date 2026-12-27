@@ -739,16 +739,15 @@ def channel_codes(ch, todo):
     return sorted({c for cs in (ch.get("channel_codes") or {}).values() for c in cs} & built)
 
 
-def other_reporter_lines(project, codes, was, now_on, every):
+def other_reporter_lines(project, codes, was, now_on, blind):
     """The Build log's lines about scores and outlines that were made while these images had another reporter channel, named was
     (rescan.note_other_reporter, which keeps them): the calls and the brightness stay in every table as they were, and nothing said so.
-    every: the codes of the whole set."""
+    blind: whether the project was scored blind when the build began. Then only that, whatever was scored or outlined: images that changed
+    before, or change now, are those of one microscope, and a number, a channel's name or no line would tell which scored ones are among them."""
     scored, outlined = note_other_reporter(project, codes, was, now_on)
-    if scored_blind(project) and not set(every) <= set(codes):
-        # only some images changed, those of one microscope: a number, or no line, would tell which of the scored ones are among them
-        from .server import scores_of
-        return [f"Warning: images with other channels that were already scored or outlined keep what was made on {was} until they are scored, "
-                "or their outlines saved, again; unblinding says which."] if scores_of(project) else []
+    if blind:
+        return ["Warning: what was already scored or outlined stays on the reporter it was made on until it is scored, or its outlines saved, "
+                "again; unblinding says which images these are."] if worked_on(project) else []
     before = "the reporter before this build"
     return [f"Warning: {plural(n, 'image')} {'were' if n != 1 else 'was'} scored while {name} was shown, {before}. That stays so until "
             f"{'they are' if n != 1 else 'it is'} scored again; unblinding says which." for name, n in sorted(scored.items())] + [
@@ -758,7 +757,7 @@ def other_reporter_lines(project, codes, was, now_on, every):
 
 def other_reporter(project, changes, todo, repeats=()):
     """(coded images, with their hidden repeats, this rebuild gives another reporter channel; the reporter's name in the
-    build before; its names from this one on; every code)."""
+    build before; its names from this one on)."""
     f, codes = project / "key" / CHANNELS_FILE, set(channel_codes(changes, todo))
     rec = {r["code"]: r for r in read_csv(f)} if codes and f.is_file() else {}
 
@@ -772,7 +771,7 @@ def other_reporter(project, changes, todo, repeats=()):
     used = built_markers(project, cfg)[1]
     now_on = {*(now_is[c] for c in moved), *([cfg["marker"]["label"]] if used else [])}
     moved += sorted(r["code"] for r in repeats if r["_orig"]["code"] in moved)
-    return moved, (used[0] if used else reporter(rec[moved[0]]) if moved else ""), now_on, [s["code"] for s in [*todo, *repeats]]
+    return moved, (used[0] if used else reporter(rec[moved[0]]) if moved else ""), now_on
 
 
 def channel_warning(ch, todo):
@@ -1111,7 +1110,7 @@ def _build(project, reassign, add, log, run):
             scan_lines.append(line)
             log(line)
         moved = channel_codes(changes, todo)
-        run["reporter"] = other_reporter(project, changes, todo, repeats)       # read before log.md records this build
+        run["reporter"] = (*other_reporter(project, changes, todo, repeats), scored_blind(project))       # read before log.md records this build
         if moved:
             stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
             f = project / "key" / CHANNELS_CHANGED
