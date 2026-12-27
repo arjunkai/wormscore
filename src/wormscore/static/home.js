@@ -1806,7 +1806,7 @@ function previewText(pv, scanned, src) {
 }
 
 // One line of the page: its words on the left, what is typed or chosen on the right, and a word of help under that.
-const psLine = (label, id, ...body) => h("div", { class: "line" }, label === null ? h("span", {}) : h(id ? "label" : "div", { class: "f-label", for: id || null }, label), h("div", { class: "v" }, body));
+const psLine = (label, id, ...body) => h("div", { class: "line" }, h(id ? "label" : "div", { class: "f-label", for: id || null }, label), h("div", { class: "v" }, body));
 const psHelp = text => h("div", { class: "f-help" }, text);
 // A part of the page: its name, and beside it that it is locked and the way to change it all the same.
 const psPart = (id, name, lock, ...lines) => h("section", { class: "ps-part" },

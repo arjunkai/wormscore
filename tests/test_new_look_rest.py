@@ -1,0 +1,149 @@
+"""What the look of 27 December 2026 added and no other test pressed or showed: small buttons, rare sentences, and what happens when the app does not
+answer one of them."""
+import json
+
+import pytest
+
+pytest.importorskip("playwright.sync_api")
+from pagewalk import looks_right, walk_desk  # noqa: E402, F401
+from test_every_control_home import open_home  # noqa: E402
+from test_every_control_scoring import DARK  # noqa: E402
+from test_every_control_settings import cfg, save, settings  # noqa: E402, F401
+from test_production_pass import score  # noqa: E402
+from test_review_part3_page import chromium, opened, serving  # noqa: E402, F401
+from test_scoring_page import playwright  # noqa: E402, F401
+from test_truthful_home_page import shown_with  # noqa: E402
+
+from wormscore.browse import make_server as browse_server  # noqa: E402
+from wormscore.unblind import unblind  # noqa: E402
+
+quiet = lambda *a, **k: None
+
+
+def test_the_results_on_the_page_to_their_last_button(chromium, walk_desk):  # noqa: F811
+    desk = walk_desk
+    score(desk.project)
+    unblind(desk.project, finished=True, log=quiet)
+    page = open_home(chromium, desk)
+    page.wait_for_selector(".results-card")
+    text = page.locator(".r-text")
+    more = page.locator("[data-k=methods-more]")
+    low = text.bounding_box()["height"]
+    more.click()
+    assert more.inner_text() == "Show less" and text.bounding_box()["height"] > low and more.get_attribute("aria-expanded") == "true"
+    page.evaluate("st.pageKey = ''; refresh(true)")                        # it stays open when the page is drawn again
+    page.wait_for_timeout(150)
+    assert more.inner_text() == "Show less"
+    more.click()
+    assert more.inner_text() == "Show all of it" and text.bounding_box()["height"] == low
+    # images that were moved to another group, more than the line has room for
+    codes = [f"W{i:04d}" for i in range(1, 8)]
+    assert "The genotype of 7 images was changed after scoring began: W0001, W0002, W0003, W0004, W0005 and 2 more. summary.txt says when and why." \
+        in shown_with(page, regrouped=codes)
+    # the calls of two microscopes, each named
+    rows = [{"system": s, "genotype": g, "counts": [4, 1, 1]} for s in ("LSM 980", "SP8") for g in ("control", "mutant")]
+    assert shown_with(page, calls={"names": ["normal", "dim", "missing"], "rows": rows}).count("SP8") >= 2
+    page.locator("[data-k=results-top]").click()
+    page.wait_for_timeout(200)
+    page.locator(".stat [data-k=step4]").click()
+    page.wait_for_selector("#modal:not([hidden])")
+    page.keyboard.press("Escape")
+    page.close()
+
+
+def test_what_the_rules_make_of_the_images_in_rare_cases(settings):  # noqa: F811
+    desk, go = settings
+    page = go()
+    said = lambda pv, src="{ path: 'C:/x', genotypes: [], default_genotype: '' }": page.evaluate(
+        f"pv => {{ const d = document.createElement('div'); d.append(...previewText(pv, true, {src})[1].filter(Boolean)); return d.textContent; }}", pv)
+    assert "Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images." in said({"folder_found": True, "images": None, "genotypes": {}})
+    many = said({"folder_found": True, "images": None, "files": 5000, "more": True, "genotypes": {"control": 2500, "UNKNOWN": 2500}})
+    assert "At least 5,000 files, by their names. Not scanned with these settings yet." in many and "2500 match no rule." in many
+    # hidden repeats: one of a few buttons
+    page.locator("#psRepeats label").nth(1).click()
+    assert page.locator("#psRepeats input").nth(1).is_checked()
+    looks_right(page, "hidden repeats chosen")
+    page.locator("#psRepeats label").nth(0).click()
+    # a second folder: each is locked once scoring has begun, and only the first line offers to change that
+    c = cfg(desk.project)
+    c["sources"].append({**c["sources"][0], "name": "second", "path": str(desk.project.parent)})
+    page.evaluate("st.leaveGuard = null")
+    score(desk.project)
+    (desk.project / "config.json").write_text(json.dumps(c), encoding="utf-8")
+    page.reload()
+    page.wait_for_selector(".steps, .note")
+    page = go()
+    assert page.locator(".ps .src").count() == 2 and page.locator(".ps").get_by_text("Locked: scoring has started").count() >= 3
+    looks_right(page, "two locked folders")
+
+
+def test_the_preview_of_the_criteria_can_be_pressed(settings):  # noqa: F811
+    desk, go = settings
+    page = go("form")
+    sides = page.locator(".sf-prev input[name=n1_side]")
+    for i in range(sides.count()):
+        sides.nth(i).check()
+        assert sides.nth(i).is_checked()
+    # it goes on below its edge, and fades out there until its end is reached
+    page.set_viewport_size({"width": 1400, "height": 520})
+    page.wait_for_function("document.querySelector('.sf-prev').classList.contains('more')")
+    page.locator(".sf-prev").evaluate("e => e.scrollTo(0, e.scrollHeight)")
+    page.wait_for_function("!document.querySelector('.sf-prev').classList.contains('more')")
+
+
+def test_a_button_whose_answer_does_not_come_breaks_nothing(chromium, fresh_project):  # noqa: F811
+    """The way back to the project, "Change" in Browse images and what the home page answers to it: the app is busy or gone."""
+    import threading
+    score(fresh_project)
+    broken = []
+    with serving(fresh_project) as (srv, url):
+        srv.project.show_home = quiet
+        page = opened(chromium, url)
+        page.on("pageerror", lambda e: broken.append(str(e)))
+        page.route("**/api/home", lambda r: r.abort())
+        page.locator("#nextBtn").click()                                   # every image is scored: "Back to project"
+        page.locator("#backBtn").click()
+        page.wait_for_timeout(150)
+        # a note to confirm that this version has no words for, and a wheel that counts in lines (Firefox)
+        page.evaluate("() => { FLAG_QUESTIONS.odd = { q: '', options: ['read twice'] }; st.meta.flags = [{ id: 'odd', text: 'Something odd.' }]; renderFlags(); }")
+        assert "read twice" in page.locator("#flags").inner_text()
+        page.evaluate("setView('plane')")
+        z = page.evaluate("st.z")
+        page.locator("#canvasWrap").evaluate("e => e.dispatchEvent(new WheelEvent('wheel', { deltaY: 3, deltaMode: 1, cancelable: true, bubbles: true }))")
+        assert page.evaluate("st.z") == z + 1
+        page.close(run_before_unload=False)
+    unblind(fresh_project, finished=True, log=quiet)
+    srv = browse_server(fresh_project, port=0)
+    srv.project.show_home = quiet
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    page = opened(chromium, f"http://127.0.0.1:{srv.server_address[1]}/")
+    page.on("pageerror", lambda e: broken.append(str(e)))
+    try:
+        at = lambda: page.evaluate("st.worms.findIndex(w => w.code === st.code)")
+        first = at()
+        page.locator("#aheadBtn").click()
+        page.wait_for_function("i => !st.loading && st.worms.findIndex(w => w.code === st.code) === i", arg=first + 1)
+        page.locator("#prevBtn").click()
+        page.wait_for_function("i => !st.loading && st.worms.findIndex(w => w.code === st.code) === i", arg=first)
+        page.route("**/api/home", lambda r: r.abort())
+        page.get_by_role("button", name="Change", exact=True).click()
+        page.locator("#backBtn").click()
+        page.wait_for_timeout(150)
+        looks_right(page, "browse after a press that was not answered", DARK)
+    finally:
+        page.close()
+        srv.shutdown()
+        srv.server_close()
+    assert broken == []
+
+
+def test_change_is_taken_up_even_when_it_cannot_be_ticked_off(settings):  # noqa: F811
+    desk, go = settings
+    page = go()
+    page.evaluate("st.leaveGuard = null")
+    page.route("**/api/asked", lambda r: r.abort())
+    source = cfg(desk.project)["sources"][0]["name"]
+    page.evaluate("s => { takeAsk({ id: 7, source: s, file: 'a.tif', match: 'a.tif', images: 1 }); }", source)
+    rule = page.locator("[aria-label^='Pattern'][aria-label$='rule 1']")
+    page.wait_for_function("document.querySelector(\"[aria-label^='Pattern'][aria-label$='rule 1']\")?.value === 'a.tif'")
+    assert rule.input_value() == "a.tif" and page.evaluate("st.askTaken") == 7
