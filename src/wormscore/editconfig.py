@@ -529,15 +529,34 @@ def names_in(folder, seconds=1.5, most=20_000):
     return names, whole
 
 
-def preview(project, body):
+def blind_elsewhere(project, folder, others):
+    """The name of another project that scores the images of this folder blind now, or "". Its names would tell what it hides:
+    typed into a new project, folder and rules counted each genotype before anything was saved. Open image refuses such a file."""
+    from .browse import browse_state
+    from .single import _norm
+    inside = lambda a, b: a == b or a.startswith(b.rstrip("\\/") + os.sep)
+    here, mine = _norm(folder), _norm(project)
+    for other in others:
+        try:
+            if _norm(other) == mine or browse_state(other)[0] != "locked":
+                continue
+            cfg = C.load(other)
+        except (Exception, SystemExit):
+            continue
+        roots = {_norm(r) for s in cfg.get("sources") or [] for r in (s.get("path"), s.get("original_path")) if r}
+        if any(inside(here, r) or inside(r, here) for r in roots):
+            return cfg.get("project_name") or Path(other).name
+    return ""
+
+
+def preview(project, body, others=()):
     """How the rules sort the images already scanned: per folder, images per genotype and images
     left out. Works on the unsaved answers, so mistakes show before saving.
-    While the project is scored blind no number depends on a rule: after two images were added, the counts went from
-    6 and 4 to 6 and 6, and told the genotype of the two new codes before they were scored; an exclusion rule typed
-    here and not saved would tell it too."""
+    While the project is scored blind nothing here depends on a file or a rule: after two images were added, the counts went
+    from 6 and 4 to 6 and 6, and told the genotype of the two new codes before they were scored. With a folder for each
+    genotype the number of images in a folder told it too, and so did a yes or no to a rule typed here and not saved."""
     from .browse import browse_state
     from .files import read_csv
-    from .rulecheck import WHILE_BLIND_HERE
     project = Path(project)
     name, sources = clean(body)
     inv = project / "outputs" / "inventory.csv"
@@ -550,7 +569,9 @@ def preview(project, body):
         old_name = old[frm].get("name") if frm is not None else None
         item = {"name": s["name"], "folder_found": Path(s["path"]).is_dir(), "images": None, "genotypes": {}, "left_out": 0,
                 "warnings": []}
-        if rows is not None and old_name is not None:
+        if rows is not None and old_name is not None and blind:
+            item["blind"] = True
+        elif rows is not None and old_name is not None:
             mine = [r for r in rows if r.get("source") == old_name]
             item["images"] = len(mine)
             for r in mine:
@@ -562,8 +583,8 @@ def preview(project, body):
                 item["genotypes"][g] = item["genotypes"].get(g, 0) + 1
             from .rulecheck import check
             item["warnings"] = check([s], [{**r, "source": s["name"]} for r in mine])["warnings"]
-            if blind:
-                item.update(genotypes={}, left_out=0, blind=True, warnings=[WHILE_BLIND_HERE] if item["warnings"] else [])
+        elif not blind and item["folder_found"] and (other := blind_elsewhere(project, s["path"], others)):
+            item["blind_in"] = other
         elif not blind and item["folder_found"]:
             # not scanned: what the rules make of the files' names. While the project is scored blind nothing is said
             names, whole = names_in(s["path"])

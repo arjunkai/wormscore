@@ -550,12 +550,15 @@ function renderMain(d) {
   // a new scan reads coded images differently than the key records (1.26.7): what a rebuild would change
   // 1.26.21: every line, each with its own next step (rescan.scan_change_lines)
   const sc = p.scan_changes || [];
+  // images were added after Unblind, or the blind set was built again: the project is scored blind once more, and Browse is off. The
+  // results, which are by genotype, wait for the next Unblind
+  const again = !!p.blind_again;
   const s1 = stepRunning("scan") ? "running" : msScan || fsScan ? "next" : scanned ? "done" : "next";
   const sF = f?.changed_after_lock ? "changed" : formDone ? "done" : scanned ? "next" : "wait";
   const s2 = building ? "running" : msBuild || fsBuild ? "next" : built ? "done" : scanned && formDone && !msScan ? "next" : "wait";
   // after Unblind scoring stays possible, but it is not the next step: those scores are not blind (Holman 2015)
-  const s3 = building ? "wait" : built ? (allScored ? "done" : ms || fs ? "wait" : p.unblinded ? "open" : "next") : "wait";
-  const s4 = stepRunning("unblind") ? "running" : p.unblinded ? "done" : allScored ? "next" : "wait";
+  const s3 = building ? "wait" : built ? (allScored ? "done" : ms || fs ? "wait" : p.unblinded && !again ? "open" : "next") : "wait";
+  const s4 = stepRunning("unblind") ? "running" : p.unblinded && !again ? "done" : allScored ? "next" : "wait";
 
   // one button for each step, in one column; what else can be done there stands under its words
   const firstFolders = needFolders && !p.scoring_started;
@@ -594,10 +597,12 @@ function renderMain(d) {
          title: !built && !building ? "Build the blind set first."
            : p.unblinded ? "Scores saved now are marked as not blind" : null },
         allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring")]),
-    stepCard(5, s4, ["Unblind", wsHelp(h, "unblind", "Unblind")], p.unblinded || s4 === "next" ? "Reveal the genotypes and write the results. Do this when scoring is finished."
+    stepCard(5, s4, ["Unblind", wsHelp(h, "unblind", "Unblind")], again ? "The results so far are in outputs\\unblinded. They stand here again after the next Unblind."
+        : p.unblinded || s4 === "next" ? "Reveal the genotypes and write the results. Do this when scoring is finished."
         : built ? null : "Reveal the genotypes and write the results.",
-      p.unblinded ? "Results are in outputs\\unblinded." : null,
-      p.unblinded
+      p.unblinded && !again ? "Results are in outputs\\unblinded." : null,
+      again ? [h("button", { class: s4 === "next" ? "primary" : "btn", "data-k": "step4", disabled: busy || !p.scored, title: AGAIN, onclick: () => unblind(true) }, "Unblind again")]
+        : p.unblinded
         ? [p.results && !busy ? null : h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results"),     // else at the top
            p.results ? null : h("button", { class: "btn", "data-k": "step4", disabled: busy || !built || !p.scored, title: AGAIN, onclick: () => unblind(true) }, "Unblind again")]
         : [h("button", { class: s4 === "next" && st.finished ? "primary" : "btn", "data-k": "step4", disabled: busy || !built || !p.scored || !st.finished,
@@ -609,7 +614,7 @@ function renderMain(d) {
         "I have finished scoring"))];
   const steps = h("ol", { class: "steps" }, step);
   // a finished study: its results are the page, and the five steps one line that opens
-  const done = p.unblinded && p.results && !busy, quietSteps = done && [s1, sF, s2, s4].every(s => s === "done") && !step.some(x => x.querySelector(".warn-note"));
+  const done = p.unblinded && p.results && !busy && !again, quietSteps = done && [s1, sF, s2, s4].every(s => s === "done") && !step.some(x => x.querySelector(".warn-note"));
 
   const quiet = (k, name, words, more) => h("button", { class: `ghost${more?.cls || ""}`, "data-k": k, ...more?.attrs, onclick: more.onclick }, icon(name, 16), words);
   const tools = [
@@ -881,10 +886,12 @@ function flatFieldCard(p, busy) {
       sm.dark_folder ? "dark images subtracted" : "no dark images",
     ].filter(Boolean).join(" · "))))) : null;
   // after Build: images whose own session had no slide images (warned in the Build log too)
-  const b = on && ff.build, warn = b && (b.other || b.none) ? [
-    b.other ? `${plural(b.other, "image")} used another day's slide images` : null,
-    b.none ? `${plural(b.none, "image")} could not be corrected` : null,
-  ].filter(Boolean).join(", ") + (ff.locked ? ". Coded images stay as they were scored."
+  // while scored blind no number: true for some of them
+  const b = on && ff.build, some = n => n === true ? "some images" : plural(n, "image"), big = s => s[0].toUpperCase() + s.slice(1);
+  const warn = b && (b.other || b.none) ? big([
+    b.other ? `${some(b.other)} used another day's slide images` : null,
+    b.none ? `${some(b.none)} could not be corrected` : null,
+  ].filter(Boolean).join(", ")) + (ff.locked ? ". Coded images stay as they were scored."
     : ". Add slide images for those days to correct them fully.") : null;
   return optRow("Flat-field correction", wsHelp(h, "flat_field", "flat-field correction"), on ? "On. Build corrects the reporter in every image before it is shown or measured."
       : "Image a uniform fluorescent slide in each imaging session, at this project's settings. "
@@ -1631,11 +1638,12 @@ function previewText(pv, scanned, src) {
   if (src && !String(src.path || "").trim()) return ["", [head, said(NO_FOLDER)]];
   if (!pv) return ["", []];
   if (!pv.folder_found) return ["warn", [head, said("Folder not found. Check the path or choose it with Browse.")]];
+  // another project scores these images blind: their names would tell what it hides
+  if (pv.blind_in) return ["", [head, said(`These images are being scored blind in \u201c${pv.blind_in}\u201d, so their names are not counted here.`)]];
+  // between Build blind set and Unblind a count would tell the genotype of images added since
+  if (pv.blind) return ["", [head, said("How many images this folder holds and how the rules sort them is hidden while you score blind.")]];
   const byName = pv.images === null && pv.files !== undefined, total = byName ? pv.files : pv.images;
   if (!byName && (!scanned || pv.images === null)) return ["", [head, said("Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images.")]];
-  // between Build blind set and Unblind the counts would tell the genotype of images added since
-  if (pv.blind) return [pv.warnings.length ? "warn" : "", [head, said(`${plural(pv.images, "scanned image")}. How the rules sort them is hidden `
-    + "while you score blind."), ...pv.warnings.map(w => said(w))]];
   // every genotype a rule names, also one that no image fits, then what no rule fits
   const rest = String(src?.default_genotype || "UNKNOWN").trim() || "UNKNOWN", all = new Map();
   for (const r of src?.genotypes || []) if (String(r.genotype || "").trim()) all.set(r.genotype.trim(), 0);
@@ -2416,13 +2424,13 @@ async function build() {
     if (p.scoring_started) {
       mode = await ask("Scoring has already started",
         "Existing codes never change once scoring has started. Do not score while this runs.", [
-          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports." },
+          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports. Check their names against the genotype rules first: whether they fit is only said after Unblind." },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed. Takes a while." },
         ]);
     } else if (p.second_scorers?.length) {
       mode = await ask("A second scorer has a package of this blind set",
         "Their scores can only come back to the codes there are, so those stay. Do not score while this runs.", [
-          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They are not in the package." },
+          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They are not in the package. Check their names against the genotype rules first: whether they fit is only said after Unblind." },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed." },
         ]);
     } else {

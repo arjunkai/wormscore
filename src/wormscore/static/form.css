@@ -13,6 +13,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--answers)); column-gap: 12px; align-items: center;
 }
 .qs :is(.radio-set, #countField, .nq, .nq-row, .notes) { min-height: 38px; }
+.qs :is(.radio-set, .nq, .nq-row, .notes), .qs #countField { padding-block: 3px; }       /* words of three lines keep off the rule under them */
 .qs fieldset > :is(.nq, .qs-head) { grid-column: 1 / -1; }
 .qs :is(legend, .nq-text, .notes > span) { color: var(--muted); line-height: 16px; text-wrap: balance; overflow-wrap: anywhere; }
 .qs .nq-req { color: var(--text); }
@@ -82,7 +83,11 @@
 .m-thumb { padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: #000; cursor: zoom-in; line-height: 0; }
 .m-thumb:hover { border-color: var(--faint); }
 .m-thumb img { width: 56px; height: 42px; object-fit: cover; border-radius: inherit; }
-/* the reference panel: bottom-left, beside the image being scored rather than over it */
+.m-big { display: none; grid-column: 1 / -1; width: 100%; padding: 0; border: 0; background: none; color: var(--faint); font: inherit; text-align: left; cursor: zoom-out; }
+.m-big img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: 6px; background: #000; }
+.m-big span { display: block; margin-top: 6px; }
+.m-row.open .m-big { display: block; } .m-row.open .m-thumb { display: none; }
+/* the reference panel of the page where the criteria are written: bottom-left */
 .m-zoom { position: fixed; inset: auto auto 16px 16px; z-index: 30; margin: 0; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); }
 .m-zoom-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .m-zoom img { display: block; width: 100%; height: auto; max-height: 55vh; object-fit: contain; background: #000; border-radius: 6px; }

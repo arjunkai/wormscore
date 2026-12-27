@@ -53,10 +53,100 @@ def test_around_the_image_there_are_only_black_and_neutral_greys(chromium, fresh
             seen(view)
         page.evaluate("st.range = 'faint'; syncButtons()")
         seen("Faint")
+        # what can go wrong has no amber sign or ring either: the image stays in view behind these
+        page.evaluate("""() => { document.querySelectorAll('.conn, .load-err, .img-warn, .load-err button, .conn button').forEach(e => e.classList.remove('hidden'));
+            const m = document.querySelector('#saveMsg'); m.className = 'warn'; m.replaceChildren(drawing('warn'), 'Not saved.'); }""")
+        seen("what can go wrong")
         # and the check sees a colour when there is one
         page.evaluate("document.querySelector('#codeTitle').style.color = '#4fbf7a'")
         assert page.evaluate(COLOURED)
         page.close()
+
+
+def test_nothing_opens_in_front_of_the_image(chromium, fresh_project):  # noqa: F811
+    """A reference picture opened in the corner of the window. The image is there now: it hid a fifth of it, and the buttons of the views."""
+    from test_every_control_settings import png
+    (fresh_project / "criteria").mkdir()
+    (fresh_project / "criteria/0123456789abcdef.png").write_bytes(png())
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["scoring"]["call_definitions"] = {k: {"text": "How it looks", "image": "criteria/0123456789abcdef.png"} for k in ("dim", "missing")}
+    f.write_text(json.dumps(c), encoding="utf-8")
+    in_front = """() => { const v = document.querySelector('#viewer').getBoundingClientRect(), out = new Set();
+        for (let x = v.left + 3; x < v.right; x += 15) for (let y = v.top + 3; y < v.bottom; y += 15) { const e = document.elementFromPoint(x, y); if (e && !e.closest('#viewer')) out.add(e.tagName + '.' + e.className); }
+        return [...out]; }"""
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        page.locator(".meanings summary").click()
+        thumb = page.locator(".m-thumb").first
+        thumb.click()
+        big = page.locator(".m-row.open .m-big")
+        assert big.locator("img").bounding_box()["width"] > 300 and not thumb.is_visible()
+        assert page.evaluate(in_front) == []
+        looks_right(page, "a reference picture, large", DARK)
+        assert page.evaluate("document.activeElement.className") == "m-big"          # and the keyboard is with it
+        page.keyboard.press("Enter")
+        assert thumb.is_visible() and not page.locator(".m-row.open").count() and page.evaluate("document.activeElement.className") == "m-thumb"
+        page.evaluate("document.body.append(Object.assign(document.createElement('p'), { style: 'position:fixed;left:40px;top:40px;width:90px;height:90px' }))")
+        assert page.evaluate(in_front) != []                                          # and the check sees something that lies there
+        page.close()
+
+
+def test_images_added_after_unblind_come_before_the_results(chromium, walk_desk, tmp_path):  # noqa: F811
+    """With images added after Unblind the project is scored blind again, and Browse is off. The page looked finished: a tick at Score, Continue
+    scoring behind "Steps", and beside it the penetrance and the calls of each genotype."""
+    from test_add_images import add_new_worms
+    from wormscore.pipeline import prepare
+    desk = walk_desk
+    score(desk.project)
+    unblind(desk.project, finished=True, log=quiet)
+    page = open_home(chromium, desk)
+    assert page.locator(".results-card").count() == 1 and page.locator(".steps").is_hidden()
+    add_new_worms(desk.project, tmp_path, n=1)
+    prepare(desk.project, add=True, log=quiet)
+    page.reload()
+    page.wait_for_selector(".steps:visible")
+    said = page.locator("#main").inner_text()
+    assert "Scored 6 of 8" in said and "outputs\\unblinded. They stand here again after the next Unblind." in said
+    assert page.locator(".results-card").count() == 0 and "%" not in said and "Penetrance" not in said and "mutant" not in said
+    step = page.locator(".steps > li").nth(3)
+    assert "next" in step.get_attribute("class").split() and "primary" in step.get_by_role("button", name="Continue scoring").get_attribute("class")
+    looks_right(page, "images added after Unblind", widths=(1280, 760))
+    for d in sorted((desk.project / "blind").iterdir())[-2:]:
+        Project(desk.project).save_score(d.name, {"usable": "yes", "cells_seen": "2", "n1_call": "normal", "n2_call": "normal", "confidence": "sure", "flag_answers": {}, "count_this_image": "yes"})
+    page.reload()
+    page.wait_for_selector(".steps:visible")
+    assert "primary" in page.get_by_role("button", name="Unblind again").get_attribute("class") and not page.locator(".results-card").count()
+    unblind(desk.project, finished=True, log=quiet)
+    page.reload()
+    page.wait_for_selector(".results-card")
+    page.close()
+
+
+def test_the_names_of_images_another_project_scores_blind_are_not_counted(chromium, walk_desk, tmp_path):  # noqa: F811
+    """A new project with the image folder and the rules of a blind one said "control 3, mutant 3" from the names alone, before anything was saved."""
+    from pathlib import Path
+    from wormscore.config import template
+    blind, other = walk_desk.project, tmp_path / "other"
+    other.mkdir()
+    (other / "config.json").write_text(json.dumps(template("Other")), encoding="utf-8")
+    ask = lambda path, others: preview(other, form(other, (path, [("*control*", "control"), ("*mutant*", "mutant")])), others)["sources"][0]
+    data = tmp_path / "plain"
+    data.mkdir()
+    (data / "x_control_1.tif").write_bytes(b"")
+    folder = Path(json.loads((blind / "config.json").read_text(encoding="utf-8"))["sources"][0]["path"])
+    assert ask(folder, [])["genotypes"] == {"control": 3, "mutant": 3}
+    for path in (folder, folder.parent):           # the folder itself, and one that holds it
+        said = ask(path, [str(blind), str(other)])
+        assert said["genotypes"] == {} and said["blind_in"] == "Demo (simulated worms)" and "files" not in said
+    assert ask(data, [str(blind), str(other)])["genotypes"] == {"control": 1}
+    score(blind)
+    unblind(blind, finished=True, log=quiet)
+    assert ask(folder, [str(blind)])["genotypes"] == {"control": 3, "mutant": 3}
+    page = open_home(chromium, walk_desk)
+    assert page.evaluate("previewText({ folder_found: true, images: null, genotypes: {}, blind_in: 'My worms' }, true, { path: 'x' })[1][1].textContent") == \
+        "These images are being scored blind in \u201cMy worms\u201d, so their names are not counted here."
+    page.close()
 
 
 def test_the_answers_to_go_are_what_save_asks_for(chromium, fresh_project):  # noqa: F811

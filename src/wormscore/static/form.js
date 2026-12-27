@@ -121,9 +121,7 @@ const wsForm = (() => {
         return h("div", { class: "m-row" },
           h("span", { class: "m-term" }, a),
           h("span", { class: "m-text" }, d.text || ""),
-          d.image ? h("button", { type: "button", class: "m-thumb", title: `Reference image: ${a}`,
-            "aria-label": `Show the reference image for ${a}`, onclick: () => zoom(h, d.image, `${title}: ${a}`, d.text) },
-            h("img", { src: "/" + d.image, alt: "", loading: "lazy" })) : null);
+          d.image ? reference(h, a, d.image) : null);
       });
       n += rows.length;
       if (rows.length) groups.push(h("div", { class: "m-group" }, h("div", { class: "m-head" }, title), ...rows));
@@ -139,6 +137,19 @@ const wsForm = (() => {
     } }, h("summary", {}, `What each answer means (${n})`), ...groups)];
   }
 
+  // A reference image beside its words, small; a click makes it as wide as the list, and another one small again. It opened in the
+  // corner of the window, where the image that is being scored is now: nothing may lie in front of that.
+  function reference(h, answer, image) {
+    const show = on => { row().classList.toggle("open", on); (on ? big : small).focus(); };
+    const row = () => small.closest(".m-row");
+    const small = h("button", { type: "button", class: "m-thumb", title: `Reference image: ${answer}`, "aria-label": `Show the reference image for ${answer}`,
+      onclick: () => show(true) }, h("img", { src: "/" + image, alt: "", loading: "lazy" }));
+    const big = h("button", { type: "button", class: "m-big", title: "Make it small again", "aria-label": `Reference image: ${answer}. Make it small again`,
+      onclick: () => show(false) }, h("img", { src: "/" + image, alt: "", loading: "lazy" }),
+      h("span", {}, "Compare shape and position. Its brightness depends on how it was saved, not on this project's display range."));
+    return [small, big];
+  }
+
   // An X that closes, drawn as a line icon so it matches the text colour in both themes.
   function closeX(h, onclick) {
     const b = h("button", { type: "button", class: "m-close", title: "Close (Esc)", "aria-label": "Close", onclick });
@@ -147,9 +158,8 @@ const wsForm = (() => {
     return b;
   }
 
-  // A reference image, larger, in a panel in the bottom-left corner. It is not modal and has no
-  // backdrop, so the image being scored stays in view to compare with, and its keys keep working.
-  // One at a time: opening another replaces it. Escape or the X closes it.
+  // The same picture on the page where the criteria are written, larger, in a panel in the bottom-left corner. One at a time:
+  // opening another replaces it. Escape or the X closes it.
   function zoom(h, image, title, text) {
     document.querySelector("dialog.m-zoom")?.close();
     const opener = document.activeElement;

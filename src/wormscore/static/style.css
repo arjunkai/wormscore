@@ -117,7 +117,7 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 
 /* the browser window changes the image data it hands back (1.26.7): stays above the image */
 .img-warn { display: flex; align-items: flex-start; gap: 10px; padding: 10px 20px; color: var(--text); background: var(--panel); }
-.img-warn svg { flex: none; color: var(--warn); margin-top: 1px; }
+.img-warn svg { flex: none; margin-top: 1px; }
 
 /* ---------------------------------------------------------------- the panel */
 #panel { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); border-left: 1px solid var(--line); }
@@ -210,7 +210,7 @@ input[type="checkbox"]:checked { border-color: #dedede; background-color: #deded
 #saveMsg.err, #roiMsg.err { color: var(--text); font-weight: 500; }
 #saveMsg.warn, #roiMsg.warn { display: flex; align-items: flex-start; gap: 7px; color: var(--text); }
 .actions:has(.long) #toGo { display: none; }
-.said svg { flex: none; margin-top: 1px; color: var(--warn); }
+.said svg { flex: none; margin-top: 1px; }
 
 .btn, .primary { height: 38px; padding: 0 16px; border: 0; border-radius: var(--radius); font-size: 13.5px; font-weight: 500; white-space: nowrap; flex: none; background: #212121; color: var(--text); }
 .btn:hover:not(:disabled) { background: var(--hover); }
@@ -249,7 +249,7 @@ input[type="checkbox"]:checked { border-color: #dedede; background-color: #deded
 .dialog h2 { margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 550; letter-spacing: -.01em; }
 .dialog p { color: var(--muted); }
 .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-.conn, .load-err { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: var(--radius-lg); background: #1d1d1d; color: var(--text); box-shadow: 0 0 0 1px var(--warn), var(--shadow); }
+.conn, .load-err { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: var(--radius-lg); background: #1d1d1d; color: var(--text); box-shadow: 0 0 0 1px #8a8a8a, var(--shadow); }
 .conn { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: min(720px, calc(100vw - 32px)); }
 .load-err { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 4; max-width: min(480px, calc(100% - 32px)); }
 

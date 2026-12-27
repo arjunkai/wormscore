@@ -33,6 +33,12 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
   mutant 4" became "control 6, mutant 6", so both new codes were known to be mutants before they were scored. The Scan step
   already hid these counts. `log.md` no longer counts the images of a genotype rule changed while you score blind.
+- **Images added while a project is scored blind no longer give their genotype away in other ways either.** Their codes are the last ones,
+  so whatever is told of them is told of a code. With a folder for each genotype, the number of images in each folder (Project settings, the
+  scan's log) did it. A warning that a genotype rule matches nothing went away when the added image was the first of its genotype, whose name then
+  stood in the list under Analysis. A rule that was typed and not saved, or an exclusion rule, answered whether an image of that name
+  exists. While a project is scored blind these places now say the same whatever the images are. What the rules match is told before
+  the build and again after Unblind. The log gives how many images were added, not their microscope or imaging day; the key has them.
 - **What was changed in the minute after Unblind is no longer called blind.** The log gave the minute only, so a call changed
   within it, with the genotypes on screen, was counted without a word, and an image left out by a rule in that minute read as
   left out before. `log.md` now gives the second, and within a minute the order of the log decides.
@@ -162,8 +168,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
     the tab was open before a build with new codes, look again at the first image you saved in it: the answers can be for another picture.
   - *Outlines were changed after a gut autofluorescence check:* run it again. An earlier version kept no record of them, so only ones that were
     removed show.
-  - *Say so in your Methods* if you looked at Project settings after adding images to a project that was being scored (their genotypes could be
-    worked out from the counts), or, between two images, at the Build step while it said how many images with other channels were scored;
+  - *Say so in your Methods* if you looked at Project settings or the scan's log after adding images to a project that was being scored (their
+    genotypes could be worked out from the counts), or, between two images, at the Build step while it said how many images with other channels were scored;
     if you changed a score within the minute of a first Unblind by an earlier version; and if you changed outlines after it.
   - Rows added to `score_history.csv` after the criteria changed stand in the order of the criteria of their time (`log.md` has them), not of its
     first line. `scores.csv` and the results are right.

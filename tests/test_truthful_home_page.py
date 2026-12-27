@@ -182,11 +182,13 @@ def test_a_renamed_genotype_keeps_its_planned_test(opened):
 def test_project_settings_tell_no_count_by_genotype_while_blind(opened):
     desk, page = opened
     page.evaluate("openProjectSettings()")
-    page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('scanned images')")
-    assert " ".join(page.locator(".ps .pv").inner_text().split()) == "What the rules make of the images 6 scanned images. How the rules sort them is hidden while you score blind."
-    page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 1']").fill("*ctrl*")
-    page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('check the spelling')")
-    assert " ".join(page.locator(".ps .pv").inner_text().split()).endswith("hidden while you score blind. Some images match no rule, or a rule matches no image: check the spelling.")
+    page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('hidden while you score blind')")
+    said = page.locator(".ps .pv").inner_text()
+    assert " ".join(said.split()) == "What the rules make of the images How many images this folder holds and how the rules sort them is hidden while you score blind."
+    with page.expect_response(lambda r: r.url.endswith("/api/project-settings")):          # a rule that fits nothing is asked about, and says nothing
+        page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 1']").fill("*ctrl*")
+    page.wait_for_timeout(200)
+    assert page.locator(".ps .pv").inner_text() == said
     looks_right(page, "project settings while blind")
     page.locator(".ps-foot .btn").first.click()
     press(page, "Discard changes")

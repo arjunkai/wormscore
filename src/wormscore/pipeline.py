@@ -969,7 +969,11 @@ def _build(project, reassign, add, log, run):
         log(f"Warning: {kept} coded image{'s are' if kept != 1 else ' is'} kept although {'their' if kept != 1 else 'its'} "
             f"objective is below the minimum ({cfg['inclusion']['min_objective_magnification']}x): the minimum decides "
             f"which images are coded, and a rebuild with new codes applies it.")
-    if ruled:
+    if ruled and scored_blind(project):       # no number: it told whether an added image was one the rule fits
+        log("Warning: some coded images match an exclusion rule added after they were coded. They stay in the blind set; "
+            "unblinding leaves them out and lists them. Before scoring begins, a rebuild with new codes leaves them out of "
+            "the blind set.")
+    elif ruled:
         log(f"Warning: {ruled} coded image{'s match' if ruled != 1 else ' matches'} an exclusion rule added after "
             f"{'they were' if ruled != 1 else 'it was'} coded. {'They stay' if ruled != 1 else 'It stays'} in the blind set; "
             f"unblinding leaves {'them' if ruled != 1 else 'it'} out and lists {'them' if ruled != 1 else 'it'}. "
@@ -1011,7 +1015,7 @@ def _build(project, reassign, add, log, run):
     if corr is not None:
         # never stops the build: images without their own session's slide images use another's, or are
         # used as recorded, each with a warning here, in log.md and in key.csv (column flat_field)
-        ff_lines = corr.warnings(render, fixed=ff_fixed) + ff_lines
+        ff_lines = corr.warnings(render, fixed=ff_fixed, named=not add) + ff_lines
     for line in ff_lines:
         log(line)
 
@@ -1369,19 +1373,20 @@ def _build(project, reassign, add, log, run):
                                             **({"spot_rule": "grainy"} if marks["grainy"] else {})}
                                            for k, v in ranges.items()])
     if add:
-        added = dict(Counter(s["system"] for s in todo))
+        # not from which microscope or imaging day they are: the codes added last are theirs, and in many labs a genotype
+        # was imaged on one microscope or day. The key has it.
         append_log(project, "prepare: images added", [
             f"Software: {json.dumps(software_versions())}",
-            f"Added {len(todo)} images {added} to the existing {len(images) - len(todo)}. Existing codes, images, "
+            f"Added {plural(len(todo), 'image')} to the existing {len(images) - len(todo)}. Existing codes, images, "
             "settings groups and display ranges are unchanged. New codes continue after the highest existing "
             "code and were shuffled among themselves; seed stored in key/ (not in this log). Which codes are "
-            "new is recorded only in the key (added_on column).",
+            "new, and their microscope, is recorded only in the key (added_on and system columns).",
             "Images added after scoring began can be recognised as a later batch by the scorer; if a batch is "
             "one genotype, blinding is weaker for it.",
             f"Display ranges: {json.dumps(ranges)}",
         ] + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines + interaction_log_lines(cfg, project)
           + form_log_lines(cfg, project), cfg)
-        log(f"Added {len(todo)} images ({by_system(added)}); {len(images)} images in blind/ in total.")
+        log(f"Added {plural(len(todo), 'image')}; {len(images)} images in blind/ in total.")
         return ranges
     n_counted = sum(s["counted_by_default"] for s in images)
     per_system = dict(Counter(s["system"] for s in images))

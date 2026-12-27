@@ -172,9 +172,15 @@ def ref_status(project, cfg, history):
 
 def _genotypes(project, cfg):
     """The genotypes the project's images have: from the key once built, otherwise from the last
-    scan sorted by the current rules (images left out by a rule are not counted)."""
+    scan sorted by the current rules (images left out by a rule are not counted). While the project is scored blind: the
+    ones the rules name, whether an image has them or not. The first image of a genotype put its name on this list."""
     from .files import read_csv
+    from .rescan import scored_blind
+    from .rulecheck import UNKNOWN
     project = Path(project)
+    if (project / "key" / "key.csv").is_file() and scored_blind(project):
+        named = {r["genotype"] for s in cfg["sources"] for r in s.get("genotypes", [])}
+        return sorted(named | {s.get("default_genotype", UNKNOWN) for s in cfg["sources"]} - {UNKNOWN})
     key = project / "key" / "key.csv"
     if key.is_file():
         return sorted({r["genotype"] for r in read_csv(key) if r.get("genotype")})

@@ -183,6 +183,9 @@ def project_status(path):
     from . import flatfield as FF
     st["flat_field"] = None if info or not bcfg else {
         "on": FF.settings_of(bcfg), "summary": FF.summary(p), "locked": FF.lock_reason(p), "build": FF.build_note(p)}
+    from .rescan import scored_blind
+    if st["flat_field"] and st["flat_field"]["build"] and scored_blind(p):       # one more of them told the day of an added image
+        st["flat_field"]["build"] = {k: bool(v) for k, v in st["flat_field"]["build"].items()}
     if st["flat_field"] and st["flat_field"]["on"]:
         st["flat_field"]["on"] = {k: v for k, v in st["flat_field"]["on"].items() if k != "checksum"}
     # markers changed in Project settings after Scan data or Build (1.24.0): those steps need a new run
@@ -238,6 +241,8 @@ def project_status(path):
             pass
     from .browse import browse_state
     st["browse"] = browse_state(p)[0]       # the wording is in home.js, so this state never names genotypes
+    # images were added, or the set was built again, after an Unblind: until the next one the page shows no result by genotype
+    st["blind_again"] = st["unblinded"] and st["browse"] == "locked" and (p / "key" / "key.csv").is_file()
     st["results"] = results_summary(p, st["scored"], st["coded"]) if st["unblinded"] else None
     # beside the results, not in them: they hold only what the results tables say
     st["results_changed"], st["unusable"] = [], 0
@@ -1310,7 +1315,7 @@ class HomeApp:
             if action == "load":
                 return {"ok": True, **editconfig.current(p)}
             if action == "preview":
-                return editconfig.preview(p, body)
+                return editconfig.preview(p, body, others=load_settings()["recent"])
             if action == "preset":
                 from .scoreform import preset_model
                 return {"ok": True, "model": preset_model(body.get("preset"))}

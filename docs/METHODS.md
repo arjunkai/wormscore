@@ -535,6 +535,8 @@ build step once scoring has started).
 - Adding refuses to run if any coded image would be dropped.
 - Which codes were added, and when, is recorded only in the key (`added_on`), and the draft Methods
   text reports each added batch.
+- While the project is scored blind, the app and `log.md` say how many images were added, and nothing about their folders, microscopes or
+  imaging days, nor whether the genotype rules fit them: the added codes are the last ones, so any of these could tell a code's genotype.
 
 Limit: the scorer can tell which images arrived later. If a later batch is all one genotype, blinding
 is weaker for it, so mix genotypes in each batch where possible, or add all images before scoring

@@ -47,7 +47,8 @@ When you change something:
 The colours and sizes stand at the top of `home.css` (every page but scoring) and `style.css` (scoring and Browse images), with the
 same names and values; a test keeps them alike. `form.css` has what both draw: the questions and the font.
 
-- Around an image there is only black and neutral grey, because a colour beside it changes how bright a cell seems. Nothing there moves.
+- Around an image there is only black and neutral grey, because a colour beside it changes how bright a cell seems. Nothing there moves, and
+  nothing opens in front of it. The dots that name an outline's colour are the exception, and red on a button that loses work.
 - Green says two things: done, and the one thing to do next. A page has one green button; beside an image it is white.
 - One sign for one warning, where it belongs. The same thing is not marked again in a list, a tab or a heading.
 - Each step has one button, all in one column. Lesser buttons are grey text. Only the row at the top of a project has symbols.

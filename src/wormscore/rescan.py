@@ -665,7 +665,7 @@ def scan_change_lines(project, changes):
         "ruled": "They keep their codes, and unblinding leaves them out and lists them.",
     }
     if "ruled" in changes["kinds"]:
-        if changes["lines"][changes["kinds"].index("ruled")].startswith("1 "):       # one image (found by review)
+        if changes["lines"][changes["kinds"].index("ruled")].startswith("1 ") and not scored_blind(project):       # one image (found by review)
             steps["ruled"] = "It keeps its code, and unblinding leaves it out and lists it."
         if not lock_reason(project):
             steps["ruled"] += " Before scoring begins, Rebuild with NEW codes leaves " + (
@@ -686,6 +686,8 @@ def scan_change_lines(project, changes):
             if lefts:
                 out.append(f"{line[:1].upper()}{line[1:]}.")
                 continue
+        if kind == "ruled" and scored_blind(project):      # a number told whether the added image was one the rule fits
+            line = "some coded images match an exclusion rule added after they were coded"
         if kind == "replaced":
             held = held_by(project, changes["replaced"])
             out.append(f"{line[:1].upper()}{line[1:]}. " + (
