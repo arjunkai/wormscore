@@ -221,6 +221,7 @@ def test_before_the_first_score_a_rebuild_uses_the_files_as_they_are(own_files):
     heard = []
     prepare(p, log=heard.append)
     assert any("2 coded images are built from the image that is in their files now" in x for x in heard)
+    assert not any("another picture now" in x for x in heard)              # the last build was right when it was made
     assert (picture(p, cb), picture(p, ca)) == was and not (p / "key" / REPLACED_FILE).exists()
 
 

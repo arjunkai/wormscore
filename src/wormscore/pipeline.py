@@ -408,8 +408,9 @@ def unmoved(project, images, log):
             now[path] = file_marks(Path(path).stat())
         except OSError:
             continue                        # the build says which file it cannot read
-    owner = {was[p]["file_id"]: p for p in now if was[p]["file_id"]}
-    return all(m["size"] == was[p]["size"] and m["modified"] == was[p]["modified"] and owner.get(m["file_id"], p) == p for p, m in now.items())
+    numbers = {was[p]["file_id"] for p in now} - {""}
+    return all((m["size"], m["modified"]) == (was[p]["size"], was[p]["modified"]) and (m["file_id"] == was[p]["file_id"] or m["file_id"] not in numbers)
+               for p, m in now.items())
 
 
 def missing_files(images):
@@ -1320,7 +1321,8 @@ def _build(project, reassign, add, log, run):
     else:
         old, swapped = {r["code"]: r for r in (read_csv(key_file) if key_file.is_file() and not reassign else [])}, []
         if old and corr is None and not any("flat_field" in r for r in old.values()):          # a correction changes a picture too
-            swapped = [c for c in other_pictures(project, blind, old) if not {c, old[c].get("repeat_of")} & {*moved, *run["reporter"][0]}]
+            told = {*moved, *run["reporter"][0], *(r["code"] for r in replaced_images(project))}
+            swapped = [c for c in other_pictures(project, blind, old) if not {c, old[c].get("repeat_of")} & told]
         previous = project / PREVIOUS
         if real.exists():
             try:

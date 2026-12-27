@@ -103,13 +103,14 @@ def follow(project, cfg, old, sent=None):
     then, scores = scores, {c: placed(s, [now[n] for n in calls[c]], new) for c, s in scores.items()}
     for c, d in drafts.items():              # answers of a neuron that is not in the list cannot be saved any more
         drafts[c] = {**d, "values": still_asked(d.get("values") or {}, [now.get(n, n) for n in whose(d.get("values") or {}, old)], new)}
-    labels = {c: {r["label"]: now[r["label"]] for r in got if now.get(r.get("label"), r.get("label")) != r.get("label")} for c, got in rois.items()}
+    labels = {c: new_names for c, got in rois.items()
+              if (new_names := {r["label"]: now[r["label"]] for r in got if now.get(r.get("label"), r.get("label")) != r.get("label")})}
     gone, added = [n for n in old if now[n] not in new], [n for n in new if n not in now.values()]
     back = [n for n in new if n in now.values() and n not in [now[o] for o in old]]
     quoted = lambda xs: ", ".join(f'"{x}"' for x in xs)
     now = {n: now[n] for n in old}
-    return {"files": texts(project, cfg, scores, drafts, labels) | _pages_after(project, now), "now": now,
-            "outlined": sum(map(bool, labels.values())),
+    return {"files": texts(project, cfg, scores, drafts, labels) | _pages_after(project, now, new), "now": now,
+            "outlined": len(labels),
             "said": " ".join([KEPT_LOG, *([f"Taken out: {quoted(gone)}. What was saved is kept, and comes back when a neuron gets that name."] if gone else []),
                               *([f"Back, with its calls and outlines: {quoted(back)}."] if back else []),
                               *([f"Added, without calls until the images are scored again: {quoted(added)}."] if added else []),
@@ -156,20 +157,22 @@ def list_id(names, called):
     return of(names, mixed) if mixed else of(names)
 
 
-def pages(project):
+def pages(project, now):
     """{list_id of a list the neurons had: {neuron: what it is called now}}. What was not saved in a page goes with its neuron by this, also
-    when wormscore was started again since; from a page whose list is not in it nothing is taken (server.py)."""
+    when wormscore was started again since; from a page whose list is not in it nothing is taken (server.py). now: the list there is.
+    When it was changed by hand or by an earlier version since, no page is known."""
     try:
-        return json.loads(text_of(Path(project).joinpath(*PAGES)))
+        kept = json.loads(text_of(Path(project).joinpath(*PAGES)))
     except (OSError, ValueError):
         return {}
+    return kept["pages"] if kept.get("neurons") == now else {}
 
 
-def _pages_after(project, now):
+def _pages_after(project, called, new):
     if not (Path(project) / "blind").is_dir():
         return {}                            # no page yet
-    out = pages(project)
-    last = list_id([*now], out)
+    out = pages(project, [*called])
+    last = list_id([*called], out)
     for names in out.values():
-        names.update({a: now.get(b, b) for a, b in names.items()})
-    return {Path(project).joinpath(*PAGES): json.dumps({**out, last: now}, indent=1)}
+        names.update({a: called.get(b, b) for a, b in names.items()})
+    return {Path(project).joinpath(*PAGES): json.dumps({"neurons": new, "pages": {**out, last: called}}, indent=1)}

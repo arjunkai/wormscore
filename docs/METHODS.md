@@ -480,14 +480,16 @@ settings still gave them.
   codes. An image whose saved answers were changed and not saved again is marked in the scoring list and named before
   Unblind, in `summary.txt` and in `log.md`; the results use the saved answers. A draft that says what is saved is not kept.
 - New codes set any drafts aside (`scoring_drafts/superseded_<time>.json`), so answers typed for an
-  old code never open on the image that now has that code.
+  old code never open on the image that now has that code. So does a rebuild after which any code shows another image.
 - Images are fetched at addresses that name the project and the build, so a picture cached from
   another project or an earlier build is never shown.
 - Each scoring window sends its project's ID with every request, so a window left open from another
   project cannot save into the one being scored.
 - It also sends a short name for the criteria, the channels and the build it was loaded with. Once one of them changes, nothing more is
   saved from it, and it loads the new ones. After a change of the criteria, answers and outlines that were not saved can be kept, and
-  go with their neuron. After a new build they cannot, whether or not this image's picture changed: only a draft made before opens again.
+  go with their neuron: the lists the neurons had are in `scoring_drafts/neurons_of_open_pages.json`, also for a wormscore that was started
+  again. From a window with another list (changed by hand, or by another version), and from one of a version up to 1.30.1, nothing is
+  taken. After a new build they cannot be kept, whether or not this image's picture changed: only a draft made before opens again.
 
 New codes are given only while nothing is scored and no second scorer has a package: their scores are checked against the
 codes and images of the package, so with new codes they could not be imported.
@@ -504,11 +506,19 @@ known (the changed file was already scanned with a version up to 1.30.1), the fi
 The Build step, the scan's log and `log.md` give the number of such images and never which ones: to whoever renamed two
 files, the codes would tell their genotypes. A rebuild, and Add new images for the files it adds, first read each file's checksum once
 more and stop when one is not the file the last scan read: the pictures come from the files as they are, everything else from the scan.
-(The first build does not read them twice.) A rebuild that keeps the codes also stops when the scan found such images, because a score
-belongs to the picture it was
-given on: while the project is scored blind as soon as any image is scored or a second scorer has a package, whichever images it is
-(an answer that changed on saving an image would tell that it is one of these), and after Unblind when one of them is. Unblinding uses the genotypes from the build, names
-the images in the summary and marks them in merged.csv (`file_holds_another_image_now`).
+The first build does not read them twice. It compares their size, their date and their number on the drive with what the scan saw
+(`outputs/scanned_files.csv`). In a project that was copied every number is new, so a number only counts when it is another file's.
+A rebuild that keeps the codes also stops when the scan found such images, because a score, an outline and an unsaved answer
+belong to the picture they were made on: while the project is scored blind as soon as any image has one or a second scorer has a package,
+whichever images it is (an answer that changed on saving an image would tell that it is one of these), and after Unblind when one of them
+has. Unblinding uses the genotypes from the build, names the images in the summary and marks them in merged.csv
+(`file_holds_another_image_now`).
+
+A version up to 1.30.1 could build from files that had swapped names since the scan. A rebuild therefore compares each picture with the one
+it replaces. When it is another image though the file is the one that was scanned and shows the same channel, the log gives the number of
+such codes, `key/made_on_another_image.csv` keeps the scores given since the build before and the outlines, and unblinding names those
+images until they are scored and outlined again (merged.csv, `made_on_another_image`). With a flat-field correction, which changes
+pictures too, this is not compared. Scores given before a build are not in that list: whether that build changed a picture is not known.
 
 ### Images added later
 

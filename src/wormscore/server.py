@@ -382,7 +382,7 @@ class Project:
         self.roi_order = threading.Lock()
         self.last_seen = time.time()   # the desktop app closes only after the page has gone quiet
         self.unsaved = {}              # what the page says is not saved on its image: {"answers", "outlines"} (desktop.py asks)
-        self.pages = neurons.pages(self.path)       # the lists of neurons that pages opened before can have
+        self.pages = neurons.pages(self.path, self.cfg["scoring"]["neurons"])       # the lists that pages opened before can have
         # Sent back by the page with every request, so a scoring window left open from another
         # project can never save into this one (both would use the same port).
         self.id = hashlib.sha256(str(self.path.resolve()).lower().encode()).hexdigest()[:16]

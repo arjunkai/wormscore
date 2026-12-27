@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import config as C
 from .files import DRAFTS, all_or_none, append_log, local_time, plural, refuse_if_open, text_of, write_texts
-from .neurons import KEPT_LOG, PAGES, WHOSE, called_now, given, labels_of, placed, saved, still_asked, texts, whose
+from .neurons import KEPT_LOG, WHOSE, called_now, given, labels_of, placed, saved, still_asked, texts, whose
 from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD, record_text
 
 SETTLED_TITLE = "calls and outlines an earlier version saved go with their neurons"
@@ -150,5 +150,4 @@ def settle(project, cfg):
             "They now go by the lists above and the time each image was scored. score_history.csv has every save as it was.",
             *([f"Not certain for {plural(len(unsure), 'image')} ({'; '.join(dict.fromkeys(x for v in unsure.values() for x in v))}): "
                f"{', '.join(unsure)}. Unblinding says it until they are scored and outlined again."] if unsure else [])])
-    project.joinpath(*PAGES).unlink(missing_ok=True)      # what it says is from before
     _known.pop(str(project), None)

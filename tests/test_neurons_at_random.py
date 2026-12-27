@@ -67,6 +67,7 @@ class Kept:
     def leave_open(self):
         """A page with answers and an outline that nobody saved."""
         page, code, calls = Page(self.app), self.rng.choice(self.codes), [self.rng.choice(CALLS) for _ in self.names]
+        self.other = False                                      # an earlier version was not used since
         rois, new = self.outlines(code, self.rng.sample(self.cells, 1))
         self.page = page, code, self.given(calls), rois, new, dict(zip(self.cells, calls)), page.ask(f"worm/{code}")["rois_v"]
 
@@ -79,6 +80,9 @@ class Kept:
         if page.cfg["edition"] == now.cfg["edition"]:
             return
         body = {"neurons_id": page.cfg["neurons_id"]}
+        if self.other and page.cfg["neurons_id"] not in (now.cfg["neurons_id"], *now.cfg["neurons_known"]):
+            assert page.ask(f"worm/{code}/draft", {"values": {}, **body}, now.cfg["edition"]) == "changed"
+            return
         answers = {k: v for k, v in answers.items() if isinstance(v, str)}
         assert page.ask(f"worm/{code}/draft", {"values": answers, **body}, now.cfg["edition"])["ok"]
         self.unsaved[code] = {c: x for c, x in calls.items() if c in self.cells}
@@ -124,8 +128,10 @@ class Kept:
         self.unsaved = {code: {c: x for c, x in calls.items() if c in self.cells} for code, calls in self.unsaved.items()}
 
     # ---- a version up to 1.30.1: a score is stored whole, and a changed list changes nothing that was saved
-    def older(self, monkeypatch, steps):
-        clock = dt.datetime.now() - dt.timedelta(days=2)
+    def older(self, monkeypatch, steps, days):
+        """days: when, from now."""
+        clock = dt.datetime.now() + dt.timedelta(days=days)
+        self.app.stop_scoring()
         with monkeypatch.context() as m:
             m.setattr(older_neurons, "settled", lambda *a: {})
             m.setattr(older_neurons, "settle", lambda *a: None)
@@ -135,6 +141,7 @@ class Kept:
                 code = self.rng.choice(self.codes)
                 if what == "score":
                     self.calls.pop(code, None)
+                    self.unsaved.pop(code, None)
                     Project(self.project).save_score(code, self.answers(code))
                     saved_at(self.project, code, f"{clock:%Y-%m-%d %H:%M:%S}")
                 elif what == "outline":
@@ -158,6 +165,7 @@ class Kept:
             self.names.append(next(self.fresh))
             self.cells.append(self.free)
         self.did.append(["older", *self.names])
+        self.other = True
         older_change(self.project, list(self.names), when)
 
     # ---- held against the record
@@ -191,14 +199,17 @@ class Kept:
 def test_every_call_and_outline_stays_with_its_neuron(app, fresh_project, monkeypatch, seed, begun):  # noqa: F811
     kept = Kept(fresh_project, app, seed)
     if begun == "with an earlier one":
-        kept.older(monkeypatch, 9)
+        kept.older(monkeypatch, 9, -2)
         kept.right()                                            # only read
         kept.results()
     else:
         kept.score()
     does = [kept.score] * 3 + [kept.outline] * 2 + [kept.change] * 4 + [kept.leave_open, kept.look_again, kept.look_again, kept.start_again]
     try:
-        for do in kept.rng.choices(does, k=14):
+        for i, do in enumerate(kept.rng.choices(does, k=16)):
+            if i == 10 and begun == "with an earlier one":              # back to it for a while, over what this version saved
+                kept.older(monkeypatch, 4, 1)
+                kept.right()
             do()
             kept.right()
         kept.results()
