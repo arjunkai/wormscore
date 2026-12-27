@@ -18,9 +18,8 @@ from functools import cached_property
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config as C
+from . import config as C, neurons
 from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, history_files, history_for, patiently, text_of
-from .neurons import left_beside, list_id, still_asked
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -383,7 +382,7 @@ class Project:
         self.roi_order = threading.Lock()
         self.last_seen = time.time()   # the desktop app closes only after the page has gone quiet
         self.unsaved = {}              # what the page says is not saved on its image: {"answers", "outlines"} (desktop.py asks)
-        self.called = {}               # {neurons.list_id of a page that was open while they changed: {neuron: its name now}} (home.py)
+        self.pages = neurons.pages(self.path)       # the lists of neurons that pages opened before can have
         # Sent back by the page with every request, so a scoring window left open from another
         # project can never save into this one (both would use the same port).
         self.id = hashlib.sha256(str(self.path.resolve()).lower().encode()).hexdigest()[:16]
@@ -393,9 +392,13 @@ class Project:
         if not self.blind.is_dir():
             raise SystemExit(f"No blind/ folder in {self.path}. Run 'wormscore prepare' first.")
 
+    @property
+    def neurons_id(self):
+        return neurons.list_id(self.cfg["scoring"]["neurons"], self.pages)
+
     def shown(self):
         """What the page shows of the settings, and which neurons it has."""
-        return {"neurons_id": list_id(self.cfg["scoring"]["neurons"], self.called),
+        return {"neurons_id": self.neurons_id,
                 "marker": self.cfg["marker"]["label"], "marker_color": C.marker_color(self.cfg),
                 "identity": ({"label": self.cfg["identity"]["label"], "color": C.identity_color(self.cfg)}
                              if self.cfg.get("identity") else None),
@@ -410,11 +413,19 @@ class Project:
         return hashlib.sha256(json.dumps([self.shown(), built], sort_keys=True).encode()).hexdigest()[:12]
 
     def load(self, name, default):
-        p = self.scoring / name
         with self.files:
             if name == "scores.json":
-                return scores_of(self.path)
-            return json.loads(patiently(lambda: p.read_text(encoding="utf-8"))) if p.exists() else default
+                return neurons.scores(self.path, self.cfg)
+            text = neurons.read(self.path, "scoring", name, cfg=self.cfg)
+            return default if text is None else json.loads(text)
+
+    def settle(self):
+        """What an earlier version saved is put in order before anything is saved here (neurons.settle)."""
+        try:
+            with self.files:
+                neurons.settle(self.path, self.cfg)
+        except SystemExit as exc:
+            raise FileBusy(str(exc))
 
     def save(self, name, obj):
         self.scoring.mkdir(exist_ok=True)
@@ -426,10 +437,9 @@ class Project:
     def read_drafts(self):
         """The drafts file. A file that is there and cannot be opened is an error, not "no drafts": writing
         after it would drop every other image's draft."""
-        f = self.path / DRAFTS / "drafts.json"
         with self.files:
             try:
-                return json.loads(patiently(lambda: f.read_text(encoding="utf-8")))
+                return json.loads(neurons.read(self.path, DRAFTS, "drafts.json", cfg=self.cfg) or "{}")
             except (FileNotFoundError, ValueError):
                 return {}
 
@@ -448,6 +458,7 @@ class Project:
         """Keep (values, and the range they were given on) or drop (None) the unsaved answers for one image. Answers that are the saved ones are not
         kept: the copy written while a slow first Save ran stayed behind, and the image said it was never saved.
         Returns whether a copy is kept."""
+        self.settle()
         with self.files:
             d = self.read_drafts()
             saved = self.load("scores.json", {}).get(code) if values is not None else None
@@ -478,6 +489,7 @@ class Project:
         body.clear()
         body.update(checked)
         check_writable(self.scoring / "scores.json", self.scoring / "scores.csv", *[*history_files(self.path).values()][-1:])
+        self.settle()
         hist, new, before = history_for(self.path, score_fields(self.cfg))
         scores = self.load("scores.json", {})
         if not scores and not self.cfg.get("scorer_package"):
@@ -489,7 +501,7 @@ class Project:
             except OSError:
                 pass
         if code in scores:
-            body.update(left_beside(self.path, self.cfg["scoring"]["neurons"], scores[code], score_fields(self.cfg)))
+            body.update(neurons.left_beside(scores[code], score_fields(self.cfg)))
         body["saved"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         scores[code] = body
         self.save("scores.json", scores)
@@ -579,6 +591,7 @@ class Project:
         """rows: the regions' measurements if they were already made (the server measures before it
         takes the lock that saves share, so a score can be saved meanwhile); None measures here."""
         check_writable(*(self.scoring / n for n in self.ROI_FILES))
+        self.settle()
         if rows is None:
             rows = self.measure_rois(code, rois) if rois else []
         all_rois = self.load("rois.json", {})
@@ -694,6 +707,7 @@ def make_handler(project):
             if parts == ["api", "config"]:
                 return self.send_json({"project_name": project.cfg["project_name"], "project_id": project.id,
                                        "can_start": getattr(project, "can_start", False), "edition": project.edition, **project.shown(),
+                                       "neurons_known": sorted(project.pages),
                                        "min_scored": project.cfg["unblinding"]["min_scored_worms"]})
             if parts == ["api", "worms"]:
                 scores, rois, drafts = project.load("scores.json", {}), project.load("rois.json", {}), project.drafts()
@@ -756,10 +770,13 @@ def make_handler(project):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             except json.JSONDecodeError:
                 return self.send_error(400)
-            if self.headers.get("X-Wormscore-Edition", project.edition) != project.edition:
+            # What was not saved in a page with other criteria comes with the list of neurons that page had. One that is not known here (the list
+            # was changed by hand, or by another version) could put a call on another neuron: nothing is taken from it, nor from a page
+            # of a version up to 1.30.1, which does not say what it has.
+            had = body.get("neurons_id") if isinstance(body, dict) else None
+            if self.headers.get("X-Wormscore-Edition") != project.edition or had not in (None, project.neurons_id, *project.pages):
                 return self.send_json({"ok": False, "error": "changed"}, 409)
-            # what was not saved in such a page comes with the neurons it had: {neuron: its name now}
-            now = project.called.get(str(body.get("neurons_id")), {}) if isinstance(body, dict) else {}
+            now = project.pages.get(had, {})            # {neuron: its name now}
             if what == "cell":
                 # 1.30.0: the outline of the cell clicked. Read only, so no lock; the answer is a shape, never a number
                 found = project.cell_clicked(code, body) if isinstance(body, dict) else "bad"
@@ -814,7 +831,7 @@ def make_handler(project):
                 if what == "draft":
                     values, kept = body.get("values"), False
                     if now and isinstance(values, dict):
-                        values = still_asked(values, [*now.values()], project.cfg["scoring"]["neurons"])
+                        values = neurons.still_asked(values, [*now.values()], project.cfg["scoring"]["neurons"])
                     if body.get("discard") is True:
                         project.set_draft(code, None)
                     elif isinstance(values, dict) and len(values) <= 200 and all(

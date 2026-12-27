@@ -68,7 +68,7 @@ def ask(fresh_project):
     def ask(method, path, body=None):
         c = HTTPConnection("127.0.0.1", srv.server_address[1], timeout=30)
         c.request(method, path, json.dumps(body) if body is not None else None,
-                  {"Content-Type": "application/json", "X-Wormscore-Project": srv.project.id})
+                  {"Content-Type": "application/json", "X-Wormscore-Project": srv.project.id, "X-Wormscore-Edition": srv.project.edition})
         r = c.getresponse()
         got = json.loads(r.read())
         c.close()

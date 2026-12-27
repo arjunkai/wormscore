@@ -21,7 +21,6 @@ from urllib.parse import parse_qs, urlparse
 from . import __version__
 from . import update as U
 from .shares import share
-from .neurons import list_id
 from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports, read_body_first
 
 SETTINGS = Path.home() / ".wormscore.json"
@@ -313,10 +312,12 @@ def results_summary(p, scored, coded):
     moved = sum(r.get("file_holds_another_image_now") == "yes" for r in merged)
     outlined = sum(r.get("outlined_after_unblinding") == "yes" for r in merged)
     named = [r["outlines_of_no_neuron"].split("; ") for r in merged if r.get("outlines_of_no_neuron")]
+    changed = [r["neurons_changed_since"].split("; ") for r in merged if r.get("neurons_changed_since")]
     on = [r["calls_given_on"] for r in merged if r.get("calls_given_on")]        # the reporter before the last rebuild
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
-            "outlines_named": sorted({x for names in named for x in names})} if pen else None
+            "outlines_named": sorted({x for names in named for x in names}),
+            "neurons_changed": [len(changed), list(dict.fromkeys(x for said in changed for x in said))]} if pen else None
 
 
 # ------------------------------------------------------------------ background steps
@@ -744,7 +745,6 @@ class HomeApp:
         self.scoring = None          # (project path, server, url): the scoring or browse window's server
         self.viewer = "score"        # what that server is: "score", "browse" (Browse images) or "image" (Open image)
         self.unsaved = {}            # what the scoring window has that is not saved, also once its server stopped (server.py)
-        self.called = {}             # {project: {neurons.list_id of a page: {neuron: its name now}}}, for each time the neurons changed
         self.last_seen = time.time()
         self.open_windows = open_windows
         self.pick = pick
@@ -1096,7 +1096,7 @@ class HomeApp:
             except SystemExit as exc:
                 raise ValueError(str(exc))
             srv.project.can_start = self.can_start
-            srv.project.unsaved, srv.project.called = self.unsaved, self.called.get(key, {})
+            srv.project.unsaved = self.unsaved
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             self.scoring = (key, srv, f"http://127.0.0.1:{srv.server_address[1]}")
             self.viewer = viewer
@@ -1253,13 +1253,6 @@ class HomeApp:
                 if self.job.running:
                     raise ValueError("A step is still running. Save when it is done.")
                 r = editconfig.save(p, body)
-                now = r.pop("neurons_called", None)
-                if now:                  # a page that is open meanwhile can have answers and outlines that are not saved
-                    pages = self.called.setdefault(str(p), {})
-                    last = list_id([*now], pages)
-                    for names in pages.values():
-                        names.update({a: now.get(b, b) for a, b in names.items()})
-                    pages[last] = now
                 if (r.get("changed") or r.get("after_lock")) and self.scoring and self.scoring[0] == str(p):
                     # 1.30.1: also before the first score. The window read the settings once, when it opened: criteria
                     # edited after a look at the form were not asked, and the old analysis plan was recorded.

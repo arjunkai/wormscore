@@ -345,6 +345,7 @@ def form_change(project, old_raw, raw, form, reason=""):
     if form is None:
         return raw, False
     old_cfg = S._cfg_from_raw(old_raw)
+    form = S.same_words(project, old_cfg, form)
     new = S.clean(form)
     try:
         same = new == S.clean(S.to_model_cfg(old_cfg))
@@ -381,26 +382,6 @@ def neurons_from(body, before, after):
     return got
 
 
-def saved_work(project, cfg, work):
-    """{file: its new text} of scores.json, drafts.json and scores.csv, where the changed criteria need another one. work: what
-    neurons.follow gives, or {} when the neurons did not change. scores.csv holds what the criteria ask for: an image saved while a
-    neuron or a question was out took the answers for it from the table, for every image, and once it was back the results said 0/0
-    until another image was saved."""
-    from .files import DRAFTS, read_csv, text_of
-    from .server import score_fields, score_table, scores_of
-    then, table, out = scores_of(project), project / "scoring" / "scores.csv", {}
-    scores = work.get("scores", then)
-    if scores != then:
-        out[project / "scoring" / "scores.json"] = json.dumps(scores, indent=1)
-    drafts = project / DRAFTS / "drafts.json"
-    if work.get("drafts") and work["drafts"] != json.loads(text_of(drafts)):
-        out[drafts] = json.dumps(work["drafts"], indent=1)
-    rows = read_csv(table) if table.is_file() else []
-    if rows and (work.get("moved") or any(s.get(k) for k in score_fields(cfg) if k not in rows[0] for s in scores.values())):
-        out[table] = score_table(cfg, scores)
-    return out
-
-
 def save(project, body):
     """Saves unless another window saved the same page's settings since this one loaded them ("version"): then
     nothing is written and the page asks. "replace": the user chose to save over them."""
@@ -413,7 +394,7 @@ def save(project, body):
 
 def _save(project, body):
     from . import scoreform as S
-    from .files import all_or_none, append_log, patiently, plural, refuse_if_open
+    from .files import all_or_none, append_log, plural, refuse_if_open, write_texts
     project = Path(project)
     old_raw = _raw(project)
     raw = merged(project, body)
@@ -436,27 +417,24 @@ def _save(project, body):
     # it, so it is recorded too and the step counts as done.
     checked = (not form_changed and body.get("form_checked") is True and body.get("form") is not None
                and not S.locked(project) and not S.form_recorded(project, cfg))
-    work, outlined, files = {}, 0, {}
-    if form_changed:                 # also before the first score: an image can have answers that are not saved yet
-        from . import neurons
-        was, now = S._cfg_from_raw(old_raw)["scoring"]["neurons"], cfg["scoring"]["neurons"]
-        if was != now or swapped(body["form"]):
-            work = neurons.follow(project, was, now, neurons_from(body, len(was), len(now)))
-        files = saved_work(project, cfg, work)
-    renamed = {a: b for a, b in work["now"].items() if a != b} if work.get("said") else {}
+    work, files = {}, {}
     try:
+        if form_changed:                 # also before the first score: an image can have answers that are not saved yet
+            from . import neurons
+            neurons.settle(project, before := S._cfg_from_raw(old_raw))
+            was = before["scoring"]["neurons"]
+            if was != cfg["scoring"]["neurons"] or swapped(body["form"]):
+                work = neurons.follow(project, cfg, was, neurons_from(body, len(was), len(cfg["scoring"]["neurons"])))
+            files = work["files"] if work else neurons.texts(project, cfg)
         if files:
-            refuse_if_open(files, "save again")
-        with all_or_none([*files, *(project / "scoring" / n for n in S.OUTLINE_FILES if work)]):
-            outlined = S.rename_outlines(project, work["outlines"]) if work.get("outlines") else 0
-            for path, text in files.items():
-                tmp = path.with_name(path.name + ".tmp")
-                tmp.write_text(text, encoding="utf-8", newline="" if path.suffix == ".csv" else None)
-                patiently(lambda: tmp.replace(path))
+            refuse_if_open([*files, project / "log.md"], "save again")
+        with all_or_none(files):
+            write_texts(files)
             if raw != old_raw:
                 write(project, raw)
     except SystemExit as exc:
         raise ValueError(str(exc))
+    renamed = {a: b for a, b in work["now"].items() if a != b} if work.get("said") else {}
     if raw != old_raw:
         note_folders_changed(project, old_raw, raw)
     left = S.saved_answers_left(project, cfg) if form_changed and was_locked else []
@@ -472,15 +450,15 @@ def _save(project, body):
                        "are kept. Unblinding gives the genotypes of such images no percentage until the images are scored "
                        "again or the criteria are changed back."] if left else []),
                     *(["Neurons renamed: " + ", ".join(f'"{a}" is now "{b}"' for a, b in renamed.items()) + ". The saved calls"
-                       + (f" and the outlines of {plural(outlined, 'image')}" if outlined else "") + " go with the new names."]
+                       + (f" and the outlines of {plural(work['outlined'], 'image')}" if work["outlined"] else "") + " go with the new names."]
                       if renamed else []),
                     S.AFTER_LOG + S.record_text(cfg), *([work["said"]] if work else [])] + S.criteria_log_lines(cfg, project))
     elif form_changed:
-        append_log(project, "score form saved in Project settings",
+        append_log(project, S.SAVED_TITLE,
                    ["Saved before the first score; the last form recorded before the first score is the one "
                     "unblinding checks."] + S.form_log_lines(cfg, project) + ([work["said"]] if work.get("said") else []))
     elif checked:
-        append_log(project, "score form checked in Project settings",
+        append_log(project, S.CHECKED_TITLE,
                    ["Checked before the first score and kept as it was."] + S.form_log_lines(cfg, project))
     if was_locked and folders_reason(body):
         lines = folder_changes(project, old_raw, raw, folders_reason(body))
@@ -507,7 +485,7 @@ def _save(project, body):
     return {"ok": True, "changed": raw != old_raw, "form_changed": form_changed or checked,
             "folders_missing": [s["path"] for s in raw.get("sources", []) if s.get("path") and not Path(s["path"]).is_dir()],
             "after_lock": bool(form_changed and was_locked), "answers_left": left,
-            "neurons_renamed": [list(x) for x in renamed.items()], "neurons_called": work.get("now", {}),
+            "neurons_renamed": [list(x) for x in renamed.items()],
             "genotypes_renamed": [list(x) for x in sorted(new_names.items())],
             "analysis_changed": sorted(analysis_changed),
             "markers_changed": bool(marker_lines)}

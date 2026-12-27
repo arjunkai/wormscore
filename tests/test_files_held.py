@@ -41,7 +41,8 @@ def unblinded(demo_project, tmp_path_factory):
 
 def ask(srv, path, method="GET", body=None):
     c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=60)
-    c.request(method, path, body=body, headers={"X-Wormscore-Project": srv.project.id, "Content-Type": "application/json"})
+    c.request(method, path, body=body, headers={"X-Wormscore-Project": srv.project.id, "X-Wormscore-Edition": getattr(srv.project, "edition", ""),
+                                               "Content-Type": "application/json"})
     r = c.getresponse()
     out = r.status, r.read()
     c.close()

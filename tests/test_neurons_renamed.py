@@ -13,7 +13,7 @@ from wormscore import editconfig as E
 from wormscore import files, neurons as N
 from wormscore.files import read_csv
 from wormscore.home import project_status
-from wormscore.scoreform import OUTLINE_FILES, rename_outlines
+from wormscore.scoreform import OUTLINE_FILES
 from wormscore.server import Project, score_fields
 from wormscore.unblind import unblind
 from test_answers_left_behind import score_as_seen
@@ -80,7 +80,8 @@ def test_names_that_change_places_are_given_all_at_once(outlined):
     neurons(outlined, ["a", "b"])
     neurons(outlined, ["Neuron 2", "Neuron 1"])            # they were mixed up: the first neuron is Neuron 2
     assert measured(outlined) == before
-    assert rename_outlines(outlined, {"Neuron 1": "Neuron 2", "Neuron 2": "Neuron 1"}) == 6
+    neurons(outlined, ["Neuron 1", "Neuron 2"], [0, 1])    # and typed over each other again
+    assert measured(outlined) == before
     first = next(iter(json.loads((outlined / "scoring" / "rois.json").read_text(encoding="utf-8")).values()))
     assert [r["label"] for r in first] == ["Neuron 1", "Neuron 2", "background"]
 
@@ -242,6 +243,40 @@ def test_an_answer_to_a_question_that_is_out_is_kept_too(fresh_project):
     assert [row[f"n{i}_{k}"] for i in (1, 2) for k in ("call", "dendrite")] == ["dim", "no", "normal", "yes"]
 
 
+def test_a_question_put_back_with_the_same_words_is_the_same_question(fresh_project):
+    """It got a new id: its answers stayed away, 0/0, and its planned test could not run again."""
+    asked = {"id": None, "label": "Axon reaches the cord?", "type": "yesno", "ask": "neuron", "options": ["yes", "no"], "cant_tell": "", "defect": ["no"],
+             "required": True, "skip_when": ["missing"], "outcome": "axon", "defs": {}}
+
+    def save(change):
+        m = E.current(fresh_project)["form"]["model"]
+        change(m["questions"])
+        r = E.save(fresh_project, dict(body_with_form(fresh_project, m), unlock_reason="r"))
+        return r["ok"] and [q["id"] for q in E.current(fresh_project)["form"]["model"]["questions"]][-1]
+
+    def results():
+        out = unblind(fresh_project, finished=True, log=quiet)
+        return (out / "question_outcomes.csv").read_bytes(), (out / "question_outcome_tests.csv").read_bytes()
+    qid = save(lambda qs: qs.append(dict(asked)))
+    p = Project(fresh_project)
+    for i, r in enumerate(read_csv(fresh_project / "key" / "key.csv")):
+        p.save_score(r["code"], {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "flag_answers": {}, "notes": "",
+                                 "n1_call": "normal", "n2_call": "normal", f"n1_{qid}": "yes" if i % 2 else "no", f"n2_{qid}": "yes"})
+    was = results()
+    assert b"p_fisher_two_sided" in was[1]
+    save(lambda qs: qs.pop())
+    assert save(lambda qs: qs.append(dict(asked, label=" axon reaches  the cord?"))) == qid and results() == was
+    # in one save as well
+    assert save(lambda qs: (qs.pop(), qs.append(dict(asked)))) == qid and results() == was
+    save(lambda qs: qs.pop())
+    # other words, or the same words asked otherwise, are another question
+    other = save(lambda qs: qs.append(dict(asked, label="Axon reaches the cord twice?", outcome="twice")))
+    side = save(lambda qs: qs.append(dict(asked, ask="animal", skip_when=[], outcome="animal")))
+    assert len({qid, other, side}) == 3
+    save(lambda qs: qs.append(dict(asked)))
+    assert {q["id"] for q in E.current(fresh_project)["form"]["model"]["questions"]} >= {qid, other, side}
+
+
 def older_change(project, names, when):
     """The neurons changed as versions up to 1.30.1 did it: config.json and log.md, and nothing of what was saved."""
     f = project / "config.json"
@@ -268,15 +303,96 @@ def later(minutes):
     return f"{dt.datetime.now() + dt.timedelta(minutes=minutes):%Y-%m-%d %H:%M}"
 
 
-def test_a_neuron_an_earlier_version_moved_goes_back_in_one_step(fresh_project):
-    """In 1.30.1 the calls stayed at their places and the outlines at their names. The changelog says: change the criteria back."""
+def in_scoring(project):
+    return {f.name: f.read_bytes() for f in (project / "scoring").iterdir()}
+
+
+def summary(project):
+    return text(project / "outputs" / "unblinded", "summary.txt")
+
+
+def test_what_an_earlier_version_moved_is_read_right_and_put_in_order_once(fresh_project):
+    """In 1.30.1 the calls stayed at their places and the outlines at their names: B's call stood beside A's brightness. Unblind reads each
+    with its neuron and writes nothing in scoring/. The first thing this version saves puts them there, and log.md says it."""
     truth = three(fresh_project)
     older_change(fresh_project, ["B", "A", "C"], later(5))
-    mixed = whose(fresh_project)
-    assert all(mixed[(c, "A")] == (truth[(c, "B")][0], truth[(c, "A")][1]) for c, _ in truth)       # B's call beside A's brightness
+    was, codes = in_scoring(fresh_project), sorted({c for c, _ in truth})
+    assert whose(fresh_project) == truth and in_scoring(fresh_project) == was
+    said = ('6 images were scored or outlined ("A" and "B" changed places): ' + ", ".join(codes) + ". log.md does not tell whether a new name is another "
+            "cell, or whether two names were only put right.")
+    assert f"WARNING: an earlier version changed the neurons after {said}" in summary(fresh_project)
+    assert project_status(fresh_project)["results"]["neurons_changed"] == [6, ['"A" and "B" changed places']]
+    log = text(fresh_project, "log.md")
+    p = Project(fresh_project)
+    assert p.load("scores.json", {})[codes[0]]["n2_call"] == truth[(codes[0], "A")][0]                 # the page shows them so too
+    assert in_scoring(fresh_project) == was and text(fresh_project, "log.md") == log
+    again(fresh_project, codes[0])
+    new = text(fresh_project, "log.md")[len(log):]
+    assert new.count(N.KEPT_LOG) == 1 and f'Not certain for 6 images ("A" and "B" changed places): {", ".join(codes)}.' in new
+    settled = in_scoring(fresh_project)
+    assert whose(fresh_project) == truth and {n for n, b in settled.items() if b != was[n]} == {"scores.json", "scores.csv", "score_history.csv", "rois.json"}
+    # from here on it is this version's own work: nothing is looked up in the log any more, and nothing is written again
+    again(fresh_project, codes[0])
+    assert text(fresh_project, "log.md").count(N.KEPT_LOG) == 1 and N.settled(fresh_project) == {}
+    # the list from before scoring began: the planned test runs
     neurons(fresh_project, ["A", "B", "C"])
     assert whose(fresh_project) == truth
     assert "p_fisher_two_sided" in read_csv(fresh_project / "outputs" / "unblinded" / "fisher_tests.csv")[0]
+    # scored and outlined again, an image is not one of them any more
+    for c in codes[:3]:
+        again(fresh_project, c)
+        Project(fresh_project).save_rois(c, [circle(n, 100) for n in "ABC"])
+    unblind(fresh_project, finished=True, log=quiet)
+    assert f"3 images were scored or outlined (\"A\" and \"B\" changed places): {', '.join(codes[3:])}." in summary(fresh_project)
+
+
+def test_a_project_whose_list_never_changed_is_left_as_it_is(fresh_project):
+    """Nothing to put in order: no file but the ones a save always writes changes, and log.md gets no line."""
+    three(fresh_project)
+    log, was = text(fresh_project, "log.md"), in_scoring(fresh_project)
+    assert N.settled(fresh_project) == {}
+    p = Project(fresh_project)
+    code = sorted(p.load("scores.json", {}))[0]
+    again(fresh_project, code)
+    assert {n for n, b in in_scoring(fresh_project).items() if b != was[n]} <= {"scores.json", "scores.csv", "score_history.csv"}
+    assert N.KEPT_LOG not in text(fresh_project, "log.md")[len(log):] and "neurons_changed_since" not in read_csv(
+        unblind(fresh_project, finished=True, log=quiet) / "merged.csv")[0]
+
+
+def test_a_neuron_renamed_and_another_taken_out_by_an_earlier_version(fresh_project):
+    """One image saved again in this version, then a neuron added: the renamed one lost its calls and its brightness on every image that was
+    scored before its renaming, 4/5 became 0/0, and the old list was refused."""
+    truth = three(fresh_project)
+    older_change(fresh_project, ["A", "D", "C"], later(5))                    # B is called D
+    older_change(fresh_project, ["A", "D"], later(7))                         # and C is taken out
+    codes = sorted({c for c, _ in truth})
+    want = only(truth, "A", B="D")
+    assert whose(fresh_project) == want and '("B" became "D")' in summary(fresh_project)
+    again(fresh_project, codes[0])
+    neurons(fresh_project, ["A", "D", "C"], [0, 1, None])
+    assert whose(fresh_project) == {**want, **only(truth, "C")}
+    neurons(fresh_project, ["A", "B", "C"], [0, 1, 2])                         # and the first names
+    assert whose(fresh_project) == truth
+
+
+@pytest.mark.parametrize("back", [["A", "B"], ["A", "D"]])
+def test_the_last_neuron_replaced_by_an_earlier_version_is_named_to_score_again(fresh_project, back):
+    """B out and D added in one save, or B only called D: the log reads the same. D has B's calls, and the images are named until scored again."""
+    truth = three(fresh_project)
+    older_change(fresh_project, ["A", "B"], later(3))
+    older_change(fresh_project, ["A", "D"], later(5))
+    codes = sorted({c for c, _ in truth})
+    again(fresh_project, codes[-1], n2_call="dim")
+    saved_at(fresh_project, codes[-1], later(9) + ":10")
+    assert whose(fresh_project)[(codes[0], "D")] == truth[(codes[0], "B")]
+    assert f'("B" became "D"): {", ".join(codes)}. log.md does not tell' in summary(fresh_project)             # the last one for its outline
+    for c in codes:                                                                 # the plain way out: score and outline them again
+        again(fresh_project, c, n2_call="missing")
+        Project(fresh_project).save_rois(c, [circle("A", 185), circle("D", 100)])
+    if back == ["A", "D"]:
+        got = whose(fresh_project)
+        assert "neurons_changed_since" not in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv")[0]
+        assert {got[(c, "D")][0] for c in codes} == {"missing"} and len({got[(c, "D")][1] for c in codes}) > 1
 
 
 @pytest.mark.parametrize("names", [["A", "B", "C"], ["B", "A", "C", "D"], ["x", "y", "C"], ["C", "B"]])
@@ -288,23 +404,32 @@ def test_images_scored_after_an_earlier_version_moved_a_neuron_are_put_right_too
     p.save_score(code, {**p.load("scores.json", {})[code], "n1_call": "dim", "n2_call": "missing", "n3_call": "normal"})
     saved_at(fresh_project, code, later(9) + ":10")
     truth = {**truth, **{(code, n): (call, truth[(code, n)][1]) for n, call in (("A", "missing"), ("B", "dim"), ("C", "normal"))}}
+    if names[0] != "A":
+        again(fresh_project, min(c for c, _ in truth))                   # saved here before the list is changed, or not
     neurons(fresh_project, names)
     want = {"x": "B", "y": "A"}
     assert whose(fresh_project) == {(c, n): truth.get((c, want.get(n, n)), ("", "")) for c in {c for c, _ in truth} for n in names}
 
 
-def test_a_score_from_the_minute_of_an_earlier_versions_change_is_asked_for_again(fresh_project):
+@pytest.mark.parametrize("second", ["10", "30", "50", None])
+def test_a_score_from_the_minute_of_an_earlier_versions_change(fresh_project, second):
+    """log.md gives the minute of a change; the copy of config.json from just before it gives the second. Without that copy it cannot be told
+    whether the image was scored before or after, and the image is named."""
     truth = three(fresh_project)
     code, minute = max(c for c, _ in truth), later(5)
+    if second:
+        folder = fresh_project / "config_backups"
+        folder.mkdir(exist_ok=True)
+        (folder / f"config-{minute.replace('-', '').replace(':', '').replace(' ', '-')}{second}-000000.json").write_bytes(
+            (fresh_project / "config.json").read_bytes())
     older_change(fresh_project, ["B", "A", "C"], minute)
     saved_at(fresh_project, code, minute + ":30")
-    with pytest.raises(ValueError, match=f"{code} was scored in the minute in which the neurons were changed before"):
-        neurons(fresh_project, ["A", "B", "C"])
-    p, (a, b) = Project(fresh_project), (truth[(code, n)][0] for n in "AB")       # looked at, and saved again under the names it shows
-    p.save_score(code, {**p.load("scores.json", {})[code], "n1_call": b, "n2_call": a})
-    saved_at(fresh_project, code, later(8) + ":10")
-    neurons(fresh_project, ["A", "B", "C"])
-    assert whose(fresh_project) == truth
+    a, b = (truth[(code, n)] for n in "AB")
+    before = second == "50"                                               # scored on the page that asked for A first
+    got = whose(fresh_project)
+    assert {n: got[(code, n)][0] for n in "AB"} == ({"A": a[0], "B": b[0]} if before else {"A": b[0], "B": a[0]})
+    said = f"scored in the minute in which the neurons changed ({minute})"
+    assert (said in summary(fresh_project)) == (second is None)
 
 
 def test_unsaved_answers_go_with_their_neuron(fresh_project):
@@ -371,7 +496,8 @@ def test_a_neuron_added_or_taken_out_at_the_end(outlined):
     assert measured(outlined) == {k: v for k, v in before.items() if k[1] == 1}
     out = outlined / "outputs" / "unblinded"
     assert 'WARNING: 6 images have outlines named "Neuron 2", and the scoring criteria have no such neuron: W0001, W0002, W0003, W0004, ' \
-           "W0005, W0006. Their brightness is not in these results. That is as it should be for a neuron that was taken out." in text(out, "summary.txt")
+           "W0005, W0006. Their brightness is not in these results. That is as it should be for a neuron that was taken out, or a cell that was " \
+           "outlined again under its new name." in text(out, "summary.txt")
     assert {r["outlines_of_no_neuron"] for r in read_csv(out / "merged.csv")} == {"Neuron 2"}       # never the background region
     assert '[6 images have outlines named "Neuron 2", which the scoring criteria do not have, so their brightness is not in these results.' \
         in text(out, "methods_text.md")
@@ -383,27 +509,26 @@ def test_a_neuron_added_or_taken_out_at_the_end(outlined):
     assert project_status(outlined)["results"]["outlines_left"] == 0
 
 
-def test_outlines_an_earlier_version_left_behind_are_named_and_can_be_brought_back(outlined):
+def test_outlines_an_earlier_version_left_behind_go_with_their_neuron(outlined):
     before = measured(outlined)
     f = outlined / "config.json"
     c = json.loads(f.read_text(encoding="utf-8"))
     c["scoring"]["neurons"] = ["AWA", "AWC"]                # as 1.30.1 saved it: the outlines keep the old names
     f.write_text(json.dumps(c), encoding="utf-8")
-    assert not any(any(v) for v in measured(outlined).values())
+    assert measured(outlined) == before                     # they go with the new names, and what is not certain is said
     out = outlined / "outputs" / "unblinded"
-    assert 'WARNING: 6 images have outlines named "Neuron 1" and "Neuron 2", and the scoring criteria have no such neuron' in text(out, "summary.txt")
-    assert '[6 images have outlines named "Neuron 1" and "Neuron 2"' in text(out, "methods_text.md")
-    neurons(outlined, ["Neuron 1", "Neuron 2"])             # the way out that summary.txt gives
-    neurons(outlined, ["AWA", "AWC"])
+    said = '"Neuron 1" became "AWA"; "Neuron 2" became "AWC"'
+    assert "outlines named" not in text(out, "summary.txt") and f"6 images were scored or outlined ({said}): W0001" in text(out, "summary.txt")
+    assert f"[6 images were scored or outlined before the neurons were changed ({said})." in text(out, "methods_text.md")
+    neurons(outlined, ["Neuron 1", "Neuron 2"])
     assert measured(outlined) == before
-    assert "outlines named" not in text(out, "summary.txt")
 
 
 def test_nothing_is_changed_while_a_table_is_open_in_excel(outlined, monkeypatch):
     config, was = (outlined / "config.json").read_bytes(), outline_files(outlined)
 
     def held(paths, then):
-        assert [p.name for p in paths] == list(OUTLINE_FILES)
+        assert {*OUTLINE_FILES, "log.md"} <= {p.name for p in paths}
         raise SystemExit(f"Nothing was changed: roi_measurements.csv is open in another program (Excel?). Close it, then {then}.")
     monkeypatch.setattr(files, "refuse_if_open", held)
     with pytest.raises(ValueError, match=r"Nothing was changed: .* Close it, then save again\."):
@@ -426,7 +551,7 @@ def test_everything_is_as_it_was_when_the_criteria_cannot_be_saved(fresh_project
     assert kept() == was
 
     def held(paths, then):
-        assert [p.name for p in paths] == ["scores.json", "scores.csv"]
+        assert {"scores.json", "scores.csv", *OUTLINE_FILES, "log.md"} <= {p.name for p in paths}
         raise SystemExit(f"Nothing was changed: scores.csv is open in another program (Excel?). Close it, then {then}.")
     with monkeypatch.context() as m, pytest.raises(ValueError, match="scores.csv is open"):
         m.setattr(files, "refuse_if_open", held)

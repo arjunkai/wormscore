@@ -382,9 +382,11 @@ class Browse:
         """After unblinding: the scorer's saved answers and regions for a code (read only)."""
         if not self.items[item_id]["coded"]:
             return None, []
+        from . import neurons
+
         def load(name):
             try:
-                return json.loads(text_of(self.path / "scoring" / name))
+                return json.loads(neurons.read(self.path, "scoring", name) or "{}")
             except (OSError, ValueError):
                 return {}
         score = load("scores.json").get(item_id)

@@ -235,35 +235,28 @@ def saved_answers_left(project, cfg):
 CHANGE_TITLE = "score form changed after scoring began"
 AFTER_LOG = "Score form after this change: "        # not FORM_LOG: unblinding must keep checking the form from before scoring
 OUTLINE_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
+# written only while nothing is in scoring/ yet
+SAVED_TITLE, CHECKED_TITLE = NOTHING_SAVED_TITLES = "score form saved in Project settings", "score form checked in Project settings"
 
 
-def rename_outlines(project, names):
-    """Give the outlines saved for renamed neurons ({old: new}) their new name; nothing else in them changes. Calls are
-    kept by a neuron's place in the list and outlines by its name, so a new name left every outline of the neuron out of
-    the results, and the Methods draft said that no cell was outlined. All names at once, so that none is changed twice.
-    Returns on how many images."""
-    from .files import patiently, refuse_if_open
+def outline_texts(project, names, marks):
+    """{file: its new text} of the three outline files once outlines have other names ({code: {name: new one}}) or are marked ({code: {name:
+    neurons.UNTOLD}}); nothing else in them changes. All names at once, so that none is changed twice."""
+    from .files import text_of
+    from .neurons import UNTOLD
     f, meas, table = (Path(project) / "scoring" / n for n in OUTLINE_FILES)
-    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
-    images = sum(any(r.get("label") in names for r in got) for got in rois.values())
-    if not images:
-        return 0
-    refuse_if_open((f, meas, table), "save again")
-
-    def put(path, text, newline=None):              # written as the scoring page writes them (server.Project.save_rois)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8", newline=newline)
-        patiently(lambda: tmp.replace(path))
-    if table.is_file():
+    new = lambda c, name: names.get(c, {}).get(name, name)
+    out = {f: {c: [{**r, "label": new(c, r["label"]), **({UNTOLD: marks[c][r["label"]]} if r["label"] in marks.get(c, {}) else {})} if r.get("label") else r
+                   for r in got] for c, got in json.loads(text_of(f)).items()}}
+    if meas.is_file() and any(names.values()):
+        out[meas] = {c: [{**r, "region": new(c, r["region"])} if r.get("region") else r for r in got] for c, got in json.loads(text_of(meas)).items()}
+    out = {path: json.dumps(saved, indent=1) for path, saved in out.items()}
+    if table.is_file() and any(names.values()):
         rows = list(csv.reader(io.StringIO(table.read_bytes().decode("utf-8"), newline="")))
-        at, out = rows[0].index("region"), io.StringIO(newline="")
-        csv.writer(out).writerows([rows[0]] + [r[:at] + [names.get(r[at], r[at])] + r[at + 1:] for r in rows[1:]])
-        put(table, out.getvalue(), newline="")
-    for path, saved, key in ((meas, json.loads(meas.read_text(encoding="utf-8")) if meas.is_file() else None, "region"), (f, rois, "label")):
-        if saved is not None:
-            put(path, json.dumps({c: [dict(r, **({key: names[r[key]]} if r.get(key) in names else {})) for r in got]
-                                  for c, got in saved.items()}, indent=1))
-    return images
+        code, at, text = rows[0].index("code"), rows[0].index("region"), io.StringIO(newline="")
+        csv.writer(text).writerows([rows[0]] + [r[:at] + [new(r[code], r[at])] + r[at + 1:] for r in rows[1:]])
+        out[table] = text.getvalue()
+    return out
 
 
 def changes_after_lock(project):
@@ -719,6 +712,30 @@ def answer_ids(project):
         if hit and hit.group(1) not in RESERVED_IDS:
             ids.add(hit.group(1))
     return sorted(ids)
+
+
+def same_words(project, cfg, form):
+    """The builder's form, in which a question that was taken out and is added again has its id: with the same words, asked in the same way, it is
+    the same question, and its saved answers come back, as a neuron's do. It got another id, so they stayed away and its planned test never
+    ran again. cfg: the criteria before this save; the words of earlier ones are in the copies of config.json that every save leaves."""
+    asked = form.get("questions") if isinstance(form, dict) else None
+    if not isinstance(asked, list) or not all(isinstance(q, dict) for q in asked):
+        return form
+    here = {q["id"] for q in to_model_cfg(cfg)["questions"]}
+    out = (here | set(answer_ids(project))) - {q.get("id") for q in asked}
+    words = lambda q: (q.get("ask") or "neuron", q.get("type"), " ".join(str(q.get("label")).split()).lower())
+    if not out or all(q.get("id") in here for q in asked):
+        return form
+    known = {}
+    for f in [*sorted((Path(project) / "config_backups").glob("config-*.json")), None]:
+        try:
+            was = to_model_cfg(_cfg_from_raw(json.loads(f.read_text(encoding="utf-8"))) if f else cfg)["questions"]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        for q in was:
+            if q["id"] in out:
+                known.setdefault(words(q), q["id"])
+    return {**form, "questions": [{**q, "id": known.pop(words(q))} if q.get("id") not in here and words(q) in known else q for q in asked]}
 
 
 def _spaced(v):

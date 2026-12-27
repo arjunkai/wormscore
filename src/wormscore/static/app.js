@@ -163,7 +163,9 @@ async function checkOutlines() {
 // connects again by itself: it asked the old questions, gave outlines a neuron's old name, and saved answers under a code that had
 // another picture by then. Nothing is saved from it any more, and it loads the new ones, after offering to keep what is not saved yet:
 // outlines are saved, and answers open again with the image, each with its neuron. After a new build nothing is kept, whether or not this
-// image's picture changed: saying so would tell which code a replaced file has. Answers the app has a copy of open with the image again.
+// image's picture changed: saying so would tell which code a replaced file has. Nor from a window whose list of neurons the app does not
+// know (config.json was changed by hand, or by another version): a call could go to another neuron. Answers the app has a copy of open with
+// the image again.
 async function outOfDate() {
   if (st.renewing) return;
   st.renewing = true;
@@ -179,13 +181,16 @@ async function outOfDate() {
     if (!now || !err.message.startsWith("404")) return later(2000);      // 404: no image has this code any more
   }
   if (st.dialogOpen) return later(2000);           // a question that is open is answered first
-  const u = unsaved(), same = r && r.img_v === st.imgV;
+  const u = unsaved(), picture = r && r.img_v === st.imgV;
+  const same = picture && [now.neurons_id, ...now.neurons_known].includes(st.cfg.neurons_id);
   if (u.answers || u.outlines) {
     const what = `${u.answers ? "Your answers" : "The outlines you drew"}${u.answers && u.outlines ? " and the outlines you drew" : ""} on ${code} are not saved`;
     const drop = await confirmLeave(same
       ? { title: "The project changed", stay: "Keep them", go: "Load without them",
         text: `This window has the old scoring criteria or settings, and loads the new ones now. ${what} yet.`
           + (u.answers ? " Kept answers open again with the image, to check and save." : "") }
+      : picture ? { title: "The neurons changed", stay: "Not yet", go: "Load the new list",
+        text: `This window has an old list of neurons, so nothing can be saved from it any more. ${what}. Note them down, then load the new list.` }
       : { title: "The images were built again", stay: "Not yet", go: "Load the new images",
         text: `This window has the old ones, so nothing can be saved from it any more. ${what}.` });
     if (!drop && !same) return later(20000);

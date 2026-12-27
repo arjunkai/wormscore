@@ -25,10 +25,16 @@ def app(fresh_project, monkeypatch):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         monkeypatch.setattr(home, "SCORE_PORT", s.getsockname()[1])
-    a = home.HomeApp(open_windows=True)
-    a.show_scoring_window, a.need_project = quiet, lambda: fresh_project
+    a = started(fresh_project)
     yield a
     a.stop_scoring()
+
+
+def started(project):
+    """wormscore, just started, with this project open."""
+    a = home.HomeApp(open_windows=True)
+    a.show_scoring_window, a.need_project = quiet, lambda: project
+    return a
 
 
 def criteria(app, change=quiet, places=None):
@@ -93,14 +99,20 @@ def test_nothing_is_saved_from_a_page_with_old_criteria_or_old_images(app, fresh
         assert new.current() and new.ask("worm/W0001/draft", {"values": {"usable": "no"}})["ok"], name
 
 
-def test_what_was_not_saved_goes_with_its_neuron(app, fresh_project):
+@pytest.mark.parametrize("again", [False, True])
+def test_what_was_not_saved_goes_with_its_neuron(app, fresh_project, again):
+    """again: wormscore was closed and started again after each change. It then took a page's list for the one there is: calls went to the
+    neurons that stood at their places."""
     three(fresh_project)
     old = Page(app)
     loaded = {c: old.ask(f"worm/{c}")["rois_v"] for c in ("W0001", "W0002")}
     was = {r["label"]: r["cx"] for r in old.ask("worm/W0002")["rois"]}
     # two saves while the page was open: A is called D, and stands last; then B is called A
-    criteria(app, lambda m: m.update(neurons=["B", "C", "D"]), [1, 2, 0])
-    criteria(app, lambda m: m.update(neurons=["A", "C", "D"]), [0, 1, 2])
+    for names, places in ((["B", "C", "D"], [1, 2, 0]), (["A", "C", "D"], [0, 1, 2])):
+        criteria(app, lambda m: m.update(neurons=names), places)
+        if again:
+            app.stop_scoring()
+            app = started(fresh_project)
     now = Page(app).cfg["edition"]
     page = {"neurons_id": old.cfg["neurons_id"]}
     mine = [circle("A", 70), circle("B", 80), circle("background", 260)]
@@ -113,6 +125,30 @@ def test_what_was_not_saved_goes_with_its_neuron(app, fresh_project):
     assert kept == {"usable": "yes", "n3_call": "normal", "n1_call": "dim", "n2_call": "missing", "notes": "look again"}
     # the names in the file are others now, and it is the same work: only another window's outlines are asked about
     assert {r["label"]: r["cx"] for r in rois["W0002"]} == {"D": was["A"], "A": was["B"], "C": was["C"]}
+    app.stop_scoring()
+
+
+def test_nothing_is_taken_from_a_page_whose_neurons_are_not_known(app, fresh_project):
+    """The list was changed by hand (or by an earlier version) while a page was open: its answers could go to another neuron. And a page of a
+    version up to 1.30.1 does not say which list it has."""
+    three(fresh_project)
+    old = Page(app)
+    app.stop_scoring()
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["scoring"]["neurons"] = ["B", "A", "C"]
+    f.write_text(json.dumps(c), encoding="utf-8")
+    new = Page(app)
+    was = saved(fresh_project)
+    assert old.cfg["neurons_id"] not in (new.cfg["neurons_id"], *new.cfg["neurons_known"])
+    for what, body in (("draft", {"values": ANSWERS}), ("rois", {"rois": [circle("A", 60)]}), ("score", ANSWERS)):
+        assert old.ask(f"worm/W0001/{what}", {**body, "neurons_id": old.cfg["neurons_id"]}, new.cfg["edition"]) == "changed", what
+        r = urllib.request.Request(f"{old.url}/api/worm/W0001/{what}", json.dumps(body).encode(),
+                                   {"Content-Type": "application/json", "X-Wormscore-Project": old.cfg["project_id"]})
+        with pytest.raises(urllib.error.HTTPError) as refused:              # that page says: close it, then click Continue scoring
+            urllib.request.urlopen(r)
+        assert refused.value.code == 409, what
+    assert saved(fresh_project) == was
 
 
 def test_outlines_another_window_saved_meanwhile_are_asked_about(app, fresh_project):

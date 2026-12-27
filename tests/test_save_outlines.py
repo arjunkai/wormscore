@@ -91,11 +91,10 @@ def test_only_the_area_around_the_outlines_is_filtered(monkeypatch):
 
 
 def post(port, path, body, timeout=60):
-    from test_app import project_id
-    pid = project_id(port)
+    from test_app import as_page
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     conn.request("POST", path, body=json.dumps(body),
-                 headers={"Content-Type": "application/json", "X-Wormscore-Project": pid})
+                 headers={"Content-Type": "application/json", **as_page(port)})
     res = conn.getresponse()
     data = res.read()
     conn.close()

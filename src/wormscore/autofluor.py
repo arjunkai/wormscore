@@ -61,12 +61,16 @@ def in_results(project):
             and not r.get("left_out_after_scoring") and not r.get("repeat_of")}
 
 
+def _outlines(project):
+    from . import neurons
+    return json.loads(neurons.read(project, "scoring", "rois.json") or "{}")
+
+
 def made_from(project, counted=None):
     """{code: a short checksum of what its regions are checked from}: the genotype, the saved outlines, and the first suggested
     cell as the build measured it (another build, or another reporter, gives other numbers)."""
     p = Path(project)
-    f, auto = p / "scoring" / "rois.json", p / "outputs" / "auto_measurements.csv"
-    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    auto, rois = p / "outputs" / "auto_measurements.csv", _outlines(p)
     first = {r.get("code"): r for r in (read_csv(auto) if auto.is_file() else []) if r.get("candidate") == "1"}
     return {c: hashlib.sha256(json.dumps([g, [r for r in rois.get(c) or [] if r.get("label") != "background"], first.get(c)],
                                          sort_keys=True).encode()).hexdigest()[:12]
@@ -83,9 +87,7 @@ def older(project, s, counted=None):
     if then is not None:
         now = made_from(p, counted)
         return sorted(c for c in now.keys() | then.keys() if now.get(c) != then.get(c))
-    f = p / "scoring" / "rois.json"
-    rois = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
-    labels = {c: {r.get("label") for r in got} - {"background"} for c, got in rois.items()}
+    labels = {c: {r.get("label") for r in got} - {"background"} for c, got in _outlines(p).items()}
     f = p / "outputs" / "unblinded" / RESULTS
 
     def gone(r):
@@ -150,8 +152,7 @@ def check(project, log=print):
     key = [r for r in read_csv(project / "key" / "key.csv") if not r.get("repeat_of")]
     counted, made = in_results(project), made_from(project)
     images = {(i["local_path"], i["location_in_file"]): i for i in load_images(project)}
-    rois = json.loads((project / "scoring" / "rois.json").read_text(encoding="utf-8")) \
-        if (project / "scoring" / "rois.json").is_file() else {}
+    rois = _outlines(project)
     rows, skipped, channel_names = [], defaultdict(int), defaultdict(int)
     todo = [k for k in key if k["code"] in counted]
     for n, k in enumerate(todo, start=1):
