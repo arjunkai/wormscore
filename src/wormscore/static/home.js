@@ -886,12 +886,10 @@ function flatFieldCard(p, busy) {
       sm.dark_folder ? "dark images subtracted" : "no dark images",
     ].filter(Boolean).join(" · "))))) : null;
   // after Build: images whose own session had no slide images (warned in the Build log too)
-  // while scored blind no number: true for some of them
-  const b = on && ff.build, some = n => n === true ? "some images" : plural(n, "image"), big = s => s[0].toUpperCase() + s.slice(1);
-  const warn = b && (b.other || b.none) ? big([
-    b.other ? `${some(b.other)} used another day's slide images` : null,
-    b.none ? `${some(b.none)} could not be corrected` : null,
-  ].filter(Boolean).join(", ")) + (ff.locked ? ". Coded images stay as they were scored."
+  const b = on && ff.build, warn = b && (b.other || b.none) ? [
+    b.other ? `${plural(b.other, "image")} used another day's slide images` : null,
+    b.none ? `${plural(b.none, "image")} could not be corrected` : null,
+  ].filter(Boolean).join(", ") + (ff.locked ? ". Coded images stay as they were scored."
     : ". Add slide images for those days to correct them fully.") : null;
   return optRow("Flat-field correction", wsHelp(h, "flat_field", "flat-field correction"), on ? "On. Build corrects the reporter in every image before it is shown or measured."
       : "Image a uniform fluorescent slide in each imaging session, at this project's settings. "

@@ -1011,10 +1011,10 @@ def _build(project, reassign, add, log, run):
         old_rows = [r for r in read_csv(key_file) if not r.get("repeat_of")]
         if corr is not None:
             ff_fixed = True
-            ff_lines = FF.keep_lines(*corr.keep_coded(images, old_rows))
+            ff_lines = FF.keep_lines(*corr.keep_coded(images, old_rows), named=not later)
         else:
             ff_lines = FF.keep_lines(0, sum(1 for r in old_rows if (r.get("flat_field") or "not corrected")
-                                            .startswith("not corrected") is False))
+                                            .startswith("not corrected") is False), named=not later, on=False)
     if corr is not None:
         # never stops the build: images without their own session's slide images use another's, or are
         # used as recorded, each with a warning here, in log.md and in key.csv (column flat_field)
@@ -1375,6 +1375,10 @@ def _build(project, reassign, add, log, run):
                                             **({"faint_low": v["faint"][0], "faint_high": v["faint"][1]} if "faint" in v else {}),
                                             **({"spot_rule": "grainy"} if marks["grainy"] else {})}
                                            for k, v in ranges.items()])
+    # log.md: a microscope that came in with added images would tell where those were taken
+    told = {k: v for k, v in ranges.items() if not later or k in {r["system"] for r in key_rows if not r.get("added_on")}}
+    ranges_told = [f"Display ranges: {json.dumps(told)}"] + (
+        ["Of a microscope that came in with images added later, the range is only in outputs/display_ranges.csv."] if later else [])
     if add:
         # not from which microscope or imaging day they are: the codes added last are theirs, and in many labs a genotype
         # was imaged on one microscope or day. The key has it.
@@ -1386,7 +1390,7 @@ def _build(project, reassign, add, log, run):
             "new, and their microscope, is recorded only in the key (added_on and system columns).",
             "Images added after scoring began can be recognised as a later batch by the scorer; if a batch is "
             "one genotype, blinding is weaker for it.",
-            f"Display ranges: {json.dumps(ranges)}",
+            *ranges_told,
         ] + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines + interaction_log_lines(cfg, project)
           + form_log_lines(cfg, project), cfg)
         log(f"Added {plural(len(todo), 'image')}; {len(images)} images in blind/ in total.")
@@ -1415,8 +1419,8 @@ def _build(project, reassign, add, log, run):
         f"{len(images) - n_counted} repeats of the same field). Excluded: {len(excluded)} (outputs/excluded.csv).",
         *hidden,
         "Codes assigned by random shuffle; seed stored in key/seed.txt (not in this log, to keep the key sealed).",
-        f"Settings groups: {len(letters)} (key/settings_groups.csv).",
-        f"Display ranges: {json.dumps(ranges)}",
+        "Settings groups: key/settings_groups.csv." if later else f"Settings groups: {len(letters)} (key/settings_groups.csv).",
+        *ranges_told,
     ] + browse_log_line(project) + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines
       + interaction_log_lines(cfg, project) + form_log_lines(cfg, project), cfg)
     log(f"{len(images)} images in blind/" + ("" if later else f" ({by_system(per_system)})") + (f" plus {len(repeats)} hidden repeats" if repeats else "")
