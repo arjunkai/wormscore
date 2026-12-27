@@ -942,6 +942,9 @@ def _build(project, reassign, add, log, run):
     key_file = project / "key" / "key.csv"
     coded = set() if reassign or not key_file.is_file() else {
         (r["local_path"], r["location_in_file"]) for r in read_csv(key_file) if not r.get("repeat_of")}
+    # images added to a blind set have the last codes, so what the log tells of them it tells of a code: no name of a genotype, a
+    # microscope or an imaging day, and no number that went up with them. The same for a rebuild that keeps their codes
+    later = add or (not reassign and key_file.is_file() and scored_blind(project) and any(r.get("added_on") for r in read_csv(key_file)))
     kept = ruled = 0
     for img in load_images(project):
         mine = (img["local_path"], img["location_in_file"]) in coded
@@ -1015,7 +1018,7 @@ def _build(project, reassign, add, log, run):
     if corr is not None:
         # never stops the build: images without their own session's slide images use another's, or are
         # used as recorded, each with a warning here, in log.md and in key.csv (column flat_field)
-        ff_lines = corr.warnings(render, fixed=ff_fixed, named=not add) + ff_lines
+        ff_lines = corr.warnings(render, fixed=ff_fixed, named=not later) + ff_lines
     for line in ff_lines:
         log(line)
 
@@ -1027,7 +1030,7 @@ def _build(project, reassign, add, log, run):
     have = {s["genotype"] for s in images}
     plan_lines = [f"Warning: the analysis settings name the genotype {g!r}, which no included image has (genotypes "
                   f"here: {', '.join(sorted(have))}). Tests with it cannot run. Correct it in Project settings "
-                  "before scoring." for g in sorted(x for x in named if x and x not in have)]
+                  "before scoring." for g in sorted(x for x in named if x and x not in have) if not later]
     for line in plan_lines:
         log(line)
 
@@ -1038,7 +1041,7 @@ def _build(project, reassign, add, log, run):
                         "scale and the suggested cells are not reliable. Calibrate them in NIS-Elements and scan again.")):
         n = sum(what in str(s.get("flags") or "") for s in images)
         if n:
-            plan_lines.append(f"Warning: {n} image{'s' if n != 1 else ''} {text}")
+            plan_lines.append(f"Warning: {'some' if later else n} image{'s' if n != 1 or later else ''} {text}")
             log(plan_lines[-1])
 
     groups = same_field_groups(images, cfg["inclusion"]["same_field_tolerance_um"])
@@ -1408,7 +1411,7 @@ def _build(project, reassign, add, log, run):
         log(warn)
     append_log(project, "prepare", [
         f"Software: {json.dumps(software_versions())}",
-        f"Included images: {len(images)} {per_system} ({n_counted} counted by default, "
+        f"Included images: {len(images)}{'' if later else f' {per_system}'} ({n_counted} counted by default, "
         f"{len(images) - n_counted} repeats of the same field). Excluded: {len(excluded)} (outputs/excluded.csv).",
         *hidden,
         "Codes assigned by random shuffle; seed stored in key/seed.txt (not in this log, to keep the key sealed).",
@@ -1416,6 +1419,6 @@ def _build(project, reassign, add, log, run):
         f"Display ranges: {json.dumps(ranges)}",
     ] + browse_log_line(project) + identity_log_lines(cfg) + FF.log_lines(project, cfg) + ff_lines + scan_lines + plan_lines
       + interaction_log_lines(cfg, project) + form_log_lines(cfg, project), cfg)
-    log(f"{len(images)} images in blind/ ({by_system(per_system)})" + (f" plus {len(repeats)} hidden repeats" if repeats else "")
+    log(f"{len(images)} images in blind/" + ("" if later else f" ({by_system(per_system)})") + (f" plus {len(repeats)} hidden repeats" if repeats else "")
         + f"; {len(excluded)} excluded.")
     return ranges

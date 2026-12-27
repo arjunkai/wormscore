@@ -16,7 +16,7 @@ from wormscore import flatfield as FF
 from wormscore import rescan
 from wormscore.demo import make_demo
 from wormscore.home import project_status
-from wormscore.pipeline import inventory, prepare, read_csv
+from wormscore.pipeline import inventory, prepare, read_csv, write_csv
 from wormscore.unblind import unblind
 
 quiet = lambda *a, **k: None
@@ -38,6 +38,7 @@ def study(tmp_path_factory):
     rules = [{"match": f"*{g}*", "genotype": g} for g in (*GROUPS, "double")]
     cfg["sources"] = [{"name": f"folder {i}", "path": str(images / g), "original_path": str(images / g), "genotypes": rules}
                       for i, g in enumerate(GROUPS, 1)]
+    cfg["unblinding"]["comparisons"] = [["mutant", "control"], ["double", "control"]]
     (project / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
     inventory(project, log=quiet)
     prepare(project, log=quiet)
@@ -52,8 +53,9 @@ def body_of(project, rule=None):
     return out
 
 
-def said_after_adding(study, here, folder, name):
-    """Everything the app says once the picture is in that folder under that name, scanned and added."""
+def said_after_adding(study, here, folder, name, system=None):
+    """Everything the app says once the picture is in that folder under that name, scanned and added, and after a rebuild. system: as
+    if its file named that microscope."""
     built, images, picture = study
     project, new = here / "project", images / folder / name
     shutil.copytree(built, project)
@@ -62,7 +64,11 @@ def said_after_adding(study, here, folder, name):
     try:
         inventory(project, log=lambda *a: said.append(" ".join(map(str, a))))
         before = project_status(project)
+        if system:
+            f = project / "outputs" / "inventory.csv"
+            write_csv(f, [{**r, "system": system} if r["relative_path"] == name else r for r in read_csv(f)])
         prepare(project, add=True, log=lambda *a: said.append(" ".join(map(str, a))))
+        prepare(project, log=lambda *a: said.append(" ".join(map(str, a))))                # one that keeps the codes
         assert [r["code"] for r in read_csv(project / "key" / "key.csv") if r["added_on"]] == ["W0007"]
         cfg = C.load(project)
         log = re.sub(r"\d{4}-\d\d-\d\d( \d\d:\d\d(:\d\d)?)?", "", (project / "log.md").read_text(encoding="utf-8"))
@@ -88,6 +94,12 @@ def test_an_added_image_is_told_apart_nowhere(study, tmp_path):
                                              "warnings": [], "blind": True} for i in (1, 2)]
     assert "Scanning image folder 2" in first["logs"] and not any("OME-TIFF" in x for x in first["logs"] if x.startswith("Added"))
     assert "Added 1 image; 7 images in blind/ in total." in first["logs"]
+
+
+def test_the_microscope_of_an_added_image_is_not_told(study, tmp_path):
+    """"Added 1 images (SP8: 1)", and after a rebuild "LSM 980: 6, SP8: 1", where one genotype was imaged on the SP8."""
+    same, other = (said_after_adding(study, tmp_path, "control", "img_control_9.ome.tif", system)["logs"] for system in (None, "Leica SP8"))
+    assert same == other and not any("SP8" in x for x in other)
 
 
 def test_a_rule_typed_and_not_saved_answers_nothing_while_blind(study):

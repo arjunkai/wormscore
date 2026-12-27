@@ -38,7 +38,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   scan's log) did it. A warning that a genotype rule matches nothing went away when the added image was the first of its genotype, whose name then
   stood in the list under Analysis. A rule that was typed and not saved, or an exclusion rule, answered whether an image of that name
   exists. While a project is scored blind these places now say the same whatever the images are. What the rules match is told before
-  the build and again after Unblind. The log gives how many images were added, not their microscope or imaging day; the key has them.
+  the build and again after Unblind. The log gives how many images were added, not their microscope or imaging day, nor whether one has a
+  genotype that the analysis plan names; the key has them.
 - **What was changed in the minute after Unblind is no longer called blind.** The log gave the minute only, so a call changed
   within it, with the genotypes on screen, was counted without a word, and an image left out by a rule in that minute read as
   left out before. `log.md` now gives the second, and within a minute the order of the log decides.

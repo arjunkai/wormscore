@@ -879,8 +879,8 @@ class Correction:
     def warnings(self, images, fixed=False, named=True):
         """For the Build log and log.md: images corrected with another session's slide images, or not at all.
         fixed: a rebuild that keeps the codes once scoring has begun. Coded images then stay as they are,
-        so the advice to add slide images is left out. named=False: images added to a blind set, whose codes are the last
-        ones: how many, not from which day or microscope, which in many labs is one genotype's."""
+        so the advice to add slide images is left out. named=False: images were added to a blind set, and theirs are the
+        last codes: how many, not from which day or microscope, which in many labs is one genotype's."""
         other, none = defaultdict(int), defaultdict(int)
         for s in images:
             s = self._as_recorded(s)
