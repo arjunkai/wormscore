@@ -31,20 +31,20 @@ def test_preview_sorts_scanned_images_with_unsaved_rules(fresh_project):
     assert json.loads((fresh_project / "config.json").read_text())["sources"][0]["genotypes"][0]["match"] != "*ctrl*"
 
 
-def test_the_preview_tells_no_count_that_depends_on_a_rule_while_blind(fresh_project):
+def test_the_preview_tells_nothing_that_depends_on_a_file_or_a_rule_while_blind(fresh_project):
     """With 10 images coded it said "control 6, mutant 4"; two images added later made it "control 6, mutant 6", so both
-    new codes were known to be mutants before they were scored. An exclusion rule typed and not saved told as much."""
+    new codes were known to be mutants before they were scored. An exclusion rule typed and not saved told as much, and so did
+    the number of images in a folder and a yes or no to a rule (test_added_while_blind)."""
     from wormscore.unblind import unblind
     from test_answers_left_behind import score_as_seen
     (src,) = E.preview(fresh_project, body_of(fresh_project))["sources"]
-    assert src == {"name": "simulated", "folder_found": True, "images": 6, "genotypes": {}, "left_out": 0, "warnings": [], "blind": True}
+    assert src == {"name": "simulated", "folder_found": True, "images": None, "genotypes": {}, "left_out": 0, "warnings": [], "blind": True}
 
     def probe(b):
         b["sources"][0]["genotypes"] = [{"match": "*ctrl*", "genotype": "control"}]
         b["sources"][0]["exclude"] = [{"match": "*mutant*", "reason": "test"}]
     (src,) = E.preview(fresh_project, body_of(fresh_project, probe))["sources"]
-    assert (src["genotypes"], src["left_out"]) == ({}, 0)
-    assert src["warnings"] == ["Some images match no rule, or a rule matches no image: check the spelling."]
+    assert (src["images"], src["genotypes"], src["left_out"], src["warnings"]) == (None, {}, 0, [])
     score_as_seen(fresh_project)
     unblind(fresh_project, finished=True, log=lambda *a: None)
     (src,) = E.preview(fresh_project, body_of(fresh_project))["sources"]

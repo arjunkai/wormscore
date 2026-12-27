@@ -507,12 +507,11 @@ def write(project, raw):
 def preview(project, body):
     """How the rules sort the images already scanned: per folder, images per genotype and images
     left out. Works on the unsaved answers, so mistakes show before saving.
-    While the project is scored blind no number depends on a rule: after two images were added, the counts went from
-    6 and 4 to 6 and 6, and told the genotype of the two new codes before they were scored; an exclusion rule typed
-    here and not saved would tell it too."""
+    While the project is scored blind nothing here depends on a file or a rule: after two images were added, the counts went
+    from 6 and 4 to 6 and 6, and told the genotype of the two new codes before they were scored. With a folder for each
+    genotype the number of images in a folder told it too, and so did a yes or no to a rule typed here and not saved."""
     from .browse import browse_state
     from .files import read_csv
-    from .rulecheck import WHILE_BLIND_HERE
     project = Path(project)
     name, sources = clean(body)
     inv = project / "outputs" / "inventory.csv"
@@ -525,7 +524,9 @@ def preview(project, body):
         old_name = old[frm].get("name") if frm is not None else None
         item = {"name": s["name"], "folder_found": Path(s["path"]).is_dir(), "images": None, "genotypes": {}, "left_out": 0,
                 "warnings": []}
-        if rows is not None and old_name is not None:
+        if rows is not None and old_name is not None and blind:
+            item["blind"] = True
+        elif rows is not None and old_name is not None:
             mine = [r for r in rows if r.get("source") == old_name]
             item["images"] = len(mine)
             for r in mine:
@@ -537,7 +538,5 @@ def preview(project, body):
                 item["genotypes"][g] = item["genotypes"].get(g, 0) + 1
             from .rulecheck import check
             item["warnings"] = check([s], [{**r, "source": s["name"]} for r in mine])["warnings"]
-            if blind:
-                item.update(genotypes={}, left_out=0, blind=True, warnings=[WHILE_BLIND_HERE] if item["warnings"] else [])
         out.append(item)
     return {"ok": True, "scanned": rows is not None, "sources": out}

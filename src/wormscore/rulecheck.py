@@ -2,7 +2,8 @@
 
 A rule that matches no image used to say nothing: its images took the next rule's genotype, or UNKNOWN, and
 only Project settings, opened again after Scan data, showed the counts. No code's genotype is read here.
-While a project is scored blind the home page and the scan's log name no genotype: they get one plain sentence.
+While a project is scored blind the home page and the scan's log say nothing about the rules. Even a sentence that named
+no genotype told one: with a rule for "double" and no such image it stood there, and went when the added image was a double.
 """
 from collections import Counter
 from functools import lru_cache
@@ -12,9 +13,6 @@ from . import config as C
 from .files import UNREADABLE, plural, read_csv
 
 UNKNOWN = "UNKNOWN"
-WHILE_BLIND = ("The rules in Project settings leave some images without a match, or hold one that matches nothing. "
-               "Look at them there before you unblind.")
-WHILE_BLIND_HERE = "Some images match no rule, or a rule matches no image: check the spelling."      # in Project settings itself
 
 
 def check(sources, rows):
@@ -75,11 +73,9 @@ def unread_of(project):
 
 
 def named_or_blind(project, found):
-    """found as it is, or without any genotype between Build blind set and Unblind."""
+    """found as it is, or nothing between Build blind set and Unblind: no genotype, no count, and not whether a rule fits."""
     from .browse import browse_state
-    if browse_state(project)[0] != "locked":
-        return found
-    return {"genotypes": {}, "warnings": [WHILE_BLIND] if found["warnings"] else []}
+    return found if browse_state(project)[0] != "locked" else {"genotypes": {}, "warnings": []}
 
 
 @lru_cache(maxsize=32)

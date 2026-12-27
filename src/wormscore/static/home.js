@@ -773,10 +773,12 @@ function flatFieldCard(p, busy) {
       sm.dark_folder ? "dark images subtracted" : "no dark images",
     ].filter(Boolean).join(" · "))))) : null;
   // after Build: images whose own session had no slide images (warned in the Build log too)
-  const b = on && ff.build, warn = b && (b.other || b.none) ? [
-    b.other ? `${plural(b.other, "image")} used another day's slide images` : null,
-    b.none ? `${plural(b.none, "image")} could not be corrected` : null,
-  ].filter(Boolean).join(", ") + (ff.locked ? ". Coded images stay as they were scored."
+  // while scored blind no number: true for some of them
+  const b = on && ff.build, some = n => n === true ? "some images" : plural(n, "image"), big = s => s[0].toUpperCase() + s.slice(1);
+  const warn = b && (b.other || b.none) ? big([
+    b.other ? `${some(b.other)} used another day's slide images` : null,
+    b.none ? `${some(b.none)} could not be corrected` : null,
+  ].filter(Boolean).join(", ")) + (ff.locked ? ". Coded images stay as they were scored."
     : ". Add slide images for those days to correct them fully.") : null;
   return h("section", { class: "extra" },
     h("div", { class: "x-head" },
@@ -1539,10 +1541,9 @@ function previewText(pv, scanned, src) {
   if (src && !String(src.path || "").trim()) return NO_FOLDER;
   if (!pv) return "";
   if (!pv.folder_found) return ["warn", "Folder not found. Check the path or choose it with Browse."];
+  // between Build blind set and Unblind a count would tell the genotype of images added since
+  if (pv.blind) return ["ok", "Scanned. How many images it holds and how the rules sort them is hidden while you score blind."];
   if (!scanned || pv.images === null) return ["", "Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images."];
-  // between Build blind set and Unblind the counts would tell the genotype of images added since
-  if (pv.blind) return [pv.warnings.length ? "warn" : "ok", [`${plural(pv.images, "scanned image")}. How the rules sort them is hidden `
-    + "while you score blind.", ...pv.warnings.map(w => " " + w)]];
   const g = Object.entries(pv.genotypes).sort((a, b) => a[0].localeCompare(b[0]));
   const parts = g.flatMap(([k, n], i) => [i ? ", " : "", ...wsGeno.nodes(h, k), ` ${n}`]);
   const unknown = pv.genotypes.UNKNOWN;
@@ -2321,13 +2322,13 @@ async function build() {
     if (p.scoring_started) {
       mode = await ask("Scoring has already started",
         "Existing codes never change once scoring has started. Do not score while this runs.", [
-          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports." },
+          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports. Check their names against the genotype rules first: whether they fit is only said after Unblind." },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed. Takes a while." },
         ]);
     } else if (p.second_scorers?.length) {
       mode = await ask("A second scorer has a package of this blind set",
         "Their scores can only come back to the codes there are, so those stay. Do not score while this runs.", [
-          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They are not in the package." },
+          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They are not in the package. Check their names against the genotype rules first: whether they fit is only said after Unblind." },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed." },
         ]);
     } else {

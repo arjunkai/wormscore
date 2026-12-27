@@ -52,7 +52,8 @@ the copies read-only.
   as they are.
 - Write the genotype rules: a pattern such as `*ctrl*` and the genotype it means. The page counts how
   the rules sort the scanned images, so a typo shows before you build anything. A rule that matches no image, or
-  images that match no rule, are also named under Scan data and before the blind set is built. `*` stands for any
+  images that match no rule, are also named under Scan data and before the blind set is built. While you score blind wormscore says
+  nothing about it, because that could tell the genotype of an image you added; after Unblind it does again. `*` stands for any
   text. A transgene's name can be typed as it is, with its square brackets; `[12]` or `[a-c]` stands for one of those.
 - Leave images out by pattern if you need to.
 - Choose the markers and the main analysis settings. The remaining settings are in `config.json`; see

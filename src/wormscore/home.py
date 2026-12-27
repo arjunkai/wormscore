@@ -182,6 +182,9 @@ def project_status(path):
     from . import flatfield as FF
     st["flat_field"] = None if info or not bcfg else {
         "on": FF.settings_of(bcfg), "summary": FF.summary(p), "locked": FF.lock_reason(p), "build": FF.build_note(p)}
+    from .rescan import scored_blind
+    if st["flat_field"] and st["flat_field"]["build"] and scored_blind(p):       # one more of them told the day of an added image
+        st["flat_field"]["build"] = {k: bool(v) for k, v in st["flat_field"]["build"].items()}
     if st["flat_field"] and st["flat_field"]["on"]:
         st["flat_field"]["on"] = {k: v for k, v in st["flat_field"]["on"].items() if k != "checksum"}
     # markers changed in Project settings after Scan data or Build (1.24.0): those steps need a new run

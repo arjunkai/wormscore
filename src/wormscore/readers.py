@@ -2404,7 +2404,9 @@ def scan(cfg, log=print, progress=None, names=True, coded=()):
         root = Path(src["path"])
         original = Path(C.original_path(src) or src["path"])
         files = all_files[src["path"]]
-        log(f"Scanning {root if names else f'image folder {number}'} ({len(files)} files)")
+        # while scored blind not how many either: with a folder for each genotype, one more file in one of them told
+        # which genotype the added image had
+        log(f"Scanning {root} ({len(files)} files)" if names else f"Scanning image folder {number}")
         by_hash = {}
         rows = []
         for p in files:

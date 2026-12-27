@@ -74,7 +74,7 @@ def test_the_home_page_names_the_counts_before_the_build_and_no_genotype_while_b
     said = []
     inventory(fresh_project, log=said.append)
     st = project_status(fresh_project)
-    assert st["groups"] == {} and st["rule_warnings"] == [rulecheck.WHILE_BLIND]
+    assert st["groups"] == {} and st["rule_warnings"] == []        # not even that a rule matches nothing: test_added_while_blind
     assert not any(g in line for line in said + st["rule_warnings"] for g in ("rescue", "mutant"))
     for d in ("blind", "key"):
         shutil.rmtree(fresh_project / d)

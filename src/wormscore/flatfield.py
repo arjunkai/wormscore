@@ -876,10 +876,11 @@ class Correction:
                 "flat_field": ses["how"],
                 "session_factor": (ses["factor"] if same else "not corrected") if self.ff.get("between_sessions") else 1.0}
 
-    def warnings(self, images, fixed=False):
+    def warnings(self, images, fixed=False, named=True):
         """For the Build log and log.md: images corrected with another session's slide images, or not at all.
         fixed: a rebuild that keeps the codes once scoring has begun. Coded images then stay as they are,
-        so the advice to add slide images is left out."""
+        so the advice to add slide images is left out. named=False: images added to a blind set, whose codes are the last
+        ones: how many, not from which day or microscope, which in many labs is one genotype's."""
         other, none = defaultdict(int), defaultdict(int)
         for s in images:
             s = self._as_recorded(s)
@@ -893,6 +894,11 @@ class Correction:
                          ("Coded images stay as they were scored.",) * 2 if fixed else
                          ("Add that session's slide images to correct them fully.",
                           "Add that session's slide images to correct them."))
+        if not named:
+            n, m = sum(other.values()), sum(none.values())
+            return ([f"Warning: {plural(n, 'image')} used the slide images of another session{tail}. {fully}".rstrip()] if n else []) \
+                + ([f"Warning: {plural(m, 'image')} could not be corrected and {'is' if m == 1 else 'are'} used as recorded, not "
+                    f"comparable in brightness with the others. {at_all}".rstrip()] if m else [])
         out = [f"Warning: {plural(n, 'image')} from {k} used {_how_words(how)}{tail}. {fully}".rstrip()
                for (k, how), n in sorted(other.items())]
         out += [f"Warning: {plural(n, 'image')} from {k} could not be corrected ({why}) and {'is' if n == 1 else 'are'} "

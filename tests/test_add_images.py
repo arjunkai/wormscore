@@ -86,6 +86,6 @@ def test_an_exclusion_rule_added_after_coding_keeps_the_image_coded(fresh_projec
     after = {r["local_path"]: r["code"] for r in read_csv(fresh_project / "key" / "key.csv") if not r.get("repeat_of")}
     assert {p: c for p, c in after.items() if p in key} == key
     assert any("demo_control_01" in p for p in key)
-    assert any("an exclusion rule added after it was coded" in str(s) for s in said)
+    assert any("an exclusion rule added after they were coded" in str(s) for s in said)
     prepare(fresh_project, log=said.append)                 # a rebuild that keeps the codes
     assert {r["local_path"]: r["code"] for r in read_csv(fresh_project / "key" / "key.csv") if not r.get("repeat_of")} == after
