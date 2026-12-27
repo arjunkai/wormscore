@@ -106,8 +106,14 @@ def test_the_home_page_says_it_at_the_score_step_and_before_unblind(home_page): 
     assert "2 images have answers that were changed after their last Save and never saved (W0001, W0002). " in said[2]
     assert "open each and click Save score first." in said[2]
     assert "never saved (W0001, W0002, W0003, W0004, W0005 and 1 more). " in said[6]
-    # the question that comes with fewer images scored than the minimum says it too
+    # so are images scored before an earlier version changed the neurons: scored again after Unblind they are not blind any more
+    page.evaluate("() => { st.data.project.listed_otherwise = ['6 images were scored when the neurons were listed differently.']; unblind(); }")
+    assert "6 images were scored when the neurons were listed differently." in dialog(page).inner_text()
+    looks_right(page, "unblind with images scored under another list of neurons")
+    press(page, "Cancel")
+    # the question that comes with fewer images scored than the minimum says both too
     page.evaluate("() => { const p = st.data.project; p.scored = 5; p.min_scored = 6; unblind(); }")
     few = dialog(page).inner_text()
     assert "Fewer images scored than the minimum" in few and "6 images have answers that were changed after their last Save" in few
+    assert "listed differently" in few
     press(page, "Cancel")

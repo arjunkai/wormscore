@@ -1,160 +1,127 @@
-"""What versions up to 1.30.1 saved for neurons whose list changed after scoring began: calls stayed at their places, outlines at their names.
+"""What is said of calls and outlines from before a version up to 1.30.1 changed the list of neurons.
 
-It is put in order once (settle): before this version saves a score, a draft or outlines, or changes the list, and log.md says it
-(neurons.KEPT_LOG). From then on every call and outline stands with its neuron, as neurons.py keeps it. Until then Unblind and the
-pages read it through the same function (settled). Nowhere else is a time in log.md used to tell whose a call is.
+Such a version left a call at its place in the list and an outline under its name. There they stay: log.md cannot tell a name that was put
+right from a neuron that was moved. So nothing is worked out here. The images are named until they are scored, or outlined, again.
 """
+import datetime as dt
 import json
 from pathlib import Path
 
-from . import config as C
-from .files import DRAFTS, all_or_none, append_log, local_time, plural, refuse_if_open, text_of, write_texts
-from .neurons import KEPT_LOG, WHOSE, called_now, given, labels_of, placed, saved, still_asked, texts, whose
-from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD, record_text
+from .files import codes_said, local_time, plural, read_csv, text_of
+from .neurons import KEPT_LOG, WHOSE, given, saved
+from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD
 
-SETTLED_TITLE = "calls and outlines an earlier version saved go with their neurons"
+THEN = "called_for"            # in a saved score: {neuron: the name its call was given for}, once this version changed the list as well
+AT = "saved"                   # in an outline: when it was saved here, only in a project whose list an earlier version changed
 
 
-def _lists(project, now):
-    """([(minute, neurons)], first, mixed): the lists log.md has since all that is saved stood right (KEPT_LOG), oldest first, to the one there is
-    now. first: the one from which on something can have been saved; only answers that never were can be from before. mixed: whether
-    this version saved something before an earlier one did."""
-    out, first, mixed, when, title, f = [], 0, False, "", "", Path(project) / "log.md"
+def lists(project, now):
+    """[(minute, names)]: the lists of neurons in log.md, oldest first, to the one there is now, from where all that was saved stood with its
+    neuron: nothing was saved yet, or this version changed the list and noted the rest (neurons.follow)."""
+    out, when, title, f = [], "", "", Path(project) / "log.md"
     for line in text_of(f).splitlines() if f.is_file() else []:
         if line.startswith("## "):
             when, title = line[3:19], line[20:].strip()
         elif line.startswith("- " + KEPT_LOG):
-            out, first, mixed = out[-1:], 0, True
+            out = out[-1:]
         elif line.startswith(("- " + FORM_LOG, "- " + AFTER_LOG)):
             try:
                 names = json.loads(line.split(": ", 1)[1])["neurons"]
             except (ValueError, KeyError, TypeError):
                 continue
-            if not out or out[-1][1] != names:
-                out.append((when, names))
-            first = len(out) - 1 if title in NOTHING_SAVED_TITLES else first
-    # a list changed by hand in config.json: nobody knows when, so what is saved is taken to be from before
-    return (out if out and out[-1][1] == now else out + [("9999", now)]), first, mixed
+            out = [(when, names)] if title in NOTHING_SAVED_TITLES else out if out and out[-1][1] == names else [*out, (when, names)]
+    return out if out and out[-1][1] == now else [*out, ("", now)]                  # changed by hand: nobody knows when
 
 
-def _not_told(old, new, to):
-    """{neuron of the list `old`: what log.md does not tell about it when `new` stands there after it}: whether a new name is another cell's,
-    and whether neurons in another order were moved or had their names put right. to: what each is taken to be called."""
-    low = [n.lower() for n in new]
-    stay = [n for n in old if n.lower() in low]
-    moved = [a for a, b in zip(stay, sorted(stay, key=lambda n: low.index(n.lower()))) if a != b]
-    return {**{n: " and ".join(f'"{x}"' for x in moved) + " changed places" for n in moved},
-            **{n: f'"{n}" became "{to[n]}"' for n in old if to[n].lower() != n.lower()}}
+def _since(got, at):
+    """The place in lists() of the list there was at this time; in the very minute of a change, of the one before it."""
+    return max(i for i, (when, _) in enumerate(got) if not i or "" < when < local_time(at)[:16])
 
 
-_known = {}
+def given_for(s, got):
+    """[(the neuron, the name its answers were given for)] of a saved score, by their places n1_, n2_, ... got: lists(). "A or B" where log.md
+    does not tell which: the list was changed in that very minute, or by hand."""
+    now, k, beyond, notes = got[-1][1], _since(got, s.get("saved")), s.get(WHOSE) or (), s.get(THEN) or {}
+    could = [[*names, *beyond[len(names):]] for i, (when, names) in enumerate(got) if i == k or i > k and when <= local_time(s.get("saved"))[:16]]
+    out = []
+    for i in range(max([len(now), *given(s)])):
+        there, unknown = [names[i] for names in could if i < len(names)], f"neuron {i + 1} of an earlier list"
+        taken = {n.lower() for n in [*now, *(n for n, _ in out)]}
+        out.append((now[i] if i < len(now) else there[0] if there and there[0].lower() not in taken else unknown,
+                    " or ".join(dict.fromkeys(notes.get(n, n) for n in there)) or unknown))
+    return out
 
 
-def settled(project, cfg=None):
-    """{file: its text once each call and outline an earlier version saved stands with its neuron}, of the files that change, {} when there is
-    nothing to do. Writes nothing: settle writes these, and until then Unblind and the pages read them (read, scores). cfg: the settings
-    the scoring window was opened with, else those in config.json."""
-    p = Path(project)
-    if cfg is None and not (p / "config.json").is_file():
-        return {}
-    cfg = cfg or C.load(p)
-    names = ("log.md", "scoring/scores.json", "scoring/scores.csv", "scoring/rois.json", f"{DRAFTS}/drafts.json")
-    stamp = [cfg["scoring"], *((s.st_size, s.st_mtime_ns) if (s := (p / n).stat() if (p / n).is_file() else None) else None for n in names)]
-    if _known.get(str(p), (None,))[0] != stamp:
-        _known[str(p)] = stamp, _settled(p, cfg)
-    return _known[str(p)][1]
+def as_score(draft):
+    """Answers that were not saved, as given_for takes them."""
+    return {**(draft.get("values") or {}), "saved": draft.get("at"), THEN: draft.get(THEN)}
 
 
-def _settled(p, cfg):
-    now = cfg["scoring"]["neurons"]
-    lists, first, mixed = _lists(p, now)
-    if len(lists) == 1 or cfg.get("scorer_package"):
-        return {}
-    scores, drafts, rois = saved(p)
-    steps, known = [], dict.fromkeys([*lists[0][1], *(n for s in scores.values() for n in s.get(WHOSE) or ())])
-    for (_, old), (_, new) in zip(lists, lists[1:]):
-        to = dict(zip(known, called_now(known, old, new)))
-        steps.append((to, _not_told(old, new, to)))
-        known = dict.fromkeys([*to.values(), *new])
-
-    def since(name, k):
-        """What the neuron with this name in the list k is called now, and what log.md does not tell about that."""
-        said = []
-        for to, untold in steps[k:]:
-            said += [untold[name]] if name in untold else []
-            name = to.get(name, name)
-        return name, said
-
-    def under(at, start):
-        """Which list a score or a draft of this time was given under."""
-        return max((i for i, (when, _) in enumerate(lists) if i >= start and when <= local_time(at)), default=start)
-
-    after = {}
-    for c, s in scores.items():
-        k, places = under(s.get("saved"), first), max(given(s), default=0)
-        if s.get(WHOSE):                     # written by this version, before an earlier one changed the list
-            k = 0
-        # An earlier version's page asked every neuron: with another number of answers it had another list, one changed by hand or within that
-        # minute. Only a score that this version put in order can have too few: none for a neuron that was added later.
-        elif places > len(lists[k][1]) or 0 < places < len(lists[k][1]) and not mixed:
-            k = next((i for i in [*range(k, len(lists)), *range(k - 1, first - 1, -1)] if len(lists[i][1]) == places), k)
-        then = [since(n, k) for n in whose(s, lists[k][1])]
-        said = [x for i, (_, untold) in enumerate(then, 1) if i in given(s) for x in untold]
-        if places and k > first and lists[k][0] == local_time(s.get("saved"))[:16]:
-            said.append(f"scored in the minute in which the neurons changed ({lists[k][0]})")
-        after[c] = placed(s, [n for n, _ in then], now) | ({UNTOLD: "; ".join(dict.fromkeys(said))} if said else {})
-    for c, d in drafts.items():
-        values, k = d.get("values") or {}, under(d.get("at"), 0)
-        drafts[c] = {**d, "values": still_asked(values, [since(n, k)[0] for n in whose(values, lists[k][1])], now)}
-    labels, untold = {}, {}
-    for c, got in rois.items():              # outlines have no time: one is taken to be from the last list that had its name
-        to = {x: [k for k in range(first, len(lists)) if x in lists[k][1]] or [0] for x in labels_of({c: got})}
-        to = {x: (since(x, ks[-1])[0], since(x, ks[0])[1]) for x, ks in to.items()}
-        # drawn again under the new name: the first one keeps the old name, and is in no result
-        labels[c] = {x: n for x, (n, _) in to.items() if n != x and to.get(n, (None,))[0] != n}
-        untold[c] = {x: "; ".join(dict.fromkeys(said)) for x, (n, said) in to.items() if said and (n == x or x in labels[c])}
-    return texts(p, cfg, after, drafts, {c: v for c, v in labels.items() if v}, {c: v for c, v in untold.items() if v})
+def said_of(xs):
+    """'Calls given for A, B now count for B, A' of the neurons that have a call, "" when each stands under the name it was given for."""
+    then, now = (", ".join(x) for x in [*zip(*((b, a) for a, b in xs))] or ((), ()))
+    return f"Calls given for {then} now count for {now}" if then.lower() != now.lower() else ""
 
 
-def read(project, *name, cfg=None):
-    """The text of a file of the project as it is, or will be once it is settled; None when it is not there."""
-    f = Path(project).joinpath(*name)
-    return settled(project, cfg).get(f) or (text_of(f) if f.is_file() else None)
+def draft_said(project, now, draft):
+    xs = given_for(as_score(draft), lists(project, now))[:len(now)]
+    return said_of([x for i, x in enumerate(xs, 1) if i in given(draft.get("values") or {})])
 
 
-def scores(project, cfg=None):
-    """The saved scores by code, as `read` gives them."""
-    from .server import scores_of
-    text = settled(project, cfg).get(Path(project) / "scoring" / "scores.json")
-    return json.loads(text) if text else scores_of(project)
+def stands_at(r, got):
+    """The neurons that stand now where the name of this outline stood in each list since it was saved, None for a place that is gone."""
+    now = got[-1][1]
+    return {now[i] if (i := names.index(r["label"])) < len(now) else None for _, names in got[_since(got, r.get(AT)):] if r["label"] in names}
 
 
-def not_told(project, cfg):
-    """{code: what log.md does not tell about whose its calls and outlines are}, until the image is scored, and its cells outlined, again."""
-    out, rois = {}, json.loads(read(project, "scoring", "rois.json", cfg=cfg) or "{}")
-    for c, said in [*((c, s.get(UNTOLD)) for c, s in scores(project, cfg).items()),
-                    *((c, r.get(UNTOLD)) for c, got in rois.items() for r in got if r.get("label") in cfg["scoring"]["neurons"])]:
-        if said:
-            out[c] = list(dict.fromkeys([*out.get(c, ()), *said.split("; ")]))
-    return dict(sorted(out.items()))
+def left_behind(r, got):
+    """Whether an earlier version gave the neuron of this outline another name, or put another neuron in its place."""
+    return r["label"] not in got[-1][1] and bool(r.get(UNTOLD) or any(stands_at(r, got)))
 
 
-def settle(project, cfg):
-    """Called before this version saves a score, a draft or outlines, or changes the list: what an earlier one left is put in order, once.
-    cfg: with the list there is now."""
-    project = Path(project)
-    files, log = settled(project, cfg), project / "log.md"
-    if not files:
-        return
-    refuse_if_open([*files, log], "try again")
-    lists, _, _ = _lists(project, cfg["scoring"]["neurons"])
-    unsure = not_told(project, cfg)
-    with all_or_none([*files, log]):
-        write_texts(files)
-        append_log(project, SETTLED_TITLE, [
-            *([AFTER_LOG + record_text(cfg)] if lists[-1][0] == "9999" else []),        # changed by hand: the list was not in log.md yet
-            f"{KEPT_LOG} When an earlier version changed the list of neurons, calls stayed at their places and outlines at their names. "
-            "They now go by the lists above and the time each image was scored. score_history.csv has every save as it was.",
-            *([f"Not certain for {plural(len(unsure), 'image')} ({'; '.join(dict.fromkeys(x for v in unsure.values() for x in v))}): "
-               f"{', '.join(unsure)}. Unblinding says it until they are scored and outlined again."] if unsure else [])])
-    _known.pop(str(project), None)
+def plain(rois):
+    """Outlines as they were drawn, without what is noted in them here."""
+    return [{k: v for k, v in r.items() if k not in (UNTOLD, AT)} for r in rois]
+
+
+def outlined(project, now, before, rois):
+    """Outlines as they are saved: with the time when an earlier version changed the list, else nothing tells them from the ones before. One that
+    was there and is left as it was while another is drawn stays as it was kept; saved with nothing changed, all of them are looked at again."""
+    at = {AT: f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"} if len(lists(project, now)) > 1 else {}
+    return [next((b for b, p in zip(before, plain(before)) if p == r), {**r, **at}) if plain(before) != rois else {**r, **at} for r in rois]
+
+
+def noted(project, cfg):
+    """({code: what is said of its calls}, {code: [names of its outlines that may be another neuron's]}, {names of outlines left_behind}): what was
+    saved when the neurons were listed differently."""
+    now, table = cfg["scoring"]["neurons"], Path(project) / "scoring" / "scores.csv"
+    got, (scores, _, rois) = lists(project, now), saved(project)
+    rows = {r["code"]: r for r in read_csv(table)} if table.is_file() else scores              # the results have the calls of the table
+    calls = {c: said_of([x for i, x in enumerate(given_for(s, got)[:len(now)], 1) if i in given(rows.get(c, {}))]) for c, s in sorted(scores.items())}
+    drawn = {c: [n for n in now for r in rs if r.get("label") == n and (r.get(UNTOLD) or stands_at(r, got) != {n})] for c, rs in sorted(rois.items())}
+    return ({c: said for c, said in calls.items() if said}, {c: xs for c, xs in drawn.items() if xs},
+            {r["label"] for rs in rois.values() for r in rs if r.get("label") not in (None, "background") and left_behind(r, got)})
+
+
+def on_page(project, cfg, then, only=None):
+    """The sentences for the home page. They come from log.md and what is saved, so none of it is a genotype. only: the images in the results,
+    once there are any; a hidden repeat is none."""
+    calls, drawn = ({c: xs for c, xs in got.items() if only is None or c in only} for got in noted(project, cfg)[:2])
+    return sentences(calls, drawn, lambda cs: plural(len(cs), "image"), lambda cs: ": " + codes_said(cs), then)
+
+
+def sentences(calls, drawn, images, codes=lambda cs: "", then=""):
+    """The same words in summary.txt, on the pages and in the Methods draft. images, codes: how many they are, and which, in words."""
+    out, alike = [], {}
+    for c, said in calls.items():
+        alike.setdefault(said, []).append(c)
+    if calls:
+        out.append(f"{images(calls)} {'were' if len(calls) != 1 else 'was'} scored when the neurons were listed differently"
+                   + (", or may have been. " if any(" or " in said for said in alike) else ". ")
+                   + " ".join(f"{said}{codes(cs)}." for said, cs in alike.items())
+                   + f" If you only put a name right, they are right. If not, score {'these images' if len(calls) != 1 else 'this image'} again{then}.")
+    if drawn:
+        out.append(f"{images(drawn)} may have been outlined when the neurons were listed differently{codes(drawn)}. If you only moved, added or took "
+                   f"out a neuron, the outlines of {', '.join(dict.fromkeys(n for ns in drawn.values() for n in ns))} are right. If you put names "
+                   f"right, outline the cells again{then}.")
+    return out

@@ -11,7 +11,6 @@ import pytest
 
 from wormscore import editconfig as E
 from wormscore import files, neurons as N
-from wormscore import older_neurons
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.scoreform import AFTER_LOG, FORM_LOG, OUTLINE_FILES
@@ -222,16 +221,10 @@ def test_an_image_scored_while_a_neuron_was_out_leaves_the_others_their_calls(fr
 
 
 @pytest.mark.parametrize("out, back", [(["A", "B"], ["A", "B", "C"]), (["A", "C"], ["A", "B", "C"]), (["C"], ["B", "C", "A"]), (["C", "A"], ["A", "B", "C"])])
-@pytest.mark.parametrize("by", ["this version", "1.30.1"])
-def test_a_call_saved_for_a_neuron_that_is_out_outlives_every_later_score(fresh_project, out, back, by):
+def test_a_call_saved_for_a_neuron_that_is_out_outlives_every_later_score(fresh_project, out, back):
     truth = three(fresh_project)
     code = next(c for c, _ in truth)
-    if by == "1.30.1":
-        for c in {c for c, _ in truth}:
-            saved_at(fresh_project, c, later(-10) + ":00")
-        older_change(fresh_project, out, later(-5))
-    else:
-        neurons(fresh_project, out)
+    neurons(fresh_project, out)
     new = {n: next(x for x in CALLS if x != truth[(code, n)][0]) for n in out}                  # looked at again: other calls for those that are in
     for _ in range(2):
         again(fresh_project, code, **{f"n{i}_call": new[n] for i, n in enumerate(out, 1)})
@@ -326,119 +319,16 @@ def summary(project):
     return text(project / "outputs" / "unblinded", "summary.txt")
 
 
-def test_what_an_earlier_version_moved_is_read_right_and_put_in_order_once(fresh_project):
-    """In 1.30.1 the calls stayed at their places and the outlines at their names: B's call stood beside A's brightness. Unblind reads each
-    with its neuron and writes nothing in scoring/. The first thing this version saves puts them there, and log.md says it."""
-    truth = three(fresh_project)
-    older_change(fresh_project, ["B", "A", "C"], later(5))
-    was, codes = in_scoring(fresh_project), sorted({c for c, _ in truth})
-    assert whose(fresh_project) == truth and in_scoring(fresh_project) == was
-    said = ('6 images were scored or outlined ("A" and "B" changed places): ' + ", ".join(codes) + ". log.md does not tell whether a new name is another "
-            "cell, or whether two names were only put right.")
-    assert f"WARNING: an earlier version changed the neurons after {said}" in summary(fresh_project)
-    assert project_status(fresh_project)["results"]["neurons_changed"] == [6, ['"A" and "B" changed places']]
-    log = text(fresh_project, "log.md")
-    p = Project(fresh_project)
-    assert p.load("scores.json", {})[codes[0]]["n2_call"] == truth[(codes[0], "A")][0]                 # the page shows them so too
-    assert in_scoring(fresh_project) == was and text(fresh_project, "log.md") == log
-    again(fresh_project, codes[0])
-    new = text(fresh_project, "log.md")[len(log):]
-    assert new.count(N.KEPT_LOG) == 1 and f'Not certain for 6 images ("A" and "B" changed places): {", ".join(codes)}.' in new
-    settled = in_scoring(fresh_project)
-    assert whose(fresh_project) == truth and {n for n, b in settled.items() if b != was[n]} == {"scores.json", "scores.csv", "score_history.csv", "rois.json"}
-    # from here on it is this version's own work: nothing is looked up in the log any more, and nothing is written again
-    again(fresh_project, codes[0])
-    assert text(fresh_project, "log.md").count(N.KEPT_LOG) == 1 and older_neurons.settled(fresh_project) == {}
-    # the list from before scoring began: the planned test runs
-    neurons(fresh_project, ["A", "B", "C"])
-    assert whose(fresh_project) == truth
-    assert "p_fisher_two_sided" in read_csv(fresh_project / "outputs" / "unblinded" / "fisher_tests.csv")[0]
-    # scored and outlined again, an image is not one of them any more
-    for c in codes[:3]:
-        again(fresh_project, c)
-        Project(fresh_project).save_rois(c, [circle(n, 100) for n in "ABC"])
-    unblind(fresh_project, finished=True, log=quiet)
-    assert f"3 images were scored or outlined (\"A\" and \"B\" changed places): {', '.join(codes[3:])}." in summary(fresh_project)
-
-
 def test_a_project_whose_list_never_changed_is_left_as_it_is(fresh_project):
-    """Nothing to put in order: no file but the ones a save always writes changes, and log.md gets no line."""
+    """No file but the ones a save always writes changes, and log.md gets no line."""
     three(fresh_project)
     log, was = text(fresh_project, "log.md"), in_scoring(fresh_project)
-    assert older_neurons.settled(fresh_project) == {}
     p = Project(fresh_project)
     code = sorted(p.load("scores.json", {}))[0]
     again(fresh_project, code)
     assert {n for n, b in in_scoring(fresh_project).items() if b != was[n]} <= {"scores.json", "scores.csv", "score_history.csv"}
     assert N.KEPT_LOG not in text(fresh_project, "log.md")[len(log):] and "neurons_changed_since" not in read_csv(
         unblind(fresh_project, finished=True, log=quiet) / "merged.csv")[0]
-
-
-def test_a_neuron_renamed_and_another_taken_out_by_an_earlier_version(fresh_project):
-    """One image saved again in this version, then a neuron added: the renamed one lost its calls and its brightness on every image that was
-    scored before its renaming, 4/5 became 0/0, and the old list was refused."""
-    truth = three(fresh_project)
-    older_change(fresh_project, ["A", "D", "C"], later(5))                    # B is called D
-    older_change(fresh_project, ["A", "D"], later(7))                         # and C is taken out
-    codes = sorted({c for c, _ in truth})
-    want = only(truth, "A", B="D")
-    assert whose(fresh_project) == want and '("B" became "D")' in summary(fresh_project)
-    again(fresh_project, codes[0])
-    neurons(fresh_project, ["A", "D", "C"], [0, 1, None])
-    assert whose(fresh_project) == {**want, **only(truth, "C")}
-    neurons(fresh_project, ["A", "B", "C"], [0, 1, 2])                         # and the first names
-    assert whose(fresh_project) == truth
-
-
-@pytest.mark.parametrize("back", [["A", "B"], ["A", "D"]])
-def test_the_last_neuron_replaced_by_an_earlier_version_is_named_to_score_again(fresh_project, back):
-    """B out and D added in one save, or B only called D: the log reads the same. D has B's calls, and the images are named until scored again."""
-    truth = three(fresh_project)
-    older_change(fresh_project, ["A", "B"], later(3))
-    older_change(fresh_project, ["A", "D"], later(5))
-    codes = sorted({c for c, _ in truth})
-    again(fresh_project, codes[-1], n2_call="dim")
-    saved_at(fresh_project, codes[-1], later(9) + ":10")
-    assert whose(fresh_project)[(codes[0], "D")] == truth[(codes[0], "B")]
-    assert f'("B" became "D"): {", ".join(codes)}. log.md does not tell' in summary(fresh_project)             # the last one for its outline
-    for c in codes:                                                                 # the plain way out: score and outline them again
-        again(fresh_project, c, n2_call="missing")
-        Project(fresh_project).save_rois(c, [circle("A", 185), circle("D", 100)])
-    if back == ["A", "D"]:
-        got = whose(fresh_project)
-        assert "neurons_changed_since" not in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv")[0]
-        assert {got[(c, "D")][0] for c in codes} == {"missing"} and len({got[(c, "D")][1] for c in codes}) > 1
-
-
-@pytest.mark.parametrize("names", [["A", "B", "C"], ["B", "A", "C", "D"], ["x", "y", "C"], ["C", "B"]])
-def test_images_scored_after_an_earlier_version_moved_a_neuron_are_put_right_too(fresh_project, names):
-    truth = three(fresh_project)
-    older_change(fresh_project, ["B", "A", "C"], later(5))
-    code = max(c for c, _ in truth)                                     # scored on the page that asked for B first
-    p = Project(fresh_project)
-    p.save_score(code, {**p.load("scores.json", {})[code], "n1_call": "dim", "n2_call": "missing", "n3_call": "normal"})
-    saved_at(fresh_project, code, later(9) + ":10")
-    truth = {**truth, **{(code, n): (call, truth[(code, n)][1]) for n, call in (("A", "missing"), ("B", "dim"), ("C", "normal"))}}
-    if names[0] != "A":
-        again(fresh_project, min(c for c, _ in truth))                   # saved here before the list is changed, or not
-    neurons(fresh_project, names)
-    want = {"x": "B", "y": "A"}
-    assert whose(fresh_project) == {(c, n): truth.get((c, want.get(n, n)), ("", "")) for c in {c for c, _ in truth} for n in names}
-
-
-def test_a_score_from_the_minute_of_an_earlier_versions_change_is_named(fresh_project):
-    """log.md gives the minute of a change: whether the image was scored before or after it cannot be told."""
-    truth = three(fresh_project)
-    code, minute = max(c for c, _ in truth), later(5)
-    older_change(fresh_project, ["B", "A", "C"], minute)
-    saved_at(fresh_project, code, minute + ":30")
-    whose(fresh_project)
-    said = f"scored in the minute in which the neurons changed ({minute})"
-    assert said in summary(fresh_project)
-    assert [r["code"] for r in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv") if said in r["neurons_changed_since"]] == [code]
-    for _ in range(2):                                                         # scored again: it is not in doubt any more
-        again(fresh_project, code, n1_call="dim", n2_call="missing")
-    assert whose(fresh_project)[(code, "B")][0] == "dim" and said not in summary(fresh_project)
 
 
 def test_unsaved_answers_go_with_their_neuron(fresh_project):
@@ -516,21 +406,6 @@ def test_a_neuron_added_or_taken_out_at_the_end(outlined):
     neurons(outlined, ["Neuron 1", "Neuron 2"])
     assert measured(outlined) == before
     assert project_status(outlined)["results"]["outlines_left"] == 0
-
-
-def test_outlines_an_earlier_version_left_behind_go_with_their_neuron(outlined):
-    before = measured(outlined)
-    f = outlined / "config.json"
-    c = json.loads(f.read_text(encoding="utf-8"))
-    c["scoring"]["neurons"] = ["AWA", "AWC"]                # as 1.30.1 saved it: the outlines keep the old names
-    f.write_text(json.dumps(c), encoding="utf-8")
-    assert measured(outlined) == before                     # they go with the new names, and what is not certain is said
-    out = outlined / "outputs" / "unblinded"
-    said = '"Neuron 1" became "AWA"; "Neuron 2" became "AWC"'
-    assert "outlines named" not in text(out, "summary.txt") and f"6 images were scored or outlined ({said}): W0001" in text(out, "summary.txt")
-    assert f"[6 images were scored or outlined before the neurons were changed ({said})." in text(out, "methods_text.md")
-    neurons(outlined, ["Neuron 1", "Neuron 2"])
-    assert measured(outlined) == before
 
 
 def test_nothing_is_changed_while_a_table_is_open_in_excel(outlined, monkeypatch):

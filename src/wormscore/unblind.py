@@ -311,8 +311,8 @@ def _unblind(project, out, finished, anyway, log):
     from . import older_neurons
     from .files import read_scores
     made = freshness.made_from(project, cfg)         # before the scores are read: one saved meanwhile is not in them
-    now, f = older_neurons.settled(project, cfg), project / "scoring" / "scores.csv"      # what an earlier version saved, as it is read
-    scores = {r["code"]: r for r in (read_scores(f, now.get(f)) if f.exists() else [])}
+    f = project / "scoring" / "scores.csv"
+    scores = {r["code"]: r for r in (read_scores(f) if f.exists() else [])}
     need = cfg["unblinding"]["min_scored_worms"]
     key = {r["code"]: r for r in read_csv(project / "key" / "key.csv")}
     # 1.26.4: with every coded image scored there is nothing left to score, so a project with fewer images
@@ -331,14 +331,17 @@ def _unblind(project, out, finished, anyway, log):
     # scores given, and outlines measured, on the reporter before the last rebuild
     scored_on, other_channel = ({c: v for c, v in on.items() if c in key} for on in made_on_another_reporter(project))
     rois = defaultdict(dict)
-    f = project / "scoring" / "roi_measurements.csv"
-    for r in read_csv(f, now.get(f)) if f.exists() else []:
+    for r in opt(project / "scoring" / "roi_measurements.csv"):
         rois[r["code"]][r["region"]] = r
-    not_told = {c: said for c, said in older_neurons.not_told(project, cfg).items() if c in key}
+    # calls and outlines from before an earlier version changed the neurons (older_neurons.py)
+    *noted, left = older_neurons.noted(project, cfg)
+    calls_then, drawn_then = ({c: got for c, got in xs.items() if c in key} for xs in noted)
+    images = lambda codes: images_said(codes, key)
     # outlines of a neuron the criteria do not have: taken out, or renamed by a version that left its outlines behind
     no_neuron = {c: sorted(x for x in got if x != "background" and x not in sc["neurons"]) for c, got in sorted(rois.items()) if c in key}
     no_neuron = {c: names for c, names in no_neuron.items() if names}
     no_names = " and ".join(sorted({f'"{n}"' for names in no_neuron.values() for n in names}))
+    renamed = " If it only got another name, outline the cell again under that name" if any(left & {*names} for names in no_neuron.values()) else ""
     auto = defaultdict(dict)
     for r in opt(project / "outputs" / "auto_measurements.csv"):
         auto[r["code"]][r.get("candidate", "")] = r
@@ -393,9 +396,10 @@ def _unblind(project, out, finished, anyway, log):
     if other_image:
         for r in rows:
             r["made_on_another_image"] = "; ".join(other_image.get(r["code"], ()))
-    if not_told:
+    if calls_then or drawn_then:
         for r in rows:
-            r["neurons_changed_since"] = "; ".join(not_told.get(r["code"], ()))
+            names = ", ".join(drawn_then.get(r["code"], ()))
+            r["neurons_changed_since"] = "; ".join(x for x in (calls_then.get(r["code"]), names and f"Outlines of {names} may be another neuron's") if x)
     if replaced:           # the column only when there are any
         moved = {r["code"] for r in replaced}
         for r in rows:
@@ -468,13 +472,9 @@ def _unblind(project, out, finished, anyway, log):
         n = len(no_neuron)
         lines.append(f"WARNING: {images_said(no_neuron, key)} {'have' if n != 1 else 'has'} outlines named {no_names}, and the scoring criteria "
                      f"have no such neuron: {', '.join(no_neuron)}. Their brightness is not in these results. That is as it should be "
-                     "for a neuron that was taken out, or a cell that was outlined again under its new name.")
-    changed = "; ".join(dict.fromkeys(x for said in not_told.values() for x in said))
-    if not_told:
-        lines.append(f"WARNING: an earlier version changed the neurons after {images_said(not_told, key)} {'were' if len(not_told) != 1 else 'was'} "
-                     f"scored or outlined ({changed}): {', '.join(not_told)}. log.md does not tell whether a new name is another cell, or "
-                     "whether two names were only put right. Here a new name is the same cell, and a neuron that changed places kept its "
-                     f"name. If that is not so, score and outline {'these images' if len(not_told) != 1 else 'this image'} again, then unblind again.")
+                     "for a neuron that was taken out, or a cell that was outlined again under its new name."
+                     + (f"{renamed}, then unblind again." if renamed else ""))
+    lines += ["WARNING: " + x for x in older_neurons.sentences(calls_then, drawn_then, images, lambda codes: ": " + ", ".join(codes), ", then unblind again")]
     if replaced:
         n = len(replaced)
         lines.append(f"WARNING: the file{'s' if n != 1 else ''} of {plural(n, 'coded image')} hold{'' if n != 1 else 's'} another "
@@ -980,7 +980,8 @@ def _unblind(project, out, finished, anyway, log):
         **{name: sorted((len(mine), images_said(mine, key), channel) for channel in set(on.values())
                         for mine in [[c for c, v in on.items() if v == channel]])
            for name, on in (("other_channel", other_channel), ("scored_on", scored_on))},
-        no_neuron=(len(no_neuron), images_said(no_neuron, key), no_names), not_told=(len(not_told), images_said(not_told, key), changed),
+        no_neuron=(len(no_neuron), images_said(no_neuron, key), no_names, renamed),
+        listed_otherwise=older_neurons.sentences(calls_then, drawn_then, images, then=", or say so (summary.txt names them)"),
         other_image=(len(other_image), images_said(other_image, key))),
         encoding="utf-8")
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -1008,8 +1009,8 @@ def _unblind(project, out, finished, anyway, log):
         *([f"{images_said(other_image, key)} scored or outlined while another image was shown (merged.csv, made_on_another_image)."] if other_image else []),
         *([f"{images_said(no_neuron, key)} with outlines named {no_names}, which the scoring criteria do not have: not in the "
            "results (merged.csv, outlines_of_no_neuron)."] if no_neuron else []),
-        *([f"{images_said(not_told, key)} scored or outlined before an earlier version changed the neurons ({changed}): not certain which "
-           "cell their calls and outlines are of (merged.csv, neurons_changed_since)."] if not_told else []),
+        *([f"{images_said({**calls_then, **drawn_then}, key)} scored or outlined when the neurons were, or may have been, listed differently "
+           "(merged.csv, neurons_changed_since)."] if calls_then or drawn_then else []),
         *([f"{images_said(outlined_late, key)} with cells outlined, or outlines changed, after the first unblinding "
            f"({earlier}): not blind."] if outlined_late else []),
         *([f"The gut autofluorescence check ({gut.get('checked') or 'no date'}) is older than these results."] if gut_old else []),

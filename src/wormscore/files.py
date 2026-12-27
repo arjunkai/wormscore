@@ -6,7 +6,6 @@ pipeline, unblind and the others import them from here.
 """
 import csv
 import datetime as dt
-import io
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -111,18 +110,17 @@ def write_texts(files):
         patiently(lambda: tmp.replace(path))
 
 
-def read_csv(path, text=None):
-    """The rows of a table; text: what is read in place of the file (older_neurons.settled)."""
-    with io.StringIO(text, newline=None) if text else patiently(lambda: open(path, encoding="utf-8")) as fh:
+def read_csv(path):
+    with patiently(lambda: open(path, encoding="utf-8")) as fh:
         return list(csv.DictReader(fh))
 
 
-def read_scores(path, text=None):
+def read_scores(path):
     """The rows of a scores.csv with every answer as it was chosen (1.26.4). The scoring page writes text
     that starts with = + - or @ with a leading ' so a spreadsheet does not run it as a formula. Read back
     with it, a call named "-" or "+" matched no call of the criteria, so it never counted as a defect.
     Notes are typed freely and keep the mark."""
-    rows = read_csv(path, text)
+    rows = read_csv(path)
     for r in rows:
         for k, v in r.items():
             if k != "notes" and isinstance(v, str) and v[:1] == "'" and v[1:2] in ("=", "+", "-", "@"):
@@ -146,6 +144,17 @@ def refuse_app_folder(project, destination, what):
 def plural(n, word, many=None):
     """'1 image', '3 images' (for messages people read; 1.23.1)."""
     return f"{n} {word if n == 1 else many or word + 's'}"
+
+
+def codes_said(codes):
+    """'W0001 to W0004, W0007': every code, in few words."""
+    number, runs = lambda c: int("".join(x for x in c if x.isdigit()) or 0), []
+    for c in sorted(codes):
+        if runs and number(c) == number(runs[-1][-1]) + 1:
+            runs[-1].append(c)
+        else:
+            runs.append([c])
+    return ", ".join(f"{run[0]} to {run[-1]}" if len(run) > 2 else ", ".join(run) for run in runs)
 
 
 def append_log(project, title, lines, cfg=None):
@@ -232,12 +241,10 @@ def history_for(project, fields):
 def unsaved_changes(project):
     """The codes of images whose saved score is not their last answers: changed afterwards, and never saved. Results
     use the saved score."""
-    from . import older_neurons
-
     def read(*name):
         try:
-            got = json.loads(older_neurons.read(project, *name) or "{}")
-        except (OSError, ValueError, SystemExit):
+            got = json.loads(text_of(Path(project).joinpath(*name)))
+        except (OSError, ValueError):
             return {}
         return got if isinstance(got, dict) else {}
     scores = read("scoring", "scores.json")

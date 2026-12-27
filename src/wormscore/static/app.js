@@ -352,7 +352,8 @@ function applyDraft(draft) {
   st.formDirty = true;
   syncUsable();
   fitNotes();
-  saveMessage(`Restored answers you had not saved (${draft.at}). Check them, then click Save.`, true);
+  // said: they were given when the neurons were listed differently, in an earlier version
+  saveMessage(`Restored answers you had not saved (${draft.at}). ${draft.said ? `${draft.said}. ` : ""}Check them, then click Save.`, true);
 }
 
 // Decode a PNG into its values. Image planes hold exact 16-bit values packed as

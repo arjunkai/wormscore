@@ -415,17 +415,9 @@ class Project:
     def load(self, name, default):
         with self.files:
             if name == "scores.json":
-                return older_neurons.scores(self.path, self.cfg)
-            text = older_neurons.read(self.path, "scoring", name, cfg=self.cfg)
-            return default if text is None else json.loads(text)
-
-    def settle(self):
-        """What an earlier version saved is put in order before anything is saved here (older_neurons.settle)."""
-        try:
-            with self.files:
-                older_neurons.settle(self.path, self.cfg)
-        except SystemExit as exc:
-            raise FileBusy(str(exc))
+                return scores_of(self.path)
+            f = self.scoring / name
+            return json.loads(text_of(f)) if f.is_file() else default
 
     def save(self, name, obj):
         self.scoring.mkdir(exist_ok=True)
@@ -439,7 +431,7 @@ class Project:
         after it would drop every other image's draft."""
         with self.files:
             try:
-                return json.loads(older_neurons.read(self.path, DRAFTS, "drafts.json", cfg=self.cfg) or "{}")
+                return json.loads(text_of(self.path / DRAFTS / "drafts.json"))
             except (FileNotFoundError, ValueError):
                 return {}
 
@@ -458,7 +450,6 @@ class Project:
         """Keep (values, and the range they were given on) or drop (None) the unsaved answers for one image. Answers that are the saved ones are not
         kept: the copy written while a slow first Save ran stayed behind, and the image said it was never saved.
         Returns whether a copy is kept."""
-        self.settle()
         with self.files:
             d = self.read_drafts()
             saved = self.load("scores.json", {}).get(code) if values is not None else None
@@ -489,7 +480,6 @@ class Project:
         body.clear()
         body.update(checked)
         check_writable(self.scoring / "scores.json", self.scoring / "scores.csv", *[*history_files(self.path).values()][-1:])
-        self.settle()
         hist, new, before = history_for(self.path, score_fields(self.cfg))
         scores = self.load("scores.json", {})
         if not scores and not self.cfg.get("scorer_package"):
@@ -501,7 +491,7 @@ class Project:
             except OSError:
                 pass
         if code in scores:
-            body.update(neurons.left_beside(scores[code], score_fields(self.cfg)))
+            body.update(neurons.left_beside(self.path, scores[code], self.cfg["scoring"]["neurons"], score_fields(self.cfg)))
         body["saved"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         scores[code] = body
         self.save("scores.json", scores)
@@ -562,7 +552,7 @@ class Project:
         other outlines since, the names differ. The same outlines always give the same name. Given the
         outlines just read, it names those, so a save landing between two reads cannot pair old outlines
         with the new name."""
-        rois = (self.load("rois.json", {}).get(code) if rois is None else rois) or []
+        rois = older_neurons.plain((self.load("rois.json", {}).get(code) if rois is None else rois) or [])
         return hashlib.sha256(json.dumps(rois, sort_keys=True).encode()).hexdigest()[:12]
 
     NOT_READ = object()
@@ -591,12 +581,11 @@ class Project:
         """rows: the regions' measurements if they were already made (the server measures before it
         takes the lock that saves share, so a score can be saved meanwhile); None measures here."""
         check_writable(*(self.scoring / n for n in self.ROI_FILES))
-        self.settle()
         if rows is None:
             rows = self.measure_rois(code, rois) if rois else []
-        all_rois = self.load("rois.json", {})
-        self.note_outlined_late(code, all_rois.get(code) or [], rois)     # first: a save cut off here must not hide it
-        all_rois[code] = rois
+        all_rois, rois = self.load("rois.json", {}), older_neurons.plain(rois)
+        self.note_outlined_late(code, older_neurons.plain(all_rois.get(code) or []), rois)     # first: a save cut off here must not hide it
+        all_rois[code] = older_neurons.outlined(self.path, self.cfg["scoring"]["neurons"], all_rois.get(code) or [], rois)
         self.save("rois.json", all_rois)
         meas = self.load("roi_measurements.json", {})
         meas[code] = rows
@@ -726,12 +715,14 @@ def make_handler(project):
             if parts[:2] == ["api", "worm"] and len(parts) == 3 and CODE.match(parts[2]) \
                     and (project.blind / parts[2]).is_dir():
                 code = parts[2]
-                rois = project.load("rois.json", {}).get(code, [])
+                rois = older_neurons.plain(project.load("rois.json", {}).get(code, []))
                 score = project.load("scores.json", {}).get(code)
+                draft = project.draft_of(code, project.drafts(), {code: score} if score else {})
+                if draft and (said := older_neurons.draft_said(project.path, project.cfg["scoring"]["neurons"], draft)):
+                    draft = {**draft, "said": said}
                 return self.send_json({"meta": project.meta(code), "img_v": project.image_version(code), "score": score,
                                        "rois": rois, "rois_v": project.rois_version(code, rois),
-                                       "score_v": project.score_version(code, score),
-                                       "draft": project.draft_of(code, project.drafts(), {code: score} if score else {})})
+                                       "score_v": project.score_version(code, score), "draft": draft})
             if parts[:2] == ["api", "worm"] and len(parts) == 4 and parts[3] == "rois-version" and CODE.match(parts[2])                     and (project.blind / parts[2]).is_dir():
                 # which outlines are saved now: a window asks when it is looked at again
                 return self.send_json({"version": project.rois_version(parts[2])})

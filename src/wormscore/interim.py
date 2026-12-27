@@ -27,8 +27,8 @@ DRIFT_POINTS = 20       # a difference of at least this many percentage points i
 
 
 def _scores(project):
-    from . import older_neurons
-    return json.loads(older_neurons.read(project, "scoring", "scores.json") or "{}")
+    f = Path(project) / "scoring" / "scores.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
 
 
 def _coded(project):

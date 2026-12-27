@@ -402,17 +402,13 @@ def markers_said(markers, others):
     return f"reporter {markers[0]}, " + (f"identity channel {markers[1]}" if markers[1] else "no identity channel") + spots
 
 
-def built_markers(project, cfg):
-    """(cfg with the reporter and identity channel the blind set was built with, those markers if they are not the ones
-    in config.json now, those of images added later with other ones), from the parameters Build and Add new images write
-    to log.md. The draft described the markers of config.json at Unblind: a marker chosen in Project settings and never
-    built with was reported as shown during scoring, and images without it as left out."""
+def builds(project):
+    """[(minute, title, the settings it was made with, its lines)] of each Build and Add new images in log.md whose settings can be read."""
     import json
-    log_path = Path(project) / "log.md" if project else None
-    built, later = None, []
+    log_path, out = Path(project) / "log.md" if project else None, []
     for section in (log_path.read_text(encoding="utf-8") if log_path and log_path.is_file() else "").split("\n## "):
-        title, _, body = section.partition("\n")
-        title = title[17:].strip()
+        head, _, body = section.partition("\n")
+        title = head[17:].strip()
         if title not in ("prepare", "prepare: images added") or "```json\n" not in body:
             continue
         try:
@@ -420,6 +416,17 @@ def built_markers(project, cfg):
             _markers_of(got)[0] or got["marker"]["label"]
         except (ValueError, KeyError, AttributeError, TypeError):
             continue
+        out.append((head[:16], title, got, body))
+    return out
+
+
+def built_markers(project, cfg):
+    """(cfg with the reporter and identity channel the blind set was built with, those markers if they are not the ones
+    in config.json now, those of images added later with other ones), from the parameters Build and Add new images write
+    to log.md. The draft described the markers of config.json at Unblind: a marker chosen in Project settings and never
+    built with was reported as shown during scoring, and images without it as left out."""
+    built, later = None, []
+    for _, title, got, _ in builds(project):
         if title == "prepare":
             built, later = got, []
         else:
@@ -872,8 +879,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               form_changes=(), late_excluded=None, after_unblinding=(0, "", ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
-              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", ""), repeats_shown=0, new_names=None, scored_on=(),
-              same_plan=True, not_told=(0, "", ""), other_image=(0, "")):
+              replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", "", ""), repeats_shown=0, new_names=None, scored_on=(),
+              same_plan=True, listed_otherwise=(), other_image=(0, "")):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later. rel_left:
@@ -884,8 +891,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
     another image now than when they were coded. outlined_late: (codes, in words) outlined, or whose outlines were changed,
     after the genotypes were first revealed. other_channel: (codes, in words, channel) whose outlines were measured on another
     channel than the reporter the blind set was last built with; scored_on: the same for scores. no_neuron: (codes, in words,
-    names) with outlines of a neuron the criteria do not have. not_told: (codes, in words, what changed) scored or outlined before an
-    earlier version changed the neurons (older_neurons.not_told). other_image: (codes, in words) scored or outlined while another image was shown."""
+    names, what to do) with outlines of a neuron the criteria do not have. listed_otherwise: what is said of the images scored or outlined
+    before an earlier version changed the neurons (older_neurons.sentences). other_image: (codes, in words) scored or outlined while another image was shown."""
     b = cfg["blinding"]
     who = lambda k, default: b.get(k) or default
     mc, sc = cfg["measurement"], cfg["scoring"]
@@ -965,11 +972,10 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                   "and the blind set was built again (merged.csv, column outlines_measured_on). Save their outlines again to "
                   "measure them on the reporter, or say so.]" for _, said, channel in other_channel)
         + (f" [{no_neuron[1]} {'have' if no_neuron[0] != 1 else 'has'} outlines named {no_neuron[2]}, which the scoring criteria do "
-           "not have, so their brightness is not in these results.]" if no_neuron[0] else "")
+           f"not have, so their brightness is not in these results.{no_neuron[3] and no_neuron[3] + '.'}]" if no_neuron[0] else "")
         + (f" [{other_image[1]} {'were' if other_image[0] != 1 else 'was'} scored or outlined while another image was shown. Score and outline "
            f"{'them' if other_image[0] != 1 else 'it'} again (summary.txt).]" if other_image[0] else "")
-        + (f" [{not_told[1]} {'were' if not_told[0] != 1 else 'was'} scored or outlined before the neurons were changed ({not_told[2]}). If that was "
-           "not only a new name or a new place, score and outline them again, or say so (summary.txt).]" if not_told[0] else "")
+        + "".join(f" [{said}]" for said in listed_otherwise)
         + (f" [Cells of {outlined_late[1]} were outlined, or their outlines changed or removed, after the "
            f"genotypes were first revealed on {first_unblinding}; those regions were not blind (merged.csv, column "
            "outlined_after_unblinding). Say so, and report their brightness separately.]" if outlined_late[0] else "")

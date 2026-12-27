@@ -1260,13 +1260,17 @@ meanwhile. So do the answers to a question that was taken out, when it is added 
 added neuron has no calls, so an animal is in no share until its image is scored again. `log.md` says each of these. Outlines whose name
 is no neuron of the criteria are not in the results; the summary, merged.csv (`outlines_of_no_neuron`) and the Methods draft name them.
 
-Up to 1.30.1 calls stayed at their places and outlines at their names when the list changed. What such a version saved is read by the
-list `log.md` gives for the time each image was scored, and for an outline by the last list that had its name. The same name is the same neuron; a new name in the place of one that is gone is that one with another name.
-Unblinding reads the scores so and leaves the files as they are; before a later version saves the first score, draft or outline, or changes
-the list, the files are put in that order once, and `log.md` says it. `log.md` does not tell whether a new name was another cell, nor
-whether neurons in another order were moved or only had their names put right. The images scored or outlined before such a change, and
-one scored in the very minute of a change, are
-named in the summary and marked in merged.csv (`neurons_changed_since`) until they are scored, and their cells outlined, again.
+Up to 1.30.1 calls stayed at their places and outlines under their names when the list changed. What such a version saved is read as it
+stands, so a project gives the numbers it gave there. `log.md` has the list for the time each image was scored. Where the call at a place was
+given for another name than the one that stands there now, the summary, the Results card and the Methods draft name the image, with both
+names, and so does the question before Unblind. `log.md` cannot tell a name that was put right (the call is right) from a neuron that was
+moved, taken out or replaced (it is another one's), so that is left to the reader. For an image scored in the very minute of a change, or
+after a change by hand in config.json, both names it can have been given for are named. An outline has no time: it is named when its name
+stood at another place in any list since scoring began. merged.csv marks these images (`neurons_changed_since`) until they are scored,
+or their outlines saved, again. When a later version changes the list, a call goes with the neuron it stands at and an outline with the one
+whose name it has; `scores.json` then keeps the name the call was given for (`called_for`), and `rois.json` marks the outline
+(`neurons_changed`). The name a call was given for, typed back, ends it. Answers that were not saved stand at their places too, and the scoring
+page says so when it brings them back.
 
 ### merged.csv and the summary
 

@@ -20,15 +20,15 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _file(path, text=None):
-    return _sha(text.encode() if text else path.read_bytes()) if path.is_file() else ""
+def _file(path):
+    return _sha(path.read_bytes()) if path.is_file() else ""
 
 
-def _scores(path, text=None):
+def _scores(path):
     """The answers without the time each was saved: the same answers saved again change no result."""
     if not path.is_file():
         return ""
-    rows = [{k: v for k, v in r.items() if k != "saved"} for r in read_csv(path, text)]
+    rows = [{k: v for k, v in r.items() if k != "saved"} for r in read_csv(path)]
     return _sha(json.dumps(sorted(rows, key=lambda r: r.get("code") or ""), sort_keys=True).encode())
 
 
@@ -81,10 +81,8 @@ def made_from(project, cfg):
     bleed = _bleed(p)
     from .rescan import made_on_another_reporter         # until these are scored again on the reporter there is now
     on = json.dumps(made_on_another_reporter(p)[0], sort_keys=True)
-    from .older_neurons import settled                         # what an earlier version saved is compared as it is read
-    now, table, outlines = settled(p, cfg), p / "scoring" / "scores.csv", p / "scoring" / "roi_measurements.csv"
-    return {"scores": _scores(table, now.get(table)) + (_sha(on.encode()) if on != "{}" else ""),
-            "outlines": _file(outlines, now.get(outlines)),
+    return {"scores": _scores(p / "scoring" / "scores.csv") + (_sha(on.encode()) if on != "{}" else ""),
+            "outlines": _file(p / "scoring" / "roi_measurements.csv"),
             "genotypes": _genotypes(read_csv(key) if key.is_file() else []),
             "criteria or analysis settings": _sha(json.dumps(settings, sort_keys=True).encode()),
             "second scorer's scores": _sha("".join(f.parent.parent.name + _scores(f) for f in others).encode()),

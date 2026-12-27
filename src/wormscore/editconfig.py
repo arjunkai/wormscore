@@ -420,9 +420,8 @@ def _save(project, body):
     work, files = {}, {}
     try:
         if form_changed:                 # also before the first score: an image can have answers that are not saved yet
-            from . import neurons, older_neurons
-            older_neurons.settle(project, before := S._cfg_from_raw(old_raw))
-            was = before["scoring"]["neurons"]
+            from . import neurons
+            was = S._cfg_from_raw(old_raw)["scoring"]["neurons"]
             if was != cfg["scoring"]["neurons"] or swapped(body["form"]):
                 work = neurons.follow(project, cfg, was, neurons_from(body, len(was), len(cfg["scoring"]["neurons"])))
             files = work["files"] if work else neurons.texts(project, cfg)

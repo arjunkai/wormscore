@@ -136,10 +136,10 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
            "the results." in shown_with(page, outlines_left=6, outlines_named=["Neuron 1", "Neuron 2"])
     assert "1 image has outlines named Neuron 2, and the" in shown_with(page, outlines_left=1, outlines_named=["Neuron 2"])
     # scored or outlined before an earlier version changed the neurons
-    assert '5 images were scored or outlined ("AWA" became "ASEL"; "AWC" and "AWB" changed places). If that was not only a new name or a new ' \
-           "place, score them again. summary.txt names them." in shown_with(page, neurons_changed=[5, ['"AWA" became "ASEL"', '"AWC" and "AWB" changed places']])
-    assert 'An earlier version changed the neurons after 1 image was scored or outlined ("AWA" became "ASEL"). If that was not only a new name or a new ' \
-           "place, score it again. summary.txt names it." in shown_with(page, neurons_changed=[1, ['"AWA" became "ASEL"']])
+    said = shown_with(page, listed_otherwise=["1 image was scored when the neurons were listed differently.", "Another sentence."])
+    assert "1 image was scored when the neurons were listed differently." in said and "Another sentence." in said
+    assert "so their brightness is not in the results. If it only got another name, outline the cell again under that name, then Unblind again." \
+        in shown_with(page, outlines_left=6, outlines_named=["Neuron 1"], outlines_renamed=True)
     # while its code showed another image
     assert "2 images were scored or outlined while another image was shown. Score and outline them again, then Unblind again. summary.txt names them." \
         in shown_with(page, other_image=2)

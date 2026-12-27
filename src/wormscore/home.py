@@ -227,6 +227,14 @@ def project_status(path):
     st["unsaved"] = unsaved_changes(p)
     st["scoring_started"] = (p / "scoring").is_dir() and any((p / "scoring").iterdir())
     st["unblinded"] = (p / "outputs" / "unblinded" / "summary.txt").is_file()
+    # asked about before Unblind: an image scored again after it is not blind any more
+    st["listed_otherwise"] = []
+    if not info and not st["unblinded"] and not st["config_error"]:
+        from .older_neurons import on_page
+        try:
+            st["listed_otherwise"] = on_page(p, C.load(p), " before you unblind")
+        except (Exception, SystemExit):
+            pass
     from .browse import browse_state
     st["browse"] = browse_state(p)[0]       # the wording is in home.js, so this state never names genotypes
     st["results"] = results_summary(p, st["scored"], st["coded"]) if st["unblinded"] else None
@@ -312,13 +320,19 @@ def results_summary(p, scored, coded):
     moved = sum(r.get("file_holds_another_image_now") == "yes" for r in merged)
     outlined = sum(r.get("outlined_after_unblinding") == "yes" for r in merged)
     named = [r["outlines_of_no_neuron"].split("; ") for r in merged if r.get("outlines_of_no_neuron")]
-    changed = [r["neurons_changed_since"].split("; ") for r in merged if r.get("neurons_changed_since")]
+    # said of the project as it is, so also with results that an earlier version made
+    from . import config as C, older_neurons
+    try:
+        cfg = C.load(p)
+        otherwise, left = older_neurons.on_page(p, cfg, ", then Unblind again", {r["code"] for r in merged}), older_neurons.noted(p, cfg)[2]
+    except (Exception, SystemExit):
+        otherwise, left = [], set()
     on = [r["calls_given_on"] for r in merged if r.get("calls_given_on")]        # the reporter before the last rebuild
     return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
-            "outlines_named": sorted({x for names in named for x in names}),
+            "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),
             "other_image": sum(bool(r.get("made_on_another_image")) for r in merged),
-            "neurons_changed": [len(changed), list(dict.fromkeys(x for said in changed for x in said))]} if pen else None
+            "listed_otherwise": otherwise} if pen else None
 
 
 # ------------------------------------------------------------------ background steps

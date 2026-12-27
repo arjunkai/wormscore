@@ -1,0 +1,244 @@
+"""A project whose neurons an earlier version changed after scoring began gives the numbers that version gave, and says which images it concerns.
+
+Up to 1.30.1 a call stayed at its place in the list and an outline under its name. Working out from log.md whose a call was gave another wrong
+number each time, because the log cannot tell a name that was put right from a neuron that was moved."""
+import json
+
+import pytest
+
+from wormscore import neurons as N
+from wormscore import older_neurons
+from wormscore.files import read_csv
+from wormscore.home import project_status
+from wormscore.server import Project
+from wormscore.unblind import unblind
+from test_neurons_renamed import again, in_scoring, later, neurons, older_change, only, saved_at, summary, three, whose
+from test_not_blind_after_unblind import circle, text
+
+quiet = lambda *a, **k: None
+
+
+def stands(project):
+    """{(code, neuron): (its call, its brightness)} as 1.30.1 reads the files: the call at the neuron's place, the outline of its name."""
+    names = json.loads(text(project, "config.json"))["scoring"]["neurons"]
+    scores = json.loads(text(project / "scoring", "scores.json"))
+    at = {(r["code"], r["region"]): r["mean_best_minus_bg"] for r in read_csv(project / "scoring" / "roi_measurements.csv")}
+    return {(c, n): (s.get(f"n{i}_call", ""), at.get((c, n), "")) for c, s in scores.items() for i, n in enumerate(names, 1)}
+
+
+def said(project, about="scored when"):
+    """The sentence of summary.txt, "" when there is none."""
+    return next((x for x in summary(project).splitlines() if about in x and "listed differently" in x), "")
+
+
+def draft(project):
+    return text(project / "outputs" / "unblinded", "methods_text.md")
+
+
+def outline_again(project, code, names):
+    Project(project).save_rois(code, [circle(n, 100) for n in names])
+
+
+@pytest.mark.parametrize("names, given, count", [
+    (["A", "N", "B"], "A, B, C", "A, N, B"),                                # C called N and moved up, in one save
+    (["B", "A", "C"], "A, B, C", "B, A, C"),                                # two names typed over each other, or a neuron moved
+    (["A", "B", "N"], "A, B, C", "A, B, N"),                                # another cell, or another name
+    (["A", "C"], "A, B", "A, C"),                                           # one from between taken out
+    (["N", "A", "B", "C"], "A, B, C", "N, A, B")])                          # one put in front
+def test_it_keeps_the_numbers_it_had_and_names_the_images(fresh_project, names, given, count):
+    codes = sorted({c for c, _ in three(fresh_project)})
+    older_change(fresh_project, names, later(5))
+    was, log = in_scoring(fresh_project), text(fresh_project, "log.md")
+    (fresh_project / "outputs" / "unblinded" / "summary.txt").unlink()                    # as before the first Unblind
+    core = f"6 images were scored when the neurons were listed differently. Calls given for {given} now count for {count}"
+    end = "If you only put a name right, they are right. If not, score these images again"
+    assert project_status(fresh_project)["listed_otherwise"][0] == f"{core}: W0001 to W0006. {end} before you unblind."
+    assert text(fresh_project, "log.md") == log
+    assert whose(fresh_project) == stands(fresh_project) and in_scoring(fresh_project) == was
+    assert said(fresh_project) == f"WARNING: {core}: {', '.join(codes)}. {end}, then unblind again."
+    assert f"[{core}. {end}, or say so (summary.txt names them).]" in draft(fresh_project)
+    status = project_status(fresh_project)
+    assert status["results"]["listed_otherwise"][0] == f"{core}: W0001 to W0006. {end}, then Unblind again." and status["listed_otherwise"] == []
+    assert {r["neurons_changed_since"].split("; ")[0] for r in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv")} \
+        == {f"Calls given for {given} now count for {count}"}
+    assert "6 images scored or outlined when the neurons were, or may have been, listed differently" in text(fresh_project, "log.md")
+
+
+@pytest.mark.parametrize("lists", [[["A", "B", "C", "D"]], [["A", "B"]], [["A", "N", "C"], ["A", "B", "C"]]])
+def test_nothing_is_said_where_every_call_and_outline_stands_under_the_name_it_was_given(fresh_project, lists):
+    """One added or taken out at the end, or a name that was changed and changed back."""
+    three(fresh_project)
+    for k, names in enumerate(lists, 1):
+        older_change(fresh_project, names, later(5 * k))
+    assert whose(fresh_project) == stands(fresh_project)
+    assert not said(fresh_project) and not said(fresh_project, "outlined when") and "listed differently" not in draft(fresh_project)
+    assert "neurons_changed_since" not in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv")[0]
+    assert project_status(fresh_project)["results"]["listed_otherwise"] == []
+
+
+def test_the_outlines_are_named_too_and_what_makes_them_right(fresh_project):
+    """A name put right leaves the calls right and the outlines wrong; a neuron that moved the other way round. So each has its own sentence."""
+    codes = sorted({c for c, _ in three(fresh_project)})
+    older_change(fresh_project, ["B", "A", "N"], later(5))
+    whose(fresh_project)
+    assert said(fresh_project, "outlined when") == f"WARNING: 6 images may have been outlined when the neurons were listed differently: {', '.join(codes)}. If you " \
+        "only moved, added or took out a neuron, the outlines of B, A are right. If you put names right, outline the cells again, then unblind again."
+    assert "[6 images may have been outlined when the neurons were listed differently. If you only moved" in draft(fresh_project)
+    results = project_status(fresh_project)["results"]
+    assert len(results["listed_otherwise"]) == 2 and results["outlines_renamed"] is True
+    # C is called N now, or is another cell: its outlines have no neuron, and what helps is said
+    tail = "outlined again under its new name. If it only got another name, outline the cell again under that name, then unblind again."
+    assert '6 images have outlines named "C", and the scoring criteria have no such neuron' in summary(fresh_project) and tail in summary(fresh_project)
+    assert 'their brightness is not in these results. If it only got another name, outline the cell again under that name.]' in draft(fresh_project)
+
+
+def test_an_image_scored_or_outlined_again_is_not_one_of_them_any_more(fresh_project):
+    codes = sorted({c for c, _ in three(fresh_project)})
+    older_change(fresh_project, ["B", "A", "C"], later(-3))
+    for c in codes:
+        saved_at(fresh_project, c, later(-9) + ":10")
+    before = stands(fresh_project)
+    for c in codes[:2]:                                                       # looked at again, and the same calls saved
+        again(fresh_project, c)
+    outline_again(fresh_project, codes[1], "BAC")
+    assert whose(fresh_project) == {**before, **{k: v for k, v in stands(fresh_project).items() if k[0] == codes[1]}}
+    assert f": {', '.join(codes[2:])}." in said(fresh_project) and f": {codes[0]}, {', '.join(codes[2:])}." in said(fresh_project, "outlined when")
+    assert set(json.loads(text(fresh_project / "scoring", "rois.json"))[codes[1]][0]) == {"type", "label", "cx", "cy", "rx", "ry", "source", "saved"}
+    page = Project(fresh_project)
+    assert page.rois_version(codes[1]) == page.rois_version(codes[1], [circle(n, 100) for n in "BAC"])     # a page never hears of that time
+    # one cell drawn again: the other one is still from before; saved once more as they are, all of them were looked at
+    rois = [r for r in older_neurons.plain(page.load("rois.json", {})[codes[2]]) if r["label"] != "B"] + [circle("B", 100)]
+    named = lambda: older_neurons.noted(fresh_project, page.cfg)[1].get(codes[2])
+    assert named() == ["B", "A"]
+    page.save_rois(codes[2], rois)
+    assert named() == ["A"]
+    page.save_rois(codes[2], rois)
+    assert named() is None
+    for c in codes:
+        again(fresh_project, c)
+        outline_again(fresh_project, c, "BAC")
+    assert whose(fresh_project) == stands(fresh_project) and "listed differently" not in summary(fresh_project) + draft(fresh_project)
+
+
+def test_this_version_moves_what_it_found_with_its_neuron_and_goes_on_saying_it(fresh_project):
+    codes = sorted({c for c, _ in three(fresh_project)})
+    older_change(fresh_project, ["B", "A", "C"], later(5))
+    there = whose(fresh_project)
+    neurons(fresh_project, ["C", "B", "D"], [2, 0, None])                    # A is taken out, D added, B and C moved
+    assert whose(fresh_project) == {**only(there, "B", "C"), **{(c, "D"): ("", "") for c in codes}}
+    assert "Calls given for C, A now count for C, B: W0001" in said(fresh_project) and "the outlines of B are right" in said(fresh_project, "outlined when")
+    neurons(fresh_project, ["X", "C", "A"], [1, 0, None])                    # B gets another name, A comes back
+    assert whose(fresh_project) == only(there, "C", "A", B="X")
+    assert "Calls given for A, C, B now count for X, C, A: W0001" in said(fresh_project) and "the outlines of X, A are right" in said(fresh_project, "outlined when")
+    again(fresh_project, codes[0])
+    outline_again(fresh_project, codes[0], "XCA")
+    whose(fresh_project)
+    assert codes[0] not in said(fresh_project) + said(fresh_project, "outlined when") and codes[1] in said(fresh_project)
+
+
+def test_the_name_the_calls_were_given_for_typed_back_ends_it(fresh_project):
+    """B was called N there: the outlines named B stayed behind. Its first name again, and everything is as it was."""
+    truth = three(fresh_project)
+    older_change(fresh_project, ["A", "N", "C"], later(5))
+    assert whose(fresh_project) == {**only(truth, "A", "C"), **{(c, "N"): (truth[(c, "B")][0], "") for c, _ in truth}}
+    assert neurons(fresh_project, ["A", "B", "C"], [0, 1, 2])["ok"]
+    assert whose(fresh_project) == truth and "listed differently" not in summary(fresh_project)
+
+
+def test_two_outlines_of_one_image_never_get_one_name(fresh_project):
+    codes = sorted({c for c, _ in three(fresh_project)})
+    older_change(fresh_project, ["A", "N", "C"], later(-3))
+    Project(fresh_project).save_rois(codes[0], [circle("N", 100), circle("B", 60)])
+    with pytest.raises(ValueError, match='"B" is the name of a neuron that was taken out'):
+        neurons(fresh_project, ["A", "B", "C"], [0, 1, 2])
+
+
+def test_a_neuron_replaced_there_and_taken_out_here_is_named_again_when_it_comes_back(fresh_project):
+    """While it was out the images were scored again. Its old calls came back with it, given for the cell before it, and no image was named."""
+    codes = sorted({c for c, _ in three(fresh_project)})
+    older_change(fresh_project, ["A", "B", "D"], later(-3))                    # C is replaced by D
+    for c in codes:
+        saved_at(fresh_project, c, later(-9) + ":10")
+    before = whose(fresh_project)
+    neurons(fresh_project, ["A", "B"], [0, 1])
+    whose(fresh_project)
+    assert not said(fresh_project)
+    for c in codes[:4]:
+        again(fresh_project, c, n1_call="dim")
+    neurons(fresh_project, ["A", "B", "D"], [0, 1, None])
+    now = whose(fresh_project)
+    assert {k: v for k, v in now.items() if k[1] == "D"} == {k: v for k, v in before.items() if k[1] == "D"}
+    assert f"Calls given for A, B, C now count for A, B, D: {', '.join(codes)}." in said(fresh_project)
+    for c in codes:
+        again(fresh_project, c, n3_call="normal")
+    assert whose(fresh_project)[(codes[0], "D")][0] == "normal" and not said(fresh_project)
+
+
+def test_a_call_of_a_neuron_that_is_out_comes_back_with_it_from_an_earlier_version_too(fresh_project):
+    truth = three(fresh_project)
+    older_change(fresh_project, ["A", "B"], later(-3))
+    codes = sorted({c for c, _ in truth})
+    for c in codes:
+        saved_at(fresh_project, c, later(-9) + ":10")
+    again(fresh_project, codes[0])
+    assert json.loads(text(fresh_project / "scoring", "scores.json"))[codes[0]][N.WHOSE] == ["A", "B", "C"]
+    neurons(fresh_project, ["A", "B", "D"], [0, 1, None])                      # it was D's in 1.30.1, only for its place
+    assert whose(fresh_project) == {**only(truth, "A", "B"), **{(c, "D"): ("", "") for c in codes}}
+    neurons(fresh_project, ["C", "A", "B"], [None, 0, 1])
+    assert whose(fresh_project) == truth and not said(fresh_project)
+
+
+def test_where_log_md_does_not_tell_the_time_that_is_said(fresh_project):
+    """It gives the minute of a change: whether an image saved in it was scored before or after cannot be told. The same for a list changed by hand."""
+    codes, minute = sorted({c for c, _ in three(fresh_project)}), later(5)
+    older_change(fresh_project, ["B", "A", "C"], minute)
+    for c in codes[1:]:
+        saved_at(fresh_project, c, later(9) + ":10")
+    saved_at(fresh_project, codes[0], minute + ":30")
+    whose(fresh_project)
+    assert said(fresh_project).startswith("WARNING: 1 image was scored when the neurons were listed differently, or may have been. Calls given for A or B, B or A, C "
+                                          f"now count for B, A, C: {codes[0]}. If you only put a name right, they are right. If not, score this image again")
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["scoring"]["neurons"] = ["B", "A", "X"]
+    f.write_text(json.dumps(c), encoding="utf-8")
+    whose(fresh_project)
+    assert "6 images were scored when the neurons were listed differently, or may have been." in said(fresh_project)
+    assert f"Calls given for B, A, C or X now count for B, A, X: {', '.join(codes[1:])}." in said(fresh_project)
+
+
+def test_answers_that_were_not_saved_say_it_when_they_come_back(fresh_project):
+    """They stand at their places as well. Saved from there, they are this version's own calls, so it is said before."""
+    codes = sorted({c for c, _ in three(fresh_project)})
+    p = Project(fresh_project)
+    mine = {k: v for k, v in p.load("scores.json", {})[codes[0]].items() if isinstance(v, str) and k != "saved"}
+    assert p.set_draft(codes[0], {**mine, "n1_call": "dim", "n2_call": "missing", "n3_call": "normal", "notes": "look again"})
+    names = lambda: Project(fresh_project).cfg["scoring"]["neurons"]
+    said = lambda: older_neurons.draft_said(fresh_project, names(), Project(fresh_project).drafts()[codes[0]])
+    assert said() == ""
+    older_change(fresh_project, ["B", "A", "C"], later(5))
+    assert said() == "Calls given for A, B, C now count for B, A, C"
+    neurons(fresh_project, ["C", "B"], [2, 0])
+    kept = Project(fresh_project).drafts()[codes[0]]["values"]
+    assert said() == "Calls given for C, A now count for C, B" and (kept["n1_call"], kept["n2_call"]) == ("normal", "dim")
+
+
+def test_results_an_earlier_version_made_are_not_old_and_the_card_says_it_at_once(fresh_project):
+    three(fresh_project)                                                      # unblinded
+    older_change(fresh_project, ["B", "A", "C"], later(5))
+    unblind(fresh_project, finished=True, log=quiet)
+    f = fresh_project / "outputs" / "unblinded" / "summary.txt"
+    f.write_text("\n".join(x for x in text(f.parent, f.name).splitlines() if "listed differently" not in x), encoding="utf-8")
+    status = project_status(fresh_project)
+    assert status["results_changed"] == [] and "6 images were scored when the neurons were listed differently." in status["results"]["listed_otherwise"][0]
+
+
+def test_codes_are_said_in_few_words():
+    from wormscore.files import codes_said
+    assert codes_said(["W0007", "W0001", "W0003", "W0002", "W0010", "W0009"]) == "W0001 to W0003, W0007, W0009, W0010" and codes_said([]) == ""
+
+
+def test_a_project_whose_list_never_changed_keeps_no_time_of_an_outline(fresh_project):
+    three(fresh_project)
+    assert all(set(r) == {"type", "label", "cx", "cy", "rx", "ry", "source"} for got in json.loads(text(fresh_project / "scoring", "rois.json")).values() for r in got)
+    assert older_neurons.noted(fresh_project, Project(fresh_project).cfg) == ({}, {}, set())

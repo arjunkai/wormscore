@@ -27,7 +27,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import config as C
-from .files import append_log, plural, read_csv, write_csv
+from .files import append_log, plural, read_csv, text_of, write_csv
 from .nomenclature import as_markdown as gmd
 
 CUTOFF_SD = 3.0
@@ -62,8 +62,9 @@ def in_results(project):
 
 
 def _outlines(project):
-    from . import older_neurons
-    return json.loads(older_neurons.read(project, "scoring", "rois.json") or "{}")
+    from .older_neurons import plain
+    f = Path(project) / "scoring" / "rois.json"
+    return {c: plain(got) for c, got in json.loads(text_of(f)).items()} if f.is_file() else {}
 
 
 def made_from(project, counted=None):

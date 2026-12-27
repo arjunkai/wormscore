@@ -53,9 +53,12 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   What was saved for a neuron you take out is kept, and comes back when you add one with its name. A neuron you add has no calls until
   you score the images again; it got those of the one that was at its place before. Outlines named after no neuron of the criteria are
   counted in `summary.txt`, on the Results card, in `merged.csv` (`outlines_of_no_neuron`) and in the draft.
-- **What an earlier version saved goes with its neurons too.** Unblind reads it so, and before anything new is saved it is put in order
-  once, which `log.md` says. A project whose list never changed stays as it is. `log.md` does not tell whether a new name was another cell,
-  or whether two names were only put right: then the results name the images to score again (`neurons_changed_since` in `merged.csv`).
+- **Images scored before an earlier version changed the neurons are named.** Up to 1.30.1 a call stayed at its place in the list, and an
+  outline under its name. They stay there, so the numbers are the ones you had. But once a neuron was moved, taken out or replaced, calls
+  counted for another neuron, and nothing said so. The question before Unblind, `summary.txt`, the Results card and the Methods draft now
+  say which images were scored when the neurons were listed differently, for which neurons their calls were given and for which they count
+  now, and what to do (`neurons_changed_since` in `merged.csv`). `log.md` cannot tell a name you put right from a neuron you moved, so
+  wormscore does not decide it. An image that is scored, or outlined, again is not named any more.
 - **A question you take out and put back with the same words is the same question.** It got a new name inside the project, so its answers
   stayed away, "0/0", and its planned test could not run again.
 - **An image scored while a neuron or a question was out of the criteria** no longer takes the other images' answers for it out of
@@ -121,9 +124,10 @@ a word, ways a project could tell a genotype too early, and work that was lost.
     round (the list of differences); if the markers were changed after the build; and if one person had two packages, images were added to
     a set with a second scorer or hidden repeats, images were scored again after Unblind, or a genotype was renamed more than once:
     then only sentences change, no result does.
-  - *A neuron was renamed, moved, replaced or taken out after scoring or outlining began:* calls or brightness stood under another neuron,
-    or nowhere. Unblind again. If `summary.txt` then names images, and a new name was another cell, or you had only put two names right,
-    score and outline those images again.
+  - *An earlier version renamed, moved, replaced or took out a neuron after scoring or outlining began:* no number changes, but calls or
+    brightness can stand under another neuron. Unblind again and read what `summary.txt` says. If you only put a name right, the calls are
+    right. If you only moved, added or took out a neuron, the outlines are. Score, or outline, the other images again. Moving the
+    neurons back here does not undo it: from now on a call goes with the neuron it stands at.
   - *A tested question was taken out and put back:* take it out, save, add it with the same words, save, and score the images again that
     you scored since. If you ticked a call under "Skip when" to get past "IndexError", untick it: it counts as a change, and the planned
     tests do not run until then.

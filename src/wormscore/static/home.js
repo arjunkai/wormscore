@@ -388,11 +388,11 @@ function resultsCard(p) {
       + `another image now than when ${r.files_changed === 1 ? "it was" : "they were"} coded, or ${r.files_changed === 1 ? "has" : "have"} another name, so ${r.files_changed === 1 ? "its genotype" : "their genotypes"} may be wrong. summary.txt names ${r.files_changed === 1 ? "it" : "them"}.`) : null,
     r.not_blind ? warnNote(`${plural(r.not_blind, "score")} in these results ${r.not_blind === 1 ? "was" : "were"} saved after the genotypes were revealed, so not blind.`) : null,
     r.outlines_left ? warnNote(`${plural(r.outlines_left, "image")} ${r.outlines_left === 1 ? "has" : "have"} outlines named ${listed(r.outlines_named)}, `
-      + "and the scoring criteria have no such neuron, so their brightness is not in the results.") : null,
+      + "and the scoring criteria have no such neuron, so their brightness is not in the results."
+      + (r.outlines_renamed ? " If it only got another name, outline the cell again under that name, then Unblind again." : "")) : null,
     r.other_image ? warnNote(`${plural(r.other_image, "image")} ${r.other_image === 1 ? "was" : "were"} scored or outlined while another image was shown. `
       + `Score and outline ${r.other_image === 1 ? "it" : "them"} again, then Unblind again. summary.txt names ${r.other_image === 1 ? "it" : "them"}.`) : null,
-    r.neurons_changed?.[0] ? warnNote(`An earlier version changed the neurons after ${plural(r.neurons_changed[0], "image")} ${r.neurons_changed[0] === 1 ? "was" : "were"} scored or outlined `
-      + `(${r.neurons_changed[1].join("; ")}). If that was not only a new name or a new place, score ${r.neurons_changed[0] === 1 ? "it" : "them"} again. summary.txt names ${r.neurons_changed[0] === 1 ? "it" : "them"}.`) : null,
+    ...(r.listed_otherwise || []).map(x => warnNote(x)),
     ...(r.scored_on || []).map(([reporter, n]) => warnNote(`${plural(n, "image")} ${n === 1 ? "was" : "were"} scored while ${reporter} was shown, the reporter `
       + `before the blind set was built again. ${n === 1 ? "It counts" : "They count"} here with the others. summary.txt names ${n === 1 ? "it" : "them"}.`)),
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
@@ -2377,10 +2377,12 @@ async function unblind(again = false) {
   const late = p.unsaved || [], one = late.length === 1;
   const unsaved = late.length ? h("p", { class: "m-warn" }, `${plural(late.length, "image")} ${one ? "has" : "have"} answers that were changed after ${one ? "its" : "their"} last Save and never saved `
     + `(${late.slice(0, 5).join(", ")}${late.length > 5 ? ` and ${late.length - 5} more` : ""}). The results use the saved answers. To use the changed ones, open ${one ? "it" : "each"} and click Save score first.`) : null;
+  // scored when the neurons were listed differently (an earlier version): the last moment to score them again blind
+  const listed = (p.listed_otherwise || []).map(x => h("p", { class: "m-warn" }, x));
   let anyway = false;
   if (p.scored < p.min_scored && left > 0) {
     anyway = await ask("Fewer images scored than the minimum",
-      h("div", { class: "m-list" }, h("p", {}, counts), unsaved,
+      h("div", { class: "m-list" }, h("p", {}, counts), unsaved, ...listed,
         h("p", {}, (p.min_set ? `Your plan set a minimum of ${p.min_scored}${p.coded < p.min_scored ? `, so here all ${p.coded}` : ""}.`
           : `wormscore asks for at least ${Math.min(p.min_scored, p.coded)} scored images before Unblind.`)
           + " If you unblind anyway, log.md notes that you did.")),
@@ -2390,7 +2392,7 @@ async function unblind(again = false) {
     const go = await ask(again ? "Unblind again?" : "Unblind now?",
       h("div", { class: "m-list" },
         h("p", {}, counts + (left ? ` The ${plural(left, "unscored image")} ${left === 1 ? "is" : "are"} left out of the results.` : "")),
-        unsaved,
+        unsaved, ...listed,
         h("p", {}, "You will see which genotype each code was. A score saved after this is no longer blind: report it as a separate, unblinded look.")),
       [{ value: true, label: left ? `Unblind with ${plural(p.scored, "scored image")}` : "Unblind", danger: left > 0 }]);
     if (!go) return;
