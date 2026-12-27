@@ -1271,7 +1271,7 @@ names, and so does the question before Unblind. `log.md` cannot tell a name that
 moved, taken out or replaced (it is another one's), so that is left to the reader. For an image scored in the very minute of a change, or
 after a change by hand in config.json, both names it can have been given for are named. An outline has no time: it is named when its name
 stood at another place in any list since scoring began. merged.csv marks these images (`neurons_changed_since`) until they are scored,
-or their outlines saved, again. When a later version changes the list, a call goes with the neuron it stands at and an outline with the one
+or their outlines saved, again: what is saved in such a project from now on keeps the list there is (`neurons`). When a later version changes the list, a call goes with the neuron it stands at and an outline with the one
 whose name it has; `scores.json` then keeps the name the call was given for (`called_for`), and `rois.json` marks the outline
 (`neurons_changed`). The name a call was given for, typed back, ends it. Answers that were not saved stand at their places too, and the scoring
 page says so when it brings them back.

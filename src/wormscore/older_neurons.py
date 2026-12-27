@@ -3,7 +3,6 @@
 Such a version left a call at its place in the list and an outline under its name. There they stay: log.md cannot tell a name that was put
 right from a neuron that was moved. So nothing is worked out here. The images are named until they are scored, or outlined, again.
 """
-import datetime as dt
 import json
 from pathlib import Path
 
@@ -12,7 +11,6 @@ from .neurons import KEPT_LOG, WHOSE, given, saved
 from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD
 
 THEN = "called_for"            # in a saved score: {neuron: the name its call was given for}, once this version changed the list as well
-AT = "saved"                   # in an outline: when it was saved here, only in a project whose list an earlier version changed
 
 
 def lists(project, now):
@@ -33,17 +31,17 @@ def lists(project, now):
     return out if out and out[-1][1] == now else [*out, ("", now)]                  # changed by hand: nobody knows when
 
 
-def _since(got, at):
-    """The place in lists() of the list there was at this time; in the very minute of a change, of the one before it."""
-    return max(i for i, (when, _) in enumerate(got) if not i or "" < when < local_time(at)[:16])
+def listed(project, now):
+    """What is kept with a score, an outline or unsaved answers in such a project: the list there is. So their time has to tell nothing."""
+    return {WHOSE: now} if len(lists(project, now)) > 1 else {}
 
 
 def given_for(s, got):
     """[(the neuron, the name its answers were given for)] of a saved score, by their places n1_, n2_, ... got: lists(). "A or B" where log.md
     does not tell which: the list was changed in that very minute, or by hand."""
-    now, k, beyond, notes = got[-1][1], _since(got, s.get("saved")), s.get(WHOSE) or (), s.get(THEN) or {}
-    could = [[*names, *beyond[len(names):]] for i, (when, names) in enumerate(got) if i == k or i > k and when <= local_time(s.get("saved"))[:16]]
-    out = []
+    now, at, notes, out = got[-1][1], local_time(s.get("saved"))[:16], s.get(THEN) or {}, []
+    k = max(i for i, (when, _) in enumerate(got) if not i or "" < when < at)
+    could = [s[WHOSE]] if s.get(WHOSE) else [names for i, (when, names) in enumerate(got) if i == k or i > k and when <= at]
     for i in range(max([len(now), *given(s)])):
         there, unknown = [names[i] for names in could if i < len(names)], f"neuron {i + 1} of an earlier list"
         taken = {n.lower() for n in [*now, *(n for n, _ in out)]}
@@ -54,7 +52,7 @@ def given_for(s, got):
 
 def as_score(draft):
     """Answers that were not saved, as given_for takes them."""
-    return {**(draft.get("values") or {}), "saved": draft.get("at"), THEN: draft.get(THEN)}
+    return {**(draft.get("values") or {}), "saved": draft.get("at"), THEN: draft.get(THEN), WHOSE: draft.get(WHOSE)}
 
 
 def said_of(xs):
@@ -69,9 +67,9 @@ def draft_said(project, now, draft):
 
 
 def stands_at(r, got):
-    """The neurons that stand now where the name of this outline stood in each list since it was saved, None for a place that is gone."""
-    now = got[-1][1]
-    return {now[i] if (i := names.index(r["label"])) < len(now) else None for _, names in got[_since(got, r.get(AT)):] if r["label"] in names}
+    """The neurons that stand now where the name of this outline stood in each list it can be from, None for a place that is gone."""
+    now, could = got[-1][1], [r[WHOSE]] if r.get(WHOSE) else [names for _, names in got]
+    return {now[i] if (i := names.index(r["label"])) < len(now) else None for names in could if r["label"] in names}
 
 
 def left_behind(r, got):
@@ -81,14 +79,14 @@ def left_behind(r, got):
 
 def plain(rois):
     """Outlines as they were drawn, without what is noted in them here."""
-    return [{k: v for k, v in r.items() if k not in (UNTOLD, AT)} for r in rois]
+    return [{k: v for k, v in r.items() if k not in (UNTOLD, WHOSE)} for r in rois]
 
 
 def outlined(project, now, before, rois):
-    """Outlines as they are saved: with the time when an earlier version changed the list, else nothing tells them from the ones before. One that
-    was there and is left as it was while another is drawn stays as it was kept; saved with nothing changed, all of them are looked at again."""
-    at = {AT: f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"} if len(lists(project, now)) > 1 else {}
-    return [next((b for b, p in zip(before, plain(before)) if p == r), {**r, **at}) if plain(before) != rois else {**r, **at} for r in rois]
+    """Outlines as they are saved. One that was there and is left as it was while another is drawn stays as it was kept; saved with nothing changed,
+    all of them are looked at again."""
+    new = listed(project, now)
+    return [next((b for b, p in zip(before, plain(before)) if p == r), {**r, **new}) if plain(before) != rois else {**r, **new} for r in rois]
 
 
 def noted(project, cfg):

@@ -103,9 +103,9 @@ def test_an_image_scored_or_outlined_again_is_not_one_of_them_any_more(fresh_pro
     outline_again(fresh_project, codes[1], "BAC")
     assert whose(fresh_project) == {**before, **{k: v for k, v in stands(fresh_project).items() if k[0] == codes[1]}}
     assert f": {', '.join(codes[2:])}." in said(fresh_project) and f": {codes[0]}, {', '.join(codes[2:])}." in said(fresh_project, "outlined when")
-    assert set(json.loads(text(fresh_project / "scoring", "rois.json"))[codes[1]][0]) == {"type", "label", "cx", "cy", "rx", "ry", "source", "saved"}
+    assert set(json.loads(text(fresh_project / "scoring", "rois.json"))[codes[1]][0]) == {"type", "label", "cx", "cy", "rx", "ry", "source", "neurons"}
     page = Project(fresh_project)
-    assert page.rois_version(codes[1]) == page.rois_version(codes[1], [circle(n, 100) for n in "BAC"])     # a page never hears of that time
+    assert page.rois_version(codes[1]) == page.rois_version(codes[1], [circle(n, 100) for n in "BAC"])     # a page never hears of that list
     # one cell drawn again: the other one is still from before; saved once more as they are, all of them were looked at
     rois = [r for r in older_neurons.plain(page.load("rois.json", {})[codes[2]]) if r["label"] != "B"] + [circle("B", 100)]
     named = lambda: older_neurons.noted(fresh_project, page.cfg)[1].get(codes[2])
@@ -205,6 +205,11 @@ def test_where_log_md_does_not_tell_the_time_that_is_said(fresh_project):
     whose(fresh_project)
     assert "6 images were scored when the neurons were listed differently, or may have been." in said(fresh_project)
     assert f"Calls given for B, A, C or X now count for B, A, X: {', '.join(codes[1:])}." in said(fresh_project)
+    for c in codes[1:]:                                                       # what is saved here is known to be from now
+        again(fresh_project, c)
+        outline_again(fresh_project, c, "BAX")
+    whose(fresh_project)
+    assert "1 image was scored when" in said(fresh_project) and f": {codes[0]}. " in said(fresh_project, "outlined when") and codes[1] not in said(fresh_project, "outlined when")
 
 
 def test_answers_that_were_not_saved_say_it_when_they_come_back(fresh_project):
@@ -218,7 +223,10 @@ def test_answers_that_were_not_saved_say_it_when_they_come_back(fresh_project):
     assert said() == ""
     older_change(fresh_project, ["B", "A", "C"], later(5))
     assert said() == "Calls given for A, B, C now count for B, A, C"
+    assert Project(fresh_project).set_draft(codes[1], {**mine, "n1_call": "dim"})                  # typed here: under the list there is
+    assert older_neurons.draft_said(fresh_project, names(), Project(fresh_project).drafts()[codes[1]]) == ""
     neurons(fresh_project, ["C", "B"], [2, 0])
+    assert older_neurons.draft_said(fresh_project, names(), Project(fresh_project).drafts()[codes[1]]) == ""
     kept = Project(fresh_project).drafts()[codes[0]]["values"]
     assert said() == "Calls given for C, A now count for C, B" and (kept["n1_call"], kept["n2_call"]) == ("normal", "dim")
 
@@ -238,7 +246,8 @@ def test_codes_are_said_in_few_words():
     assert codes_said(["W0007", "W0001", "W0003", "W0002", "W0010", "W0009"]) == "W0001 to W0003, W0007, W0009, W0010" and codes_said([]) == ""
 
 
-def test_a_project_whose_list_never_changed_keeps_no_time_of_an_outline(fresh_project):
+def test_a_project_whose_list_never_changed_keeps_no_list_with_a_score_or_an_outline(fresh_project):
     three(fresh_project)
     assert all(set(r) == {"type", "label", "cx", "cy", "rx", "ry", "source"} for got in json.loads(text(fresh_project / "scoring", "rois.json")).values() for r in got)
+    assert not any(N.WHOSE in s for s in json.loads(text(fresh_project / "scoring", "scores.json")).values())
     assert older_neurons.noted(fresh_project, Project(fresh_project).cfg) == ({}, {}, set())

@@ -458,7 +458,8 @@ class Project:
                     return False
                 d.pop(code)
             else:
-                d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **({"range": shown} if shown else {})}
+                d[code] = {"values": values, "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **({"range": shown} if shown else {}),
+                           **older_neurons.listed(self.path, self.cfg["scoring"]["neurons"])}
             folder = self.path / DRAFTS
             folder.mkdir(exist_ok=True)
             tmp = folder / "drafts.json.tmp"
@@ -490,8 +491,7 @@ class Project:
                 record_first_score(self.path, self.cfg)
             except OSError:
                 pass
-        if code in scores:
-            body.update(neurons.left_beside(self.path, scores[code], self.cfg["scoring"]["neurons"], score_fields(self.cfg)))
+        body.update(neurons.left_beside(self.path, scores.get(code, {}), self.cfg["scoring"]["neurons"], score_fields(self.cfg)))
         body["saved"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         scores[code] = body
         self.save("scores.json", scores)

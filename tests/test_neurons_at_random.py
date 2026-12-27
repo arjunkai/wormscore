@@ -154,7 +154,7 @@ class Kept:
         self.app.stop_scoring()
         self.by_place()
         with monkeypatch.context() as m:
-            m.setattr(older_neurons, "lists", lambda *a: [("", [])])            # no time in an outline
+            m.setattr(older_neurons, "lists", lambda *a: [("", [])])            # no list in an outline
             m.setattr(neurons, "left_beside", lambda *a: {})
             for what in ["score", *self.rng.choices(["score", "score", "outline", "list", "list"], k=steps)]:
                 clock += dt.timedelta(minutes=5)

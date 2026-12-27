@@ -19,7 +19,7 @@ from .files import DRAFTS, text_of
 from .scoreform import outline_texts
 
 ANSWER = re.compile(r"n(\d+)_(.+)")          # a neuron's answer in a saved score: n1_call
-WHOSE = "neurons"                            # in a saved score with answers of a neuron that was taken out: whose n1_, n2_, ... are
+WHOSE = "neurons"                            # in a saved score, where the list does not say it (a neuron was taken out): whose n1_, n2_, ... are
 KEPT_LOG = "Each neuron keeps its saved calls and outlines."
 PAGES = (DRAFTS, "neurons_of_open_pages.json")
 
@@ -61,15 +61,13 @@ def placed(answers, names, new):
 
 
 def left_beside(project, saved, now, asked):
-    """What the saved score of an image that is scored again has besides the answers the criteria ask for now (now: their neurons, asked:
-    their columns): those of a neuron or a question that is out. They stay with the score, else nothing would come back with it."""
+    """What a score is saved with besides the answers the criteria ask for now (now: their neurons, asked: their columns): of the score the image
+    had, those of a neuron or a question that is out. They stay with it, else nothing would come back with that neuron or question."""
     from .older_neurons import THEN, given_for, lists
-    left = {k: v for k, v in saved.items() if k not in asked and re.match(r"(n\d+|left|right|a)_", k)}
-    if max(given(left), default=0) > len(now):
-        got = given_for(saved, lists(project, now))
-        left[WHOSE] = [n for n, _ in got]
-        left |= {THEN: then} if (then := {n: x for n, x in got[len(now):] if n.lower() != x.lower()}) else {}
-    return left
+    left, got = {k: v for k, v in saved.items() if k not in asked and re.match(r"(n\d+|left|right|a)_", k)}, lists(project, now)
+    out = given_for(saved, got)[len(now):] if max(given(left), default=0) > len(now) else []
+    then = {n: x for n, x in out if n.lower() != x.lower()}
+    return {**left, **({WHOSE: [*now, *(n for n, _ in out)]} if out or len(got) > 1 else {}), **({THEN: then} if then else {})}
 
 
 # ------------------------------------------------------------------ when this version changes the list
@@ -109,7 +107,7 @@ def follow(project, cfg, old, sent=None):
     then, scores = scores, {c: {k: v for k, v in placed(s, [now[n] for n, _ in calls[c]], new).items() if k != THEN} | other(s, calls[c]) for c, s in scores.items()}
     for c, d in drafts.items():              # answers of a neuron that is not in the list cannot be saved any more
         values, xs = d.get("values") or {}, given_for(as_score(d), got)
-        drafts[c] = {**{k: v for k, v in d.items() if k != THEN}, "values": still_asked(values, [now.get(n, n) for n, _ in xs], new)} | other(values, xs)
+        drafts[c] = {**{k: v for k, v in d.items() if k not in (THEN, WHOSE)}, "values": still_asked(values, [now.get(n, n) for n, _ in xs], new)} | other(values, xs)
     labels, doubt = {}, {}
     for c, r in outlines:
         x, at = r["label"], stands_at(r, got)
