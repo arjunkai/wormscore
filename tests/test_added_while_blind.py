@@ -98,8 +98,9 @@ def test_an_added_image_is_told_apart_nowhere(study, tmp_path):
 
 def test_the_microscope_of_an_added_image_is_not_told(study, tmp_path):
     """"Added 1 images (SP8: 1)", and after a rebuild "LSM 980: 6, SP8: 1", where one genotype was imaged on the SP8."""
-    same, other = (said_after_adding(study, tmp_path, "control", "img_control_9.ome.tif", system)["logs"] for system in (None, "Leica SP8"))
-    assert same == other and not any("SP8" in x for x in other)
+    same, other = (said_after_adding(study, tmp_path, "control", "img_control_9.ome.tif", system) for system in (None, "Leica SP8"))
+    assert same["logs"] == other["logs"] and same["log.md"] == other["log.md"] and same["home"] == other["home"]
+    assert not any("SP8" in x for x in other["logs"]) and "SP8" not in other["log.md"] and "Display ranges: {\"OME-TIFF" in other["log.md"]
 
 
 def test_a_rule_typed_and_not_saved_answers_nothing_while_blind(study):
@@ -147,7 +148,25 @@ def test_the_day_of_an_added_image_is_not_told(monkeypatch):
     monkeypatch.setattr(FF, "session_key", lambda s: (s["system"], "", s["acquired"]))
     monkeypatch.setattr(FF, "_label", lambda k: f"{k[0]}, {k[2]}")
     images = [{"file": f, "system": "SP8", "acquired": "2026-03-06"} for f in "ab"]
-    first, added = corr.warnings(images), corr.warnings(images, named=False)
-    assert len(first) == len(added) == 2 and all("SP8, 2026-03-06" in x for x in first)
-    assert not any(x in line for line in added for x in ("SP8", "2026"))
-    assert added[0].startswith("Warning: 1 image used the slide images of another session") and "1 image could not be corrected and is used as recorded" in added[1]
+    first = corr.warnings(images)
+    assert len(first) == 2 and all("SP8, 2026-03-06" in x for x in first)
+    # of added images one sentence, whether they had slide images or not; the number stands in the Methods draft
+    said = [corr.warnings(some, named=False) for some in ([], images[:1], images)]
+    assert said[0] == said[1] == said[2] and len(said[0]) == 1 and not re.search(r"\d|SP8", said[0][0])
+    assert FF.keep_lines(0, 0, named=False) == FF.keep_lines(3, 0, named=False) != [] and FF.keep_lines(0, 0, named=False, on=False) == []
+
+
+def test_the_page_counts_the_corrected_images_of_the_first_build_while_blind(study, tmp_path, monkeypatch):
+    """"1 image used another day's slide images" became 2 when the added image was of a day without its own."""
+    from wormscore import home
+    project = tmp_path / "project"
+    shutil.copytree(study[0], project)
+    (project / "outputs" / FF.FOLDER).mkdir(parents=True, exist_ok=True)
+    rows = [{"code": f"W{i}", "repeat_of": "", "added_on": "", "flat_field": FF.SAME if i else "nearest day, 2026-03-01"} for i in range(3)]
+    FF.record_build(project, rows)
+    assert FF.build_note(project) == {"same": 2, "other": 1, "none": 0}
+    FF.record_build(project, [*rows, {"code": "W3", "repeat_of": "", "added_on": "2026-12-27", "flat_field": "not corrected: no date"}])
+    assert FF.build_note(project) == {"same": 2, "other": 1, "none": 1, "first": {"same": 2, "other": 1, "none": 0}}
+    assert home.project_status(project)["flat_field"]["build"] == {"same": 2, "other": 1, "none": 0}
+    monkeypatch.setattr(rescan, "scored_blind", lambda p: False)           # after Unblind: all of them
+    assert home.project_status(project)["flat_field"]["build"] == {"same": 2, "other": 1, "none": 1}

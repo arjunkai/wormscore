@@ -880,7 +880,11 @@ class Correction:
         """For the Build log and log.md: images corrected with another session's slide images, or not at all.
         fixed: a rebuild that keeps the codes once scoring has begun. Coded images then stay as they are,
         so the advice to add slide images is left out. named=False: images were added to a blind set, and theirs are the
-        last codes: how many, not from which day or microscope, which in many labs is one genotype's."""
+        last codes. Then one sentence that is always the same: how many had no slide images told whether the added ones were taken
+        on such a day, which in many labs is one genotype's."""
+        if not named:
+            return ["Images of a day without slide images are corrected with another day's, or not at all. The Methods draft gives their "
+                    "number after Unblind (key.csv, column flat_field, says which)."]
         other, none = defaultdict(int), defaultdict(int)
         for s in images:
             s = self._as_recorded(s)
@@ -894,11 +898,6 @@ class Correction:
                          ("Coded images stay as they were scored.",) * 2 if fixed else
                          ("Add that session's slide images to correct them fully.",
                           "Add that session's slide images to correct them."))
-        if not named:
-            n, m = sum(other.values()), sum(none.values())
-            return ([f"Warning: {plural(n, 'image')} used the slide images of another session{tail}. {fully}".rstrip()] if n else []) \
-                + ([f"Warning: {plural(m, 'image')} could not be corrected and {'is' if m == 1 else 'are'} used as recorded, not "
-                    f"comparable in brightness with the others. {at_all}".rstrip()] if m else [])
         out = [f"Warning: {plural(n, 'image')} from {k} used {_how_words(how)}{tail}. {fully}".rstrip()
                for (k, how), n in sorted(other.items())]
         out += [f"Warning: {plural(n, 'image')} from {k} could not be corrected ({why}) and {'is' if n == 1 else 'are'} "
@@ -911,16 +910,20 @@ def _ident(img):
     return (img.get("local_path"), img.get("location_in_file"))
 
 
-def keep_lines(kept, changed):
+def keep_lines(kept, changed, named=True, on=True):
     """For the Build log and log.md, from keep_coded's counts. changed also counts coded images built with
-    the correction when it is now off, or the other way round (config.json edited by hand)."""
+    the correction when it is now off, or the other way round (config.json edited by hand). named=False: as for warnings(),
+    no number, and the first sentence whenever the correction is on."""
     out = []
-    if kept:
+    if not named and on:
+        out.append("Coded images keep the flat-field correction they were scored with. Slide images added after scoring began are "
+                   "used only for images added after them.")
+    elif kept:
         out.append(f"{plural(kept, 'coded image')} {'keeps' if kept == 1 else 'keep'} the flat-field correction "
                    f"{'it was' if kept == 1 else 'they were'} scored with. Slide images added after scoring began are "
                    "used only for images added after them.")
     if changed:
-        out.append(f"Warning: this build changes the flat-field correction of {plural(changed, 'coded image')}: the "
+        out.append(f"Warning: this build changes the flat-field correction of {plural(changed, 'coded image') if named else 'some coded images'}: the "
                    "setting, the slide images or the scan are not as when key.csv recorded it. Images already "
                    "scored were scored before the change. Compare the flat_field column of key.csv before unblinding.")
     return out
@@ -963,12 +966,15 @@ def used_record(project):
 
 def record_build(project, key_rows, used=None):
     """outputs/flat_field/build.json: how many coded images were corrected with their own session's slide
-    images, with another's, or not at all (for the home page, which never reads key.csv)."""
+    images, with another's, or not at all (for the home page, which never reads key.csv). "first": the same without the images
+    added later. The page shows that one while the project is scored blind: one more told the day of an added image."""
+    count = lambda rows: {"same": sum(r.get("flat_field") == SAME for r in rows),
+                          "other": sum(r.get("flat_field", "") not in (SAME, "") and not r["flat_field"].startswith("not corrected")
+                                       for r in rows),
+                          "none": sum(r.get("flat_field", "").startswith("not corrected") for r in rows)}
     rows = [r for r in key_rows if not r.get("repeat_of")]
-    note = {"same": sum(r.get("flat_field") == SAME for r in rows),
-            "other": sum(r.get("flat_field", "") not in (SAME, "") and not r["flat_field"].startswith("not corrected")
-                         for r in rows),
-            "none": sum(r.get("flat_field", "").startswith("not corrected") for r in rows)}
+    first = [r for r in rows if not r.get("added_on")]
+    note = count(rows) | ({"first": count(first)} if len(first) < len(rows) else {})
     (Path(project) / "outputs" / FOLDER / "build.json").write_text(json.dumps(note), encoding="utf-8")
     if used is not None:        # codes made by this build, with those an Add new images left as they were
         before = used_record(project)
