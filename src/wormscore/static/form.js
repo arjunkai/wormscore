@@ -159,37 +159,6 @@ const wsForm = (() => {
     return [small, big];
   }
 
-  // An X that closes, drawn as a line icon so it matches the text colour in both themes.
-  function closeX(h, onclick) {
-    const b = h("button", { type: "button", class: "m-close", title: "Close (Esc)", "aria-label": "Close", onclick });
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" '
-      + 'stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-    return b;
-  }
-
-  // The same picture on the page where the criteria are written, larger, in a panel in the bottom-left corner. One at a time:
-  // opening another replaces it. Escape or the X closes it.
-  function zoom(h, image, title, text) {
-    document.querySelector("dialog.m-zoom")?.close();
-    const opener = document.activeElement;
-    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); dlg.close(); } };
-    const dlg = h("dialog", { class: "m-zoom", "aria-label": `Reference image: ${title}` },
-      h("div", { class: "m-zoom-head" }, h("b", {}, title), closeX(h, () => dlg.close())),
-      h("img", { src: "/" + image, alt: `Reference image: ${title}` }),
-      text ? h("p", {}, text) : null,
-      h("p", { class: "m-zoom-note" }, "Compare shape and position. Its brightness depends on how it was saved, "
-        + "not on this project's display range."));
-    dlg.addEventListener("close", () => {
-      document.removeEventListener("keydown", onKey, true);
-      dlg.remove();
-      if (dlg.contains(document.activeElement) || document.activeElement === document.body) opener?.focus?.();
-    });
-    document.addEventListener("keydown", onKey, true);
-    document.body.append(dlg);
-    dlg.show();
-    dlg.querySelector(".m-close").focus();
-  }
-
   const callOf = (form, n) => form.querySelector(`input[name="n${n}_call"]:checked`)?.value;
   const skipped = (q, call) => !!call && (q.skip_when_calls || []).includes(call);
 
@@ -234,5 +203,5 @@ const wsForm = (() => {
       + SIDES.reduce((n, [s]) => n + asked(sc.side_questions, q => `${s}_${q.id}`), 0) + asked(sc.animal_questions, q => `a_${q.id}`);
   }
 
-  return { radios, byKey, order, neurons, sides, animal, meanings, zoom, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
+  return { radios, byKey, order, neurons, sides, animal, meanings, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
 })();

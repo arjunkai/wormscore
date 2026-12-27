@@ -36,6 +36,7 @@ const ICONS = {
   warn: '<path d="M8 2.4 14.2 13H1.8L8 2.4ZM8 6.5v3M8 11.2v.1"/>',
   up: '<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7"/>',
   down: '<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9"/>',
+  grip: '<g fill="currentColor" stroke="none"><circle cx="5.75" cy="3.5" r="1.15"/><circle cx="10.25" cy="3.5" r="1.15"/><circle cx="5.75" cy="8" r="1.15"/><circle cx="10.25" cy="8" r="1.15"/><circle cx="5.75" cy="12.5" r="1.15"/><circle cx="10.25" cy="12.5" r="1.15"/></g>',
 };
 // One look for every warning (1.21.2): beside what it is about, an icon (not colour alone) with "Warning:"
 // for screen readers, at most two lines, and what to do next (Carbon, GOV.UK warning text, NN/g).
@@ -114,6 +115,116 @@ async function act(path, body) {
   }
 }
 
+// ---------------------------------------------------------------- a short list whose order can be changed
+// Six dots in front of a row, as in the editors people know: drag them. Or press them for "Move up" and "Move down", so that nobody has to drag
+// (WCAG 2.5.7); with the keyboard the arrow keys move the row. move(from, to) changes the list and draws it again. The rows are the
+// children [data-row] of an element with data-list, by which the row that moved is found on the new page.
+// The second half of a double click on an X: the next row has just moved under the mouse, and nobody meant that one.
+let removedAt = -1e9;
+const halfOfDouble = e => e.detail > 1 && performance.now() - removedAt < 700;
+const moveIn = (arr, from, to) => { arr.splice(to, 0, ...arr.splice(from, 1)); };
+
+function grip(list, j, n, what, move) {
+  if (n < 2) return null;
+  const go = to => {
+    if (to < 0 || to >= n || to === j) return;
+    move(j, to);
+    const rows = [...$(`[data-list="${CSS.escape(list)}"]`)?.children || []].filter(x => x.matches("[data-row]")), row = rows[to];
+    row?.querySelector(".grip")?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+    row?.classList.add("moved");
+    setTimeout(() => row?.classList.remove("moved"), 700);
+    say(`Now ${to + 1} of ${n}.`);
+  };
+  let dragged = false;
+  return h("button", { type: "button", class: "grip", title: "Drag to move, or click", "aria-label": `Move ${what}`, "aria-haspopup": "menu",
+    onpointerdown: e => { dragged = false; dragRow(e, j, go, () => { dragged = true; }); },
+    onclick: e => { if (!dragged) moveMenu(e.currentTarget, j, n, go); },
+    onkeydown: e => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      go(j + (e.key === "ArrowUp" ? -1 : 1));
+    } }, icon("grip", 16));
+}
+
+// The row follows the pointer and the others make room; Escape puts it back.
+function dragRow(e, j, go, begun) {
+  if (e.button !== 0) return;
+  const dots = e.currentTarget, row = dots.closest("[data-row]"), box = row.parentElement;
+  const rows = [...box.children].filter(x => x.matches("[data-row]")), at = rows.map(x => x.getBoundingClientRect());
+  let y0 = e.clientY, pointer = e.clientY, rolling = 0, sc = document.scrollingElement;
+  for (let p = box; p && p !== document.body; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) { sc = p; break; }
+  const foot = () => $(".ps-foot")?.getBoundingClientRect().top || innerHeight;          // Cancel and Save lie over the page's lower edge
+  const room = at[j].height + (rows[1] ? Math.max(0, at[1].top - at[0].bottom) : 0), low = at[0].top - at[j].top, high = at.at(-1).bottom - at[j].bottom;
+  let to = j, on = false;
+  const roll = () => {
+    const by = pointer < 56 ? -7 : pointer > foot() - 56 ? 7 : 0, was = sc.scrollTop;
+    if (by) { sc.scrollTop += by; y0 -= sc.scrollTop - was; if (sc.scrollTop !== was) follow({ clientY: pointer }); }
+    rolling = requestAnimationFrame(roll);
+  };
+  const follow = ev => {
+    pointer = ev.clientY;
+    const d = Math.min(high, Math.max(low, pointer - y0));
+    if (!on && Math.abs(pointer - y0) < 4) return;
+    if (!on) { on = true; begun(); row.classList.add("held"); box.classList.add("moving"); document.body.classList.add("dragging"); rolling = requestAnimationFrame(roll); }
+    const middle = at[j].top + d + at[j].height / 2;
+    to = rows.reduce((k, _, i) => i !== j && middle > at[i].top + at[i].height / 2 + (i > j ? -room / 2 : room / 2) * .5 ? k + 1 : k, 0);
+    row.style.transform = `translateY(${d}px)`;
+    rows.forEach((x, i) => { if (i !== j) x.style.transform = i > j && i <= to ? `translateY(${-room}px)` : i < j && i >= to ? `translateY(${room}px)` : ""; });
+  };
+  const end = keep => {
+    dots.removeEventListener("pointermove", follow);
+    dots.removeEventListener("pointerup", drop);
+    dots.removeEventListener("pointercancel", back);
+    removeEventListener("keydown", esc, true);
+    cancelAnimationFrame(rolling);
+    document.body.classList.remove("dragging");
+    box.classList.remove("moving");
+    row.classList.remove("held");
+    rows.forEach(x => { x.style.transform = ""; });
+    if (on && keep) go(to);
+  };
+  const drop = () => end(true), back = () => end(false);
+  const esc = ev => { if (ev.key === "Escape" && on) { ev.preventDefault(); ev.stopPropagation(); end(false); } };
+  dots.setPointerCapture(e.pointerId);
+  dots.addEventListener("pointermove", follow);
+  dots.addEventListener("pointerup", drop);
+  dots.addEventListener("pointercancel", back);
+  addEventListener("keydown", esc, true);
+}
+
+function moveMenu(dots, j, n, go) {
+  const shut = back => {
+    menu.remove();
+    removeEventListener("pointerdown", beside, true);
+    removeEventListener("scroll", gone, true);
+    dots.setAttribute("aria-expanded", "false");
+    if (back) dots.focus({ preventScroll: true });
+  };
+  const gone = () => shut(false), beside = e => { if (!menu.contains(e.target)) shut(false); };
+  const item = (text, sign, to) => h("button", { type: "button", role: "menuitem", tabindex: -1, disabled: to < 0 || to >= n, onclick: () => { shut(true); go(to); } }, icon(sign, 14), text);
+  const menu = h("div", { class: "move-menu", role: "menu", "aria-label": dots.getAttribute("aria-label"), onkeydown: e => {
+    const all = [...menu.querySelectorAll("button:not(:disabled)")], k = all.indexOf(document.activeElement);
+    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); shut(true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(k + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
+  } }, item("Move up", "up", j - 1), item("Move down", "down", j + 1));
+  document.body.append(menu);
+  const r = dots.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  Object.assign(menu.style, { left: `${Math.max(8, r.left)}px`, top: `${r.bottom + 4 + m.height > innerHeight - 8 ? r.top - m.height - 4 : r.bottom + 4}px` });
+  dots.setAttribute("aria-expanded", "true");
+  menu.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+  addEventListener("pointerdown", beside, true);
+  addEventListener("scroll", gone, true);
+}
+
+// A short word for screen readers.
+function say(text) {
+  let box = $("#said");
+  if (!box) document.body.append(box = h("div", { id: "said", class: "sr", role: "status" }));
+  box.textContent = "";
+  setTimeout(() => { box.textContent = text; }, 60);
+}
+
 // ---------------------------------------------------------------- modal
 
 // Puts focus back on a control after the page was redrawn (controls carry a data-k name).
@@ -164,7 +275,7 @@ function keepPlace(root) {
     // the kind of item removed: a rule, a comparison, a row, or a whole question or image folder;
     // an Add button inside any item of that kind (another folder's "Add genotype rule") is skipped
     const kind = had.closest(".rule") ? ".rule" : had.closest(".an-pair") ? ".an-pair"
-      : had.closest(".sf-q-head") ? ".sf-q" : had.closest(".src-head") ? ".src" : had.closest(".sf-row") ? ".sf-row" : null;
+      : had.closest(".sf-q-head") ? ".sf-q" : had.closest(".src-head") ? ".src" : had.closest(".it") ? ".it" : had.closest(".sf-row") ? ".sf-row" : null;
     const item = (kind && had.closest(kind)) || had.parentElement;
     const all = controls();
     const next = all.slice(all.indexOf(had) + 1).find(el => el.tagName === "BUTTON" && !el.hasAttribute("aria-label")
@@ -193,7 +304,7 @@ function keepPlace(root) {
     }
     if (caret && typeof el.selectionStart === "number") try { el.setSelectionRange(...caret); } catch { /* not a text box */ }
     const moved = at.getBoundingClientRect().top - y;
-    if (moved) sc.scrollTop += moved;
+    if (moved && !(add && removed)) sc.scrollTop += moved;
     // never leave the keyboard on something out of sight
     const r = at.getBoundingClientRect(), view = sc === document.scrollingElement
       ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
@@ -1147,25 +1258,24 @@ function formSection(info) {
   const prev = h("div", { class: "sf-prev" });
   const root = h("div", { class: "sf" });
 
-  const move = (arr, j, d) => {
-    const k = j + d;
-    if (k < 0 || k >= arr.length) return;
-    for (const xs of arr === m.neurons && m.neurons_from ? [arr, m.neurons_from] : [arr]) [xs[j], xs[k]] = [xs[k], xs[j]];
+  const move = arr => (from, to) => {
+    for (const xs of arr === m.neurons && m.neurons_from ? [arr, m.neurons_from] : [arr]) moveIn(xs, from, to);
     drawAll();
   };
   // confirm(j): a question to ask before removing row j (a filled-in question), or null to remove at once.
-  const tools = (arr, j, what, min = 0, confirm = null) => off ? null : h("span", { class: "sf-tools" },
-    h("button", { class: "ghost icon sm", title: "Move up", "aria-label": `Move ${what} up`, disabled: j === 0, onclick: () => move(arr, j, -1) }, icon("up", 14)),
-    h("button", { class: "ghost icon sm", title: "Move down", "aria-label": `Move ${what} down`, disabled: j === arr.length - 1, onclick: () => move(arr, j, 1) }, icon("down", 14)),
-    h("button", { class: "ghost icon sm", title: "Remove", "aria-label": `Remove ${what}`, disabled: arr.length <= min,
-      onclick: async () => {
+  const dots = (list, arr, j, what) => off ? null : grip(list, j, arr.length, what, move(arr));
+  const remove = (arr, j, what, min = 0, confirm = null) => off ? null :
+    h("button", { type: "button", class: "ghost icon sm it-x", title: arr.length <= min ? `At least ${min === 1 ? "one" : "two"}` : "Remove", "aria-label": `Remove ${what}`, disabled: arr.length <= min,
+      onclick: async e => {
+        if (halfOfDouble(e)) return;
         const q = confirm?.(j);
         if (q && !(await ask(q.title, q.body, [{ value: true, label: "Remove", plain: true }]))) return;
         arr.splice(j, 1);
         if (arr === m.neurons) m.neurons_from?.splice(j, 1);
         removedRow = true;
+        removedAt = performance.now();
         drawAll();
-      } }, icon("close", 14)));
+      } }, icon("close", 14));
   const confirmQuestion = j => m.questions[j].label.trim() ? {
     title: `Remove question ${j + 1}?`,
     body: `“${m.questions[j].label.trim()}” and its answers and analysis settings are removed from the criteria. `
@@ -1202,7 +1312,7 @@ function formSection(info) {
     return m.get(sub);
   };
   // the answer's image button: its thumbnail, or Add image
-  const imageButton = tok => [...edit.querySelectorAll(".sf-thumb, .sf-add-img")].find(b => b.wsTok === tok);
+  const imageButton = tok => [...edit.querySelectorAll(".it-pic, .sf-add-img")].find(b => b.wsTok === tok);
   const addImage = (tok, put) => {
     const busy = on => {
       on ? adding.add(tok) : adding.delete(tok);
@@ -1228,32 +1338,47 @@ function formSection(info) {
     pick.click();
     setTimeout(() => pick.remove(), 60000);
   };
-  const opened = new Set();     // answers whose empty definition line was asked for
-  const defLine = (what, tok, get, put) => {
+  // the picture of an answer, large, in the middle of the window
+  const picture = async (name, tok, get, put) => {
     const d = get();
-    if (!d.text && !d.image && !opened.has(what)) return off ? null : h("button", { class: "linkish sf-def-add",
-      "aria-label": `Add a definition for ${what}`, onclick: () => {
-        opened.add(what);
-        drawAll();
-        edit.querySelector(`[aria-label="${CSS.escape(what)}: definition"]`)?.focus();
-      } }, "Add definition");
-    return h("div", { class: "sf-def" },
-      h("span", { class: "sf-def-k", "aria-hidden": "true" }, "means"),
-      text(d.text, v => put({ text: v }), { placeholder: "What it looks like (optional)", "aria-label": `${what}: definition`, maxlength: 300 }),
-      d.image ? h("span", { class: "sf-img" },
-        Object.assign(h("button", { class: "sf-thumb", title: "Show the reference image", "aria-label": `Show the reference image for ${what}`,
-          onclick: () => wsForm.zoom(h, d.image, what, d.text) }, h("img", { src: "/" + d.image, alt: "" })), { wsTok: tok }),
-        off ? null : h("button", { class: "ghost icon sm", title: "Remove the image", "aria-label": `Remove the reference image for ${what}`,
-          onclick: () => { put({ image: "" }); drawAll(); imageButton(tok)?.focus(); } }, icon("close", 14)))
-        : off ? null : Object.assign(h("button", { class: "btn subtle sm sf-add-img",
-          title: "A PNG or JPEG example from outside this blind set, such as a pilot or a published figure. "
-            + "The scorer compares its shape; its brightness depends on how it was saved.",
-          "aria-label": `Add a reference image for ${what}`, disabled: adding.has(tok), onclick: () => addImage(tok, put) },
-          adding.has(tok) ? "Adding..." : "Add image"), { wsTok: tok }));
+    const go = await ask(name, h("div", { class: "pic-big" }, h("img", { src: "/" + d.image, alt: `Reference image: ${name}` }), d.text ? h("p", {}, d.text) : null,
+      h("p", { class: "f-help" }, "The scorer compares its shape and place. Its brightness depends on how the file was saved.")),
+      off ? [] : [{ value: "gone", label: "Remove", plain: true }, { value: "other", label: "Choose another", plain: true }], "Close", { wide: true });
+    if (go === "other") addImage(tok, put);
+    if (go !== "gone") return;
+    put({ image: "" });
+    drawAll();
+    imageButton(tok)?.focus();
   };
-  const callDef = (c, j) => defLine(`Call ${j + 1}`, token(c), () => ({ text: c.def || "", image: c.image || "" }),
+  // what an answer looks like, beside its name, and at its end a small picture. A row is one line high whatever stands in it: a long text ends in "...",
+  // and while it is written its box opens over the rows below. The preview has all of it, as the scorer sees it.
+  const open = el => { el.style.height = "auto"; el.style.height = `${el.scrollHeight + 2}px`; };
+  const looks = (what, name, tok, get, put) => {
+    const d = get();
+    if (off && !d.text && !d.image) return h("div", { class: "it-def" });
+    const line = h("span", { class: "it-line", "aria-hidden": "true" }, d.text || "");
+    return h("div", { class: "it-def" },
+      h("textarea", { class: "f-input grow", rows: 1, disabled: off, placeholder: "Optional", "aria-label": `${what}: definition`, maxlength: 300, title: d.text || null,
+        onkeydown: e => { if (e.key === "Enter") e.preventDefault(); },
+        onfocus: e => { const box = e.target; open(box); if (!box.selectionEnd) box.setSelectionRange(box.value.length, box.value.length); },
+        onblur: e => { e.target.style.height = ""; e.target.scrollTop = 0; },
+        oninput: e => {
+          const box = e.target;
+          if (box.value.includes("\n")) box.value = box.value.replace(/\s*\n\s*/g, " ");
+          put({ text: box.value });
+          line.textContent = box.title = box.value;
+          if (box === document.activeElement) open(box);
+          drawPreview();
+        } }, d.text || ""), line,
+      d.image ? Object.assign(h("button", { type: "button", class: "it-pic", title: "Show the picture", "aria-label": `Show the reference image for ${what}`,
+          onclick: () => picture(name() || what, tok, get, put) }, h("img", { src: "/" + d.image, alt: "" })), { wsTok: tok })
+        : off ? null : Object.assign(h("button", { type: "button", class: "ghost icon sm sf-add-img", title: adding.has(tok) ? "Adding..." : "Add a picture of it: a PNG or JPEG from outside this blind set",
+          "aria-label": `Add a reference image for ${what}`, disabled: adding.has(tok), onclick: () => addImage(tok, put) }, icon("image", 16)), { wsTok: tok }));
+  };
+  const callLooks = (c, j) => looks(`Call ${j + 1}`, () => c.text, token(c), () => ({ text: c.def || "", image: c.image || "" }),
     p => { if ("text" in p) c.def = p.text; if ("image" in p) c.image = p.image; });
-  const answerDef = (q, j, a) => defLine(`Question ${j + 1}, answer ${a}`, token(q, a), () => (q.defs ||= {})[a] || { text: "", image: "" },
+  // called by its place, not by its name: a name that is being changed can't be found again when the page is drawn anew
+  const answerLooks = (q, j, a, i) => looks(`Question ${j + 1}, answer ${i + 1}`, () => a, token(q, a), () => (q.defs ||= {})[a] || { text: "", image: "" },
     p => { q.defs ||= {}; q.defs[a] = { text: "", image: "", ...q.defs[a], ...p }; });
   // a renamed answer keeps its definition
   const renameDef = (q, from, to) => {
@@ -1267,9 +1392,10 @@ function formSection(info) {
   const neuronsCard = () => h("div", { class: "s-card sf-card" },
     h("div", { class: "f-label" }, "Neurons in each image"),
     h("div", { class: "f-help" }, "Each one gets its own call and questions, in this order."),
-    m.neurons.map((n, j) => h("div", { class: "sf-row" },
-      text(n, v => { m.neurons[j] = v; const l = edit.querySelector("label[for=sfOrder]"); if (l) l.textContent = howToTell(); }, { "aria-label": `Neuron ${j + 1} name` }),
-      tools(m.neurons, j, `neuron ${j + 1}`, 1))),
+    h("div", { class: "its its-names", "data-list": "neurons" }, m.neurons.map((n, j) => h("div", { class: "it", "data-row": "" },
+      dots("neurons", m.neurons, j, `neuron ${j + 1}`),
+      text(n, v => { m.neurons[j] = v; const l = edit.querySelector("label[for=sfOrder]"); if (l) l.textContent = howToTell(); }, { class: "f-input it-name", "aria-label": `Neuron ${j + 1} name` }),
+      remove(m.neurons, j, `neuron ${j + 1}`, 1)))),
     off || m.neurons.length >= 8 ? null : h("button", { class: "btn subtle add",
       onclick: () => { m.neurons.push(`Neuron ${m.neurons.length + 1}`); m.neurons_from?.push(null); drawAll(); } }, "Add neuron"),
     m.neurons.length > 1 ? [
@@ -1282,18 +1408,22 @@ function formSection(info) {
 
   const callsCard = () => h("div", { class: "s-card sf-card" },
     h("div", { class: "f-label" }, "Call for each neuron"),
-    h("div", { class: "f-help" }, "Tick the calls that count as a defect. The last call means the neuron was not seen."),
-    m.calls.flatMap((c, j) => [h("div", { class: "sf-row" },
+    h("div", { class: "f-help" }, "The scorer picks one of these for each neuron."),
+    h("div", { class: "it-heads" }, h("span", {}, "Call"), h("span", {}, "What it looks like"), h("span", {}, "Defect", wsHelp(h, "defect", "a defect"))),
+    h("div", { class: "its its-calls", "data-list": "calls" }, m.calls.map((c, j) => h("div", { class: "it", "data-row": "" },
+      dots("calls", m.calls, j, `call ${j + 1}`),
       text(c.text, v => {
         c.text = v;
         syncSkips();
-      }, { "aria-label": `Call ${j + 1}`, onchange: drawAllSoon }),
-      h("label", { class: "sf-check tight" }, h("input", { type: "checkbox", checked: c.defect, disabled: off,
-        onchange: e => { c.defect = e.target.checked; drawAll(); } }), "defect"),
-      tools(m.calls, j, `call ${j + 1}`, 2)), callDef(c, j)]),
+      }, { class: "f-input it-name", "aria-label": `Call ${j + 1}`, placeholder: "Name", onchange: drawAllSoon }),
+      callLooks(c, j),
+      h("label", { class: "it-tick", title: "Counts as a defect in the results" }, h("input", { type: "checkbox", checked: c.defect, disabled: off, "aria-label": `Call ${j + 1} counts as a defect`,
+        onchange: e => { c.defect = e.target.checked; drawAll(); } })),
+      remove(m.calls, j, `call ${j + 1}`, 2)))),
     off ? null : h("button", { class: "btn subtle add", onclick: () => {
-      m.calls.splice(Math.max(m.calls.length - 1, 0), 0, { text: "", defect: true, def: "", image: "" });
+      m.calls.splice(Math.max(m.calls.length - 1, 0), 0, { text: "", defect: false, def: "", image: "" });
       drawAll();
+      edit.querySelector(`[aria-label="Call ${m.calls.length - 1}"]`)?.focus();
     } }, "Add call"));
 
   const radioRow = (j, key, label, choices, current, pick) => h("div", { class: "sf-opts", role: "radiogroup", "aria-label": `Question ${j + 1}: ${label}` },
@@ -1340,10 +1470,10 @@ function formSection(info) {
     const answers = answersOf(q);
     const ranked = RANKED.includes(q.type), perAnimal = q.ask === "animal", perSide = q.ask === "side";
     const row = (label, ...body) => [h("span", { class: "sf-k" }, label), h("div", { class: "sf-v" }, ...body)];
-    return h("div", { class: "s-card sf-card sf-q" },
-      h("div", { class: "sf-row sf-q-head" }, h("span", { class: "sf-num" }, `${j + 1}`),
+    return h("div", { class: "s-card sf-card sf-q", "data-row": "" },
+      h("div", { class: "sf-row sf-q-head" }, dots("questions", m.questions, j, `question ${j + 1}`), h("span", { class: "sf-num" }, `${j + 1}`),
         text(q.label, v => { q.label = v; }, { placeholder: "The question, e.g. Axon reaches the nerve ring?", "aria-label": `Question ${j + 1}` }),
-        tools(m.questions, j, `question ${j + 1}`, 0, confirmQuestion)),
+        remove(m.questions, j, `question ${j + 1}`, 0, confirmQuestion)),
       h("div", { class: "sf-grid" },
         ...row("Asked", radioRow(j, "Ask", "asked", ASK_NAMES, q.ask || "neuron",
           v => {
@@ -1352,7 +1482,7 @@ function formSection(info) {
             if (v === "animal") q.rollup = "";
             else if (ranked && !q.rollup) q.rollup = ROLLUPS[q.type][0];
           })),
-        ...row("Answers",
+        ...row(["Answers", wsHelp(h, "answer_types", "the kinds of answers")],
           radioRow(j, "Type", "answer type", Object.entries(TYPE_NAMES), q.type, t => setType(q, t)),
           q.type === "choice" ? text(q.options.join(", "), v => {
             const old = q.options, nu = splitList(v);
@@ -1361,8 +1491,9 @@ function formSection(info) {
           },
             { placeholder: "Answers, separated by commas", "aria-label": `Question ${j + 1}: answers`,
               onchange: () => { q.defect = q.defect.filter(d => q.options.includes(d)); drawAllSoon(); } }) : null,
-          q.type === "choice" && q.options.length ? h("div", { class: "sf-defs", role: "group", "aria-label": `Question ${j + 1}: definitions` },
-            q.options.map(a => h("div", {}, h("div", { class: "sf-def-term" }, a), answerDef(q, j, a)))) : null,
+          q.type === "choice" && q.options.length && (!off || q.options.some(a => q.defs?.[a]?.text || q.defs?.[a]?.image)) ? h("div", { class: "sf-answers", role: "group", "aria-label": `Question ${j + 1}: definitions` },
+            h("div", { class: "it-heads", "aria-hidden": "true" }, h("span", {}, "Answer"), h("span", {}, "What it looks like")),
+            h("div", { class: "its" }, q.options.map((a, i) => h("div", { class: "it" }, h("span", { class: "it-term" }, a), answerLooks(q, j, a, i))))) : null,
           q.type === "scale" ? levelsEditor(q, j) : null,
           q.type === "count" ? countInputs(q, j) : null,
           check(!!q.cant_tell, `Add a “can't tell” answer (that ${perAnimal ? "animal" : perSide ? "side" : "neuron"} is left out of the results)`,
@@ -1391,11 +1522,15 @@ function formSection(info) {
 
   // A scale's levels, one per row, best at the top and worst at the bottom: the order is what the test compares.
   const levelsEditor = (q, j) => h("div", { class: "sf-levels", role: "group", "aria-label": `Question ${j + 1}: levels, best first` },
-    q.options.flatMap((lv, k) => [h("div", { class: "sf-row" },
+    h("div", { class: "it-heads", "aria-hidden": "true" }, h("span", {}), h("span", {}, "Level"), h("span", {}, "What it looks like")),
+    h("div", { class: "its its-levels", "data-list": `levels${j}` }, q.options.map((lv, k) => h("div", { class: "it", "data-row": "" },
+      dots(`levels${j}`, q.options, k, `level ${k + 1}`),
       h("span", { class: "sf-end" }, k === 0 ? "best" : k === q.options.length - 1 ? "worst" : ""),
       text(lv, v => { renameDef(q, q.options[k], v.trim()); q.options[k] = v.trim(); },
-        { "aria-label": `Question ${j + 1}: level ${k + 1}`, onchange: drawAllSoon }),
-      tools(q.options, k, `level ${k + 1}`, 2)), h("div", { class: "sf-level-def" }, answerDef(q, j, lv))]),
+        { class: "f-input it-name", "aria-label": `Question ${j + 1}: level ${k + 1}`, placeholder: "Name", onchange: drawAllSoon }),
+      looks(`Question ${j + 1}, level ${k + 1}`, () => q.options[k], token(q, lv), () => (q.defs ||= {})[q.options[k]] || { text: "", image: "" },
+        p => { q.defs ||= {}; q.defs[q.options[k]] = { text: "", image: "", ...q.defs[q.options[k]], ...p }; }),
+      remove(q.options, k, `level ${k + 1}`, 2)))),
     q.options.length > (info.warn_levels || 5) ? h("div", { class: "pv warn sf-levels-warn" },
       `${q.options.length} levels. Scales with many levels are prone to reduced repeatability; 4 to 5 levels has been suggested (Gibson-Corley et al. 2013). `
       + "Keep a published scale as it is. Hidden repeats or a second scorer then report a weighted kappa for it.") : null,
@@ -1414,7 +1549,7 @@ function formSection(info) {
         h("div", { class: "f-label" }, "Extra questions"),
         h("div", { class: "f-help" }, "Asked for each neuron, for each side or once per animal.")),
       h("datalist", { id: "sfOutcomes" }, outcomes().map(o => h("option", { value: o }))),
-      m.questions.length ? m.questions.map(questionCard) : h("div", { class: "f-help sf-none" }, "None. The call is the only answer for each neuron."),
+      m.questions.length ? h("div", { class: "sf-qs", "data-list": "questions" }, m.questions.map(questionCard)) : h("div", { class: "f-help sf-none" }, "None. The call is the only answer for each neuron."),
       nNeuron > info.warn_questions ? h("div", { class: "pv warn" },
         `${nNeuron} questions per neuron. More than ${info.warn_questions} makes scoring slower and less consistent.`) : null,
       off || [nNeuron, nSide, nAnimal].every(n => n >= info.max_questions) ? null : h("button", { class: "btn subtle add", onclick: () => {
@@ -1525,6 +1660,9 @@ function formSection(info) {
     m.source ? h("div", { class: "f-help sf-source" }, `From “${m.source.name}”${m.source.version ? ` version ${m.source.version}` : ""}`
       + (m.source.citation ? ` (${m.source.citation})` : "") + ". Changes are fine; the Methods draft then says they were adapted.") : null);
 
+  const more = () => prev.classList.toggle("more", prev.scrollHeight - prev.scrollTop - prev.clientHeight > 12);
+  prev.addEventListener("scroll", more, { passive: true });
+  new ResizeObserver(more).observe(prev);
   const drawPreview = () => {
     const sc = formForPreview(m);
     const f = h("form", { class: "sf-form qs", "aria-label": "Preview of the scoring panel", onsubmit: e => e.preventDefault(),
@@ -1534,6 +1672,7 @@ function formSection(info) {
         h("div", { class: "opts" }, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
       ...wsForm.meanings(h, sc, { open: true }), ...wsForm.order(h, sc), ...wsForm.neurons(h, sc), ...wsForm.sides(h, sc), ...wsForm.animal(h, sc));
     wsForm.syncSkips(f, sc);
+    requestAnimationFrame(more);
     prev.replaceChildren(h("div", { class: "sf-prev-head" }, h("span", { class: "f-label" }, "Preview"),
       h("span", { class: "f-help" }, "Click a call to see which questions it skips.")), f);
   };
@@ -1750,17 +1889,15 @@ async function openProjectSettings(section, wish) {
   const field = (obj, k, attrs = {}) => h("input", { type: "text", class: "f-input", value: obj[k] ?? "", autocomplete: "off",
     spellcheck: "false", ...attrs, oninput: e => { obj[k] = e.target.value; preview(); } });
   const removeBtn = (label, fn) => h("button", { class: "ghost icon rm", title: label, "aria-label": label,
-    onclick: () => { removedRow = true; fn(); } }, icon("close", 14));
+    onclick: e => { if (halfOfDouble(e)) return; removedRow = true; removedAt = performance.now(); fn(); } }, icon("close", 14));
 
-  const mover = (list, j, d) => h("button", { class: "ghost icon mv", title: d < 0 ? "Move up" : "Move down", "aria-label": `Move rule ${j + 1} ${d < 0 ? "up" : "down"}`,
-    disabled: d < 0 ? !j : j === list.length - 1, onclick: () => { [list[j], list[j + d]] = [list[j + d], list[j]]; draw(); preview(); } }, icon(d < 0 ? "up" : "down", 15));
-  const rules = (src, list, a, b, labels, off, last) => h("div", { class: "rules" + (last ? " ordered" : "") },
-    src[list].map((r, j) => h("div", { class: "rule" },
+  const rules = (src, list, a, b, labels, off, last) => h("div", { class: "rules" + (last ? " ordered" : ""), "data-list": `rules${model.sources.indexOf(src)}${list}` },
+    src[list].map((r, j) => h("div", { class: "rule", "data-row": "" },
+      off || !last ? null : grip(`rules${model.sources.indexOf(src)}${list}`, j, src[list].length, `rule ${j + 1}`, (from, to) => { moveIn(src[list], from, to); draw(); preview(); }),
       field(r, a, { placeholder: labels[0], "aria-label": `${labels[0]}, rule ${j + 1}`, disabled: off }),
       h("span", { class: "arrow", "aria-hidden": "true" }, last ? "means" : "why"),
       field(r, b, { placeholder: labels[1], "aria-label": `${labels[1]}, rule ${j + 1}`, disabled: off }),
-      off ? null : h("span", { class: "r-tools" }, last && src[list].length > 1 ? [mover(src[list], j, -1), mover(src[list], j, 1)] : null,
-        removeBtn(`Remove rule ${j + 1}`, () => { src[list].splice(j, 1); draw(); preview(); })))),
+      off ? null : removeBtn(`Remove rule ${j + 1}`, () => { src[list].splice(j, 1); draw(); preview(); }))),
     last,
     off ? null : h("button", { class: "btn subtle add", onclick: () => { src[list].push({ [a]: "", [b]: "" }); draw(`${list}`); } }, labels[2]));
 

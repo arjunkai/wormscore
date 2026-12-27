@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import dialog, looks_right, open_from_list, press, Pretend, toast, walk_desk  # noqa: E402, F401
+from pagewalk import dialog, looks_right, move, open_from_list, press, Pretend, toast, walk_desk  # noqa: E402, F401
 from test_every_control_home import JOB, RESULTS, opened  # noqa: E402, F401
 from test_every_control_scoring import DARK, browsing, fill, message  # noqa: E402
 from test_every_control_settings import cfg, save, settings  # noqa: E402, F401
@@ -271,8 +271,8 @@ def test_the_rest_of_the_criteria(settings, tmp_path):  # noqa: F811
     page.get_by_label("Neuron 1 name").fill("")
     page.get_by_label("Neuron 1 name").fill("Neuron 1")
     # move calls and neurons, and a question whose words come after its outcome
-    page.get_by_label("Move call 1 down").click()
-    page.get_by_label("Move call 2 up").click()
+    move(page, "call 1", "down")
+    move(page, "call 2", "up")
     page.get_by_role("button", name="Add question").click()
     n = page.locator(".sf-q").count()
     q = page.locator(".sf-q").last
@@ -348,7 +348,6 @@ def test_the_last_error_of_a_file_that_cannot_be_read(settings, monkeypatch):  #
     fc.value.set_files({"name": "x.json", "mimeType": "application/json", "buffer": b"{}"})
     toast(page, "That file could not be read.")
     page.locator(".t-x").click()
-    page.get_by_label("Add a definition for Call 1").click()
     with page.expect_file_chooser() as fc:
         page.get_by_label("Add a reference image for Call 1").click()
     fc.value.set_files({"name": "x.png", "mimeType": "image/png", "buffer": b"x"})
@@ -658,7 +657,7 @@ def test_answers_in_the_preview_of_the_criteria(settings):  # noqa: F811
     q.get_by_label("Scale").check()
     q.get_by_role("button", name="Add level").click()
     q.get_by_label("Test this question at unblinding").check()
-    page.evaluate("() => { for (const b of document.querySelectorAll('.sf-def-add')) if (/answer$/.test(b.getAttribute('aria-label').trim())) { b.click(); break; } }")
+    assert q.locator(".it-def textarea").count() == q.locator("[data-row]").count() == 4          # a level without a name has its place too
     q.get_by_label("Count", exact=True).check()
     q.get_by_label("highest count").fill("")
     q.get_by_label("The last answer means").uncheck()
@@ -745,14 +744,11 @@ def test_the_last_of_the_scoring_page(chromium, fresh_project):  # noqa: F811
         }""")
         assert got[0] == 2 and got[1] == 1600 * 1000 and min(got[2:5]) > 500 and got[5] is None
         page.close()
-        # a "?" with the keyboard on it when the next image opens; a picture closed with nothing behind it
+        # a "?" with the keyboard on it when the next image opens
         page = scoring(chromium, url)
         page.locator("#usableHelp .tip-btn").focus()
         page.keyboard.press("n")
         page.wait_for_function("st.code === 'W0002' && !st.loading && st.drawn")
-        page.evaluate("wsForm.zoom(h, 'x.png', 'Title', '')")
-        page.keyboard.press("Escape")
-        page.wait_for_function("!document.querySelector('dialog.m-zoom')")
         page.keyboard.press("n")
         page.evaluate("document.querySelector('#scoreForm').classList.add('hidden'); focusFirstQuestion()")
         page.close()
@@ -865,8 +861,6 @@ def test_the_last_corners(settings, chromium):  # noqa: F811
         assert s.evaluate("[answerLabel('cells_seen'), answerLabel('right_ok')]") == ["Cells seen", "Right side: Cord"]
         s.evaluate("() => { const m = st.meta; st.meta = null; window.__got = [why3dOff(), depthAt(1, 1)]; syncButtons(); st.meta = m; syncButtons(); }")
         assert s.evaluate("window.__got") == ["No image", 0] and s.evaluate("[depthAt(-1, 1), depthAt(1, 99999)]") == [0, 0]
-        s.evaluate("wsForm.zoom(h, 'x.png', 'T', 'text')")
-        s.evaluate("() => { document.activeElement.blur(); document.querySelector('dialog.m-zoom').close(); }")
         # 3D: more turns than are kept, and one that fails
         s.locator("[data-view='3d']").click()
         for a in ("10", "30", "50", "-40", "-20", "5"):

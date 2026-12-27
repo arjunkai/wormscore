@@ -7,7 +7,7 @@ from wormscore import config as C
 from wormscore.unblind import unblind
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import dialog, looks_right, press, toast, walk_desk  # noqa: E402, F401
+from pagewalk import dialog, looks_right, move, press, toast, walk_desk  # noqa: E402, F401
 from test_answers_left_behind import score_as_seen  # noqa: E402
 from test_every_control_home import open_home, opened, step  # noqa: E402, F401
 from test_review_part3_page import chromium  # noqa: E402, F401
@@ -106,7 +106,7 @@ def test_a_renamed_neuron_keeps_what_was_scored_and_outlined(opened):
     assert saved() == [["AWA", "Neuron 2"], {("normal", "normal"), ("missing", "normal")}]
     # moved up, its calls go with it
     unlocked()
-    page.locator("[aria-label='Move neuron 2 up']").click()
+    move(page, "neuron 2", "up")
     looks_right(page, "a neuron that moved")
     save("Saved. The change and your reason are in log.md.")
     assert saved() == [["Neuron 2", "AWA"], {("normal", "normal"), ("normal", "missing")}]

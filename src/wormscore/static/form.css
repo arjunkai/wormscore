@@ -92,11 +92,6 @@
 .m-big span { display: block; margin-top: 6px; }
 .m-row.open .m-big { display: block; } .m-row.open .m-thumb { display: none; }
 /* the reference panel of the page where the criteria are written: bottom-left */
-.m-zoom { position: fixed; inset: auto auto 16px 16px; z-index: 30; margin: 0; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); }
-.m-zoom-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.m-zoom img { display: block; width: 100%; height: auto; max-height: 55vh; object-fit: contain; background: #000; border-radius: 6px; }
-.m-zoom p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 19px; }
-.m-zoom .m-zoom-note { color: var(--faint); }
 .m-close { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
 .m-close:hover { background: var(--raised); color: var(--text); }
 

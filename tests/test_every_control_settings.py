@@ -7,7 +7,7 @@ import shutil
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import Pretend, dialog, looks_right, press, toast, walk_desk  # noqa: E402, F401
+from pagewalk import Pretend, dialog, looks_right, move, press, toast, walk_desk  # noqa: E402, F401
 from test_every_control_home import SIZE, open_home  # noqa: E402, F401
 from test_production_pass import score  # noqa: E402
 from test_review_part3_page import chromium  # noqa: E402, F401
@@ -263,8 +263,8 @@ def test_every_part_of_the_criteria(settings):
     page.get_by_role("button", name="Add neuron").click()
     page.get_by_label("Neuron 3 name").fill("AVA")
     assert "How to tell the neurons apart" in page.locator("label[for=sfOrder]").inner_text()
-    page.get_by_label("Move neuron 3 up").click()
-    page.get_by_label("Move neuron 2 down").click()
+    move(page, "neuron 3", "up")
+    move(page, "neuron 2", "down")
     page.get_by_label("Remove neuron 3").click()
     page.locator("#sfOrder").fill("Neuron 1 is nearer the nose")
     page.get_by_label("Also ask which side").uncheck()
@@ -274,20 +274,31 @@ def test_every_part_of_the_criteria(settings):
     page.get_by_label("Call 3", exact=True).fill("faint")
     page.get_by_label("Call 3", exact=True).press("Tab")
     page.wait_for_timeout(50)
-    page.locator(".sf-card .sf-check.tight input").nth(2).uncheck()
-    page.get_by_label("Add a definition for Call 1").click()
+    assert not page.get_by_label("Call 3 counts as a defect").is_checked()           # nobody has said so yet
+    page.get_by_label("Call 3 counts as a defect").check()
+    page.get_by_label("Call 3 counts as a defect").uncheck()
+    page.get_by_label("Call 1: definition").click()
     page.keyboard.type("Clearly bright")
     looks_right(page, "a definition")
     with page.expect_file_chooser() as fc:
         page.get_by_label("Add a reference image for Call 1").click()
     fc.value.set_files({"name": "bright.png", "mimeType": "image/png", "buffer": png()})
+    looks_right(page, "a call with its picture")
     page.get_by_label("Show the reference image for Call 1").click()
-    page.wait_for_selector("dialog.m-zoom[open]")
+    assert dialog(page).locator("h2, h3").first.inner_text() == "normal" and "Clearly bright" in dialog(page).inner_text()
     looks_right(page, "a reference image")
-    page.locator("dialog.m-zoom .m-close").first.click()
+    press(page, "Close")
     page.get_by_label("Show the reference image for Call 1").click()
     page.keyboard.press("Escape")
-    page.get_by_label("Remove the reference image for Call 1").click()
+    assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Show the reference image for Call 1"
+    page.get_by_label("Show the reference image for Call 1").click()
+    with page.expect_file_chooser() as fc:
+        press(page, "Choose another")
+    fc.value.set_files({"name": "bright 2.png", "mimeType": "image/png", "buffer": png()})
+    page.wait_for_function("!document.querySelector('.sf-add-img:disabled')")
+    page.get_by_label("Show the reference image for Call 1").click()
+    press(page, "Remove")
+    assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Add a reference image for Call 1"
     with page.expect_file_chooser() as fc:
         page.get_by_label("Add a reference image for Call 1").click()
     fc.value.set_files({"name": "no.png", "mimeType": "image/png", "buffer": b"no picture"})
@@ -316,12 +327,11 @@ def test_every_part_of_the_criteria(settings):
     q.get_by_label(f"Question {n}: answers").fill("full, partial, none")
     q.get_by_label(f"Question {n}: answers").press("Tab")
     page.wait_for_timeout(50)
-    q.get_by_label(f"Add a definition for Question {n}, answer partial").click()
-    page.keyboard.type("Stops half way")
+    q.get_by_label(f"Question {n}, answer 2: definition").fill("Stops half way")
     q.get_by_label(f"Question {n}: answers").fill("full, half, none")
     q.get_by_label(f"Question {n}: answers").press("Tab")
     page.wait_for_timeout(50)
-    assert q.locator(f"[aria-label='Question {n}, answer half: definition']").input_value() == "Stops half way"
+    assert q.locator(f"[aria-label='Question {n}, answer 2: definition']").input_value() == "Stops half way"
     q.get_by_label("none", exact=True).check()
     looks_right(page, "a choice")
     page.get_by_role("button", name="Add question").click()
@@ -332,8 +342,8 @@ def test_every_part_of_the_criteria(settings):
     q.get_by_role("button", name="Add level").click()
     page.keyboard.type("lost")
     q.get_by_label(f"Question {n}: level 1").fill("smooth")
-    q.get_by_label("Move level 4 up").click()
-    q.get_by_label("Move level 3 down").click()
+    move(page, "level 4", "up")
+    move(page, "level 3", "down")
     for extra in ("worse", "worst"):
         q.get_by_role("button", name="Add level").click()
         page.keyboard.type(extra)
@@ -366,8 +376,8 @@ def test_every_part_of_the_criteria(settings):
     page.get_by_role("button", name="Add question").click()
     page.keyboard.type("Moves?")
     page.locator(".sf-q").last.get_by_label("Once per animal").check()
-    page.get_by_label(f"Move question {n + 1} up").click()
-    page.get_by_label(f"Move question {n} down").click()
+    move(page, f"question {n + 1}", "up")
+    move(page, f"question {n}", "down")
     page.get_by_role("button", name="Add question").click()
     page.get_by_label(f"Remove question {n + 2}").click()             # empty: goes at once
     page.get_by_role("button", name="Remove question 1", exact=True).click()

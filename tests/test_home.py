@@ -430,10 +430,10 @@ def test_changing_a_setting_keeps_the_page_where_it_was_and_the_focus_on_the_con
             page.wait_for_timeout(200)
             assert page.evaluate("document.activeElement.textContent.trim()") == "Add genotype rule"
             assert page.evaluate("!document.activeElement.closest('details')")
-            # the criteria editor: the second of three boxes with the same name ("defect")
+            # the criteria editor: the second of three boxes in a column
             page.evaluate("openProjectSettings('form')")
             page.wait_for_function("document.querySelectorAll('#main .sf-check input').length > 2")
-            boxes = page.locator("#main label", has_text="defect").locator("input[type=checkbox]")
+            boxes = page.locator("#main [data-list=calls] input[type=checkbox]")
             boxes.nth(1).scroll_into_view_if_needed()
             boxes.nth(1).focus()
             before = page.evaluate(PLACE)
@@ -452,7 +452,7 @@ def test_a_click_or_tab_right_after_typing_in_the_criteria_is_not_lost(desk, eng
     sync_api = pytest.importorskip("playwright.sync_api")
     port = desk["port"]
     call(port, "POST", "/api/select", {"path": str(desk["project"])})
-    calls = "[...document.querySelectorAll('[aria-label^=\"Call \"]')].map(e => e.value)"
+    calls = "[...document.querySelectorAll('[data-list=calls] .it-name')].map(e => e.value)"
     with sync_api.sync_playwright() as p:
         try:
             b = getattr(p, engine).launch()
@@ -622,10 +622,6 @@ def test_adding_a_reference_image_stays_on_its_row_when_a_row_above_is_removed(d
             page.wait_for_function("st.data && st.data.project")
             page.evaluate("openProjectSettings('form')")
             page.wait_for_selector("[aria-label='Call 1']")
-            for n in (1, 2):
-                add_def = page.locator(f"[aria-label='Add a definition for Call {n}']")
-                if add_def.count():
-                    add_def.click()
             with page.expect_file_chooser() as fc:
                 page.locator("[aria-label='Add a reference image for Call 2']").click()
             fc.value.set_files(str(png))

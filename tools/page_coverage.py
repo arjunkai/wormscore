@@ -50,6 +50,7 @@ WATCH = r"""
   const part = e => {
     const dlg = e.closest(".dialog");
     if (dlg) return "window: " + plain(dlg.querySelector("h2")?.textContent).replace(/\d+(\.\d+)+/g, "(version)").replace(/“.*?”/g, "(name)").slice(0, 50);
+    if (e.closest(".p-head")) return "Project";          // the project's own name stands there
     const card = e.closest(".sf, .ps, .extra, .step, .results-card, .welcome, header, .side, .toolbar, .tab, #list");
     if (!card) return "";
     const head = card.querySelector(".s-title, h2, h3");

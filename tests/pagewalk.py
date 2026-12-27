@@ -69,6 +69,9 @@ LOOK = r"""
     if (a.contains(b) || b.contains(a) || scroller(a) !== scroller(b) || held(a) !== held(b)) return;
     const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
     const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), t = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+    // a button at the end of a box to type in, where the words leave room for it
+    const box = [a, b].find(x => x.matches("input, textarea")), sign = box === a ? b : a;
+    if (box && sign.matches("button") && box.parentElement === sign.parentElement && parseFloat(getComputedStyle(box).paddingRight) >= box.getBoundingClientRect().right - sign.getBoundingClientRect().left) return;
     if (w > 3 && t > 3) say("on top of each other", a, `and "${(b.getAttribute("aria-label") || b.textContent || b.id).trim().slice(0, 40)}"`);
   }));
   const ids = [...document.querySelectorAll("[id]")].map(e => e.id);
@@ -214,6 +217,12 @@ def dialog(page):
 def press(page, name, exact=False):
     """Press a button of the open window by its words."""
     dialog(page).get_by_role("button", name=name, exact=exact).first.click()
+
+
+def move(page, what, way):
+    """One place up or down: the six dots in front of a row, pressed, have a menu."""
+    page.get_by_label(f"Move {what}", exact=True).click()
+    page.get_by_role("menuitem", name=f"Move {way}").click()
 
 
 def toast(page, text):

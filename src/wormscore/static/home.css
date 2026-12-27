@@ -537,15 +537,14 @@ select option { background: var(--panel); color: var(--text); }
 .src-head { display: flex; align-items: center; gap: 12px; min-height: 34px; font-size: var(--text-sm); }
 .src-head b { flex: 1; font-size: var(--text-md); font-weight: 500; }
 .rules { display: grid; gap: 6px; }
-.rule { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.rule { position: relative; z-index: 0; display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
+.rule > .grip { position: absolute; left: -30px; top: 0; }
+.rule > .rm { width: 28px; }
 .rule .arrow { color: var(--faint); font-size: var(--text-sm); text-align: center; }
-.rule .r-tools { display: flex; margin-right: -4px; }
-.rule .r-tools .ghost { width: 28px; }
-.rule .mv:disabled { color: color-mix(in srgb, var(--faint) 42%, var(--bg)); }
-.rule.dflt, .rule:not(:has(.r-tools)) { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); }
-.rules.ordered:has(.mv) .dflt { padding-right: 88px; } .rules.ordered:not(:has(.mv)):has(.rm) .dflt { padding-right: 32px; }
+.rule:not(:has(.rm)) { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); }
+.rules:has(.rm) .dflt { padding-right: 36px; }
 .dflt .f-label { margin: 0; padding-left: 13px; color: var(--muted); }
-.btn.add { margin-left: 1px; }
+.btn.add, .add-src { margin-left: -9px; }          /* the plus on the line of the boxes above it */
 .add-src { margin-top: 10px; }
 details.lo summary, .sf-more summary { width: max-content; display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; color: var(--muted); font-size: var(--text-sm); min-height: 28px; }
 details.lo summary::-webkit-details-marker, .sf-more summary::-webkit-details-marker { display: none; }
@@ -580,6 +579,7 @@ details.lo summary:hover, .sf-more summary:hover { color: var(--text); }
 .segs label:has(input:disabled):not(:has(input:checked)) { color: var(--faint); }
 .segs input, .segs input:disabled { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
 .ps-foot { position: sticky; bottom: -32px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: 6px 0 -32px; padding: 14px 0 32px; background: var(--bg); border-top: 1px solid var(--line); }
+.ps-foot::before { content: ""; position: absolute; inset: -1px 100% 0 auto; width: 36px; background: var(--bg); }          /* over the dots in the margin, too */
 .ps-foot .m-err { margin: 0; flex: 0 1 auto; min-width: 0; }
 .ps-foot .grow { flex: 1; }
 .an-pair { margin-top: 4px; }
@@ -598,26 +598,61 @@ details.lo summary:hover, .sf-more summary:hover { color: var(--text); }
 .sf-card > .f-label:first-child, .sf-section-head .f-label { margin: 0; color: var(--text); font-size: var(--text-md); font-weight: 550; }
 .sf-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .sf-row .f-input { flex: 1; }
-/* an answer's definition and reference image, under the answer */
-.sf-def-add { justify-self: start; margin: 0 0 4px 16px; font-size: var(--text-xs); color: var(--faint); text-decoration: none; }
-.sf-def-add::before { content: "+ "; }
-/* a Choice answer and its definition link on one line; a written definition goes under it */
-.sf-defs { display: grid; gap: 2px; margin-top: 8px; }
-.sf-defs > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-.sf-defs > div > .sf-def { flex-basis: 100%; margin-left: 0; }
-.sf-defs .sf-def-add { margin: 0; }
-.sf-def-term { font-size: var(--text-sm); color: var(--muted); }
-.sf-def { display: flex; gap: 8px; align-items: center; min-width: 0; margin: 2px 0 8px 16px; }
-.sf-def-k { flex: none; color: var(--faint); font-size: var(--text-xs); }
-.sf-def .f-input { flex: 1; min-width: 0; height: 30px; font-size: var(--text-sm); }
-.sf-add-img { flex: none; }
-.sf-img { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.sf-thumb { padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #000; cursor: zoom-in; line-height: 0; }
-.sf-thumb img { width: 48px; height: 36px; object-fit: cover; border-radius: inherit; }
-/* under the level's text: past the best / worst column and the gap */
-.sf-level-def .sf-def, .sf-level-def .sf-def-add { margin-left: 50px; }
-.sf-tools { display: flex; flex: none; }
-.sf-tools button:disabled { visibility: hidden; }     /* no "move up" on the first row: nothing to grey out */
+/* ---- a short list: a grip in front of each row, in the margin, so that the boxes stand in line with the headings */
+.grip { flex: none; display: grid; place-items: center; width: 24px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--faint); cursor: grab; touch-action: none; }
+.grip:hover, .grip[aria-expanded=true] { color: var(--text); background: var(--raised); }
+.grip:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+.moving > [data-row]:not(.held) { transition: transform .12s ease-out; }
+[data-row].held { position: relative; z-index: 2; }
+[data-row].held::before { content: ""; position: absolute; inset: -6px -8px -6px -36px; z-index: -1; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong), 0 14px 32px 4px rgba(0, 0, 0, .4); }
+.sf-q[data-row].held::before { inset: 0; }
+@keyframes moved { from { background: var(--hover); } }
+[data-row].moved::before { content: ""; position: absolute; inset: -5px -8px -5px -36px; z-index: -1; border-radius: 10px; animation: moved .7s ease-out; }
+@media (prefers-reduced-motion: reduce) { .moving > [data-row]:not(.held) { transition: none; } [data-row].moved::before { animation: none; } }
+.move-menu { position: fixed; z-index: 40; display: grid; min-width: 148px; padding: 4px; border-radius: 10px; background: var(--raised); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
+.move-menu button { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 12px 0 9px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.move-menu button:hover:not(:disabled), .move-menu button:focus-visible { background: var(--hover); outline: none; }
+.move-menu button:disabled { color: var(--faint); opacity: .55; cursor: default; }
+.its { display: grid; gap: 10px; min-width: 0; }
+.it { position: relative; z-index: 0; display: grid; align-items: start; gap: 0 12px; min-width: 0; }
+.it > .grip { position: absolute; left: -30px; top: 0; }
+.it > .it-x { margin-top: 4px; }
+.it > .it-x:disabled { opacity: .35; }
+.its-names .it { grid-template-columns: minmax(0, 1fr) 28px; }
+.its-names .it:not(:has(> .it-x)) { grid-template-columns: minmax(0, 1fr); }          /* locked: nothing to move or remove */
+.it-def { position: relative; min-width: 0; height: 36px; }
+.f-input.grow { position: absolute; inset: 0 0 auto; width: 100%; height: 36px; padding-top: 7px; padding-bottom: 7px; line-height: 20px; resize: none; overflow: hidden; }
+.f-input.grow:focus { z-index: 5; box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
+/* at rest the text in one line; a box to write in can't end in "..." by itself */
+.it-line { position: absolute; inset: 1px 40px 1px 1px; padding: 0 0 0 12px; border-radius: 7px 0 0 7px; background: var(--field); font-size: var(--text-md); line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.sf-q .it-line { background: var(--bg); }
+.it-line:empty, .grow:focus + .it-line { display: none; }
+.grow:disabled + .it-line { color: var(--muted); }
+.it:focus-within { z-index: 4; }
+/* the picture, or the sign for adding one, at the end of the box: nothing moves when it comes */
+.it-def:has(> button) .f-input { padding-right: 40px; }
+.it-def > button { position: absolute; z-index: 6; right: 4px; top: 4px; width: 28px; height: 28px; }
+.it-def > .sf-add-img { color: var(--faint); }
+.it-pic { padding: 0; border: 0; border-radius: 5px; background: #000; overflow: hidden; cursor: zoom-in; box-shadow: 0 0 0 1px var(--line-strong); }
+.it-pic:hover { box-shadow: 0 0 0 1px var(--muted); }
+.it-pic:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.it-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pic-big img { display: block; width: 100%; max-height: 52vh; object-fit: contain; border-radius: var(--radius); background: #000; }
+.pic-big p { margin: 12px 0 0; }
+.pic-big .f-help { margin-top: 4px; }
+.it-tick { display: flex; align-items: center; gap: 9px; height: 36px; color: var(--muted); font-size: var(--text-sm); cursor: pointer; }
+.it > .sf-end { line-height: 36px; }
+.sf-qs { display: grid; gap: 12px; }
+.sf-q-head > .grip { margin: 0 -2px 0 -8px; }
+/* calls and levels: columns with heads */
+.it-heads, .its-calls .it { display: grid; grid-template-columns: 164px minmax(0, 1fr) 58px 28px; gap: 0 12px; }
+.it-heads { margin: 4px 0 -2px; color: var(--faint); font-size: var(--text-xs); }
+.sf-card > .it-heads > span:nth-child(3) { justify-self: center; white-space: nowrap; }
+.its-calls .it-tick { justify-content: center; }
+.sf-levels > .it-heads, .its-levels .it { grid-template-columns: 42px 116px minmax(0, 1fr) 28px; }
+.sf-answers { display: grid; gap: 8px; } .sf-answers .it-heads, .sf-answers .it { grid-template-columns: 116px minmax(0, 1fr); }
+.it-term { padding-top: 8px; overflow-wrap: anywhere; color: var(--text); }
 .sf-check { display: inline-flex; align-items: center; gap: 9px; min-height: 28px; font-size: var(--text-sm); color: var(--muted); cursor: pointer; }
 .sf-check.tight { flex: none; }
 .sf-section { display: grid; gap: 12px; }
@@ -631,11 +666,11 @@ details.lo summary:hover, .sf-more summary:hover { color: var(--text); }
 .sf-grid { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 16px; align-items: start; padding-left: 32px; }
 .sf-k { min-height: 36px; display: flex; align-items: center; color: var(--faint); font-size: var(--text-sm); }
 .sf-v { display: grid; gap: 8px; min-width: 0; }
-.sf-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 36px; }
+.sf-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 4px 0; }          /* the first line level with its name at the left */
 .sf-split { grid-column: 1 / -1; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: var(--text-xs); }
 .sf-levels { display: grid; gap: 8px; }
 .sf-end { flex: none; width: 42px; color: var(--faint); font-size: var(--text-xs); }
-.sf-levels > .add { justify-self: start; margin-left: 50px; }
+.sf-levels > .add { justify-self: start; margin-left: 41px; }
 .sf-start { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sf-share { display: flex; gap: 0 4px; margin: 0 -12px 0 auto; }
 .sf-start .sf-source { flex-basis: 100%; }
@@ -654,6 +689,7 @@ details.lo summary:hover, .sf-more summary:hover { color: var(--text); }
 .sf-prev { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow: auto; padding: 16px 20px 20px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--rest); }
 .sf-prev .qs { --field: var(--bg); --answers: 222px; }
 .sf-prev .qs .opts label { gap: 5px; padding-inline: 2px; }
+.sf-prev.more { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
 .sf-prev-head { margin-bottom: 14px; }
 .sf-prev-head .f-label { margin: 0; color: var(--text); font-size: var(--text-md); font-weight: 550; }
 .sf-rules { margin: 0 0 12px; padding-left: 16px; color: var(--muted); display: grid; gap: 4px; }
@@ -691,7 +727,13 @@ details.lo summary:hover, .sf-more summary:hover { color: var(--text); }
   .reconn { left: 50%; }
   .p-tools, .stat-top > .ghost { margin-left: -12px; }
   .tile-in { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; } .tile-d { grid-row: 2; }
-  .rule { grid-template-columns: minmax(0, 1fr) auto; } .rule .arrow { display: none; } .rule .f-input + .arrow + .f-input { grid-column: 1; } .rule .r-tools { grid-column: 2; grid-row: 1 / 3; } .rules.ordered .dflt { padding-right: 0 !important; }
+  .rule { grid-template-columns: minmax(0, 1fr) auto; } .rule .arrow { display: none; } .rule .f-input + .arrow + .f-input { grid-column: 1; } .rule .rm { grid-column: 2; grid-row: 1 / 3; } .rules .dflt { padding-right: 0; } .rule:not(:has(.rm)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* no margin for the grips: they stand in the line; what a call looks like goes under its name */
+  .its:has(.grip), .it-heads:has(+ .its .grip), .rules:has(.grip) { padding-left: 28px; } .it > .grip, .rule > .grip { left: -28px; }
+  .it-heads, .its-calls .it { grid-template-columns: minmax(0, 1fr) 58px 28px; gap: 4px 12px; } .sf-levels > .it-heads, .its-levels .it { grid-template-columns: 34px minmax(0, 1fr) 28px; gap: 4px 8px; }
+  .it-heads > span:nth-last-child(2):nth-child(2), .sf-levels > .it-heads > span:last-child { display: none; }
+  .it-def { grid-row: 2; grid-column: 1 / -1; margin-top: 18px; } .its-levels .it-def { grid-column: 2; } .it-def::before { content: "What it looks like"; position: absolute; top: -20px; color: var(--faint); font-size: var(--text-xs); }
+  .sf-answers .it-def { grid-row: auto; grid-column: auto; margin-top: 0; } .sf-answers .it-def::before { content: none; } .sf-answers .it-heads > span { display: block !important; }
   .line { grid-template-columns: minmax(0, 1fr); } .line .sf-select { min-width: 0; width: 100%; }
   .activity.brief .a-head { flex-wrap: wrap; } .activity.brief .a-last { order: 1; flex-basis: 100%; }
 }
