@@ -141,6 +141,33 @@ def test_a_rebuild_looks_at_the_files_itself(own_files, state):
     assert {c: picture(p, c) for c in codes} == pictures
 
 
+def test_new_codes_and_added_images_come_from_the_files_that_were_scanned_too(own_files, tmp_path):
+    """Built from files that had swapped names since the scan, the pictures were right, and the next scan said that they were not: with
+    the old names back, as it advised, two images had each other's genotype."""
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    swap(a, b)
+    with pytest.raises(SystemExit, match="No build was made: image files were changed, or swapped names, since the last Scan data."):
+        prepare(p, reassign=True, log=quiet)
+    for f in (a, b):
+        f.rename(tmp_path / f.name)
+    inventory(p, log=quiet)
+    prepare(p, reassign=True, log=quiet)
+    score_as_seen(p)
+    for f in (a, b):
+        (tmp_path / f.name).rename(f)
+    inventory(p, log=quiet)
+    swap(a, b)
+    with pytest.raises(SystemExit, match="No build was made"):
+        prepare(p, add=True, log=quiet)
+    inventory(p, log=quiet)
+    heard = []
+    prepare(p, add=True, log=heard.append)
+    assert any(x.startswith("Checking 2 image files (") for x in heard) and len(read_csv(p / "key" / "key.csv")) == 6       # only the new ones are read
+    inventory(p, log=quiet)
+    assert project_status(p)["scan_changes"] == []
+
+
 def test_before_the_first_score_a_rebuild_uses_the_files_as_they_are(own_files):
     p = own_files
     a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"

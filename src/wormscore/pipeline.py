@@ -907,7 +907,7 @@ def _build(project, reassign, add, log, run):
         raise SystemExit(f"{len(gone)} image file{'s' if len(gone) != 1 else ''} cannot be found, for example "
                          f"{gone[0]}. The blind set was not changed. Connect the drive, or correct the folder in Project "
                          "settings, then build again.")
-    if not add and not reassign and key_file.is_file() and not as_scanned(render, log):
+    if key_file.is_file() and not as_scanned(render, log):
         raise SystemExit("No build was made: image files were changed, or swapped names, since the last Scan data. Scan data again, then "
                          "read the Build step.")
     _check_space(project, len(render), log)

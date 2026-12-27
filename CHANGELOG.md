@@ -18,8 +18,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   checksum of each image's pixels, which is kept through every scan until a rebuild. A .lif that only got more images is not one of
   them. Two mislabelled files that were swapped kept their old genotypes, and a rebuild put each other's picture under the saved
   scores. The Build step now gives their number (never which ones), a rebuild stops once scoring has begun, and Unblind names them
-  in `summary.txt`, on the Results card and in the Methods draft. A rebuild checks the files itself too: if they changed since the
-  last Scan data, it makes nothing and asks for Scan data first. It took the pictures from the changed files without a word.
+  in `summary.txt`, on the Results card and in the Methods draft. A rebuild, and Add new images, check the files they read as well: if
+  one changed since the last Scan data, nothing is made and Scan data comes first. The pictures were taken from it without a word.
 - **The Build step no longer tells which image you just scored.** When a newer reading gave some images other channels, it said how many
   of them were already scored. That number went up on saving one of them, and such images are often those of one microscope.
 - **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
