@@ -25,8 +25,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   now keeps in `outputs/scanned_files.csv`.
 - **Outlines and unsaved answers belong to their picture, as a score does.** With nothing scored yet, the Build step advised a rebuild after
   two files had swapped names, and said that none was scored: the code then showed the other animal under the outlines. It stops now.
-  When a rebuild does put another picture under a code, because the build before used files that had swapped names, the images that
-  were scored or outlined on the one before are named by Unblind until that is done again (`made_on_another_image` in `merged.csv`).
+  When a rebuild does put another picture under a code, because the build before used files that had swapped names, Unblind names the images
+  that were scored since that build, or outlined on the other picture, until they are scored, or their outlines saved, again
+  (`made_on_another_image` in `merged.csv`).
 - **The Build step no longer tells which image you just scored.** When a newer reading gave some images other channels, it said how many
   of them were already scored. That number went up on saving one of them, and such images are often those of one microscope.
 - **Project settings give no number by genotype while a project is scored blind.** After two images were added, "control 6,
@@ -44,7 +45,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **What was made before the reporter was changed is named** when the blind set was built again. Images scored on the old channel
   stood in one table and one test with the ones scored on the new one, without a word, and the brightness of outlines stays the old
   channel's until they are saved again. `summary.txt`, `merged.csv` (`calls_given_on`, `outlines_measured_on`), `log.md` and the draft
-  say so, and the Results card for the scores. No number changes.
+  say so, and the Results card for the scores. No number changes. After a rebuild by an earlier version, `log.md` has the time and the reporter
+  of each build, and only what was made on the other reporter is named. Where that cannot be told, it says so.
 - **A rebuild with new codes is refused while a second scorer has a package.** It was offered as long as nothing was scored in
   the project itself, and the second scorer's work could then not be imported. The question now offers Add new images.
 - **A neuron you rename or move after scoring keeps its calls and outlines.** Calls are saved by the neuron's place in the list and
@@ -136,9 +138,11 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   - *An image file was renamed, replaced or swapped with another after the build:* Scan data again, then read the Build step before you
     rebuild. In a file with several images that got more of them, and was scanned since by an earlier version, only the added ones can be
     checked.
-  - *You rebuilt after that with an earlier version, without Scan data in between:* codes show each other's pictures. Give the files their old
-    names, Scan data, rebuild keeping the codes, and score and outline again what was done since the wrong rebuild; Unblind names those
-    images. *With Scan data in between* nothing marks them: score and outline the images again that were scored before that rebuild
+  - *You built or rebuilt with an earlier version after files had swapped names, without Scan data in between,* also for the first time: codes
+    show each other's pictures. Scan data and Unblind cannot find that; a rebuild compares the pictures. Give the files their old names, Scan
+    data, rebuild keeping the codes, and score and outline again what was done since the first such build. Unblind names only what was scored
+    since the last build before that rebuild. If there were more, compare the times (`merged.csv` has that of each score, `log.md` that of
+    each build). *With Scan data in between* nothing marks them: score and outline the images again that were scored before that rebuild
     (`merged.csv` has the time of each score, `log.md` that of the rebuild). Genotypes go by the names the files had in that scan: if those
     were the wrong ones, change the genotype rules for these files (Project settings, with a reason).
   - *The reporter was changed after images were scored or outlined, and an earlier version rebuilt the set:* nothing marks those images either.

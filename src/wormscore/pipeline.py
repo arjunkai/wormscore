@@ -750,10 +750,10 @@ def other_reporter_lines(project, codes, was, now_on, every):
         return [f"Warning: images with other channels that were already scored or outlined keep what was made on {was} until they are scored, "
                 "or their outlines saved, again; unblinding says which."] if scores_of(project) else []
     before = "the reporter before this build"
-    return ([f"Warning: {plural(scored, 'image')} {'were' if scored != 1 else 'was'} scored while {was} was shown, {before}. That stays so until "
-             f"{'they are' if scored != 1 else 'it is'} scored again; unblinding says which."] if scored else []) + (
-            [f"Warning: the outlines of {plural(outlined, 'image')} were measured on {was}, {before}. They stay so until they are saved again; "
-             "unblinding says which."] if outlined else [])
+    return [f"Warning: {plural(n, 'image')} {'were' if n != 1 else 'was'} scored while {name} was shown, {before}. That stays so until "
+            f"{'they are' if n != 1 else 'it is'} scored again; unblinding says which." for name, n in sorted(scored.items())] + [
+            f"Warning: the outlines of {plural(n, 'image')} were measured on {name}, {before}. They stay so until they are saved again; "
+            "unblinding says which." for name, n in sorted(outlined.items())]
 
 
 def other_reporter(project, changes, todo, repeats=()):

@@ -517,8 +517,10 @@ has. Unblinding uses the genotypes from the build, names the images in the summa
 A version up to 1.30.1 could build from files that had swapped names since the scan. A rebuild therefore compares each picture with the one
 it replaces. When it is another image though the file is the one that was scanned and shows the same channel, the log gives the number of
 such codes, `key/made_on_another_image.csv` keeps the scores given since the build before and the outlines, and unblinding names those
-images until they are scored and outlined again (merged.csv, `made_on_another_image`). With a flat-field correction, which changes
-pictures too, this is not compared. Scores given before a build are not in that list: whether that build changed a picture is not known.
+images until they are scored, and their outlines saved, again (merged.csv, `made_on_another_image`). Outlines have no time. They are measured
+once more on the picture there is now: those that give the saved numbers were made on it and are not in the list. With a flat-field
+correction, which changes pictures too, this is not compared. Scores given before the last build are not in that list: whether that
+build changed a picture is not known.
 
 ### Images added later
 
@@ -1247,7 +1249,9 @@ Build wrote to `log.md`, because those are what the scorer saw. When `config.jso
 gives a coded image another reporter channel leaves its calls and its outlines' numbers as they were, made on the channel before it.
 Unblinding marks those images in merged.csv (`calls_given_on`, `outlines_measured_on`), and the summary and the Methods draft name
 them, until they are scored again, or their outlines saved, or a rebuild gives them that channel back. They stay in every table and
-test. The rebuild lists them in `key/made_on_another_reporter.csv`, not in `scoring/`: a newer reading changes the images of one
+test. A version up to 1.30.1 kept no note at a rebuild. The next one that changes the reporter goes by the times and the reporters of
+the builds in `log.md`, for outlines by whether they give the saved numbers on the new channel; where more than one channel is left, both
+are named. The rebuild lists them in `key/made_on_another_reporter.csv`, not in `scoring/`: a newer reading changes the images of one
 microscope only, and which of the scored codes are among them can stand for a genotype.
 
 A saved call belongs to a place in the list of neurons (`n1_call`), a saved outline to a neuron's name. When the list changes after

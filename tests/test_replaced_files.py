@@ -13,7 +13,7 @@ from wormscore import editconfig as E
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.pipeline import inventory, prepare
-from wormscore.rescan import CODED_FILE, REPLACED_FILE, note_replaced, replaced_images, scan_changes
+from wormscore.rescan import CODED_FILE, REPLACED_FILE, made_on_another_image, note_replaced, replaced_images, scan_changes
 from wormscore.server import Project
 from wormscore.unblind import unblind
 from test_answers_left_behind import penetrance, score_as_seen
@@ -294,13 +294,81 @@ def test_what_was_scored_on_another_picture_is_named_after_the_rebuild_that_puts
     assert "2 images were scored or outlined while another image was shown." in (p / "outputs" / "unblinded" / "methods_text.md").read_text(encoding="utf-8")
     for c in two:
         Project(p).save_score(c, call)
-    monkeypatch.setattr("wormscore.server.Project.note_outlined_late", quiet)
-    Project(p).save_rois(two[0], Project(p).load("rois.json", {})[two[0]])           # saved again as it was: drawn on the other animal still
     assert f"1 image was scored or outlined while its code showed another image than now: {two[0]}." in said()
-    Project(p).save_rois(two[0], outline(80) + [spot])                 # the suggested spot is this picture's own, though it is called S1 again
+    monkeypatch.setattr("wormscore.server.Project.note_outlined_late", quiet)
+    Project(p).save_rois(two[0], Project(p).load("rois.json", {})[two[0]])           # looked at again and saved as they are: made on this picture now
     assert "another image than now" not in said() and "made_on_another_image" not in read_csv(p / "outputs" / "unblinded" / "merged.csv")[0]
     prepare(p, log=heard.append)                                        # and once more: nothing to say
     assert "another picture now" not in heard[-1] and [x for x in heard if "another picture now" in x] == [line]
+
+
+def builds_at(project, *times):
+    """log.md says that the builds were made at these times."""
+    f, at = project / "log.md", iter(times)
+    f.write_text(re.sub(r"(?m)^## \S+ \S+(?= prepare$)", lambda m: f"## {next(at)}", f.read_text(encoding="utf-8")), encoding="utf-8")
+
+
+def test_outlines_made_on_the_right_picture_all_along_are_not_named(own_files, monkeypatch):
+    """Drawn before the wrong rebuild, on the picture the code has again. They were named, and the same spot saved once more changed nothing:
+    a warning that nobody could answer."""
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    one, two = code_of(p, a.name), code_of(p, b.name)
+    circle = lambda x: {"type": "ellipse", "label": "Neuron 1", "cx": x, "cy": 60, "rx": 8, "ry": 8, "source": "drawn"}
+    spot = {"type": "candidate", "rank": 1, "label": "Neuron 2", "source": "suggestion S1"}
+    for c in (one, two):
+        Project(p).save_rois(c, [circle(60), spot])
+    swap(a, b)
+    as_before(monkeypatch, p)
+    Project(p).save_rois(two, [circle(60), spot])                       # the same again, on the other animal
+    swap(a, b)
+    inventory(p, log=quiet)
+    prepare(p, log=quiet)
+    assert made_on_another_image(p) == {two: ["outlines"]}
+    Project(p).save_rois(two, [circle(60), spot])
+    assert made_on_another_image(p) == {}
+
+
+def test_a_rebuild_finds_what_a_first_build_after_a_swap_put_under_the_codes(own_files, monkeypatch):
+    """Two files swapped names between the scan and the first build of an earlier version, and got them back. The files are those of the scan again,
+    so neither Scan data nor Unblind can say anything; a rebuild compares the pictures. The changelog gives that advice."""
+    import shutil
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    shutil.rmtree(p / "key")
+    shutil.rmtree(p / "blind")
+    swap(a, b)
+    as_before(monkeypatch, p)
+    score_as_seen(p)
+    swap(a, b)
+    inventory(p, log=quiet)
+    said = lambda: (unblind(p, finished=True, log=quiet) / "summary.txt").read_text(encoding="utf-8")
+    assert project_status(p)["scan_changes"] == [] and "another image" not in said()
+    heard = []
+    prepare(p, log=heard.append)
+    two = sorted((code_of(p, a.name), code_of(p, b.name)))
+    assert any(x.startswith("Warning: 2 coded images show another picture now.") for x in heard)
+    assert f"2 images were scored or outlined while their codes showed another image than now: {', '.join(two)}. " in said()
+
+
+def test_of_two_wrong_rebuilds_only_what_came_after_the_last_is_named(own_files, monkeypatch):
+    """What was scored between them is not: whether the first one changed a picture is not known. The changelog says what to do."""
+    p = own_files
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    one, two = code_of(p, a.name), code_of(p, b.name)
+    score_as_seen(p)
+    swap(a, b)
+    as_before(monkeypatch, p)
+    as_before(monkeypatch, p)
+    builds = len(re.findall(r"(?m)^## .* prepare$", (p / "log.md").read_text(encoding="utf-8")))
+    builds_at(p, *["2020-01-01 10:00"] * (builds - 2), "2020-01-02 10:00", "2020-01-02 12:00")
+    from test_neurons_renamed import saved_at
+    for c, at in ((one, "2020-01-02 11:00:00"), (two, "2020-01-02 13:00:00")):
+        saved_at(p, c, at)
+    swap(a, b)
+    inventory(p, log=quiet)
+    prepare(p, log=quiet)
+    assert made_on_another_image(p) == {two: ["score"]}
 
 
 def test_files_that_swapped_names_before_a_first_build_by_an_earlier_version(own_files, monkeypatch):

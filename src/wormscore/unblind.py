@@ -245,6 +245,9 @@ def images_said(codes, key):
                         + ([plural(again, "hidden repeat")] if again else []))
 
 
+UNSURE = " (log.md does not tell which)"
+
+
 def left_behind(counted, cfg):
     """({(question or "call", answer): times}, images) of the counted images whose saved answers the criteria now in
     config.json do not have (ranks.unlisted_answers)."""
@@ -460,12 +463,12 @@ def _unblind(project, out, finished, anyway, log):
     for channel in sorted(set(scored_on.values())):
         mine = sorted(c for c, v in scored_on.items() if v == channel)
         lines.append(f"WARNING: {images_said(mine, key)} {'were' if len(mine) != 1 else 'was'} scored while {channel} was shown, the reporter before "
-                     f"the blind set was built again: {', '.join(mine)}. They are counted below with the ones scored on {cfg['marker']['label']} "
+                     f"the blind set was built again{UNSURE if ' or ' in channel else ''}: {', '.join(mine)}. They are counted below with the ones scored on {cfg['marker']['label']} "
                      "(merged.csv, calls_given_on). Report them apart. Scores given from now on are not blind.")
     for channel in sorted(set(other_channel.values())):
         mine = sorted(c for c, v in other_channel.items() if v == channel)
         lines.append(f"WARNING: the outlines of {images_said(mine, key)} were measured on {channel}, the reporter before the "
-                     f"blind set was built again: {', '.join(mine)}. Their brightness in these tables is {channel}'s, not "
+                     f"blind set was built again{UNSURE if ' or ' in channel else ''}: {', '.join(mine)}. Their brightness in these tables is {channel}'s, not "
                      f"{cfg['marker']['label']}'s (merged.csv, outlines_measured_on). Open each image, save its outlines again, "
                      "and unblind again.")
     if no_neuron:

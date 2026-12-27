@@ -282,48 +282,69 @@ def made_on_another_reporter(project):
                  for what in ("score", "outlines"))
 
 
+def _measured_here(project, codes):
+    """Those of these codes whose outlines give the saved numbers again when they are measured on the picture there is now: they were made on it."""
+    from .server import Project
+    p, out = Project(project), set()
+    drawn, saved = p.load("rois.json", {}), p.load("roi_measurements.json", {})
+    for c in codes:
+        try:
+            rows = {r["region"]: r for r in json.loads(json.dumps(p.measure_rois(c, drawn[c])))}
+        except Exception:       # an outline or a picture that cannot be read: not known to be made on it
+            continue
+        was = {r["region"]: r for r in saved.get(c) or ()}
+        if was and rows.keys() == was.keys() and all(rows[n][k] == v for n, r in was.items() for k, v in r.items() if k in rows[n]):
+            out.add(c)
+    return out
+
+
 def note_other_reporter(project, codes, was, now_on):
     """Called by a rebuild that gives these images another reporter channel than was. What an earlier rebuild left on another one stays
-    as it is, unless the image has that channel back (now_on: the names of the reporter from here on). Returns how many of these
-    images' scores, and outlines, are from another channel now."""
+    as it is, unless the image has that channel back (now_on: the names of the reporter from here on). A version up to 1.30.1 kept nothing at
+    a rebuild. Its builds in log.md tell what was shown when an image was scored; outlines have no time, and are measured again where
+    more than one channel comes in question. Returns [{reporter: how many of these images' scores}, the same of their outlines]."""
+    from .files import local_time
+    from .methods import _markers_of, builds
     held, stamps, rows = made_on_another_reporter(project), _stamps(project), []
+    made, last = [], None
+    for when, title, got, body in builds(project):
+        if title == "prepare":          # other channels under the same settings: a newer version read the files otherwise
+            made.append((when, _markers_of(got)[0] or got["marker"]["label"], _markers_of(got) == last and "built from other channels than before" in body))
+            last = _markers_of(got)
+
+    def shown(names, others):
+        """The reporter of the first of these builds. others: whether one after it read the channels otherwise, which log.md gives no name."""
+        return names[0] if len({*names}) > 1 else f"{was} or another channel" if others else was
+    of = lambda builds: shown([name for _, name, _ in builds], any(read for *_, read in builds[1:]))
+    at = lambda t: max((i for i, (when, *_) in enumerate(made) if when <= local_time(t)[:16]), default=0)
+    first = {"score": {c: of(made[at(t):]) if made else was for c, t in stamps["score"].items() if c in codes},
+             "outlines": {c: was for c in codes if c in stamps["outlines"]}}
+    names, others = [n for n in dict.fromkeys(name for _, name, _ in made) if n not in now_on], any(read for *_, read in made[1:])
+    if others or len({name for _, name, _ in made}) > 1:
+        here = _measured_here(project, [c for c in first["outlines"] if c not in held[1]])
+        first["outlines"] = {c: " or ".join(names) if len(names) > 1 else was for c in first["outlines"] if c not in here}
     for what, then in zip(("score", "outlines"), held):
-        then = {**{c: was for c in codes if c in stamps[what]}, **then}
+        then = {**first[what], **then}
         rows += [{"code": c, "made": what, "reporter": v, "stamp": stamps[what][c]} for c, v in sorted(then.items())
                  if c not in codes or v not in now_on]
     if rows:
         write_csv(project / "key" / OTHER_REPORTER, rows)
     else:
         (project / "key" / OTHER_REPORTER).unlink(missing_ok=True)
-    return [sum(r["made"] == what and r["code"] in codes for r in rows) for what in ("score", "outlines")]
+    return [Counter(r["reporter"] for r in rows if r["made"] == what and r["code"] in codes) for what in ("score", "outlines")]
 
 
 # What was scored or outlined while a code showed another image than it does since a rebuild: a version up to 1.30.1 built the pictures from files
-# that had swapped names since the scan. In the key folder: the codes tell which images those are. "stamp": the score's time, or an outline's
-# shape. Once it is not there any more, the image was scored, or the cell outlined, on the picture there is now.
+# that had swapped names since the scan. In the key folder: the codes tell which images those are. "stamp" as above: once it is another, the
+# image was scored, or its outlines saved, on the picture there is now.
 OTHER_IMAGE = "made_on_another_image.csv"
-
-
-def _made(project):
-    """{"score": {code: [its time]}, "outlines": {code: [a short name for each outline's shape]}}."""
-    from .files import text_of
-    from .server import scores_of
-    read = lambda name: json.loads(text_of(f)) if (f := project / "scoring" / name).is_file() else {}
-    measured = {(c, r.get("region")): r for c, rows in read("roi_measurements.json").items() for r in rows}
-
-    def shape(c, r):         # a suggested spot has its number only, and is another cell in another picture: its brightness tells
-        r = {**(measured.get((c, r.get("label")), {}) if r.get("type") == "candidate" else {}), **r}
-        return hashlib.sha256(json.dumps({k: v for k, v in r.items() if k not in ("code", "label", "region", "neurons_changed")},
-                                         sort_keys=True).encode()).hexdigest()[:16]
-    return {"score": {c: [s.get("saved") or ""] for c, s in scores_of(project).items()},
-            "outlines": {c: [shape(c, r) for r in got] for c, got in read("rois.json").items()}}
 
 
 def _on_another_image(project):
     f, now = project / "key" / OTHER_IMAGE, None
     for r in read_csv(f) if f.is_file() else []:
-        now = now or _made(project)
-        if r["stamp"] in now[r["made"]].get(r["code"], ()):
+        now = now or _stamps(project)
+        if now[r["made"]].get(r["code"]) == r["stamp"]:
             yield r["code"], r["made"], r["stamp"]
 
 
@@ -337,11 +358,13 @@ def made_on_another_image(project):
 
 def note_other_image(project, since):
     """Called by a rebuild after which codes show another image: {code: when the one before was made}. A score from before that was given on
-    another one again, or on this one; outlines have no time, so they are all taken to be made on it."""
+    another one again, or on this one; outlines have no time, so their numbers tell whether they were made on this one."""
     from .files import local_time
-    now, rows = _made(project), {*_on_another_image(project)}
-    for c, built in since.items():
-        rows |= {(c, "score", s) for s in now["score"].get(c, ()) if local_time(s) >= built} | {(c, "outlines", s) for s in now["outlines"].get(c, ())}
+    now = _stamps(project)
+    here = _measured_here(project, [c for c in since if c in now["outlines"]])
+    rows = {r for r in _on_another_image(project) if r[1] == "score" or r[0] not in since}
+    rows |= {(c, "score", now["score"][c]) for c, built in since.items() if c in now["score"] and local_time(now["score"][c]) >= built}
+    rows |= {(c, "outlines", now["outlines"][c]) for c in since if c in now["outlines"] and c not in here}
     if rows:
         write_csv(project / "key" / OTHER_IMAGE, [dict(zip(("code", "made", "stamp"), r)) for r in sorted(rows)])
 

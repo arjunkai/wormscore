@@ -14,13 +14,14 @@ from wormscore.demo import make_demo
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.pipeline import inventory, prepare
-from wormscore.rescan import OTHER_REPORTER
+from wormscore.rescan import OTHER_REPORTER, note_other_reporter
 from wormscore.server import Project
 from wormscore.unblind import unblind
 from test_answers_left_behind import score_as_seen
 from test_markers import body
 from test_not_blind_after_unblind import circle, text
-from test_replaced_files import replace
+from test_neurons_renamed import saved_at
+from test_replaced_files import builds_at, replace
 
 quiet = lambda *a, **k: None
 
@@ -199,6 +200,34 @@ def test_a_reporter_that_was_changed_and_changed_back(project):
     reporter(project, "GFP")
     first = read_csv(unblind(project, finished=True, log=quiet) / "merged.csv")[0]
     assert not {"calls_given_on", "outlines_measured_on"} & set(first)
+
+
+def test_after_a_rebuild_by_an_earlier_version_only_what_was_made_on_the_other_reporter_is_named(project):
+    """Scored on GFP, rebuilt on mCherry by 1.30.1, which kept no note of it, some more scored, and back to GFP: all of them were said to be
+    scored on mCherry. log.md has the time and the reporter of each build; outlines have no time, but the numbers of their channel."""
+    codes = [r["code"] for r in read_csv(project / "key" / "key.csv")]
+    score_as_seen(project)
+    Project(project).save_rois(codes[0], [circle()])
+    reporter(project, "mCherry")
+    (project / "key" / OTHER_REPORTER).unlink()
+    Project(project).save_rois(codes[4], [circle()])
+    builds_at(project, "2020-01-01 10:00", "2020-01-02 10:00")
+    for i, c in enumerate(codes):
+        saved_at(project, c, f"2020-01-0{1 if i < 4 else 2} 11:00:00")
+    note_other_reporter(project, codes, "mCherry", {"Cy5"})                       # to a third one: which outline is on which is not told
+    asked = {(r["code"], r["made"]): r["reporter"] for r in read_csv(project / "key" / OTHER_REPORTER)}
+    assert asked[(codes[0], "score")] == "GFP" and asked[(codes[4], "score")] == "mCherry" and asked[(codes[0], "outlines")] == "GFP or mCherry"
+    said = text(unblind(project, finished=True, log=quiet), "summary.txt")
+    assert f"measured on GFP or mCherry, the reporter before the blind set was built again (log.md does not tell which): {codes[0]}." in said
+    (project / "key" / OTHER_REPORTER).unlink()
+    heard = []
+    reporter(project, "GFP", heard.append)
+    n = len(codes) - 4
+    assert [x.split(", the reporter")[0] for x in heard if "the reporter before this build" in x] == [
+        f"Warning: {n} image{'s were' if n != 1 else ' was'} scored while mCherry was shown", "Warning: the outlines of 1 image were measured on mCherry"]
+    out = unblind(project, finished=True, log=quiet)
+    assert given_on(out) == {c: "mCherry" for c in codes[4:]}
+    assert {r["code"]: r["outlines_measured_on"] for r in read_csv(out / "merged.csv") if r["outlines_measured_on"]} == {codes[4]: "mCherry"}
 
 
 def test_a_neuron_renamed_since_leaves_the_outlines_on_the_channel_they_were_measured_on(project):
