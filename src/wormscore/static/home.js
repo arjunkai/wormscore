@@ -19,19 +19,23 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
-// Small line icons (24 x 24 grid, drawn with currentColor) so they match the text in both themes.
+// Small line drawings (a 16 x 16 grid, drawn with currentColor), so they match the words beside them in both themes.
 const ICONS = {
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  folder: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/>',
-  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  warn: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
-  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  check: '<path d="m3.5 8.5 3 3 6-7"/>',
+  copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1"/>',
+  close: '<path d="m4 4 8 8M12 4l-8 8"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
+  folder: '<path d="M2 12V4.3A1.3 1.3 0 0 1 3.3 3h2.9l1.6 1.8h4.9A1.3 1.3 0 0 1 14 6.1V12a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 12Z"/>',
+  image: '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="5.7" cy="6" r="1.1"/><path d="m2.5 12 3.7-3.5 2.3 2 2.3-2.5 3 3"/>',
+  demo: '<circle cx="8" cy="8" r="6"/><path d="M6.7 5.7v4.6L10.4 8Z"/>',
+  book: '<path d="M8 4.3C6.7 3.3 4.7 3 2.3 3v9.3c2.4 0 4.4.3 5.7 1.3 1.3-1 3.3-1.3 5.7-1.3V3C11.3 3 9.3 3.3 8 4.3Zm0 0v9.3"/>',
+  pref: '<path d="M2 5h6.5M12.5 5H14M2 11h1.5M7.5 11H14"/><circle cx="10.5" cy="5" r="1.9"/><circle cx="5.5" cy="11" r="1.9"/>',
+  lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+  again: '<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7"/>',
+  totals: '<path d="M2.5 13.5h11M4.5 11V8M8 11V3.5M11.5 11V6"/>',
+  warn: '<path d="M8 2.4 14.2 13H1.8L8 2.4ZM8 6.5v3M8 11.2v.1"/>',
+  up: '<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7"/>',
+  down: '<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9"/>',
 };
 // One look for every warning (1.21.2): beside what it is about, an icon (not colour alone) with "Warning:"
 // for screen readers, at most two lines, and what to do next (Carbon, GOV.UK warning text, NN/g).
@@ -50,12 +54,12 @@ function scanNote(lines) {
 
 function icon(name, size = 16) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("viewBox", "0 0 16 16");
   s.setAttribute("width", size);
   s.setAttribute("height", size);
   s.setAttribute("fill", "none");
   s.setAttribute("stroke", "currentColor");
-  s.setAttribute("stroke-width", "2");
+  s.setAttribute("stroke-width", "1.4");
   s.setAttribute("stroke-linecap", "round");
   s.setAttribute("stroke-linejoin", "round");
   s.setAttribute("aria-hidden", "true");
@@ -287,6 +291,17 @@ function shortPath(path) {
   return parts.length > 2 ? "\u2026" + sep + parts.slice(-2).join(sep) : path;
 }
 
+// How far along a project is, as a ring: empty, the share that is scored, or a tick once the key was opened.
+function ring(p) {
+  const total = p.practice_set?.total ?? p.coded ?? 0, scored = p.practice_set?.scored ?? p.scored ?? 0;
+  const part = p.unblinded ? 100 : total ? Math.min(100, 100 * scored / total) : 0;
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", width: 16, height: 16, class: "ring", "aria-hidden": "true" })) s.setAttribute(k, v);
+  s.innerHTML = '<circle class="r0" cx="8" cy="8" r="6"/>' + (part ? `<circle class="r1" cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="${part} 100" transform="rotate(-90 8 8)"/>` : "")
+    + (p.unblinded ? '<path class="r1 r2" d="m5.600 8.200 1.700 1.700 3.100-3.500"/>' : "");
+  return s;
+}
+
 // The list keeps the order it opened with while this window is open, with new projects on top. It moved the project
 // that was clicked to the top, so the second press of a double click opened whichever one had come under the pointer.
 let sideOrder = [];
@@ -305,11 +320,11 @@ function renderSide(d) {
     // two projects with the same name are told apart by their folder name
     const name = names[i] + (names.filter(n => n === names[i]).length > 1 && folder !== names[i] ? ` (${folder})` : "");
     return h("div", { class: "card-p" + (p.path === cur ? " cur" : "") },
-      // a row like a recent-projects list (JetBrains, VS Code, GitHub Desktop): folder icon, name,
+      // a row like a recent-projects list (JetBrains, VS Code, GitHub Desktop): how far along it is, name,
       // status; the full path is the tooltip and sits under the project's name on the right
       h("button", { class: "pick", "data-k": `pick:${p.path}`, "aria-current": p.path === cur ? "true" : null, title: p.path,
         onclick: async () => p.path !== cur && await canLeaveSettings() && act("/api/select", { path: p.path }) },
-        h("span", { class: "ic" }, icon("folder", 16)),
+        ring(p),
         h("span", { class: "txt" }, h("span", { class: "nm" }, name), h("span", { class: "st" }, cardStatus(p)))),
       h("button", {
         class: "x", "data-k": `x:${p.path}`, title: "Remove from this list (the folder itself is not changed)",
@@ -336,22 +351,20 @@ function welcome() {
 // A long path may wrap only after a folder separator, never inside a folder name.
 const breakable = path => (path.match(/[^\\/]*[\\/]?/g) || []).filter(Boolean).map(part => h("span", {}, part));
 
-function stepCard(n, state, title, desc, fact, actions, extra) {
+function stepCard(n, state, title, desc, fact, actions, extra, more) {
   // the check already says done; a waiting step says so by being quiet
-  const chip = { next: ["next", "Next"], running: ["running", "Running"], changed: ["changed", "Changed"] }[state];
-  const quiet = state === "done" || state === "wait";
-  const bar = extra?.classList.contains("mini");     // the share scored stays by its words; warnings get a row of their own
-  return h("li", { class: `step ${state}${quiet ? " compact" : ""}` },
+  const chip = { running: ["running", "Running"], changed: ["changed", "Changed"] }[state];
+  // done: how it stands. Next: what it is for, and anything that has to be done first. Waiting: what it will be for
+  const said = state === "done" || state === "open" || state === "changed" || state === "running" ? [fact || desc] : [desc, state === "next" ? fact : null];
+  const acts = [actions].flat().filter(Boolean), links = [more].flat().filter(Boolean);
+  return h("li", { class: `step ${state}` },
     // the step's state as text for screen readers (an aria-label on a plain div is not read)
     h("div", { class: "num" }, state === "done" ? icon("check", 16) : h("span", { "aria-hidden": "true" }, String(n)),
       h("span", { class: "sr" }, state === "done" ? `Step ${n}, done` : state === "wait" ? `Step ${n}, waiting` : `Step ${n}`)),
-    h("div", { class: "s-body" },
-      h("div", { class: "s-title" }, title, chip ? h("span", { class: `chip ${chip[0]}` }, chip[1]) : null),
-      quiet ? null : h("div", { class: "s-desc" }, desc),
-      fact && state !== "wait" ? h("div", { class: "s-fact" }, fact) : null,
-      bar ? extra : null),
-    extra && !bar ? h("div", { class: "s-note" }, extra) : null,
-    h("div", { class: "s-act" }, actions));
+    h("div", { class: "s-title" }, title, chip ? h("span", { class: `chip ${chip[0]}` }, chip[1]) : null),
+    h("div", { class: "s-body" }, said.filter(Boolean).map(x => h("div", { class: "s-fact" }, x)), links.length ? h("div", { class: "s-more" }, links) : null),
+    h("div", { class: "s-act" }, acts),
+    extra ? h("div", { class: "s-note" }, extra) : null);
 }
 
 // After unblinding: the headline numbers, so the end of the work is visible here. The full tables,
@@ -364,22 +377,12 @@ const listed = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")
 function resultsCard(p) {
   const r = p.results;
   const old = (p.results_changed || []).filter(x => x !== "bleed-through measurement");      // that one is in the Methods draft only
-  const systems = [...new Set(r.penetrance.map(x => x.system))];
-  const many = systems.length > 1;
-  // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
-  const cells = x => x.left ? ["not counted", "", ""] : [`${x.affected}/${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
   // animals scored with a call that was renamed or removed since: neither affected nor not affected
   const left = r.penetrance.reduce((n, x) => n + (x.again ? 0 : x.left || 0), 0);
   // the second definition of affected (Analysis settings) gives every genotype a second row, and a second test
-  const two = r.penetrance.some(x => x.definition), nth = x => x.definition === "second" ? "Second" : "First";
+  const two = r.penetrance.some(x => x.definition);
   const words = [...new Set(r.penetrance.flatMap(x => (x.which || "").split("; ").map(w => w.replace(/ \d+$/, "")).filter(Boolean)))];
-  return h("section", { class: "results-card", "aria-labelledby": "resHead" },
-    h("div", { class: "r-top" },
-      h("h3", { id: "resHead" }, "Results"),
-      h("button", { class: "primary", "data-k": "results-top", onclick: () => act("/api/open", { what: "results" }) }, "Open results")),
-    h("p", { class: "r-sub" }, `Penetrance: the share of animals with at least one affected neuron. ${r.scored} of ${r.coded} images were scored`
-      + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")
-      + (two ? " The second definition of affected is the one under Analysis in Project settings." : "")),
+  const notes = [
     old.length ? warnNote(`These results are old: the ${listed(old)} changed after they were made. Click Unblind again to make them again.`)
       : p.results_changed?.length ? warnNote("The bleed-through was measured after the Methods draft was written. Click Unblind again to put it in the draft.") : null,
     left ? warnNote(`${plural(left, "animal")} ${left === 1 ? "was" : "were"} scored with a call the criteria no longer have (${words.join(", ")}), `
@@ -396,18 +399,101 @@ function resultsCard(p) {
     ...(r.scored_on || []).map(([reporter, n]) => warnNote(`${plural(n, "image")} ${n === 1 ? "was" : "were"} scored while ${reporter} was shown, the reporter `
       + `before the blind set was built again. ${n === 1 ? "It counts" : "They count"} here with the others. summary.txt names ${n === 1 ? "it" : "them"}.`)),
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
-    h("table", { class: "r-table" },
-      h("thead", {}, h("tr", {}, two ? h("th", { scope: "col" }, "Definition") : null, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
-        ["Affected animals", "Penetrance", "95% CI"].map(t => h("th", { scope: "col", class: "n" }, t)))),
-      h("tbody", {}, ...r.penetrance.map(x => h("tr", {}, two ? h("td", {}, nth(x)) : null, many ? h("td", {}, x.system) : null,
-        h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)), cells(x).map(t => h("td", { class: "n" }, t)))))),
-    // one test reads as a sentence; several as a list
-    r.tests.length ? h(r.tests.length > 1 ? "ul" : "div", { class: "r-tests" + (r.tests.length > 1 ? "" : " one") },
-      ...r.tests.map(t => h(r.tests.length > 1 ? "li" : "p", {},
-      two ? `${nth(t)} definition: ` : "", many ? t.system + ": " : "", wsGeno.nodes(h, t.a), " vs ", wsGeno.nodes(h, t.b), ": Fisher's exact ", h("i", {}, "p"), ` = ${t.p}`,
-      t.n > 1 ? [", corrected ", h("i", {}, "p"), ` = ${t.p_corr} (${t.n} tests)`] : null,
-      t.role ? ` (${t.role})` : null))) : null,
-    h("p", { class: "r-sub" }, "The results folder has the full tables and a draft Methods text. Fill in the [brackets] in the Methods before you use it."));
+  ].filter(Boolean);
+  const calls = r.calls && r.calls.rows.length ? callsPart(r) : null, methods = r.methods ? methodsPart(r.methods) : null;
+  return h("section", { class: "results-card", "aria-labelledby": "resHead" },
+    notes.length ? h("div", { class: "r-notes" }, notes) : null,
+    h("div", { class: "r-cols" + (calls || methods ? "" : " one") },
+      h("div", { class: "r-pen" },
+        h("h3", { id: "resHead" }, "Penetrance"),
+        h("p", { class: "r-sub" }, "The share of animals with at least one affected neuron"
+          + (two ? ". The second definition of affected is the one under Analysis in Project settings." : "")),
+        penetrance(r), tests(r)),
+      calls || methods ? h("div", { class: "r-side" }, calls, methods) : null));
+}
+
+// The share of each genotype's animals, with how sure it is: up to four genotypes of one microscope stand beside each other as
+// columns; more of them, several microscopes or two definitions of affected are rows under each other.
+const FULL = x => x.pct !== null && x.pct !== undefined && x.low !== null && x.high !== null && x.share;
+function penetrance(r) {
+  const rows = r.penetrance, systems = [...new Set(rows.map(x => x.system))], many = systems.length > 1, two = rows.some(x => x.definition);
+  const short = v => String(Math.round(v * 10) / 10);
+  const [low, high] = [x => x.share.split(", 95% CI ")[1], x => x.share.split(", ")[0]];
+  if (!many && !two && rows.length <= 4 && rows.every(FULL)) {
+    const at = v => `${v}%`;
+    // the words stand beside the point, never over the interval's end, and never outside the figure
+    const words = x => Math.min(74, Math.max(3, x.pct - 13));
+    return h("div", { class: `r-plot n${rows.length}`, role: "img", "aria-label": rows.map(x => `${x.genotype}: ${x.affected} of ${x.animals} affected, ${x.share}`).join(". ") },
+      h("div", { class: "r-area" },
+        [0, 50, 100].map(v => h("div", { class: "r-line", style: `bottom:${v}%` }, h("span", {}, `${v}%`))),
+        rows.map((x, i) => h("div", { class: "r-gt", style: `left:${100 * i / rows.length}%;width:${100 / rows.length}%` },
+          h("i", { class: "r-bar", style: `height:${at(x.pct)}` }),
+          h("i", { class: "r-ci", style: `bottom:${at(x.low)};height:${at(x.high - x.low)}` }),
+          h("i", { class: "r-pt", style: `bottom:${at(x.pct)}` }),
+          h("div", { class: "r-say", style: `bottom:${words(x)}%` }, h("b", {}, high(x)), `${x.affected} of ${x.animals} affected`, h("br"), `95% CI ${low(x)}`)))),
+      h("div", { class: "r-names" }, rows.map(x => h("span", {}, wsGeno.nodes(h, x.genotype)))));
+  }
+  const nth = x => x.definition === "second" ? "Second" : "First";
+  // one number to a column, so genotypes compare down the page; share is "90%, 95% CI 60 to 98.2"
+  const cells = x => x.left ? ["", "", "not counted"] : [`${x.affected} of ${x.animals}`, ...(x.share ? x.share.split(", 95% CI ") : ["", ""])];
+  const row = x => { const [n, pct, ci] = cells(x);
+    return h("tr", {}, two ? h("td", {}, nth(x)) : null, many ? h("td", {}, x.system) : null, h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype)),
+      h("td", { class: "r-span" }, FULL(x) ? h("div", { class: "r-track", title: `${short(x.low)} to ${short(x.high)}%`, "aria-hidden": "true" },
+        h("i", { class: "r-ci2", style: `left:${x.low}%;width:${x.high - x.low}%` }), h("i", { class: "r-pt2", style: `left:${x.pct}%` })) : null),
+      h("td", { class: "n strong" }, pct), h("td", { class: "n" }, ci), h("td", { class: "n" }, n)); };
+  return h("table", { class: "r-table" },
+    h("thead", {}, h("tr", {}, two ? h("th", { scope: "col" }, "Definition") : null, many ? h("th", { scope: "col" }, "Microscope") : null, h("th", { scope: "col" }, "Genotype"),
+      h("th", { scope: "col", class: "r-span" }, h("span", { class: "r-scale", "aria-hidden": "true" }, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")), h("span", { class: "sr" }, "Interval")),
+      ["Penetrance", "95% CI", "Affected"].map(t => h("th", { scope: "col", class: "n" }, t)))),
+    h("tbody", {}, rows.map(row)));
+}
+
+// "1.2e-04" as it is written in a paper: 1.2 × 10⁻⁴
+function sci(p) {
+  const m = /^(\d+(?:\.\d+)?)e([+-])0*(\d+)$/.exec(p);
+  return m ? [`${m[1]} \u00d7 10`, h("sup", {}, `${m[2] === "-" ? "\u2212" : ""}${m[3]}`)] : [p];
+}
+
+function tests(r) {
+  if (!r.tests.length) return null;
+  const many = new Set(r.penetrance.map(x => x.system)).size > 1, two = r.penetrance.some(x => x.definition), nth = x => x.definition === "second" ? "Second" : "First";
+  const name = x => x.replace(/ \d+\/\d+$/, "");           // "control 0/10": the counts stand in the figure
+  return h("ul", { class: "r-tests" }, r.tests.map(t => h("li", {},
+    h("span", { class: "r-vs" }, wsGeno.nodes(h, name(t.a)), " vs ", wsGeno.nodes(h, name(t.b))),
+    h("span", { class: "r-how" }, [two ? `${nth(t)} definition` : "", many ? t.system : "", "Fisher's exact test", t.role].filter(Boolean).join(", ")),
+    h("span", { class: "r-p" }, h("i", {}, "p"), " = ", sci(t.p), t.n > 1 ? h("small", {}, "corrected ", h("i", {}, "p"), " = ", sci(t.p_corr), ` (${t.n} tests)`) : null))));
+}
+
+// How often each call was given: a square for each neuron while there are few, a bar of shares when there are many.
+function callsPart(r) {
+  const { names, rows } = r.calls, many = new Set(rows.map(x => x.system)).size > 1, most = Math.max(...rows.map(x => x.counts.reduce((a, b) => a + b, 0)));
+  const kind = k => k === 0 ? "k0" : k === names.length - 1 ? "kz" : `k${Math.min(k, 3)}`, few = most <= 60;
+  return h("section", { class: "r-calls" }, h("h3", {}, "Calls"),
+    h("p", { class: "r-sub" }, few ? "One square is one neuron" : "The share of all neurons that were scored"),
+    h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, h("span", { class: "sr" }, "Genotype")), names.map((n, k) => h("th", { scope: "col" }, h("i", { class: `sq ${kind(k)}` }), n)))),
+      h("tbody", {}, rows.flatMap(x => [
+        h("tr", { class: "r-n" }, h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype), many ? h("small", {}, x.system) : null), x.counts.map(n => h("td", { class: n ? null : "zero" }, String(n)))),
+        h("tr", { "aria-hidden": "true" }, h("td", { colspan: names.length + 1 }, h("div", { class: few ? "sqs" : "sqs share" },
+          few ? x.counts.flatMap((n, k) => Array.from({ length: n }, () => h("i", { class: kind(k) })))
+            : x.counts.map((n, k) => n ? h("i", { class: kind(k), style: `flex-grow:${n}` }) : null))))]))));
+}
+
+// The draft Methods text, to read and to copy. What stands in [brackets] is for the author to fill in.
+function methodsPart(text) {
+  const plain = text.replace(/\*\*/g, "");
+  const paragraph = p => h("p", {}, p.split(/(\*\*[^*]+\*\*|\[[^\]]+\](?!\())/).filter(Boolean).map(x => x.startsWith("**") ? h("b", {}, x.slice(2, -2)) : x.startsWith("[") ? h("mark", {}, x) : x));
+  const box = h("div", { class: "r-text" + (st.allMethods ? " all" : "") }, text.split(/\n\s*\n/).map(x => paragraph(x.replace(/\n/g, " "))));
+  const more = h("button", { class: "linkish", "data-k": "methods-more", "aria-expanded": String(!!st.allMethods), onclick: () => {
+    st.allMethods = !st.allMethods;
+    box.classList.toggle("all", st.allMethods);
+    more.textContent = st.allMethods ? "Show less" : "Show all of it";
+    more.setAttribute("aria-expanded", String(st.allMethods));
+  } }, st.allMethods ? "Show less" : "Show all of it");
+  return h("section", { class: "r-meth" },
+    h("div", { class: "r-top" }, h("h3", {}, "Methods, a draft to copy"),
+      h("button", { class: "btn sm", "data-k": "methods-copy", onclick: () => copyText(plain, "Methods copied. Fill in what stands in [brackets].", `Could not copy. Select the text and press ${MOD}+C.`) }, icon("copy", 15), "Copy")),
+    box, more);
 }
 
 // The scoring criteria card: what the scorer answers, then whether they are recorded or locked.
@@ -465,80 +551,107 @@ function renderMain(d) {
   const s3 = building ? "wait" : built ? (allScored ? "done" : ms || fs ? "wait" : p.unblinded ? "open" : "next") : "wait";
   const s4 = stepRunning("unblind") ? "running" : p.unblinded ? "done" : allScored ? "next" : "wait";
 
-  const steps = h("ol", { class: "steps" },
+  // one button for each step, in one column; what else can be done there stands under its words
+  const firstFolders = needFolders && !p.scoring_started;
+  const step = [
     stepCard(1, s1, ["Scan data", wsHelp(h, "scan", "Scan data")], "Find every image in your folders.",
-      needFolders && !missing.length ? "First tell wormscore where your images are and how file names show the genotype."
+      needFolders && !missing.length ? "First say where your images are and how their names show the genotype."
         : scanned ? scanFact(p, built) : null,
-      [needFolders && !p.scoring_started ? h("button", { class: "primary", "data-k": "folders", disabled: busy, onclick: () => openProjectSettings("folders") }, "Set image folders...") : null,
-       h("button", { class: s1 === "next" && !needFolders ? "primary" : "btn", "data-k": "step1", disabled: busy || !ok || needFolders, onclick: scan },
-        scanned ? "Scan again" : "Scan data"),
-       // for a new microscope, before the blind set exists; the command works at any time
-       built ? null : h("button", { class: "btn", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
-         onclick: checkReading }, "Check the reading...")],
+      [firstFolders ? h("button", { class: "primary", "data-k": "folders", disabled: busy, onclick: () => openProjectSettings("folders") }, "Set image folders")
+        : h("button", { class: s1 === "next" && !needFolders ? "primary" : "btn", "data-k": "step1", disabled: busy || !ok || needFolders, onclick: scan },
+          scanned ? "Scan again" : "Scan data")],
       missing.length && s1 !== "running" ? warnNote(missingText(missing))
         : msScan && scanned && s1 !== "running" ? warnNote("The markers changed. Scan again to find their channels.")
         : fsScan && scanned && s1 !== "running" ? warnNote("The image folders or rules changed. Scan again to use them.")
-        : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, firstFour(p.rule_warnings, w => warnNote(w))) : null),
+        : p.rule_warnings?.length && s1 !== "running" ? h("div", {}, firstFour(p.rule_warnings, w => warnNote(w))) : null,
+      // for a new microscope, before the blind set exists; the command works at any time
+      built ? null : h("button", { class: "linkish", "data-k": "checkReading", title: "What wormscore reads from one file, to compare with the microscope software",
+        onclick: checkReading }, "Check what is read from a file")),
     stepCard(2, sF, ["Set scoring criteria", wsHelp(h, "criteria", "scoring criteria")], "Choose the calls and questions, and what counts as a defect.",
       f ? formFact(f) : null,
       [h("button", { class: sF === "next" ? "primary" : "btn", "data-k": "form", disabled: busy || !ok, onclick: () => openProjectSettings("form") },
-        f?.locked ? "View criteria" : formDone ? "Edit criteria..." : "Set criteria...")]),
+        f?.locked ? "View criteria" : formDone ? "Edit criteria" : "Set criteria")]),
     stepCard(3, s2, ["Build blind set", wsHelp(h, "blind_set", "a blind set")], "Give every image a random code.",
       building ? "Building..." : built ? `${plural(p.coded, "image")} coded.` : null,
       [h("button", { class: s2 === "next" ? "primary" : "btn", "data-k": "step2", disabled: busy || !ok || !scanned, onclick: build,
          title: !scanned ? "Scan data first." : null },
-        !built ? "Build blind set" : p.scoring_started ? "Add or rebuild..." : "Rebuild...")],
+        !built ? "Build blind set" : p.scoring_started ? "Add or rebuild" : "Rebuild")],
       msBuild && built && !building ? warnNote("The markers changed. Rebuild, keeping the current codes, to use them.")
         : fsBuild && built && !building ? warnNote("The image folders or rules changed. Rebuild to use them.")
         : sc.length && built && !building ? scanNote(sc) : null),
     stepCard(4, s3, ["Score", wsHelp(h, "score", "Score")], p.unblinded
         ? "The genotypes have been revealed. Scores you save from now on are marked as not blind; report them separately."
         : "Score each coded image. File names and genotypes stay hidden.",
-      building ? "Available when the blind set is built." : built ? `Scored ${p.scored} of ${p.coded}.`
-        + (p.unsaved?.length ? ` ${plural(p.unsaved.length, "image")} with changes that were never saved.` : "") : null,
+      building ? "Available when the blind set is built." : p.unsaved?.length ? `${plural(p.unsaved.length, "image")} with changes that were never saved.`
+        : allScored && !p.unblinded ? `Every image is scored.` : null,
       [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score,
          title: !built && !building ? "Build the blind set first."
            : p.unblinded ? "Scores saved now are marked as not blind" : null },
-        allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring"),
-       p.scored && !p.unblinded && !p.package ? h("button", { class: "btn", "data-k": "interim", disabled: busy,
-         title: "Totals of your answers so far, all images together", onclick: interimReport }, "Interim totals...") : null],
-      built && p.coded && !building && !allScored ? h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * p.scored / p.coded)}%` })) : null),
-    stepCard(5, s4, ["Unblind", wsHelp(h, "unblind", "Unblind")], "Reveal the genotypes and write the results. Do this when scoring is finished.",
+        allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring")]),
+    stepCard(5, s4, ["Unblind", wsHelp(h, "unblind", "Unblind")], p.unblinded || s4 === "next" ? "Reveal the genotypes and write the results. Do this when scoring is finished."
+        : built ? null : "Reveal the genotypes and write the results.",
       p.unblinded ? "Results are in outputs\\unblinded." : null,
       p.unblinded
-        ? [p.results && !busy ? null : h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results"),     // else on the Results card
-           h("button", { class: "btn", "data-k": "step4", disabled: busy || !built || !p.scored,
-             title: "Run the results again, for example after more images were scored", onclick: () => unblind(true) }, "Unblind again...")]
-        : [h("label", { class: "check" },
-            h("input", { type: "checkbox", "data-k": "finished", checked: st.finished, onchange: e => { st.finished = e.target.checked; render(); } }),
-            "I have finished scoring"),
-           h("button", { class: s4 === "next" && st.finished ? "primary" : "btn", "data-k": "step4", disabled: busy || !built || !p.scored || !st.finished,
+        ? [p.results && !busy ? null : h("button", { class: p.results ? "btn" : "primary", "data-k": "results", onclick: () => act("/api/open", { what: "results" }) }, "Open results"),     // else at the top
+           p.results ? null : h("button", { class: "btn", "data-k": "step4", disabled: busy || !built || !p.scored, title: AGAIN, onclick: () => unblind(true) }, "Unblind again")]
+        : [h("button", { class: s4 === "next" && st.finished ? "primary" : "btn", "data-k": "step4", disabled: busy || !built || !p.scored || !st.finished,
              title: !built ? "Build the blind set first." : !p.scored ? "Score at least one image first."
                : !st.finished ? "Tick I have finished scoring first." : null,
-             onclick: () => unblind() }, "Unblind")]));
+             onclick: () => unblind() }, "Unblind")], null,
+      p.unblinded || !built ? null : h("label", { class: "check" },
+        h("input", { type: "checkbox", "data-k": "finished", checked: st.finished, onchange: e => { st.finished = e.target.checked; render(); } }),
+        "I have finished scoring"))];
+  const steps = h("ol", { class: "steps" }, step);
+  // a finished study: its results are the page, and the five steps one line that opens
+  const done = p.unblinded && p.results && !busy, quietSteps = done && [s1, sF, s2, s4].every(s => s === "done") && !step.some(x => x.querySelector(".warn-note"));
+
+  const quiet = (k, name, words, more) => h("button", { class: `ghost${more?.cls || ""}`, "data-k": k, ...more?.attrs, onclick: more.onclick }, icon(name, 16), words);
+  const tools = [
+    quiet("folder", "folder", "Open folder", { attrs: { disabled: !p.exists }, onclick: () => act("/api/open", { what: "folder" }) }),
+    p.browse && p.browse !== "none" ? quiet("browse", p.browse === "locked" ? "lock" : "image", "Browse images", { cls: p.browse === "locked" ? " locked" : "", onclick: browse,
+      attrs: { disabled: busy || !ok, title: p.browse === "locked" ? "Off while this project is being scored blind. It opens again after Unblind."
+        : p.browse === "after" ? "Look up a code with its genotype and file" : "See each image with its file name and genotype, without scoring" } }) : null,
+    quiet("settings", "pref", "Project settings", { attrs: { disabled: !p.has_config || busy }, onclick: () => openProjectSettings() })];
 
   main.replaceChildren(h("div", { class: "wrap" },
-    h("div", { class: "p-head" },
+    h("header", { class: "p-head" },
       h("div", { class: "p-name" }, h("h2", { title: p.name || null }, p.name || "Project"), h("div", { class: "p-path", title: p.path }, shortPath(p.path))),
-      h("div", { class: "p-tools" },
-        h("button", { class: "btn", "data-k": "folder", disabled: !p.exists, onclick: () => act("/api/open", { what: "folder" }) }, "Open folder"),
-        p.browse && p.browse !== "none" ? h("button", {
-          class: "btn" + (p.browse === "locked" ? " locked" : ""), "data-k": "browse", disabled: busy || !ok, onclick: browse,
-          title: p.browse === "locked" ? "Off while this project is being scored blind. It opens again after Unblind."
-            : p.browse === "after" ? "Look up a code with its genotype and file" : "See each image with its file name and genotype, without scoring",
-        }, p.browse === "locked" ? [icon("lock", 14), " Browse images"] : "Browse images") : null,
-        h("button", { class: "btn", "data-k": "settings", disabled: !p.has_config || busy, onclick: () => openProjectSettings() }, "Project settings..."))),
+      h("div", { class: "p-tools" }, tools)),
     !p.has_config ? h("div", { class: "banner" }, "This folder has no config.json. Open another project or make a new one.") : null,
     p.config_error ? h("div", { class: "banner" }, "config.json needs a fix before the next step:\n" + p.config_error) : null,
     busy && !runningHere ? h("div", { class: "banner" }, `"${job.title}" is running for another project.`) : null,
     activity(job),
-    p.unblinded && p.results && !busy ? resultsCard(p) : null,
-    steps,
-    built && !building ? secondScorerCard(p, busy) : null,
-    built && !building && p.practice ? practiceCard(p, busy) : null,
-    p.autofluor ? autofluorCard(p, busy) : null,
+    done ? h("div", { class: "stat done" }, h("div", { class: "stat-top" },
+        h("p", {}, `${p.results.scored} of ${p.results.coded} images were scored`
+          + (p.unusable ? `; ${p.unusable} ${p.unusable === 1 ? "was" : "were"} marked not usable and left out.` : ".")),
+        h("div", { class: "stat-act" },
+          h("button", { class: "ghost", "data-k": "step4", disabled: busy || !built || !p.scored, title: AGAIN, onclick: () => unblind(true) }, icon("again", 16), "Unblind again"),
+          h("button", { class: "primary", "data-k": "results-top", title: "The folder with the full tables and the draft Methods text", onclick: () => act("/api/open", { what: "results" }) }, "Open results"))))
+      : built && !building && p.coded ? h("div", { class: "stat" }, h("div", { class: "stat-top" },
+          h("p", {}, h("span", {}, "Scored "), `${p.scored} of ${p.coded}`),
+          p.scored && !p.unblinded ? h("button", { class: "ghost", "data-k": "interim", disabled: busy,
+            title: "Totals of your answers so far, all images together", onclick: interimReport }, icon("totals", 16), "Interim totals") : null),
+        h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * p.scored / p.coded)}%` }))) : null,
+    quietSteps ? h("details", { class: "five", open: st.showSteps ? true : null, ontoggle: e => { st.showSteps = e.target.open; } },
+      h("summary", {}, h("span", { class: "f5" }, ["Scan data", "Set scoring criteria", "Build blind set", "Score", "Unblind"].map(x => h("span", {}, icon("check", 14), x))),
+        h("span", { class: "f-more" }, "Steps")), steps) : done ? null : steps,
+    done ? resultsCard(p) : null,
+    done && !quietSteps ? steps : null,
+    optional(p, busy, built && !building)));
+}
+const AGAIN = "Run the results again, for example after more images were scored";
+
+// What a study can also have. Quieter than the steps, one row each; a row that has something to show opens by itself.
+function optional(p, busy, built) {
+  const rows = [built ? secondScorerCard(p, busy) : null, built && p.practice ? practiceCard(p, busy) : null, p.autofluor ? autofluorCard(p, busy) : null,
     p.flat_field && p.scanned !== null && (p.flat_field.on || !p.flat_field.locked) ? flatFieldCard(p, busy) : null,
-    p.bleed && p.scanned !== null ? bleedCard(p, busy) : null));
+    p.bleed && p.scanned !== null ? bleedCard(p, busy) : null].filter(Boolean);
+  return rows.length ? h("section", { class: "opt", "aria-label": "Optional" }, h("h3", {}, "Optional"), rows) : null;
+}
+// One of them: its name, what it is for, what can be pressed, and under it what it has given so far.
+function optRow(title, help, desc, acts, ...under) {
+  return h("div", { class: "extra" }, h("div", { class: "s-title" }, title, help), h("div", { class: "s-desc" }, desc), h("div", { class: "x-act" }, acts),
+    under.some(Boolean) ? h("div", { class: "x-under" }, under) : null);
 }
 
 // What changes while a step runs (the share done, the time, the last line); the step card is built
@@ -636,18 +749,12 @@ function secondScorerCard(p, busy) {
       h("span", { class: "pk-meta" }, `${plural(s.images, "image")} · made ${s.made.slice(0, 10)}`)),
     h("span", { class: `chip ${s.imported ? "done" : "wait"}` },
       s.imported ? `Imported: ${s.scored} of ${s.images} scored` : "Waiting for scores"),
-    !s.imported && s.folder_found ? h("button", { class: "btn subtle", "data-k": `pk:${s.id}`,
+    !s.imported && s.folder_found ? h("button", { class: "linkish", "data-k": `pk:${s.id}`,
       title: "Zip this folder and send it to the second scorer",
       onclick: () => act("/api/open", { what: "package", id: s.id }) }, "Open package folder") : null));
-  return h("section", { class: "extra" },
-    h("div", { class: "x-head" },
-      h("div", {},
-        h("div", { class: "s-title" }, "Second scorer", wsHelp(h, "second_scorer", "a second scorer"), h("span", { class: "chip wait" }, "Optional")),
-        h("div", { class: "s-desc" }, "Someone else scores a share of the images on their own. Unblinding reports how well "
-          + "you agree; your results use only your answers.")),
-      h("div", { class: "x-act" },
-        h("button", { class: "btn", "data-k": "pk-make", disabled: busy, onclick: makePackage }, "Make a package..."),
-        list.length ? h("button", { class: "btn", "data-k": "pk-import", disabled: busy, onclick: importScores }, "Import scores...") : null)),
+  return optRow("Second scorer", wsHelp(h, "second_scorer", "a second scorer"), "Someone else scores a share of the images on their own.",
+    [list.length ? h("button", { class: "ghost", "data-k": "pk-import", disabled: busy, onclick: importScores }, "Import scores") : null,
+      h("button", { class: "ghost", "data-k": "pk-make", disabled: busy, onclick: makePackage }, "Make a package")],
     rows.length ? h("ul", { class: "pk-list" }, rows) : null);
 }
 
@@ -665,7 +772,7 @@ async function makePackage() {
     h("p", { class: "f-help" }, "Images are picked at random within each genotype (at least one each) and shown in a new random order. "
       + "The package holds the coded images and the scoring criteria only: no key, file names or analysis plan. "
       + "Next, choose a new, empty folder outside this project."));
-  const asked = ask("Make a package for a second scorer", body, [{ value: true, label: "Choose folder..." }], "Cancel", {
+  const asked = ask("Make a package for a second scorer", body, [{ value: true, label: "Choose folder" }], "Cancel", {
     check: () => SCORER_NAME.test(name.value.trim()) ? null
       : "Give the second scorer a short name: letters, digits, spaces, dots, dashes or underscores (up to 40)." });
   name.focus();
@@ -681,7 +788,7 @@ async function importScores() {
     h("span", {}, "Choose the package folder the second scorer sent back (unzip it first). wormscore checks that it is a package made here, "
       + "with the same images and scoring criteria, then keeps the scores in the scorers folder. Your own scores do not change. "
       + "Then run ", h("b", {}, "Unblind"), " again for the agreement tables."),
-    [{ value: true, label: "Choose folder..." }]);
+    [{ value: true, label: "Choose folder" }]);
   if (!go) return;
   st.log = []; st.since = 0; st.showLog = false;
   act("/api/second-scorer", { action: "import" });
@@ -740,15 +847,10 @@ function bleedCard(p, busy) {
         : j.not_separable ? "The channels were too alike to separate in these images."
         : j.missing ? "Not every identity channel was found in these images." : "Too little signal in these images.")))];
   });
-  return h("section", { class: "extra" },
-    h("div", { class: "x-head" },
-      h("div", {},
-        h("div", { class: "s-title" }, "Bleed-through check", wsHelp(h, "bleed", "bleed-through"), h("span", { class: "chip wait" }, "Optional")),
-        h("div", { class: "s-desc" }, `Image animals with one marker only, at this project's settings, and choose their folder. `
-          + `${p.identity_label}-only controls matter most: their light would add to the measured ${p.marker_label}.`)),
-      h("div", { class: "x-act" },
-        kinds.map(([k, label]) => h("button", { class: "btn", "data-k": `bleed-${k}`, disabled: busy,
-          onclick: () => { st.log = []; st.since = 0; st.showLog = false; act("/api/bleed", { kind: k }); } }, `${label} controls...`)))),
+  return optRow("Bleed-through check", wsHelp(h, "bleed", "bleed-through"), `Image animals with one marker only, at this project's settings, and choose their folder. `
+      + `${p.identity_label}-only controls matter most: their light would add to the measured ${p.marker_label}.`,
+    kinds.map(([k, label]) => h("button", { class: "ghost", "data-k": `bleed-${k}`, disabled: busy,
+      onclick: () => { st.log = []; st.since = 0; st.showLog = false; act("/api/bleed", { kind: k }); } }, `${label} controls`)),
     rows.length ? h("ul", { class: "pk-list" }, rows) : null);
 }
 
@@ -778,31 +880,23 @@ function flatFieldCard(p, busy) {
     b.none ? `${plural(b.none, "image")} could not be corrected` : null,
   ].filter(Boolean).join(", ") + (ff.locked ? ". Coded images stay as they were scored."
     : ". Add slide images for those days to correct them fully.") : null;
-  return h("section", { class: "extra" },
-    h("div", { class: "x-head" },
-      h("div", {},
-        h("div", { class: "s-title" }, "Flat-field correction", wsHelp(h, "flat_field", "flat-field correction"),
-          h("span", { class: `chip ${on ? "done" : "wait"}` }, on ? "On" : "Optional")),
-        h("div", { class: "s-desc" }, on ? "Build corrects the reporter in every image before it is shown or measured."
-          : "Image a uniform fluorescent slide in each imaging session, at this project's settings. "
-            + "The light is then evened out across the field and between sessions before you score.")),
-      h("div", { class: "x-act" },
-        on ? h("button", { class: "btn", "data-k": "ff-sessions", disabled: busy, onclick: () => flatFieldSessions(p) }, "Sessions...")
-          : h("button", { class: "btn", "data-k": "ff-set", disabled: busy || !!ff.locked, title: ff.locked || null,
-            onclick: () => flatFieldDialog(p) }, "Slide images..."))),
-    row,
-    warn ? warnNote(warn, { title: "Listed in key.csv, column flat_field" }) : null);
+  return optRow("Flat-field correction", wsHelp(h, "flat_field", "flat-field correction"), on ? "On. Build corrects the reporter in every image before it is shown or measured."
+      : "Image a uniform fluorescent slide in each imaging session, at this project's settings. "
+        + "The light is then evened out across the field and between sessions before you score.",
+    [on ? h("button", { class: "ghost", "data-k": "ff-sessions", disabled: busy, onclick: () => flatFieldSessions(p) }, "Sessions")
+      : h("button", { class: "ghost", "data-k": "ff-set", disabled: busy || !!ff.locked, title: ff.locked || null, onclick: () => flatFieldDialog(p) }, "Add slide images")],
+    row, warn ? warnNote(warn, { title: "Listed in key.csv, column flat_field" }) : null);
 }
 
 // With the correction on: add slide images for later days (allowed after scoring began: nothing
 // already coded changes); start again or turn off only before scoring (either would change scored images).
 async function flatFieldSessions(p) {
   const ff = p.flat_field;
-  const choices = [{ value: "add", label: "Add slide images...",
+  const choices = [{ value: "add", label: "Add slide images",
     desc: ff.locked ? "For images you add later. Coded images stay as they were scored."
       : "For days imaged since. Sessions already in use do not change." }];
   if (!ff.locked) choices.push(
-    { value: "change", label: "Start again with new slide images...", desc: "Replaces every session. The blind set is rebuilt with the same codes." },
+    { value: "change", label: "Start again with new slide images", desc: "Replaces every session. The blind set is rebuilt with the same codes." },
     { value: "off", label: "Turn off", desc: "Images are used as recorded." });
   const v = await ask("Flat-field sessions", ff.locked ? ff.locked + " Slide images for later days can still be added." : "", choices);
   if (!v) return;
@@ -824,7 +918,7 @@ async function flatFieldDialog(p) {
     h("p", { class: "f-help" }, "Take the slide images on the same microscope, with the same settings, on each day you imaged. "
       + "Images from a day without them use the nearest day's, with a warning."
       + (built ? " The blind set is rebuilt with the same codes." : "")));
-  const go = await ask("Flat-field correction", body, [{ value: true, label: "Choose folder..." }], "Cancel", {
+  const go = await ask("Flat-field correction", body, [{ value: true, label: "Choose folder" }], "Cancel", {
     check: () => $("#ffAcross").checked || $("#ffBetween").checked ? null : "Choose at least one thing to correct." });
   if (!go) return;
   st.log = []; st.since = 0; st.showLog = false;
@@ -852,16 +946,10 @@ function autofluorCard(p, busy) {
     h("b", {}, `${r.flagged} of ${plural(r.regions, "region")} also bright in ${r.channel}`),
     h("span", { class: "pk-meta" }, Object.entries(r.by_genotype).flatMap(([g, v], i) =>
       [i ? ", " : "", ...wsGeno.nodes(h, g), ` ${v.flagged} of ${v.regions}`]), ` \u00b7 ${r.checked.slice(0, 10)}`)))) : null;
-  return h("section", { class: "extra" },
-    h("div", { class: "x-head" },
-      h("div", {},
-        h("div", { class: "s-title" }, "Gut autofluorescence check", wsHelp(h, "autofluor", "the gut autofluorescence check"),
-          h("span", { class: "chip wait" }, "Optional")),
-        h("div", { class: "s-desc" }, `Gut granules glow in every channel; the reporter does not. Each outline is also measured `
-          + `in the ${af.channel} channel, which the project does not use. It should carry no label.`)),
-      h("div", { class: "x-act" },
-        h("button", { class: "btn", "data-k": "af-check", disabled: busy,
-          onclick: () => { st.log = []; st.since = 0; st.showLog = false; act("/api/autofluor", {}); } }, r ? "Check again" : "Check outlines"))),
+  return optRow("Gut autofluorescence", wsHelp(h, "autofluor", "the gut autofluorescence check"), `Gut granules glow in every channel; the reporter does not. Each outline is also measured `
+      + `in the ${af.channel} channel, which the project does not use. It should carry no label.`,
+    [h("button", { class: "ghost", "data-k": "af-check", disabled: busy,
+      onclick: () => { st.log = []; st.since = 0; st.showLog = false; act("/api/autofluor", {}); } }, r ? "Check again" : "Check outlines")],
     row,
     r?.old ? warnNote(`Outlines, or the images in the results, changed after the check of ${r.checked.slice(0, 10)}, so its numbers are not shown. Click Check again.`) : null,
     r && r.flagged && !r.old ? warnNote(`${plural(r.flagged, "region")} may be gut autofluorescence rather than the cell. `
@@ -879,16 +967,11 @@ function practiceCard(p, busy) {
       h("span", { class: "pk-meta" }, [r.measure ? `${r.percent}% agreement on ${r.measure}s` + (r.kappa !== "" ? `, kappa ${r.kappa}` : "") : "",
         r.practised].filter(Boolean).join(" \u00b7 "))),
     r.same_criteria ? null : h("span", { class: "chip wait", title: "The practice set used other scoring criteria than this project" }, "Other criteria")));
-  return h("section", { class: "extra" },
-    h("div", { class: "x-head" },
-      h("div", {},
-        h("div", { class: "s-title" }, "Practice set", wsHelp(h, "practice", "a practice set"), h("span", { class: "chip wait" }, "Optional")),
-        h("div", { class: "s-desc" }, p.unblinded
-          ? "Train a new scorer with some of these images, using your saved answers as the key."
-          : "Scored a practice set before this project? Record it, and the Methods draft says so.")),
-      h("div", { class: "x-act" },
-        p.unblinded ? h("button", { class: "btn", "data-k": "pr-make", disabled: busy, onclick: makePracticeSet }, "Make a practice set...")
-          : h("button", { class: "btn", "data-k": "pr-add", disabled: busy, onclick: addPracticeResult }, "Add a practice result..."))),
+  return optRow("Practice set", wsHelp(h, "practice", "a practice set"), p.unblinded
+      ? "Train a new scorer with some of these images, using your saved answers as the key."
+      : "Scored a practice set before this project? Record it, and the Methods draft says so.",
+    [p.unblinded ? h("button", { class: "ghost", "data-k": "pr-make", disabled: busy, onclick: makePracticeSet }, "Make a practice set")
+      : h("button", { class: "ghost", "data-k": "pr-add", disabled: busy, onclick: addPracticeResult }, "Add a practice result")],
     rows.length ? h("ul", { class: "pk-list" }, rows) : null,
     pr.sets_made && p.unblinded ? h("p", { class: "pk-meta pr-made" }, `${plural(pr.sets_made, "practice set")} made from this project.`) : null);
 }
@@ -901,7 +984,7 @@ async function makePracticeSet() {
     h("label", { class: "check pr-sure" }, sure, "Only images you marked sure"),
     h("p", { class: "f-help" }, "Images are taken in turn from each genotype, with your saved answers as the answer key. "
       + "The set has no genotypes or file names. Next, choose a new, empty folder outside this project."));
-  const go = await ask("Make a practice set", body, [{ value: true, label: "Choose folder..." }], "Cancel", {
+  const go = await ask("Make a practice set", body, [{ value: true, label: "Choose folder" }], "Cancel", {
     check: () => { const v = Number(n.value); return Number.isInteger(v) && v >= 1 && v <= 500 ? null : "Choose 1 to 500 images."; } });
   if (!go) return;
   st.log = []; st.since = 0; st.showLog = false;
@@ -912,7 +995,7 @@ async function addPracticeResult() {
   const go = await ask("Add a practice result",
     "Choose the practice set folder you scored. wormscore compares your answers with its answer key again and "
     + "writes the result to log.md; the Methods draft then says you practised.",
-    [{ value: true, label: "Choose folder..." }]);
+    [{ value: true, label: "Choose folder" }]);
   if (!go) return;
   const r = await act("/api/practice", { action: "add" });
   if (r?.result) toast(`Practice result recorded (${plural(r.result.total, "image")}).`, "ok");
@@ -942,45 +1025,47 @@ function practiceView(p, job) {
     h("p", { class: "r-sub" }, "Open scoring to look at an image again. To record this practice in your own project, "
       + "open it and use Add a practice result.")) : null;
   return h("div", { class: "wrap" },
-    h("div", { class: "p-head" },
+    h("header", { class: "p-head" },
       h("div", { class: "p-name" }, h("h2", { title: p.name || null }, p.name || "Practice set"), h("div", { class: "p-path" }, breakable(p.path))),
       h("div", { class: "p-tools" },
-        h("button", { class: "btn", "data-k": "folder", disabled: !p.exists, onclick: () => act("/api/open", { what: "folder" }) }, "Open folder"))),
+        h("button", { class: "ghost", "data-k": "folder", disabled: !p.exists, onclick: () => act("/api/open", { what: "folder" }) }, icon("folder", 16), "Open folder"))),
     all ? null : h("div", { class: "note" }, h("b", {}, "Practice set"),
       h("span", {}, "Score every image on your own. When all are scored, your answers are compared with the answer key here.")),
     r.error ? h("div", { class: "banner" }, r.error) : null,
     p.config_error ? h("div", { class: "banner" }, "config.json needs a fix:\n" + p.config_error) : null,
     activity(job),
+    total ? countOf(scored, total) : null,
     compare,
     h("ol", { class: "steps" },
       stepCard(1, all ? "done" : "next", "Score", "Score each coded image.",
-        all ? `All ${total} scored.` : `Scored ${scored} of ${total}.`,
+        all ? `All ${total} scored.` : null,
         [h("button", { class: all ? "btn" : "primary", "data-k": "step3", disabled: busy || !total, onclick: score },
-          all ? "Open scoring" : scored ? "Continue scoring" : "Start scoring")],
-        total ? h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * scored / total)}%` })) : null)));
+          all ? "Open scoring" : scored ? "Continue scoring" : "Start scoring")])));
 }
 
 // A second scorer's own view of a package: only Score, and how to send it back.
+const countOf = (n, of) => h("div", { class: "stat" }, h("div", { class: "stat-top" }, h("p", {}, h("span", {}, "Scored "), `${n} of ${of}`)),
+  h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * n / of)}%` })));
 function packageView(p, job) {
   if (p.package?.practice) return practiceView(p, job);
   const busy = job.running;
   const all = p.coded > 0 && p.scored >= p.coded;
   return h("div", { class: "wrap" },
-    h("div", { class: "p-head" },
+    h("header", { class: "p-head" },
       h("div", { class: "p-name" }, h("h2", { title: p.name || null }, p.name || "Package"), h("div", { class: "p-path" }, breakable(p.path))),
       h("div", { class: "p-tools" },
-        h("button", { class: "btn", "data-k": "folder", disabled: !p.exists, onclick: () => act("/api/open", { what: "folder" }) }, "Open folder"))),
+        h("button", { class: "ghost", "data-k": "folder", disabled: !p.exists, onclick: () => act("/api/open", { what: "folder" }) }, icon("folder", 16), "Open folder"))),
     h("div", { class: "note" }, h("b", {}, `Second-scorer package for ${p.package.scorer}`),
       h("span", {}, "Score every image on your own, without asking how anyone else scored it. When you have finished, "
         + "zip this whole folder and send it back to the person who gave it to you. Do not rename or change its files.")),
     p.config_error ? h("div", { class: "banner" }, "config.json needs a fix:\n" + p.config_error) : null,
     activity(job),
+    p.coded ? countOf(p.scored, p.coded) : null,
     h("ol", { class: "steps" },
       stepCard(1, all ? "done" : "next", "Score", "Score each coded image in the scoring window. This package has no file names or genotypes.",
-        all ? `All ${p.coded} scored. Zip this folder and send it back.` : `Scored ${p.scored} of ${p.coded ?? 0}.`,
+        all ? `All ${p.coded} scored. Zip this folder and send it back.` : null,
         [h("button", { class: all ? "btn" : "primary", "data-k": "step3", disabled: busy || !p.coded, onclick: score },
-          p.scored ? "Continue scoring" : "Start scoring")],
-        p.coded ? h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * p.scored / p.coded)}%` })) : null)));
+          p.scored ? "Continue scoring" : "Start scoring")])));
 }
 
 // ---------------------------------------------------------------- scoring form (in Project settings)
@@ -1371,7 +1456,7 @@ function formSection(info) {
       ...field("sfExVersion", "Version (optional)", src.version || "", "For example 1.0. Change it when the criteria change."),
       ...field("sfExCite", "Citation (optional)", src.citation || "", "The paper or protocol these criteria come from."));
     const val = id => body.querySelector(`#${id}`).value.trim();
-    const go = await ask("Export the scoring criteria", body, [{ value: true, label: "Choose a folder..." }], "Cancel",
+    const go = await ask("Export the scoring criteria", body, [{ value: true, label: "Choose a folder" }], "Cancel",
       { wide: true, check: () => val("sfExName") ? null : "Give the criteria a name." });
     if (!go) return;
     try {
@@ -1413,20 +1498,20 @@ function formSection(info) {
     catch (e) { toast(e.message); }
   };
   const start = () => h("div", { class: "sf-start" },
-    off ? null : h("button", { class: "btn", onclick: template }, "Start from a template..."),
+    off ? null : h("button", { class: "btn", onclick: template }, "Start from a template"),
     h("span", { class: "sf-share" },
-      off ? null : h("button", { class: "btn subtle", title: "Use criteria exported from another project or lab", onclick: importCriteria }, "Import criteria..."),
-      h("button", { class: "btn subtle", title: "Save these criteria as one file to share", onclick: exportCriteria }, "Export criteria...")),
+      off ? null : h("button", { class: "btn subtle", title: "Use criteria exported from another project or lab", onclick: importCriteria }, "Import criteria"),
+      h("button", { class: "btn subtle", title: "Save these criteria as one file to share", onclick: exportCriteria }, "Export criteria")),
     m.source ? h("div", { class: "f-help sf-source" }, `From “${m.source.name}”${m.source.version ? ` version ${m.source.version}` : ""}`
       + (m.source.citation ? ` (${m.source.citation})` : "") + ". Changes are fine; the Methods draft then says they were adapted.") : null);
 
   const drawPreview = () => {
     const sc = formForPreview(m);
-    const f = h("form", { class: "sf-form", "aria-label": "Preview of the scoring panel", onsubmit: e => e.preventDefault(),
+    const f = h("form", { class: "sf-form qs", "aria-label": "Preview of the scoring panel", onsubmit: e => e.preventDefault(),
       onchange: e => { if (/^n\d+_call$/.test(e.target.name)) wsForm.syncSkips(f, sc); } },
       sc.rules.length ? h("ul", { class: "sf-rules" }, sc.rules.map(r => h("li", {}, r))) : null,
-      sc.count_question.options.length ? h("fieldset", {}, h("legend", {}, sc.count_question.label),
-        h("div", {}, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
+      sc.count_question.options.length ? h("fieldset", { class: `radio-set${wsForm.fits(sc.count_question.options)}` }, h("legend", {}, sc.count_question.label),
+        h("div", { class: "opts" }, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
       ...wsForm.meanings(h, sc, { open: true }), ...wsForm.order(h, sc), ...wsForm.neurons(h, sc), ...wsForm.sides(h, sc), ...wsForm.animal(h, sc));
     wsForm.syncSkips(f, sc);
     prev.replaceChildren(h("div", { class: "sf-prev-head" }, h("span", { class: "f-label" }, "Preview"),
@@ -1503,7 +1588,7 @@ function formSection(info) {
     info.locked && off ? h("div", { class: "sf-lock" }, h("span", { class: "chip wait" }, "Locked"),
       h("span", {}, `${info.locked} They were recorded in log.md and are what unblinding checks. To change them, start a new blind set`
         + (info.can_unlock ? ", or " : "."),
-        info.can_unlock ? h("button", { class: "linkish", "data-k": "sfUnlock", onclick: unlock }, "change them anyway...") : null)) : null,
+        info.can_unlock ? h("button", { class: "linkish", "data-k": "sfUnlock", onclick: unlock }, "change them anyway") : null)) : null,
     info.locked && !off ? h("div", { class: "banner" }, "Unlocked for this save. Reason: " + reason
       + " Saving writes the change and the reason to log.md; a change beyond wording stops the planned tests.") : null,
     info.readonly && !info.locked ? h("div", { class: "banner" }, `These criteria use a setting the builder cannot show (${info.readonly}). `
@@ -1532,25 +1617,41 @@ function formSection(info) {
 const blankSource = () => ({ name: "", path: "", original_path: "", genotypes: [{ match: "", genotype: "" }],
   default_genotype: "UNKNOWN", exclude: [], from: null });
 
-// shown where the counts will be; the folder field above already says what to do
-const NO_FOLDER = ["", "The number of images per genotype appears here once you choose the folder."];
+// Beside each image folder: what its rules make of the images. The numbers of the last scan, or before a scan the files' names.
+const NO_FOLDER = "The number of images per genotype appears here once you choose the folder.";
+const HALF_FILLED = "Fill in every name, folder and rule to see the counts.";
 
 function previewText(pv, scanned, src) {
-  if (src && !String(src.path || "").trim()) return NO_FOLDER;
-  if (!pv) return "";
-  if (!pv.folder_found) return ["warn", "Folder not found. Check the path or choose it with Browse."];
-  if (!scanned || pv.images === null) return ["", "Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images."];
+  const said = (...xs) => h("p", {}, ...xs), head = h("h5", {}, "What the rules make of the images");
+  if (src && !String(src.path || "").trim()) return ["", [head, said(NO_FOLDER)]];
+  if (!pv) return ["", []];
+  if (!pv.folder_found) return ["warn", [head, said("Folder not found. Check the path or choose it with Browse.")]];
+  const byName = pv.images === null && pv.files !== undefined, total = byName ? pv.files : pv.images;
+  if (!byName && (!scanned || pv.images === null)) return ["", [head, said("Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images.")]];
   // between Build blind set and Unblind the counts would tell the genotype of images added since
-  if (pv.blind) return [pv.warnings.length ? "warn" : "ok", [`${plural(pv.images, "scanned image")}. How the rules sort them is hidden `
-    + "while you score blind.", ...pv.warnings.map(w => " " + w)]];
-  const g = Object.entries(pv.genotypes).sort((a, b) => a[0].localeCompare(b[0]));
-  const parts = g.flatMap(([k, n], i) => [i ? ", " : "", ...wsGeno.nodes(h, k), ` ${n}`]);
-  const unknown = pv.genotypes.UNKNOWN;
-  const wrong = (pv.warnings || []).filter(w => /^The genotype rule/.test(w));
-  return [unknown || wrong.length ? "warn" : "ok", [`${plural(pv.images, "scanned image")}: `, ...(parts.length ? parts : ["none"]),
-    (pv.left_out ? `; ${pv.left_out} left out` : "") + (unknown ? `. ${unknown} match no rule.` : wrong.length ? "." : "")
-    + wrong.map(w => ` ${w.replace(" in Project settings", "")}`).join("")]];
+  if (pv.blind) return [pv.warnings.length ? "warn" : "", [head, said(`${plural(pv.images, "scanned image")}. How the rules sort them is hidden `
+    + "while you score blind."), ...pv.warnings.map(w => said(w))]];
+  // every genotype a rule names, also one that no image fits, then what no rule fits
+  const rest = String(src?.default_genotype || "UNKNOWN").trim() || "UNKNOWN", all = new Map();
+  for (const r of src?.genotypes || []) if (String(r.genotype || "").trim()) all.set(r.genotype.trim(), 0);
+  all.delete(rest);
+  for (const [g, n] of Object.entries(pv.genotypes).sort((a, b) => a[0].localeCompare(b[0]))) if (g !== rest) all.set(g, n);
+  all.set(rest, pv.genotypes[rest] || 0);
+  const unknown = pv.genotypes.UNKNOWN, wrong = (pv.warnings || []).filter(w => /^The genotype rule/.test(w));
+  return [unknown || wrong.length ? "warn" : "ok", [head,
+    said(byName ? `${pv.more ? "At least " : ""}${plural(total, "file")}, by their names. Not scanned with these settings yet.` : `${plural(total, "scanned image")}`),
+    h("dl", { class: "cnt" }, [...all].map(([g, n]) => h("div", { class: !n ? "zero" : g === "UNKNOWN" ? "bad" : null },
+      h("dt", {}, ...wsGeno.nodes(h, g)), " ", h("dd", {}, String(n)), h("div", { class: "cnt-bar" }, h("i", { style: `width:${total ? 100 * n / total : 0}%` }))))),
+    pv.left_out ? said(`${pv.left_out} left out.`) : null, unknown ? said(`${unknown} match no rule.`) : null,
+    ...wrong.map(w => said(w.replace(" in Project settings", "")))].filter(Boolean)];
 }
+
+// One line of the page: its words on the left, what is typed or chosen on the right, and a word of help under that.
+const psLine = (label, id, ...body) => h("div", { class: "line" }, label === null ? h("span", {}) : h(id ? "label" : "div", { class: "f-label", for: id || null }, label), h("div", { class: "v" }, body));
+const psHelp = text => h("div", { class: "f-help" }, text);
+// A part of the page: its name, and beside it that it is locked and the way to change it all the same.
+const psPart = (id, name, lock, ...lines) => h("section", { class: "ps-part" },
+  h("div", { class: "ps-h" }, h("h4", { id }, name), lock), lines);
 
 async function openProjectSettings(section) {
   let cur;
@@ -1592,28 +1693,29 @@ async function openProjectSettings(section) {
   const err = h("div", { class: "m-err", role: "alert", hidden: true });
   let pvTimer = null, previews = [];
 
+  const showCounts = (all, wasScanned) => $$(".ps .pv").forEach((el, i) => {
+    const [cls, nodes] = previewText(all[i], wasScanned, model.sources[i]);
+    el.className = `pv ${cls}`;
+    el.replaceChildren(...nodes);
+  });
   const preview = () => {
     clearTimeout(pvTimer);
     err.hidden = true;           // the message was about the answers before this change
     pvTimer = setTimeout(async () => {
       // no folder anywhere yet: nothing to count, so do not ask the server
       if (model.sources.every(s => !String(s.path || "").trim())) {
-        $$(".ps .pv").forEach(el => { el.className = "pv"; el.textContent = NO_FOLDER[1]; });
+        showCounts([], false);
         return;
       }
       try {
         const r = await api("/api/project-settings", { action: "preview", ...payload() });
         previews = r.sources;
-        $$(".ps .pv").forEach((el, i) => {
-          const [cls, text] = previewText(previews[i], r.scanned, model.sources[i]) || ["", ""];
-          el.className = `pv ${cls}`;
-          el.replaceChildren(...[text].flat());
-        });
+        showCounts(previews, r.scanned);
       } catch {     // a half-filled row: old counts would mislead, so say why there are none
         $$(".ps .pv").forEach((el, i) => {
           const empty = !String(model.sources[i]?.path || "").trim();
           el.className = "pv";
-          el.textContent = empty ? NO_FOLDER[1] : "Fill in every name, folder and rule to see the counts.";
+          el.replaceChildren(h("h5", {}, "What the rules make of the images"), h("p", {}, empty ? NO_FOLDER : HALF_FILLED));
         });
       }
     }, 300);
@@ -1623,12 +1725,16 @@ async function openProjectSettings(section) {
   const removeBtn = (label, fn) => h("button", { class: "ghost icon rm", title: label, "aria-label": label,
     onclick: () => { removedRow = true; fn(); } }, icon("close", 14));
 
-  const rules = (src, list, a, b, labels, off) => h("div", { class: "rules" },
+  const mover = (list, j, d) => h("button", { class: "ghost icon mv", title: d < 0 ? "Move up" : "Move down", "aria-label": `Move rule ${j + 1} ${d < 0 ? "up" : "down"}`,
+    disabled: d < 0 ? !j : j === list.length - 1, onclick: () => { [list[j], list[j + d]] = [list[j + d], list[j]]; draw(); preview(); } }, icon(d < 0 ? "up" : "down", 15));
+  const rules = (src, list, a, b, labels, off, last) => h("div", { class: "rules" + (last ? " ordered" : "") },
     src[list].map((r, j) => h("div", { class: "rule" },
       field(r, a, { placeholder: labels[0], "aria-label": `${labels[0]}, rule ${j + 1}`, disabled: off }),
-      h("span", { class: "arrow", "aria-hidden": "true" }, "\u2192"),
+      h("span", { class: "arrow", "aria-hidden": "true" }, last ? "means" : "why"),
       field(r, b, { placeholder: labels[1], "aria-label": `${labels[1]}, rule ${j + 1}`, disabled: off }),
-      off ? null : removeBtn(`Remove rule ${j + 1}`, () => { src[list].splice(j, 1); draw(); preview(); }))),
+      off ? null : h("span", { class: "r-tools" }, last && src[list].length > 1 ? [mover(src[list], j, -1), mover(src[list], j, 1)] : null,
+        removeBtn(`Remove rule ${j + 1}`, () => { src[list].splice(j, 1); draw(); preview(); })))),
+    last,
     off ? null : h("button", { class: "btn subtle add", onclick: () => { src[list].push({ [a]: "", [b]: "" }); draw(`${list}`); } }, labels[2]));
 
   // The analysis plan: who is compared with whom, hidden repeats, and the other planned tests
@@ -1692,29 +1798,23 @@ async function openProjectSettings(section) {
     const used = m.identity === "NeuroPAL" ? mk.neuropal : mk.bands[m.identity] ? [m.identity] : [];
     const near = (a, b) => a && b && a[0] <= b[1] && b[0] <= a[1];
     const clash = used.find(x => x !== m.reporter && near(mk.bands[x], mk.bands[m.reporter]));
-    return h("div", { class: "s-card src" + (off ? " locked" : "") },
+    return psPart("psMarkers", "Markers", off ? lockOf(mk.packages, mk.packages ? null : h("button", { class: "linkish", "data-k": "mkUnlock", onclick: unlockMarkers }, "Change anyway")) : null,
       mk.locked && !off ? warnNote(`Unlocked for this save (reason: “${mkReason}”). `
         + "Run Scan data, then rebuild keeping the codes, to use the change.", { class: "warn-note first" }) : null,
-      h("div", { class: "src-head" },
-        h("label", { class: "f-label", for: "psReporter" }, "Reporter"),
-        off ? h("span", { class: "chip wait" }, mk.packages ? "Locked: a second-scorer package exists" : "Locked: scoring has started") : null,
-        off && !mk.packages ? h("button", { class: "linkish", "data-k": "mkUnlock", onclick: unlockMarkers }, "Change anyway...") : null),
-      select("psReporter", [...custom(mk.reporter), ...presets], m.reporter, v => { m.reporter = v; }),
-      h("div", { class: "f-help" }, "The fluorescent protein you score and measure."),
-      h("label", { class: "f-label", for: "psIdentity" }, "Identity channel"),
-      select("psIdentity", [["", "None"], ...custom(mk.identity), ...presets, ["NeuroPAL", "NeuroPAL (4 channels)"]], m.identity,
+      psLine("Reporter", "psReporter", select("psReporter", [...custom(mk.reporter), ...presets], m.reporter, v => { m.reporter = v; }),
+        psHelp("The fluorescent protein you score and measure.")),
+      psLine("Identity channel", "psIdentity", select("psIdentity", [["", "None"], ...custom(mk.identity), ...presets, ["NeuroPAL", "NeuroPAL (4 channels)"]], m.identity,
         v => { m.identity = v; }),
-      h("div", { class: "f-help" }, "A second marker that shows which cells to score, such as a pan-neuronal marker. "
-        + "It is shown with the reporter and never measured."),
-      clash && !off ? warnNote(`${m.reporter} and ${clash} emit at similar wavelengths, so their channels may be confused. `
-        + "After Scan data, check the flags in outputs\\inventory.csv.") : null,
-      m.identity && m.identity !== CUSTOM ? [
-        h("label", { class: "f-label", for: "psSpots" }, "Suggest cells from"),
-        select("psSpots", [["identity", "The identity channel"], ["reporter", "The reporter"]], m.spots_from, v => { m.spots_from = v; })] : null);
+        psHelp("A second marker that shows which cells to score, such as a pan-neuronal marker. It is shown with the reporter and never measured."),
+        clash && !off ? warnNote(`${m.reporter} and ${clash} emit at similar wavelengths, so their channels may be confused. `
+          + "After Scan data, check the flags in outputs\\inventory.csv.") : null),
+      m.identity && m.identity !== CUSTOM ? psLine("Suggest cells from", "psSpots",
+        select("psSpots", [["identity", "The identity channel"], ["reporter", "The reporter"]], m.spots_from, v => { m.spots_from = v; })) : null);
   };
+  const lockOf = (packages, change) => [h("span", { class: "chip wait" }, packages ? "Locked: a second-scorer package exists" : "Locked: scoring has started"), change];
   const analysisCard = () => {
     const a = model.analysis, off = !!an.locked && !anReason;
-    const pct = f => f ? `${Math.round(f * 100)}% of each genotype's images` : "Off";
+    const share = f => `${Math.round(f * 100)}%`;
     const built = an.repeats_in_key !== null && an.repeats_in_key !== undefined;
     const PAIRS = "\tpairs";        // the "only these pairs" choice: a genotype name never has a tab
     const mode = a.comparisons.length ? PAIRS : a.reference_genotype;
@@ -1733,10 +1833,6 @@ async function openProjectSettings(section) {
         select({ "aria-label": `Comparison ${j + 1}: second genotype` }, genos, c[1], v => { c[1] = v; }),
         off || a.comparisons.length < 2 ? null : removeBtn(`Remove comparison ${j + 1}`, () => { a.comparisons.splice(j, 1); draw(); }))),
       off ? null : h("button", { class: "btn subtle add", onclick: () => { a.comparisons.push([...an.genotypes.slice(0, 2)]); draw(); } }, "Add comparison"),
-      h("label", { class: "f-label", for: "psDir" }, "Direction"),
-      select({ id: "psDir" }, [["two-sided", "Either direction (two-sided)"], ["greater", "First genotype more often affected"],
-        ["less", "First genotype less often affected"]], a.alternative, v => { a.alternative = v; }),
-      h("div", { class: "f-help" }, "Only these pairs are tested, and the Bonferroni correction counts only them."),
     ];
 
     const ia = a.interaction;
@@ -1758,26 +1854,27 @@ async function openProjectSettings(section) {
     ];
 
     const extras = !!(a.secondary_defect_calls.length || Object.keys(ia).length || a.dim_cutoff_sd || a.allow_cross_microscope.length);
-    return h("div", { class: "s-card src" + (off ? " locked" : "") },
+    return psPart("psAnalysis", "Analysis", off ? lockOf(an.packages, h("button", { class: "linkish", "data-k": "anUnlock", onclick: unlockAnalysis }, "Change anyway")) : null,
       an.locked && !off ? warnNote(`Unlocked for this save (reason: \u201c${anReason}\u201d). The tests will run on the new settings and be reported as exploratory.`,
         { class: "warn-note first" }) : null,
-      h("div", { class: "src-head" },
-        h("label", { class: "f-label", for: "psRef" }, "Compare each genotype with"),
-        off ? h("span", { class: "chip wait" }, an.packages ? "Locked: a second-scorer package exists" : "Locked: scoring has started") : null,
-        off ? h("button", { class: "linkish", "data-k": "anUnlock", onclick: unlockAnalysis }, "Change anyway...") : null),
-      select({ id: "psRef" }, [["", "Every other genotype (each pair)"], ...genos, ...(an.genotypes.length > 1 ? [[PAIRS, "Only the pairs I list"]] : [])],
-        mode, v => {
-          if (v === PAIRS) { if (!a.comparisons.length) a.comparisons = [[...an.genotypes.slice(0, 2)]]; return; }
-          a.comparisons = []; a.alternative = "two-sided"; a.reference_genotype = v;
-        }),
-      mode === PAIRS ? null : h("div", { class: "f-help" }, "Pick the control to test each genotype against it, or test every pair (Fisher's exact test)."
-        + (an.genotypes.length ? "" : " Scan data first to see the genotypes.")),
-      ...(mode === PAIRS ? pairRows() : []),
-      h("label", { class: "f-label", for: "psRepeats" }, "Hidden repeats"),
-      h("select", { id: "psRepeats", class: "f-input sf-select", disabled: !!an.locked, onchange: e => { a.repeat_fraction = Number(e.target.value); } },
-        an.repeat_choices.map(f => h("option", { value: f, selected: a.repeat_fraction === f }, pct(f)))),
-      h("div", { class: "f-help" }, "Images shown a second time under a new code, to measure how consistently you score. "
-        + "They never count in the results." + (built && !off ? " Changing this rebuilds the blind set with new codes." : "")),
+      psLine("Compare each genotype with", "psRef",
+        select({ id: "psRef" }, [["", "Every other genotype (each pair)"], ...genos, ...(an.genotypes.length > 1 ? [[PAIRS, "Only the pairs I list"]] : [])],
+          mode, v => {
+            if (v === PAIRS) { if (!a.comparisons.length) a.comparisons = [[...an.genotypes.slice(0, 2)]]; return; }
+            a.comparisons = []; a.alternative = "two-sided"; a.reference_genotype = v;
+          }),
+        mode === PAIRS ? null : psHelp("Pick the control to test each genotype against it, or test every pair (Fisher's exact test)."
+          + (an.genotypes.length ? "" : " Scan data first to see the genotypes.")),
+        ...(mode === PAIRS ? pairRows() : [])),
+      mode === PAIRS ? psLine("Direction", "psDir", select({ id: "psDir" }, [["two-sided", "Either direction (two-sided)"], ["greater", "First genotype more often affected"],
+        ["less", "First genotype less often affected"]], a.alternative, v => { a.alternative = v; }),
+        psHelp("Only these pairs are tested, and the Bonferroni correction counts only them.")) : null,
+      psLine("Hidden repeats", null,
+        h("div", { class: "segs", id: "psRepeats", role: "radiogroup", "aria-label": "Hidden repeats" }, an.repeat_choices.map(f => h("label", {},
+          h("input", { type: "radio", name: "psRepeats", value: String(f), checked: a.repeat_fraction === f, disabled: !!an.locked,
+            onchange: () => { a.repeat_fraction = f; draw(); } }), f ? share(f) : "Off"))),
+        psHelp((a.repeat_fraction ? `${share(a.repeat_fraction)} of each genotype's images are shown a second time under a new code, to measure how steady your scoring is. They never count in the results.`
+          : "No image is shown a second time.") + (built && !off ? " Changing this rebuilds the blind set with new codes." : ""))),
       h("details", { class: "lo an-more", open: extras || moreOpen ? true : null, ontoggle: e => { moreOpen = e.target.open; } },
         h("summary", {}, "More planned tests"),
         h("div", { class: "f-label" }, "Second definition of affected"),
@@ -1808,51 +1905,44 @@ async function openProjectSettings(section) {
   const draw = focusLast => {
     const cards = model.sources.map((s, i) => {
       const off = i < locked && !srcReason;
-      const [cls, text] = previewText(previews[i], scanned, s) || ["", ""];
-      return h("div", { class: "s-card src" + (off ? " locked" : "") },
+      const [cls, nodes] = previewText(previews[i], scanned, s), many = model.sources.length > 1;
+      return h("div", { class: "src" + (off ? " locked" : "") },
         i === 0 && locked && srcReason ? warnNote(`Unlocked for this save (reason: \u201c${srcReason}\u201d). Coded images follow a moved folder; `
           + "changed genotypes and exclusions are recorded and used at unblinding.", { class: "warn-note first" }) : null,
-        h("div", { class: "src-head" },
-          h("label", { class: "f-label", for: `srcName${i}` }, "Folder name"),
-          off ? h("span", { class: "chip wait" }, "Locked: scoring has started") : null,
-          off ? h("button", { class: "linkish", "data-k": `srcUnlock${i}`, onclick: unlockFolders }, "Change anyway...") : null,
-          i < locked || model.sources.length < 2 ? null : removeBtn("Remove this image folder", () => { model.sources.splice(i, 1); draw(); preview(); })),
-        field(s, "name", { id: `srcName${i}`, placeholder: "For example: confocal 2026", disabled: off }),
-        h("label", { class: "f-label", for: `srcPath${i}` }, "Folder with the images"),
-        h("div", { class: "f-row" }, field(s, "path", { id: `srcPath${i}`, placeholder: "C:\\data\\my images (ideally a read-only copy)", disabled: off }),
-          off ? null : h("button", { class: "btn", onclick: async () => {
-            const r = await api("/api/project-settings", { action: "browse" }).catch(e => (toast(e.message), null));
-            if (r?.path) { s.path = r.path; if (!s.name) s.name = r.path.split(/[\\/]/).filter(Boolean).pop(); draw(); preview(); }
-          } }, "Browse...")),
-        h("div", { class: "f-label" }, "Genotype rules"),
-        h("div", { class: "f-help" }, "A pattern is matched against each file's path inside the folder and its name. "
-          + "* stands for any text, so *ctrl* matches every file with ctrl in it. The first rule that matches wins."),
-        rules(s, "genotypes", "match", "genotype", ["Pattern, e.g. *ctrl*", "Genotype", "Add genotype rule"], off),
-        h("div", { class: "f-row dflt" }, h("label", { class: "f-label", for: `srcDef${i}` }, "Genotype of files no rule matches"),
-          field(s, "default_genotype", { id: `srcDef${i}`, disabled: off })),
-        h("details", { class: "lo", open: s.exclude.length ? true : null },
-          h("summary", {}, `Leave out images${s.exclude.length ? ` (${s.exclude.length})` : ""}`),
-          h("div", { class: "f-help" }, "Matching images are not coded or scored. They are listed in outputs/excluded.csv with the reason."),
-          rules(s, "exclude", "match", "reason", ["Pattern, e.g. *test*", "Reason", "Add a rule"], off)),
-        h("div", { class: `pv ${cls}`, "aria-live": "polite" }, text));
+        many ? h("div", { class: "src-head" }, h("b", {}, s.name || `Folder ${i + 1}`), i > 0 && off ? lockOf(false) : null,
+          i < locked ? null : removeBtn("Remove this image folder", () => { model.sources.splice(i, 1); draw(); preview(); })) : null,
+        h("div", { class: "src-lines" },
+          psLine("Image folder", `srcPath${i}`, h("div", { class: "f-row" }, field(s, "path", { id: `srcPath${i}`, placeholder: "C:\\data\\my images (ideally a read-only copy)", disabled: off }),
+            off ? null : h("button", { class: "btn", onclick: async () => {
+              const r = await api("/api/project-settings", { action: "browse" }).catch(e => (toast(e.message), null));
+              if (r?.path) { s.path = r.path; if (!s.name) s.name = r.path.split(/[\\/]/).filter(Boolean).pop(); draw(); preview(); }
+            } }, "Browse"))),
+          psLine("Its name in the results", `srcName${i}`, field(s, "name", { id: `srcName${i}`, placeholder: "For example: confocal 2026", disabled: off })),
+          psLine("Genotype rules", null,
+            rules(s, "genotypes", "match", "genotype", ["Pattern, e.g. *ctrl*", "Genotype", "Add genotype rule"], off,
+              h("div", { class: "rule dflt" }, h("label", { class: "f-label", for: `srcDef${i}` }, "Files that no rule fits"), h("span", { class: "arrow", "aria-hidden": "true" }, "means"),
+                field(s, "default_genotype", { id: `srcDef${i}`, disabled: off }))),
+            psHelp("They sort the images by their file names and folders. * stands for any text, so *ctrl* fits every file with ctrl in it. The first rule that fits wins."),
+            h("details", { class: "lo", open: s.exclude.length ? true : null },
+              h("summary", {}, `Leave out images${s.exclude.length ? ` (${s.exclude.length})` : ""}`),
+              psHelp("Matching images are not coded or scored. They are listed in outputs/excluded.csv with the reason."),
+              rules(s, "exclude", "match", "reason", ["Pattern, e.g. *test*", "Reason", "Add a rule"], off)))),
+        h("div", { class: `pv ${cls}`, "aria-live": "polite" }, nodes));
     });
     if (criteria) return box.replaceChildren(form.el);
     const back = keepPlace(box);
     box.replaceChildren(
-      h("div", { class: "s-card src" }, h("label", { class: "f-label", for: "psName" }, "Project name"),
-        field(model, "project_name", { id: "psName", maxlength: "80" })),
-      h("h4", { id: "psFolders" }, "Image folders"),
-      ...cards,
-      h("button", { class: "btn add-src", onclick: () => { model.sources.push(blankSource()); draw("src"); } }, "Add image folder"),
-      h("h4", { id: "psMarkers" }, "Markers"),
+      h("section", { class: "ps-part" }, psLine("Project name", "psName", field(model, "project_name", { id: "psName", maxlength: "80" }))),
+      psPart("psFolders", model.sources.length > 1 ? "Image folders" : "Images", locked && !srcReason ? lockOf(false, h("button", { class: "linkish", "data-k": "srcUnlock0", onclick: unlockFolders }, "Change anyway")) : null,
+        ...cards,
+        h("button", { class: "btn subtle add add-src", onclick: () => { model.sources.push(blankSource()); draw("src"); } }, "Add image folder")),
       markersCard(),
-      h("h4", { id: "psAnalysis" }, "Analysis"),
       analysisCard(),
       h("div", { class: "f-help sf-config" }, "The other statistics settings and the rest are in config.json: ",
         h("button", { class: "linkish", onclick: () => tryLeave("config") }, "edit config.json"), "."));
     back();
     if (focusLast === "src") $$(".ps .src").at(-1)?.querySelector("input")?.focus();
-    else if (focusLast) [...document.querySelectorAll(".ps .rules")].find(r => r.contains(document.activeElement))?.querySelector(".rule:last-of-type input")?.focus();
+    else if (focusLast) $$(".ps .rules").filter(r => r.contains(document.activeElement)).flatMap(r => [...r.querySelectorAll(":scope > .rule:not(.dflt)")]).at(-1)?.querySelector("input")?.focus();
   };
   draw();
   if (!criteria) preview();
@@ -1950,7 +2040,7 @@ async function openProjectSettings(section) {
   const page = h("div", { class: "wrap ps-page", // stopped here: the question tryLeave asks listens for Escape too, and closed on the very key that opened it
     onkeydown: e => { if (e.key === "Escape") { e.stopPropagation(); tryLeave(); } } },
     h("div", { class: "p-head" },
-      h("div", {}, h("h2", { id: "psTitle", tabindex: "-1" }, criteria ? "Scoring criteria" : "Project settings"),
+      h("div", {}, h("h2", { id: "psTitle", tabindex: "-1" }, criteria ? "Scoring criteria" : section === "new" ? "New project" : "Project settings"),
         h("div", { class: "p-path", title: path }, shortPath(path)))),
     box, foot);
   $("#main").replaceChildren(page);
@@ -2000,7 +2090,7 @@ function renderUpdate(d) {
   pill.textContent = u.latest ? `${u.latest} available` : "";
   if (u.result?.ok && !st.resultShown) {
     st.resultShown = true;
-    toast(`wormscore is now ${d.version}.` + (u.previous ? ` Settings can go back to ${u.previous}.` : ""), "ok");
+    toast(`wormscore is now ${d.version}.` + (u.previous ? ` Preferences can go back to ${u.previous}.` : ""), "ok");
     api("/api/update", { action: "dismiss" }).catch(() => {});
   }
   const key = JSON.stringify([open, u.phase, u.latest, u.warning, u.kind, u.can_install, u.message,
@@ -2184,7 +2274,7 @@ async function openSettings() {
         h("div", { class: "s-text" }, h("div", { class: "s-title" }, "Cite wormscore"),
           h("div", { class: "s-desc" }, "Cite the version you scored with. log.md records it.")),
         citeBlock(v))));
-  await ask("Settings", box, [], "Close", { wide: true });      // wide: rows and the citation wrap less
+  await ask("Preferences", box, [], "Close", { wide: true });      // wide: rows and the citation wrap less
   if (pick === "found") return refresh(true);      // the update dialog opens from the new state
   if (pick === "see") {
     st.updOpen = true;
@@ -2208,7 +2298,7 @@ function render() {
   if (!d) return;
   renderUpdate(d);
   document.documentElement.dataset.theme = d.theme;
-  $("#ver").textContent = d.version;
+  $("#ver").textContent = `version ${d.version}`;
   // "I have finished scoring" is about one project: switching projects clears it.
   const path = d.project?.path ?? null;
   if (path !== st.tickedFor) { st.tickedFor = path; st.finished = false; $("#main").scrollTop = 0; }
@@ -2509,6 +2599,6 @@ window.addEventListener("beforeunload", e => {
 });
 $("#guideBtn").onclick = () => act("/api/guide", {});
 $("#updPill").onclick = () => { st.updOpen = true; st.updKey = ""; render(); };
-$("#settingsBtn").replaceChildren(icon("gear", 18));
+for (const b of $$(".mi[data-icon]")) b.prepend(icon(b.dataset.icon, 16));
 $("#settingsBtn").onclick = () => st.data && openSettings();
 refresh();

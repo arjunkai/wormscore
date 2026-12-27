@@ -22,6 +22,17 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
+// The page's small drawings, 16 x 16, in the colour of the words beside them.
+const DRAWN = { warn: "M8 2.4 14.2 13H1.8L8 2.4ZM8 6.5v3M8 11.2v.1" };
+function drawing(name) {
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), line = document.createElementNS(NS, "path");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", width: 15, height: 15, fill: "none", stroke: "currentColor",
+    "stroke-width": 1.4, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v);
+  line.setAttribute("d", DRAWN[name]);
+  s.append(line);
+  return s;
+}
+
 // Region colours come from style.css, so the outlines and the page always match.
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const PALETTE = ["--l1", "--l2", "--l3", "--l4"].map(css);
@@ -259,15 +270,18 @@ function answerByKey(radio, k) {
   }
   if (pick.name === "usable" && pick.value === "no") { $("#reasonSelect").focus(); return true; }
   const shown = el => el.offsetParent !== null && !el.disabled;
+  // a neuron's side is passed over: it was never in this walk, and somebody who types 1 1 1 would give a side without knowing it
   const names = [...new Set([...f.querySelectorAll("input[type=radio]")].filter(shown).map(el => el.name))];
   const at = names.indexOf(radio.name);
-  const next = at < 0 ? null : names[at + 1];
+  const next = at < 0 ? null : names.slice(at + 1).find(n => !/^n\d+_side$/.test(n));
   if (next) {
     const opts = [...f.querySelectorAll(`input[type=radio][name="${CSS.escape(next)}"]`)];
     (opts.find(el => el.checked) || opts[0]).focus();
   } else f.querySelector("button[type=submit]").focus();
   return true;
 }
+
+wsForm.takeBack($("#scoreForm"));
 
 // Safari does not give a clicked radio button or check box the keyboard focus, so after a click the
 // number keys (which act on the question that has the focus) did nothing. A clicked answer now takes
@@ -414,23 +428,47 @@ function addHelp() {
   $("#markIntro").append(wsHelp(h, "roi", "an ROI") || "");
 }
 
-function nextImage() {
-  const i = st.worms.findIndex(w => w.code === st.code);
-  if (i + 1 < st.worms.length) openWorm(st.worms[i + 1].code);
+// The image after (or before) this one in the list.
+function step(by) {
+  const w = st.worms[st.worms.findIndex(w => w.code === st.code) + by];
+  if (w) openWorm(w.code);
 }
-$("#nextBtn").onclick = nextImage;
+const nextImage = () => step(1);
+$("#nextBtn").onclick = $("#aheadBtn").onclick = nextImage;
+$("#prevBtn").onclick = () => step(-1);
+
+// All images, opened from the line that names this one. In Browse the list always stands beside the image.
+function showList(on) {
+  if (browsing()) return;
+  const nav = $("#list"), btn = $("#allBtn"), had = nav.contains(document.activeElement);
+  nav.classList.toggle("hidden", !on);
+  btn.setAttribute("aria-expanded", String(on));
+  if (on) {
+    const cur = nav.querySelector(".l-nums .cur"), all = cur?.parentElement;
+    // three full rows above the open image, so the list starts with a whole row
+    if (all) all.scrollTop = Math.max(0, cur.offsetTop - all.offsetTop - 3 * 33);
+    cur?.focus({ preventScroll: true });
+  } else if (had) btn.focus();
+}
+$("#allBtn").onclick = () => showList($("#list").classList.contains("hidden"));
+
+// Back to the project's own page, in the app's other window. Started from the command line there is none.
+$("#backBtn").onclick = () => api("/api/home", {}).catch(() => {});
 
 function buildForm() {
   addHelp();
   const sc = st.cfg.scoring;
   document.title = `Scoring: ${st.cfg.project_name} - wormscore`;   // the app finds its scoring windows by "Scoring"
-  $("#projectName").textContent = $("#projectName").parentElement.title = st.cfg.project_name;      // cut with "..." in a small window
+  $("#projectName").textContent = $("#backBtn").title = st.cfg.project_name;      // cut with "..." in a small window
+  $("#backBtn").disabled = !st.cfg.has_home;
+  $("#backBtn").classList.toggle("still", !st.cfg.has_home);
   if (browsing()) setupBrowse();
   $("#rules").replaceChildren(...sc.rules.map(r => h("li", {}, r)));
   // review of 1.26.31: each option has its value, so a reason with two spaces is sent as spelled
   $("#reasonSelect").append(...sc.unusable_reasons.map(r => h("option", { value: r }, r)));
   $("#countLabel").textContent = sc.count_question.label;
   $("#countOptions").replaceChildren(...radios("cells_seen", sc.count_question.options));
+  $("#countField").className = wsForm.fits(sc.count_question.options).trim();
 
   sc.neurons.forEach((name, i) => { st.colors[name] = PALETTE[i % PALETTE.length]; });
   $("#meanings").replaceChildren(...wsForm.meanings(h, sc));
@@ -466,11 +504,14 @@ function NEW_TAB() {
 function setupBrowse() {
   document.title = `Browse: ${st.cfg.project_name} - wormscore`;     // the app finds this window by "Browse"
   document.body.classList.add("browse");
+  $("main").prepend($("#list"));               // file names and genotypes need a column of their own
+  $("#list").classList.remove("hidden");
+  $("#allBtn").disabled = true;                // it names the image here, and opens nothing
   $(".tabs").classList.add("hidden");
   $("#scoreForm").classList.add("hidden");
+  $("#markPanel .scroll").prepend($("#browseInfo"));      // what the image is, then the tools: one thing to scroll
   $("#browseInfo").classList.remove("hidden");
   $("#saveKeys").classList.add("hidden");
-  $(".progress .bar").classList.add("hidden");
   // the "?" stays on the line of the word before it instead of wrapping onto a line of its own
   $("#markIntro").replaceChildren("Outline a cell to measure it, with the same measurements as scoring. "
     + "The numbers are shown here and not ", h("span", { class: "nowrap" }, "saved.", wsHelp(h, "roi", "an ROI")));
@@ -478,7 +519,7 @@ function setupBrowse() {
   st.tab = "mark";
   // 1.27.0: the imaging settings report (report.py), opened as a page of its own to print or save as PDF. Not for
   // one file opened on its own (Open image, 1.28.0): it has no settings groups to compare.
-  if (!st.cfg.single) $(".defs").before(h("a", { class: "btn b-report", href: "/report", target: "_blank", rel: "noopener",
+  if (!st.cfg.single) $(".p-top").append(h("a", { class: "b-report", href: "/report", target: "_blank", rel: "noopener",
     title: "What each settings group's images share and what differs, with every image's settings. Opens in a new tab." },
     "Settings report", NEW_TAB()));
   st.listFind = h("input", { type: "search", id: "listFind", class: "list-find", placeholder: "Search images",
@@ -573,10 +614,7 @@ function renderMeasure(rows) {
   const head = h("tr", {}, h("th", { scope: "col" }, MEASURE_COLS[0][1]), ...rows.map(r => h("th", { scope: "col" }, measureCell("region", r))));
   const body = MEASURE_COLS.slice(1).map(([k, t]) => h("tr", {}, h("th", { scope: "row" }, t), ...rows.map(r => h("td", {}, measureCell(k, r)))));
   out.replaceChildren(h("div", { class: "m-wrap" }, h("table", { class: "m-table" }, h("thead", {}, head), h("tbody", {}, ...body))));
-  // the numbers are the answer to the click: bring them into view above the Measure button
-  const panel = $("#panel"), bar = $("#saveRois").closest(".actions");
-  const over = out.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
-  if (over > 0) panel.scrollTop += over;
+  out.scrollIntoView({ block: "nearest" });      // the numbers are the answer to the click
 }
 
 async function measure() {
@@ -602,7 +640,7 @@ function renderList() {
   // Browse: the list is drawn again after each change; the keyboard stays in it, on the image just
   // opened (it was on a button that is replaced, so it went back to the top of the page). Scoring: an
   // image picked in the list takes the keyboard to its first question instead (focusFirstQuestion).
-  const inList = browsing() && nav.contains(document.activeElement) && document.activeElement !== st.listFind;
+  const inList = nav.contains(document.activeElement) && document.activeElement !== st.listFind;
   const keep = () => {
     const cur = inList && nav.querySelector("button.cur");
     if (!cur) return;
@@ -623,33 +661,30 @@ function renderList() {
       + (st.cfg.stage === "before" ? ". Each image you open is recorded in log.md." : "");
     return;
   }
-  nav.replaceChildren(...st.worms.map(w => {
-    // A saved score is what counts, so it gets the tick. Marked cells are said in the label and
-    // counted in the header; an image with no visible cells has nothing to mark.
-    // Answers changed after the last Save and not saved are said too: the results use the saved ones.
-    const changed = w.scored && w.draft;
-    const said = w.scored ? (w.has_roi ? "scored, cells marked" : "scored") + (changed ? ", but changes not saved" : "")
-      : w.draft ? "started, not saved" : "not scored";
-    return h("button", { class: w.code === st.code ? "cur" : "", "aria-current": w.code === st.code ? "true" : null,
-      "aria-label": `${w.code}, ${said}` + (w.unanswered_flags ? `, ${w.unanswered_flags} questions to confirm` : ""),
-      title: said, onclick: () => openWorm(w.code) },
-      h("span", { class: w.scored ? "dot done" : w.draft ? "dot draft" : "dot", "aria-hidden": "true" }), w.code,
-      w.unanswered_flags ? h("span", { class: "flagmark", title: "questions to confirm" }, `${w.unanswered_flags}?`) : null,
-      changed ? h("span", { class: "flagmark late" }, "unsaved") : null);
-  }));
-  keep();
-  // A new image opened (Next, Ctrl+Enter, the N key) is scrolled into view in a long list; a list
-  // the scorer scrolled on purpose stays where it is when the same image is redrawn.
-  if (st.listShown !== st.code) {
-    st.listShown = st.code;
-    nav.querySelector("button.cur")?.scrollIntoView({ block: "nearest" });
-  }
-  const n = st.worms.filter(w => w.scored).length;
-  const marked = st.worms.filter(w => w.scored && w.has_roi).length;
-  const changed = st.worms.filter(w => w.scored && w.draft).length;
-  $("#progFill").style.transform = `scaleX(${n / Math.max(st.worms.length, 1)})`;
-  $("#progText").textContent = $("#progText").title = `${n} of ${st.worms.length} scored` +
-    (n < Math.min(st.cfg.min_scored, st.worms.length) ? ` (at least ${Math.min(st.cfg.min_scored, st.worms.length)} to unblind)` : "") + (changed ? ` \u00b7 ${changed} with changes not saved` : "") + ` \u00b7 cells outlined on ${marked}`;
+  // A box for each image: empty, half full once it was begun, full once it is scored. A saved score is what counts. One that was
+  // changed after its last Save, or has something new to confirm, gets a ring: the results use what is saved.
+  const at = w => w.scored ? (w.draft || w.unanswered_flags ? "done again" : "done") : w.draft ? "begun" : "";
+  const n = st.worms.filter(w => w.scored).length, marked = st.worms.filter(w => w.scored && w.has_roi).length;
+  const changed = st.worms.filter(w => w.scored && w.draft).length, need = Math.min(st.cfg.min_scored, st.worms.length);
+  const box = w => {
+    const said = (w.scored ? (w.has_roi ? "scored, cells marked" : "scored") + (w.draft ? ", but changes not saved" : "")
+      : w.draft ? "started, not saved" : "not scored") + (w.unanswered_flags && w.scored ? `, ${w.unanswered_flags} new to confirm` : "");
+    // the code's whole name is in the box; the eye gets its number
+    const [, head, num] = /^(\D*0*)(.*)$/.exec(w.code);
+    return h("button", { type: "button", class: `im ${at(w)}${w.code === st.code ? " cur" : ""}`, "aria-current": w.code === st.code ? "true" : null,
+      "aria-label": `${w.code}, ${said}`, title: `${w.code}, ${said}`, onclick: () => { showList(false); openWorm(w.code); } },
+      h("span", {}, h("span", { class: "sr" }, head), num));
+  };
+  const key = [["done", "scored", true], ["", "to score", true], ["begun", "started", st.worms.some(w => at(w) === "begun")],
+    ["cur", "open", true], ["done again", "look again", st.worms.some(w => at(w) === "done again")]];
+  const old = nav.querySelector(".l-nums"), top = old?.scrollTop;
+  const nums = h("div", { class: "l-nums" }, st.worms.map(box));
+  nav.replaceChildren(h("div", { class: "l-key", "aria-hidden": "true" }, key.filter(k => k[2]).map(([c, words]) => h("span", {}, h("i", { class: `im ${c}` }), words))),
+    nums, n < need || marked ? h("p", { class: "l-note" }, [n < need ? `At least ${need} scored images are needed to unblind.` : "",
+      marked ? `Cells are outlined on ${marked}.` : ""].filter(Boolean).join(" ")) : "");
+  if (old) nums.scrollTop = top;
+  $("#allBtn").disabled = !st.worms.length;
+  $("#progText").replaceChildren(`${n} of ${st.worms.length}`, h("span", { class: "wide-only" }, " scored"), changed ? ` \u00b7 ${changed} not saved` : "");
 }
 
 // Asks before unsaved outlines are left behind, in the app's own dialog. Stay has the focus, so one
@@ -1286,8 +1321,9 @@ function roiMessage(text, err = false) {
 function showMessage(msg, text, err) {
   const warn = err === "warn";
   msg.textContent = warn ? "" : text;
-  msg.className = warn ? "warn" : err ? "err" : "";
-  msg.parentElement.classList.toggle("warned", warn);
+  // a longer message gets a row of its own above the buttons
+  msg.className = `${warn ? "warn" : err ? "err" : ""}${warn || text.length > 32 ? " long" : ""}${text === "Unsaved changes" && msg.id === "saveMsg" && !st.score ? " quiet" : ""}`.trim();
+  msg.closest(".actions").classList.toggle("warned", warn);
   syncNext();
   if (!warn) return;
   const icon = $("#readbackWarn svg").cloneNode(true);
@@ -1337,9 +1373,7 @@ function showDepth(z) {
   st.depthShown = z;
   const el = $("#depthTip");
   el.hidden = !z;
-  // shown in the keys line, so nothing covers the image; the keys stay in place (unseen) so the
-  // line keeps its height and the image does not move while the cursor crosses it
-  $("#keysText").style.visibility = z ? "hidden" : "";
+  // shown among the image's buttons, where the plane's slider is in Planes: nothing covers the image, and nothing moves
   if (z) el.textContent = `Brightest here: plane ${z} of ${st.meta.n_z}${clicking() ? "" : " · double-click to open it"}`;
 }
 cv.addEventListener("pointermove", e => {
@@ -1351,7 +1385,7 @@ cv.addEventListener("pointerleave", () => showDepth(0));
 cv.addEventListener("dblclick", e => {
   if (st.drawing || !st.meta || clicking()) return;      // two clicks on a cell find it, and leave the view as it is
   const [x, y] = toRaw(e);
-  const z = st.depthShown || depthAt(x, y);       // the plane the keys line shows, so the two agree
+  const z = st.depthShown || depthAt(x, y);       // the plane that is shown, so the two agree
   if (!z) return;
   showDepth(0);
   setZ(z - 1);
@@ -1555,11 +1589,11 @@ function renderFlags() {
     const qid = `flagq_${f.id}`;
     // 1.28.0: a single acknowledgement ("I have read this") is a checkbox, which can be unticked; a lone radio read
     // as a choice. The value saved is the same.
-    const one = q.options.length === 1;
-    return h("div", { class: "flag" }, h("p", {}, f.text), h("div", { class: "q", id: qid }, q.q),
-      h("div", one ? {} : { role: "radiogroup", "aria-labelledby": qid }, q.options.map(o => h("label", {},
-        h("input", { type: one ? "checkbox" : "radio", name: `flag_${f.id}`, value: o, checked: answers[f.id] === o }),
-        ` ${ANSWER_TEXT[o] || o}`))));
+    const one = q.options.length === 1, name = `flag_${f.id}`;
+    const input = o => h("input", { type: one ? "checkbox" : "radio", name, value: o, checked: answers[f.id] === o });
+    return h("div", { class: "flag" }, drawing("warn"), h("p", {}, f.text), one ? null : h("div", { class: "q", id: qid }, q.q),
+      one ? h("label", { class: "tick" }, input(q.options[0]), ` ${ANSWER_TEXT[q.options[0]] || q.options[0]}`)
+        : h("div", { class: "opts", role: "radiogroup", "aria-labelledby": qid }, q.options.map(o => h("label", {}, input(o), ` ${ANSWER_TEXT[o] || o}`))));
   }));
 }
 
@@ -1606,6 +1640,46 @@ function syncUsable() {
   $("#neurons").classList.toggle("hidden", usable === "no");
   $("#sideQs").classList.toggle("hidden", usable === "no");
   $("#animalQs").classList.toggle("hidden", usable === "no");
+}
+
+// What a save still needs: said in words, and the places on the page.
+function openAnswers(f, v, flag_answers) {
+  const n = st.cfg.scoring.neurons.length;
+  const box = name => f.querySelector(`[name="${name}"]`)?.closest("fieldset, .flag");
+  const problems = [], places = [];
+  const need = (text, ...where) => { problems.push(text); places.push(...where.filter(Boolean)); };
+  const unanswered = st.meta.flags.filter(fl => !flag_answers[fl.id]);
+  if (unanswered.length) need("answer the questions at the top", ...unanswered.map(fl => box(`flag_${fl.id}`)));
+  if (!v.usable) need("say whether the image is usable", box("usable"));
+  if (v.usable === "no" && !v.unusable_reason) need("pick a reason it is not usable", box("usable"));
+  if (v.usable === "yes") {
+    if (!v.cells_seen && !st.noCount) need("count the cell bodies", box("cells_seen"));
+    const open = [...Array(n)].map((_, i) => i + 1).filter(i => !v[`n${i}_call`]);
+    if (open.length) need(`score all ${n} neurons`, ...open.map(i => box(`n${i}_call`)));
+    const req = wsForm.missingRequired(v, st.cfg.scoring).filter(i => !open.includes(i));
+    if (req.length) need("answer the questions marked *", ...req.map(i => box(`n${i}_call`)));
+    if (wsForm.missingSide(v, st.cfg.scoring)) need("answer the left and right questions marked *", $("#sideQs fieldset"));
+    if (wsForm.missingAnimal(v, st.cfg.scoring)) need("answer the questions about this animal marked *", $("#animalQs fieldset"));
+    if (!v.confidence) need("pick a confidence", box("confidence"));
+  }
+  return { problems, places };
+}
+
+// The answers as they stand: the score's fields, and the answers to what stands at the top.
+function answersNow(f) {
+  const fd = new FormData(f), flag_answers = {};
+  const v = Object.fromEntries([...fd.entries()].filter(([k]) => !k.startsWith("flag_")));
+  for (const fl of st.meta.flags) { const a = fd.get(`flag_${fl.id}`); if (a) flag_answers[fl.id] = a; }
+  return { v, flag_answers };
+}
+
+// "3 answers to go" beside Save, until the image is scored.
+function sayToGo() {
+  const el = $("#toGo");
+  if (browsing() || !st.meta || (st.score && !st.formDirty)) return void (el.textContent = "");
+  const { v, flag_answers } = answersNow($("#scoreForm"));
+  const left = wsForm.toGo(v, st.cfg.scoring, st.noCount) + st.meta.flags.filter(f => !flag_answers[f.id]).length;
+  el.textContent = left ? `${left} ${left === 1 ? "answer" : "answers"} to go` : "Ready to save";
 }
 
 // Sections still missing an answer when Save was pressed are outlined until they are answered.
@@ -1659,36 +1733,12 @@ $("#scoreForm").addEventListener("submit", async e => {
     st.saveAndNext = false;
     return;
   }
-  const fd = new FormData(e.target);
-  const v = Object.fromEntries([...fd.entries()].filter(([k]) => !k.startsWith("flag_")));
+  const { v, flag_answers } = answersNow(e.target);
   if (v.usable === "no") {
     // answers about cells do not apply to an unusable image, so they are not saved
     for (const k of Object.keys(v)) if (k === "cells_seen" || /^(n\d+|a|left|right)_/.test(k)) delete v[k];
   }
-  const flag_answers = {};
-  for (const f of st.meta.flags) {
-    const a = fd.get(`flag_${f.id}`);
-    if (a) flag_answers[f.id] = a;
-  }
-  const n = st.cfg.scoring.neurons.length;
-  const f = e.target;
-  const box = name => f.querySelector(`[name="${name}"]`)?.closest("fieldset, .flag");
-  const problems = [], places = [];
-  const need = (text, ...where) => { problems.push(text); places.push(...where.filter(Boolean)); };
-  const unanswered = st.meta.flags.filter(fl => !flag_answers[fl.id]);
-  if (unanswered.length) need("answer the questions at the top", ...unanswered.map(fl => box(`flag_${fl.id}`)));
-  if (!v.usable) need("say whether the image is usable", box("usable"));
-  if (v.usable === "no" && !v.unusable_reason) need("pick a reason it is not usable", box("usable"));
-  if (v.usable === "yes") {
-    if (!v.cells_seen && !st.noCount) need("count the cell bodies", box("cells_seen"));
-    const open = [...Array(n)].map((_, i) => i + 1).filter(i => !v[`n${i}_call`]);
-    if (open.length) need(`score all ${n} neurons`, ...open.map(i => box(`n${i}_call`)));
-    const req = wsForm.missingRequired(v, st.cfg.scoring).filter(i => !open.includes(i));
-    if (req.length) need("answer the questions marked *", ...req.map(i => box(`n${i}_call`)));
-    if (wsForm.missingSide(v, st.cfg.scoring)) need("answer the left and right questions marked *", $("#sideQs fieldset"));
-    if (wsForm.missingAnimal(v, st.cfg.scoring)) need("answer the questions about this animal marked *", $("#animalQs fieldset"));
-    if (!v.confidence) need("pick a confidence", box("confidence"));
-  }
+  const { problems, places } = openAnswers(e.target, v, flag_answers);
   markMissing(places);
   if (problems.length) {
     st.saveAndNext = false;
@@ -1763,6 +1813,8 @@ function setTab(t) {
     b.setAttribute("aria-pressed", String(b.dataset.tab === t));
   });
   $$(".tab").forEach(el => el.classList.toggle("hidden", el.dataset.tab !== t));
+  const bar = $(`.tab[data-tab="${t}"] .actions`), next = $("#nextBtn"), had = document.activeElement === next;
+  if (next.parentElement !== bar) { bar.append(next); if (had) next.focus(); }
   if (t === "score") fitNotes();
   st.drawing = null;
   syncCursor();
@@ -1775,6 +1827,7 @@ function setTab(t) {
 function syncNext() {
   if (browsing()) return;
   tellUnsaved();
+  sayToGo();
   const unsaved = { score: st.formDirty || !st.score, mark: st.roisDirty || !!st.finding };
   $("#scoreForm button[type=submit]").className = unsaved.score ? "primary" : "btn";
   $("#saveRois").className = unsaved.mark ? "primary" : "btn";
@@ -1813,11 +1866,12 @@ function syncButtons() {
     : "For dim cells and thin processes: bright spots all look equally bright. Same for every image from this microscope";
   $$("[data-zoom]").forEach(b => setOn(b, +b.dataset.zoom === st.zoom));
   $("#zSlider").disabled = st.view !== "plane";
-  const last = st.worms.findIndex(w => w.code === st.code) === st.worms.length - 1;
-  $("#nextBtn").disabled = !st.meta || last;
+  const here = st.worms.findIndex(w => w.code === st.code), last = here === st.worms.length - 1;
+  $("#nextBtn").disabled = $("#aheadBtn").disabled = !st.meta || last;
+  $("#prevBtn").disabled = !st.meta || here <= 0;
   $("#nextBtn").title = last ? "This is the last image in the list" : "Next image (N). Unsaved answers are kept as a draft.";
   $("#zSlider").value = st.z;
-  $("#zText").textContent = st.meta ? (st.view === "plane" ? `${st.z + 1} / ${st.meta.n_z}` : `all ${st.meta.n_z}`) : "-";
+  $("#zText").textContent = st.meta ? (st.view === "plane" ? `plane ${st.z + 1} of ${st.meta.n_z}` : `all ${st.meta.n_z}`) : "-";
   const in3d = st.view === "3d", off3d = st.meta ? why3dOff() : "No image";
   $("#view3d").disabled = !!off3d;
   $("#view3d").title = off3d || "Turn and tilt the stack to see depth (drag the image, or use the arrow keys)";
@@ -1965,13 +2019,18 @@ document.addEventListener("keydown", e => {
   else if (k === "b" && st.meta.has_brightfield) { st.bf = !st.bf; syncButtons(); draw(); }
   else if (["1", "2", "3"].includes(k) && st.cfg.identity) setChan(["reporter", "identity", "both"][+k - 1]);
   else if (k === "n" && !e.repeat) nextImage();
-  else if (k === "escape") { st.drawing = null; stopFinding(); draw(); }
+  else if (k === "escape") {
+    if (!browsing() && !$("#list").classList.contains("hidden")) return showList(false);
+    const d = $("details.defs[open]");
+    if (d) { d.removeAttribute("open"); return d.querySelector("summary").focus(); }
+    st.drawing = null; stopFinding(); draw();
+  }
 });
 
 // The scoring rules box closes when you click elsewhere, so it never sits over the questions.
 document.addEventListener("click", e => {
-  const d = document.querySelector("details.defs[open]");
-  if (d && !d.contains(e.target)) d.removeAttribute("open");
+  for (const d of $$("details.defs[open]")) if (!d.contains(e.target)) d.removeAttribute("open");
+  if (!$("#list").classList.contains("hidden") && !e.target.closest("#list, #allBtn")) showList(false);
 });
 
 // The image fits its area: redraw when the area changes size, whether the window was resized or

@@ -1,0 +1,99 @@
+/* The score form: a question on the left, its answers as buttons on the right, one question to a row. Shared by the
+   scoring page and the preview in the scoring criteria, so the preview shows what the scorer will see. The colours are
+   the page's own tokens. The answers stay radio buttons (keyboard, screen readers); the button is their label. */
+@font-face { font-family: "Geist"; src: url("/static/geist.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+
+.qs { container-type: inline-size; font-size: 13px; line-height: 18px; --answers: 240px; }
+.qs fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.qs legend { float: left; padding: 0; }                       /* a floated legend takes its place in the grid */
+/* the question the keyboard is at after the next image opened: its words light up and its number keys show, no frame */
+.qs fieldset:focus { outline: none; }
+.qs fieldset:focus > legend { color: var(--text); }
+.qs fieldset, .qs .nq, .qs .nq-row, .qs .notes {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--answers)); column-gap: 12px; align-items: center;
+}
+.qs :is(.radio-set, #countField, .nq, .nq-row, .notes) { min-height: 38px; }
+.qs fieldset > :is(.nq, .qs-head) { grid-column: 1 / -1; }
+.qs :is(legend, .nq-text, .notes > span) { color: var(--muted); line-height: 16px; text-wrap: balance; overflow-wrap: anywhere; }
+.qs .nq-req { color: var(--text); }
+#scoreForm .radio-set > legend { white-space: nowrap; }
+.qs legend .tip, .qs legend .tip-btn { margin: 0 0 0 1px; }
+
+/* a neuron, the questions for each side and the ones about the animal: a rule above, the name in full strength */
+.qs :is(.neuron, .side-qs, .animal-qs) { padding: 7px 0; border-top: 1px solid var(--line); }
+.qs :is(.neuron, .side-qs, .animal-qs) > legend { font-size: 14px; font-weight: 600; color: var(--text); min-height: 38px; display: flex; align-items: center; }
+.qs :is(.side-qs, .animal-qs) > legend { grid-column: 1 / -1; }
+
+/* the answers */
+.qs .opts { display: flex; gap: 4px; min-width: 0; }
+.qs .opts label {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 30px; padding: 0 4px; border-radius: 6px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 7px; text-align: center;
+  background: var(--raised); color: var(--muted); font-weight: 500; line-height: 16px; overflow-wrap: anywhere;
+}
+.qs .opts label:hover { background: var(--hover); color: var(--text); }
+.qs .opts label:has(input:checked) { background: var(--pressed); color: var(--pressed-ink); }
+.qs .opts label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+.qs .opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.qs .opts input.none { inset: auto; width: 1px; height: 1px; pointer-events: none; }      /* "no side said", what is saved while no side is pressed */
+/* answers too long to stand beside the question: under it, over the whole width */
+.qs .long { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding: 5px 0; }
+.qs .long > .opts { flex-wrap: wrap; }
+.qs .long > .opts label { flex: 1 1 auto; padding: 5px 10px; }
+.qs .auto > .opts label { flex: 1 1 auto; }
+
+/* a call's sign: lit, faint, gone. Only for calls whose words say so */
+.lit { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid currentColor; }
+.lit.full { background: currentColor; }
+.lit { color: var(--text); }
+.lit.half { border-color: transparent; background: color-mix(in srgb, currentColor 40%, transparent); background-clip: border-box; background-origin: border-box; }
+.lit.none { opacity: .75; }
+
+/* an answer's number key, shown while its question has the keyboard. It takes no room, so nothing moves */
+.qs .opt-k { position: absolute; right: 4px; top: 2px; visibility: hidden; font-size: 10px; line-height: 10px; color: var(--faint); font-variant-numeric: tabular-nums; pointer-events: none; }
+.qs label:has(input:checked) .opt-k { color: inherit; }
+.qs .opts:focus-within .opt-k, .qs fieldset:focus > .opts .opt-k { visibility: visible; }
+
+.qs select, .qs textarea { width: 100%; min-width: 0; min-height: 30px; padding: 5px 10px; border: 1px solid var(--line-input); border-radius: 6px; background-color: var(--field); color: var(--text); font: inherit; }
+.qs textarea { display: block; resize: none; overflow-y: auto; max-height: 11em; line-height: 18px; }
+.qs select { height: 30px; padding-block: 0; }
+.qs .radio-set > select { grid-column: 2; margin-bottom: 4px; }
+
+/* a question asked for each side: its words once, then a row for the left and one for the right */
+.qs .nq-side { display: block; }
+.qs .nq-side > .nq-text { display: block; padding: 8px 0 2px; }
+.qs .nq-side .nq-row { min-height: 36px; }
+.qs .nq-sidek { color: var(--muted); padding-left: 12px; }
+
+/* which neuron is which, and what each answer means */
+.qs .n-order { margin: 0 0 8px; color: var(--muted); overflow-wrap: anywhere; }
+.qs .n-order b { font-weight: 500; color: var(--text); }
+.meanings { margin: 0 0 10px; }
+.meanings summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); list-style: none; }
+.meanings summary::-webkit-details-marker { display: none; }
+.meanings summary::before { content: ""; width: 6px; height: 6px; margin: 0 2px 2px; border: solid var(--faint); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.meanings[open] summary::before { transform: rotate(45deg); }
+.meanings summary:hover { color: var(--text); }
+.m-head { margin: 10px 0 2px; color: var(--faint); font-size: 12px; }
+.m-row { display: grid; grid-template-columns: minmax(56px, auto) 1fr auto; gap: 4px 12px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line); }
+.m-group .m-head + .m-row { border-top: 0; }
+.m-term { font-weight: 600; overflow-wrap: anywhere; }
+.m-text { color: var(--muted); overflow-wrap: anywhere; }
+.m-thumb { padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: #000; cursor: zoom-in; line-height: 0; }
+.m-thumb:hover { border-color: var(--faint); }
+.m-thumb img { width: 56px; height: 42px; object-fit: cover; border-radius: inherit; }
+/* the reference panel: bottom-left, beside the image being scored rather than over it */
+.m-zoom { position: fixed; inset: auto auto 16px 16px; z-index: 30; margin: 0; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); }
+.m-zoom-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.m-zoom img { display: block; width: 100%; height: auto; max-height: 55vh; object-fit: contain; background: #000; border-radius: 6px; }
+.m-zoom p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 19px; }
+.m-zoom .m-zoom-note { color: var(--faint); }
+.m-close { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.m-close:hover { background: var(--raised); color: var(--text); }
+
+/* a narrow panel (a small window, or one at 200%): the answers go under their question */
+@container (max-width: 318px) {
+  .qs fieldset, .qs .nq, .qs .nq-row, .qs .notes { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding-block: 5px; }
+  .qs .radio-set > select { grid-column: 1; }
+  .qs :is(.neuron, .side-qs, .animal-qs) > legend { min-height: 0; }
+}

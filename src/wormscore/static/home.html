@@ -8,35 +8,33 @@
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icon-192.png">
 <link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="preload" href="/static/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/form.css">
 <link rel="stylesheet" href="/static/home.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><img src="/static/icon.svg" alt="" width="22" height="22"><h1>wormscore</h1><span class="ver" id="ver"></span>
-    <button class="upd-pill" id="updPill" hidden title="See what's new and update"></button></div>
-  <div class="top-actions">
-    <button class="ghost" id="guideBtn" title="Open the guide in your web browser">Guide</button>
-    <button class="ghost icon" id="settingsBtn" title="App preferences and updates" aria-label="App preferences and updates"></button>
-  </div>
-</header>
-
 <div class="layout">
-  <aside class="side">
-    <div class="side-head">Projects</div>
+  <nav class="side" aria-label="wormscore">
+    <div class="brand"><img src="/static/icon.svg" alt="" width="26" height="26"><h1>wormscore</h1></div>
     <div id="recent" class="recent"><div class="skel" aria-hidden="true"><div class="sk sk-proj"></div></div></div>
     <div class="side-actions">
-      <button class="btn" data-act="new-project">New project...</button>
-      <button class="btn" data-act="open-project">Open project...</button>
-      <button class="btn" data-act="open-image" title="Look at one microscope file without making a project">Open image...</button>
-      <button class="btn" data-act="demo">Try a demo...</button>
+      <button class="mi" data-act="new-project" data-icon="plus">New project</button>
+      <button class="mi" data-act="open-project" data-icon="folder">Open project</button>
+      <button class="mi" data-act="open-image" data-icon="image" title="Look at one microscope file without making a project">Open image</button>
+      <button class="mi" data-act="demo" data-icon="demo">Try a demo</button>
     </div>
-  </aside>
+    <div class="side-foot">
+      <button class="mi" id="guideBtn" data-icon="book" title="Open the guide in your web browser">Guide</button>
+      <button class="mi" id="settingsBtn" data-icon="pref" title="The app's theme and updates">Preferences</button>
+      <div class="ver-row"><span class="ver" id="ver"></span><button class="upd-pill" id="updPill" hidden title="See what's new and update"></button></div>
+    </div>
+  </nav>
 
   <main id="main" class="main">
     <!-- shown until the first answer from wormscore replaces it; appears only after 250 ms, so a fast
          start never flashes it -->
     <div class="wrap skel" role="status" aria-label="Loading projects">
-      <div class="sk sk-title"></div><div class="sk sk-path"></div>
+      <div class="sk sk-title"></div><div class="sk sk-path"></div><div class="sk sk-stat"></div>
       <div class="sk sk-step"></div><div class="sk sk-step"></div><div class="sk sk-step"></div>
       <div class="sk sk-step"></div><div class="sk sk-step"></div>
     </div>

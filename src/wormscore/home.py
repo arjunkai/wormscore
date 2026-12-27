@@ -25,6 +25,7 @@ from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports, read_
 
 SETTINGS = Path.home() / ".wormscore.json"
 HOME_FILES = {"home.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "home.css": "text/css; charset=utf-8",
+              "form.css": "text/css; charset=utf-8", "geist.woff2": "font/woff2",
               "icon.svg": "image/svg+xml",
               "icon-192.png": "image/png", "icon-512.png": "image/png",
               "manifest.webmanifest": "application/manifest+json"}
@@ -282,6 +283,42 @@ def _csv_rows(path):
         return list(csv.DictReader(fh))
 
 
+def _number(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def calls_by_genotype(p, out):
+    """How often each call was given, by microscope and genotype, as summary_by_genotype.csv has it: the criteria's
+    calls in their own order, then any that the criteria no longer have."""
+    from . import config as C
+    try:
+        rows = [r for r in _csv_rows(out / "summary_by_genotype.csv") if r.get("genotype")]
+    except OSError:
+        return None
+    given = [k[len("neuron_calls_"):] for k in (rows[0] if rows else {}) if k.startswith("neuron_calls_")]
+    try:
+        known = C.load(p)["scoring"]["calls"]
+    except (Exception, SystemExit):
+        known = []
+    names = known + [c for c in given if c and c not in known]
+    return {"names": names, "rows": [{"system": r["system"], "genotype": r["genotype"],
+                                      "counts": [int(_number(r.get(f"neuron_calls_{c}")) or 0) for c in names]} for r in rows]}
+
+
+def methods_draft(out):
+    """The running text of the Methods draft, to read and copy: up to its first table (the file has the rest)."""
+    try:
+        text = (out / "methods_text.md").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    lines = text.splitlines()
+    end = next((i for i, x in enumerate(lines) if x.startswith("## ")), len(lines))
+    return "\n".join(x for x in lines[:end] if not x.startswith("# ")).strip()
+
+
 def results_summary(p, scored, coded):
     """Headline numbers for the home screen once a project is unblinded: penetrance per microscope
     and genotype, and the planned Fisher tests. Read from the results tables, never from the key."""
@@ -295,6 +332,7 @@ def results_summary(p, scored, coded):
         # animals that have one already, by the second definition or pooled over microscopes
         pen = [{"definition": which(r), "again": r.get("definition", "primary") != "primary",
                 "system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
+                "pct": _number(r.get("penetrance_pct")), "low": _number(r.get("ci95_low_pct")), "high": _number(r.get("ci95_high_pct")),
                 "affected": int(r["animals_any_affected"]), "left": int(r.get(LEFT_BEHIND) or 0), "which": r.get(WHICH_LEFT) or "",
                 "share": "" if r.get(LEFT_BEHIND) not in (None, "", "0") else
                 share(int(r["animals_any_affected"]), int(r["animals"]))}
@@ -310,6 +348,7 @@ def results_summary(p, scored, coded):
                           "role": r.get("outcome_role", "")})
     except (OSError, KeyError, ValueError):
         return None
+    calls, methods = calls_by_genotype(p, out), methods_draft(out)
     # scores saved after the genotypes were revealed are in these numbers: the card says so, as summary.txt does
     try:
         merged = _csv_rows(out / "merged.csv")
@@ -332,7 +371,7 @@ def results_summary(p, scored, coded):
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),
             "other_image": sum(bool(r.get("made_on_another_image")) for r in merged),
-            "listed_otherwise": otherwise} if pen else None
+            "listed_otherwise": otherwise, "calls": calls, "methods": methods} if pen else None
 
 
 # ------------------------------------------------------------------ background steps
@@ -1112,6 +1151,7 @@ class HomeApp:
                 raise ValueError(str(exc))
             srv.project.can_start = self.can_start
             srv.project.unsaved = self.unsaved
+            srv.project.show_home = self.show_home
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             self.scoring = (key, srv, f"http://127.0.0.1:{srv.server_address[1]}")
             self.viewer = viewer
@@ -1146,6 +1186,16 @@ class HomeApp:
         return {**self.open_viewer(f"{path}#{channel}", "image",
                                    lambda port: single.make_server(path, channel, projects, port=port)),
                 "recorded_in": self.scoring[1].project.recorded_in}
+
+    def show_home(self):
+        """The way back from the scoring window: the home window comes to the front, on the project that is scored. A page
+        with changes in Project settings that are not saved stays as it is."""
+        if self.scoring and self.viewer != "image" and not self.settings_dirty:
+            remember(self.scoring[0])
+        if DESKTOP:
+            DESKTOP.open("home", self.home_url, HOME_TITLE, (1200, 820))
+        elif self.open_windows and self.home_url:       # an Edge or browser window: finding it can take a few seconds
+            threading.Thread(target=show_home_window, args=(self, self.home_url, time.time()), daemon=True).start()
 
     def show_scoring_window(self, started, new_server=False):
         """Bring an open scoring window of this project forward instead of opening a second one.

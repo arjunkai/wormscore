@@ -556,6 +556,7 @@ def make_handler(b):
                 cfg = b.cfg
                 return self.send_json({"mode": "browse", "stage": b.state(), "project_name": cfg["project_name"],
                                        "project_id": b.id, "can_start": b.can_start,
+                                       "has_home": bool(getattr(b, "show_home", None)),
                                        "marker": cfg["marker"]["label"], "marker_color": C.marker_color(cfg),
                                        "identity": ({"label": cfg["identity"]["label"], "color": C.identity_color(cfg)}
                                                     if cfg.get("identity") else None),
@@ -591,6 +592,11 @@ def make_handler(b):
                 return
             b.last_seen = time.time()
             parts = [p for p in self.path.split("/") if p]
+            if parts == ["api", "home"]:
+                go = getattr(b, "show_home", None)        # set by home.py: the project's own page comes to the front
+                if go:
+                    go()
+                return self.send_json({"ok": bool(go)})
             # Measuring, and the outline of a cell clicked, are all this page can ask for; nothing is saved.
             if len(parts) != 4 or parts[:2] != ["api", "worm"] or parts[2] not in b.items \
                     or parts[3] not in ("measure", "cell"):

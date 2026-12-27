@@ -23,6 +23,7 @@ from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_sav
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
+                "form.css": "text/css; charset=utf-8", "geist.woff2": "font/woff2",
                 "icon.svg": "image/svg+xml",
                 "icon-192.png": "image/png", "icon-512.png": "image/png",
                 "manifest.webmanifest": "application/manifest+json"}
@@ -696,6 +697,7 @@ def make_handler(project):
             if parts == ["api", "config"]:
                 return self.send_json({"project_name": project.cfg["project_name"], "project_id": project.id,
                                        "can_start": getattr(project, "can_start", False), "edition": project.edition, **project.shown(),
+                                       "has_home": bool(getattr(project, "show_home", None)),
                                        "neurons_known": sorted(project.pages),
                                        "min_scored": project.cfg["unblinding"]["min_scored_worms"]})
             if parts == ["api", "worms"]:
@@ -754,6 +756,11 @@ def make_handler(project):
                 said = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
                 project.unsaved.update({k: said.get(k) is True for k in ("answers", "outlines")})
                 return self.send_json({"ok": True})
+            if parts == ["api", "home"]:
+                go = getattr(project, "show_home", None)        # set by home.py: the project's own page comes to the front
+                if go:
+                    go()
+                return self.send_json({"ok": bool(go)})
             if len(parts) != 4 or parts[:2] != ["api", "worm"] or not CODE.match(parts[2]) \
                     or not (project.blind / parts[2]).is_dir():
                 return self.send_error(404)

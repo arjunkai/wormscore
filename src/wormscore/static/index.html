@@ -8,39 +8,36 @@
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icon-192.png">
 <link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="preload" href="/static/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/form.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <div id="conn" class="conn hidden" role="alert"><span id="connText"></span><button id="connStart" class="primary hidden">Start wormscore</button></div>
-<header>
-  <h1>wormscore <span class="sub" id="projectName"></span></h1>
-  <div class="progress"><div class="bar"><div id="progFill"></div></div><span id="progText"></span></div>
-  <details class="defs">
-    <summary>Scoring rules</summary>
-    <ul id="rules"></ul>
-  </details>
-</header>
-
 <main>
-  <nav id="list" aria-label="Images"></nav>
-
   <section id="viewer">
+    <p id="readbackWarn" class="img-warn hidden" role="alert"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span class="sr">Warning: </span><span>This browser window changes image data, so images can show speckle that is not real. Use a normal window (not Private), or turn off fingerprinting protection for this page.</span></p>
+    <div id="canvasWrap"><canvas id="cv" role="img" aria-label="Image"></canvas></div>
+    <div id="loadErr" class="load-err hidden" role="alert"><span id="loadErrText"></span><button id="loadErrRetry" type="button" class="primary">Try again</button></div>
+    <!-- how the image is shown: under it, so that the image has the whole width and nothing stands above it -->
     <div class="toolbar">
       <div class="seg" role="group" aria-label="View">
         <button data-view="mip" class="on">Projection</button>
         <button data-view="plane">Planes</button>
         <button data-view="3d" id="view3d" title="Turn the stack to see depth">3D</button>
       </div>
+      <!-- one place for what belongs to the view: the plane, the turn and tilt, or the plane under the cursor -->
       <div class="dial">
-        <label class="plane" id="planeCtl">Plane <input id="zSlider" type="range" min="0" max="0" value="0" disabled> <span id="zText">-</span></label>
+        <label class="plane" id="planeCtl"><span class="sr">Plane</span><input id="zSlider" type="range" min="0" max="0" value="0" disabled><span id="zText">-</span></label>
         <span class="plane off" id="turnCtl"><label>Turn <input id="aSlider" type="range" min="-60" max="60" step="5" value="0" aria-label="Turn in degrees"> <span id="aText">0°</span></label>
           <label>Tilt <input id="tSlider" type="range" min="-60" max="60" step="5" value="0" aria-label="Tilt in degrees"> <span id="tText">0°</span></label></span>
+        <span id="depthTip" hidden></span>
       </div>
-      <div class="seg" role="group" aria-label="Display range">
+      <div class="pair"><div class="seg" role="group" aria-label="Display range">
         <button data-range="full" title="Full detector range, same for every image from this microscope">Standard</button>
         <button data-range="enhanced" class="on" title="Background to typical bright spot, same for every image from this microscope">Enhanced</button>
         <button data-range="faint" hidden title="For dim cells and thin processes: bright spots all look equally bright. Same for every image from this microscope">Faint</button>
-      </div><span id="rangeHelp"></span>
+      </div><span id="rangeHelp"></span></div>
       <div class="seg hidden" id="chanSeg" role="group" aria-label="Channel">
         <button data-chan="reporter" title="The reporter being scored">Reporter</button><button data-chan="identity" title="The identity marker, for finding the cell">Identity</button><button data-chan="both">Both</button>
       </div>
@@ -49,80 +46,111 @@
         <button data-zoom="1" class="on">1x</button><button data-zoom="2">2x</button><button data-zoom="3">3x</button>
       </div>
     </div>
-    <p id="readbackWarn" class="img-warn hidden" role="alert"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span class="sr">Warning: </span><span>This browser window changes image data, so images can show speckle that is not real. Use a normal window (not Private), or turn off fingerprinting protection for this page.</span></p>
-    <div id="canvasWrap"><canvas id="cv" role="img" aria-label="Image"></canvas></div>
-    <div id="loadErr" class="load-err hidden" role="alert"><span id="loadErrText"></span><button id="loadErrRetry" type="button" class="primary">Try again</button></div>
-    <div class="hint"><span id="keysText">Keys: ← → plane · P planes · D 3D · E range · B brightfield · <span id="chanKeys" class="hidden">1 2 3 channel · </span>N next<span id="saveKeys"><span id="answerKeys"> · 1–9 answer</span> · <span class="mod">Ctrl</span>+Enter save and next</span></span><span id="depthTip" hidden></span></div>
   </section>
 
   <aside id="panel">
-    <div class="code-row"><div class="code" id="codeTitle">-</div>
-      <button type="button" id="nextBtn" class="btn" title="Next image (N). Unsaved answers are kept as a draft.">Next image <span aria-hidden="true">&rarr;</span></button></div>
+    <header class="p-top">
+      <h1><button type="button" id="backBtn" class="back"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5 5.3 8l4.5 4.5"/></svg><span id="projectName"></span></button></h1>
+      <!-- the image that is open and how far along the scoring is; it opens the list of all images -->
+      <div class="code-row">
+        <button type="button" id="prevBtn" class="go" title="The image before" aria-label="The image before"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5 5.3 8l4.5 4.5"/></svg></button>
+        <button type="button" id="allBtn" class="big" disabled aria-expanded="false" aria-controls="list" title="Show all images"><b class="code" id="codeTitle">-</b><span id="progText"></span><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></button>
+        <button type="button" id="aheadBtn" class="go" title="The next image" aria-label="The next image"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.2 3.5 4.5 4.5-4.5 4.5"/></svg></button>
+      </div>
+      <nav id="list" class="hidden" aria-label="Images"></nav>
+    </header>
     <section id="browseInfo" class="browse-info hidden" aria-label="About this image"></section>
     <!-- two buttons that each show their panel; not a tab list, whose arrow keys would take over
          the arrow keys that move through the planes -->
     <div class="tabs" role="group" aria-label="Steps for this image">
-      <button type="button" data-tab="score" class="on" aria-pressed="true" aria-controls="scoreForm">1. Score<span class="flagmark tab-mark hidden"> unsaved</span></button>
-      <button type="button" data-tab="mark" id="markTab" aria-pressed="false" aria-controls="markPanel">2. Outline cells (optional)<span class="flagmark tab-mark hidden"> unsaved</span></button>
+      <button type="button" data-tab="score" class="on" aria-pressed="true" aria-controls="scoreForm">Score<span class="flagmark tab-mark hidden"> unsaved</span></button>
+      <button type="button" data-tab="mark" id="markTab" aria-pressed="false" aria-controls="markPanel">Outline cells<span class="wide-only"> (optional)</span><span class="flagmark tab-mark hidden"> unsaved</span></button>
+      <div class="more">
+        <details class="defs"><summary>Scoring rules</summary><div class="pop"><ul id="rules"></ul></div></details>
+        <details class="defs keys-pop"><summary>Keys</summary><div class="pop" id="keysText">
+          <div><span>Next plane</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+          <div><span>Projection or planes</span><kbd>P</kbd></div>
+          <div><span>3D</span><kbd>D</kbd></div>
+          <div><span>Range</span><kbd>E</kbd></div>
+          <div><span>Brightfield</span><kbd>B</kbd></div>
+          <div id="chanKeys" class="hidden"><span>Channel</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
+          <div id="answerKeys"><span>Answer</span><span><kbd>1</kbd> to <kbd>9</kbd></span></div>
+          <div><span>Next image</span><kbd>N</kbd></div>
+          <div id="saveKeys"><span>Save and next</span><span><kbd class="mod">Ctrl</kbd> <kbd>Enter</kbd></span></div>
+        </div></details>
+      </div>
     </div>
 
     <form id="scoreForm" class="tab" data-tab="score" autocomplete="off">
-      <div id="flags"></div>
+      <div class="scroll qs">
+        <div id="flags"></div>
 
-      <fieldset class="radio-set">
-        <legend>Usable image? <span id="usableHelp"></span></legend>
-        <label><input type="radio" name="usable" value="yes"> Yes<span class="opt-k" aria-hidden="true">1</span></label>
-        <label><input type="radio" name="usable" value="no"> No<span class="opt-k" aria-hidden="true">2</span></label>
-        <select name="unusable_reason" id="reasonSelect" class="hidden" aria-label="Why not usable"><option value="">Why not usable?</option></select>
-      </fieldset>
+        <div class="q-group">
+          <fieldset class="radio-set">
+            <legend>Usable image? <span id="usableHelp"></span></legend>
+            <div class="opts">
+              <label><input type="radio" name="usable" value="yes"> Yes<span class="opt-k" aria-hidden="true">1</span></label>
+              <label><input type="radio" name="usable" value="no"> No<span class="opt-k" aria-hidden="true">2</span></label>
+            </div>
+            <select name="unusable_reason" id="reasonSelect" class="hidden" aria-label="Why not usable"><option value="">Why not usable?</option></select>
+          </fieldset>
 
-      <fieldset id="countField">
-        <legend id="countLabel"></legend>
-        <div id="countOptions"></div>
-      </fieldset>
+          <fieldset id="countField">
+            <legend id="countLabel"></legend>
+            <div id="countOptions" class="opts"></div>
+          </fieldset>
+        </div>
 
-      <div id="meanings"></div>
-      <p id="faintNote" class="faint-note hidden"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Faint is on: don't judge how bright a cell is.</span></p>
-      <div id="neurons"></div>
-      <div id="sideQs"></div>
-      <div id="animalQs"></div>
+        <div id="meanings"></div>
+        <p id="faintNote" class="faint-note hidden"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Faint is on: don't judge how bright a cell is.</span></p>
+        <div id="neurons"></div>
+        <div id="sideQs"></div>
+        <div id="animalQs"></div>
 
-      <fieldset class="radio-set">
-        <legend>Confidence <span id="confHelp"></span></legend>
-        <label><input type="radio" name="confidence" value="sure"> Sure<span class="opt-k" aria-hidden="true">1</span></label>
-        <label><input type="radio" name="confidence" value="fairly sure"> Fairly sure<span class="opt-k" aria-hidden="true">2</span></label>
-        <label><input type="radio" name="confidence" value="unsure"> Unsure<span class="opt-k" aria-hidden="true">3</span></label>
-      </fieldset>
+        <div class="q-group">
+          <fieldset class="radio-set">
+            <legend>Confidence <span id="confHelp"></span></legend>
+            <div class="opts">
+              <label><input type="radio" name="confidence" value="sure"> Sure<span class="opt-k" aria-hidden="true">1</span></label>
+              <label><input type="radio" name="confidence" value="fairly sure"> Fairly sure<span class="opt-k" aria-hidden="true">2</span></label>
+              <label><input type="radio" name="confidence" value="unsure"> Unsure<span class="opt-k" aria-hidden="true">3</span></label>
+            </div>
+          </fieldset>
 
-      <textarea name="notes" rows="1" placeholder="Notes (optional)" aria-label="Notes (optional)"></textarea>
+          <label class="notes"><span>Notes (optional)</span><textarea name="notes" rows="1"></textarea></label>
+        </div>
+      </div>
       <div class="actions">
-        <span id="saveMsg" role="status"></span>
+        <span class="said"><span id="saveMsg" role="status"></span><span id="toGo"></span></span>
         <button type="submit" class="primary">Save score</button>
+        <button type="button" id="nextBtn" class="btn" title="Next image (N). Unsaved answers are kept as a draft.">Next image</button>
       </div>
     </form>
 
     <div class="tab hidden" data-tab="mark" id="markPanel">
-      <p class="small note3d hidden" id="mark3d">Draw outlines in Projection or Planes.</p>
-      <p class="small" id="markIntro">Outline each cell body so it can be measured. The numbers go to a file and are not shown here. Nothing to outline? Skip this step<span id="scoreSaved">; your score is saved</span>.</p>
-      <div class="row">
-        <span>Draw as</span>
-        <div class="seg" id="labelSeg"></div>
-      </div>
-      <div class="row">
-        <span>Tool</span>
-        <div class="seg" id="toolSeg">
-          <button data-tool="ellipse" class="on">Circle</button>
-          <button data-tool="polygon">Outline</button>
-          <button data-tool="cell">Click a cell</button>
+      <div class="scroll">
+        <p class="small note3d hidden" id="mark3d">Draw outlines in Projection or Planes.</p>
+        <p class="small" id="markIntro">Outline each cell body so it can be measured. The numbers go to a file and are not shown here. Nothing to outline? Skip this step<span id="scoreSaved">; your score is saved</span>.</p>
+        <div class="row">
+          <span>Draw as</span>
+          <div class="seg" id="labelSeg"></div>
         </div>
+        <div class="row">
+          <span>Tool</span>
+          <div class="seg" id="toolSeg">
+            <button data-tool="ellipse" class="on">Circle</button>
+            <button data-tool="polygon">Outline</button>
+            <button data-tool="cell">Click a cell</button>
+          </div>
+        </div>
+        <p class="small">Circle: press and drag from the center. Outline: click points, double-click to close. Click a cell: click once, and its edge is found. Esc cancels.</p>
+        <label class="chk"><input id="sugToggle" type="checkbox" checked> Show suggested spots (S1 = brightest)</label><span id="sugHelp"></span>
+        <div id="sugList"></div>
+        <div id="roiList"></div>
+        <div id="measureOut"></div>
       </div>
-      <p class="small">Circle: press and drag from the center. Outline: click points, double-click to close. Click a cell: click once, and its edge is found. Esc cancels.</p>
-      <label class="chk"><input id="sugToggle" type="checkbox" checked> Show suggested spots (S1 = brightest)</label><span id="sugHelp"></span>
-      <div id="sugList"></div>
-      <div id="roiList"></div>
-      <div id="measureOut"></div>
       <div class="actions">
-        <span id="roiMsg" role="status"></span>
+        <span class="said"><span id="roiMsg" role="status"></span></span>
         <button id="saveRois" class="primary">Save outlines</button>
       </div>
     </div>

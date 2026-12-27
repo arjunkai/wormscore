@@ -4,11 +4,25 @@
 "use strict";
 
 const wsForm = (() => {
-  // defs (optional): {answer: {text, image}}; an answer's definition is also its tooltip.
-  const radios = (h, name, options, defs = {}) =>
-    options.map((o, i) => h("label", { title: defs?.[o]?.text || null }, h("input", { type: "radio", name, value: o }), ` ${o}`,
+  // defs (optional): {answer: {text, image}}; an answer's definition is also its tooltip. signs: {answer: a sign's name}.
+  const radios = (h, name, options, defs = {}, signs = {}) =>
+    options.map((o, i) => h("label", { title: defs?.[o]?.text || null }, h("input", { type: "radio", name, value: o }),
+      signs[o] ? h("i", { class: `lit ${signs[o]}`, "aria-hidden": "true" }) : null, ` ${o}`,
       i < 9 ? h("span", { class: "opt-k", "aria-hidden": "true" }, String(i + 1)) : null));
   const MAX_BUTTONS = 7;       // more answers than this stay a list
+
+  // A small sign beside each call (lit, faint, gone), as long as every call's own word says which it is: a made-up
+  // sign beside "ectopic" would say something the criteria do not.
+  const SIGNS = { normal: "full", bright: "full", present: "full", on: "full", dim: "half", faint: "half", weak: "half",
+    missing: "none", absent: "none", off: "none", gone: "none" };
+  const signsOf = calls => calls.every(c => SIGNS[c.toLowerCase()]) ? Object.fromEntries(calls.map(c => [c, SIGNS[c.toLowerCase()]])) : {};
+
+  // Where the answers stand: beside their question, all of one width ("") or each as wide as its words ("auto"), or
+  // under it when they are too long for that ("long"). 240 px beside it (form.css), about 7 px a letter.
+  function fits(options, sign = false) {
+    const px = o => o.length * 6.9 + (sign ? 17 : 0) + 8, room = 240 - 4 * (options.length - 1);
+    return Math.max(...options.map(px)) <= room / options.length ? "" : options.reduce((n, o) => n + px(o) + 6, 0) <= room ? " auto" : " long";
+  }
 
   // One extra question: its text, then its answers as buttons, like the call (wormscore 1.11.0), so
   // it is answered with one click or one number key. A long list (a count to 20, a long scale)
@@ -17,8 +31,8 @@ const wsForm = (() => {
     const text = h("span", { class: "nq-text", id: `${name}_t` }, q.label,
       q.required ? h("span", { class: "nq-req", title: "Required" }, " *") : null);
     if (q.options.length <= MAX_BUTTONS)
-      return h("div", { class: "nq", "data-q": q.id, role: "radiogroup", "aria-labelledby": `${name}_t` },
-        text, h("div", { class: "nq-opts" }, radios(h, name, q.options, q.definitions)));
+      return h("div", { class: `nq${fits(q.options)}`, "data-q": q.id, role: "radiogroup", "aria-labelledby": `${name}_t` },
+        text, h("div", { class: "nq-opts opts" }, radios(h, name, q.options, q.definitions)));
     // review of 1.26.31: each option has its value, so an answer with two spaces is sent as spelled, not collapsed
     return h("label", { class: "nq", "data-q": q.id }, text,
       h("select", { name, ...(q.type === "scale" ? { title: "Levels from best (top) to worst (bottom)" } : {}) },
@@ -29,16 +43,39 @@ const wsForm = (() => {
   const order = (h, sc) => sc.neuron_order && sc.neurons.length > 1
     ? [h("p", { class: "n-order" }, h("b", {}, "Which is which: "), sc.neuron_order)] : [];
 
-  const neurons = (h, sc) => sc.neurons.map((name, i) => {
-    const n = i + 1;
-    return h("fieldset", { class: `neuron n${n}` },
-      h("legend", {}, name),
-      h("div", { class: "calls" }, radios(h, `n${n}_call`, sc.calls, sc.call_definitions)),
-      // the side sits on the neuron's title line, so it costs no row of its own
-      sc.sides.length ? h("select", { name: `n${n}_side`, class: "side", "aria-label": `${name}: side` },
-        h("option", { value: "unknown" }, "side ?"), sc.sides.map(s => h("option", { value: s }, s))) : null,
-      sc.neuron_questions.map(q => question(h, `n${n}_${q.id}`, q)));
-  });
+  // A neuron's side: two buttons, and none pressed means "unknown", which is what is saved then, as before. A side that
+  // is pressed again is taken back (takeBack).
+  const side = (h, name, label, sides) => h("div", { class: "nq", "data-q": "side", role: "radiogroup", "aria-label": `${label}: side` },
+    h("span", { class: "nq-text", "aria-hidden": "true" }, "Side"),
+    h("div", { class: "opts" }, h("input", { type: "radio", name, value: "unknown", checked: true, class: "none", "aria-label": "not said" }), radios(h, name, sides)));
+
+  const neurons = (h, sc) => {
+    const signs = signsOf(sc.calls);
+    return sc.neurons.map((name, i) => {
+      const n = i + 1;
+      return h("fieldset", { class: `neuron n${n}${fits(sc.calls, !!Object.keys(signs).length)}` },
+        h("legend", {}, name),
+        h("div", { class: "calls opts" }, radios(h, `n${n}_call`, sc.calls, sc.call_definitions, signs)),
+        sc.sides.length ? side(h, `n${n}_side`, name, sc.sides) : null,
+        sc.neuron_questions.map(q => question(h, `n${n}_${q.id}`, q)));
+    });
+  };
+
+  // A side pressed a second time, with the mouse or the space bar, is taken back. A radio button alone can't do that.
+  function takeBack(form) {
+    let was = null;
+    const mine = e => { const r = e.target.closest?.("label")?.querySelector("input[type=radio]"); return r && /^n\d+_side$/.test(r.name) && r.checked ? r : null; };
+    form.addEventListener("pointerdown", e => { was = mine(e); }, true);
+    form.addEventListener("keydown", e => { if (e.key === " ") was = mine(e); }, true);
+    form.addEventListener("click", e => {
+      if (!was || e.target !== was) return;
+      was = null;
+      const none = form.querySelector(`input[name="${CSS.escape(e.target.name)}"][value=unknown]`);
+      none.checked = true;
+      none.dispatchEvent(new Event("input", { bubbles: true }));
+      none.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
 
   // Questions asked for each side (wormscore 1.14.0), after the neurons: the question once, then a
   // Left and a Right row of answers, saved as left_<id> and right_<id>. [] if there are none.
@@ -51,8 +88,8 @@ const wsForm = (() => {
         const name = `${s}_${q.id}`, sid = `${name}_s`;
         const tag = h("span", { class: "nq-sidek", id: sid }, label);
         return q.options.length <= MAX_BUTTONS
-          ? h("div", { class: "nq-row", role: "radiogroup", "aria-labelledby": `${tid} ${sid}` },
-            tag, h("div", { class: "nq-opts" }, radios(h, name, q.options, q.definitions)))
+          ? h("div", { class: `nq-row${fits(q.options)}`, role: "radiogroup", "aria-labelledby": `${tid} ${sid}` },
+            tag, h("div", { class: "nq-opts opts" }, radios(h, name, q.options, q.definitions)))
           : h("label", { class: "nq-row" }, tag, h("select", { name, "aria-labelledby": `${tid} ${sid}` },
             h("option", { value: "" }, "choose"), q.options.map(o => h("option", { value: o, title: q.definitions?.[o]?.text || null }, o))));
       }));
@@ -165,5 +202,16 @@ const wsForm = (() => {
   // True if a required question asked for each side is unanswered for either side.
   const missingSide = (values, sc) => (sc.side_questions || []).some(q => q.required && SIDES.some(([s]) => !values[`${s}_${q.id}`]));
 
-  return { radios, order, neurons, sides, animal, meanings, zoom, syncSkips, missingRequired, missingSide, missingAnimal };
+  // How many answers a save still needs (the rules of Save itself: missingRequired and the others). A question that a call
+  // may still skip counts until the call is given; an image nobody has called usable or not counts as a usable one.
+  function toGo(v, sc, noCount) {
+    if (v.usable === "no") return v.unusable_reason ? 0 : 1;
+    const asked = (qs, name) => (qs || []).filter(q => q.required && !v[name(q)]).length;
+    return (v.usable ? 0 : 1) + (noCount || v.cells_seen ? 0 : 1) + (v.confidence ? 0 : 1)
+      + sc.neurons.reduce((n, _, i) => { const k = `n${i + 1}`, call = v[`${k}_call`];
+        return n + (call ? 0 : 1) + asked(sc.neuron_questions.filter(q => !skipped(q, call)), q => `${k}_${q.id}`); }, 0)
+      + SIDES.reduce((n, [s]) => n + asked(sc.side_questions, q => `${s}_${q.id}`), 0) + asked(sc.animal_questions, q => `a_${q.id}`);
+  }
+
+  return { radios, order, neurons, sides, animal, meanings, zoom, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
 })();

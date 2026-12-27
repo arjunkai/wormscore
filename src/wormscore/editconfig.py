@@ -11,7 +11,9 @@ folders can still be added, for the Add new images step.
 """
 import hashlib
 import json
+import os
 import threading
+import time
 from pathlib import Path
 
 from . import config as C
@@ -504,6 +506,29 @@ def write(project, raw):
     tmp.replace(path)
 
 
+_listed = {}        # folder: (when, names, all of them?), so that typing a rule does not read the folder again
+
+
+def names_in(folder, seconds=1.5, most=20_000):
+    """The microscope files in a folder that has not been scanned yet, by their names only: no file is opened. A large
+    folder on a slow drive is read for a moment, and then it says that there are more."""
+    from .single import FORMATS
+    folder = str(folder)
+    now = time.monotonic()
+    if folder in _listed and now - _listed[folder][0] < 20:
+        return _listed[folder][1:]
+    ends, names, whole = tuple(f.lstrip("*") for f in FORMATS), [], True
+    for d, dirs, files in os.walk(folder):
+        dirs.sort()
+        names += [os.path.relpath(os.path.join(d, f), folder) for f in sorted(files) if f.lower().endswith(ends)]
+        if time.monotonic() - now > seconds or len(names) > most:
+            whole = False
+            break
+    _listed.clear()
+    _listed[folder] = (now, names, whole)
+    return names, whole
+
+
 def preview(project, body):
     """How the rules sort the images already scanned: per folder, images per genotype and images
     left out. Works on the unsaved answers, so mistakes show before saving.
@@ -539,5 +564,15 @@ def preview(project, body):
             item["warnings"] = check([s], [{**r, "source": s["name"]} for r in mine])["warnings"]
             if blind:
                 item.update(genotypes={}, left_out=0, blind=True, warnings=[WHILE_BLIND_HERE] if item["warnings"] else [])
+        elif not blind and item["folder_found"]:
+            # not scanned: what the rules make of the files' names. While the project is scored blind nothing is said
+            names, whole = names_in(s["path"])
+            item.update(files=len(names), more=not whole)
+            for rel in names:
+                if any(C.matches(x["match"], rel) for x in s["exclude"]):
+                    item["left_out"] += 1
+                else:
+                    g = C.genotype_for(s, rel)
+                    item["genotypes"][g] = item["genotypes"].get(g, 0) + 1
         out.append(item)
     return {"ok": True, "scanned": rows is not None, "sources": out}
