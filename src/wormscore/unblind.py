@@ -258,6 +258,19 @@ def left_text(behind, cfg):
     return ", ".join(f"{label[what]} \"{answer}\" ({plural(n, 'time')})" for (what, answer), n in behind.most_common())
 
 
+def left_pairs(pairs, cfg):
+    """(the pairs of an agreement with a saved answer the criteria no longer have, all of them, which answers, the images). The figures
+    that need such an answer leave the pair out; only the images in the results were looked at, and a hidden repeat is none of them."""
+    behind, codes = left_behind([r for pair in pairs for r in pair], cfg)
+    return sum(a["code"] in codes or b["code"] in codes for a, b in pairs), len(pairs), left_text(behind, cfg), codes
+
+
+def left_pairs_line(n, of, what, codes):
+    return [f"  WARNING: {n} of the {of} pairs ({', '.join(codes)}) {'have' if n != 1 else 'has'} an answer that the scoring criteria no longer "
+            f"have: {what}. {'They are' if n != 1 else 'It is'} left out of the figures that need that answer. Change the criteria back, or "
+            f"score the image{'s' if n != 1 else ''} again, then unblind again."] if n else []
+
+
 def not_in_results(originals):
     """The coded images the results leave out: scored as not usable, set not to count, or not scored."""
     done = [r for r in originals if r.get("score_saved")]
@@ -780,7 +793,7 @@ def _unblind(project, out, finished, anyway, log):
     # repeats, and from the second scorer's comparison (found by review: they still counted in the kappas)
     kept = [r for r in rows if r["code"] not in late_excl and r.get("repeat_of") not in late_excl]
     pairs = [(by_code[r["repeat_of"]], r) for r in kept if r.get("repeat_of")]
-    rel = []
+    rel, rel_left = [], (0, 0, "", [])
     if pairs:
         scored = [(a, b) for a, b in pairs if a.get("score_saved") and b.get("score_saved")]
         rel = stats.reliability(scored, cfg)
@@ -790,8 +803,12 @@ def _unblind(project, out, finished, anyway, log):
         for x in rel:
             lines.append(f"  {x['measure']}: {x['same_answer']}/{x['pairs']} same ({x['percent_agreement']}%), "
                          f"kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} ({x['kappa_type']})")
+        rel_left = left_pairs(scored, cfg)
+        lines += left_pairs_line(*rel_left)
     key_orig = [r for r in key.values() if not r.get("repeat_of")]
     between, differ, second = scorers.between_scorers(project, kept, cfg, key_orig)
+    for s in second:
+        s["left"] = left_pairs(s.pop("pairs"), cfg)
     if second:
         lines.append("")
         lines.append("Agreement between scorers (outputs/unblinded/between_scorers.csv; the primary results above "
@@ -806,6 +823,7 @@ def _unblind(project, out, finished, anyway, log):
             lines.append(f"  {which[x['package']]} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
                          f"({x['percent_agreement']}%), kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} "
                          f"({x['kappa_type']})")
+        lines += [x for s in second for x in left_pairs_line(*s["left"])]
     weights = analysis.weights_change(project, cfg, history)
     if weights and (rel or second):
         lines.append(f"  WARNING: the kappa weights for neuron calls are {weights[1]}, but log.md recorded {weights[0]} "
@@ -930,7 +948,7 @@ def _unblind(project, out, finished, anyway, log):
         repeats_scored=sum(1 for c in scores if c in key and key[c].get("repeat_of")), repeats_shown=len(key) - len(key_orig),
         outcome_tests=outcome_tests, interaction_tests=itests, rank_tests=rank_tests,
         added=sorted(Counter(f"{d[:4]}-{d[4:6]}-{d[6:8]}" for d in (r.get("added_on") for r in key_orig) if d).items()),
-        key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), dim_rows=dims,
+        key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), rel_left=rel_left, dim_rows=dims,
         dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
         after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10], new_names=new_names, same_plan=same_plan,

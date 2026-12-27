@@ -445,9 +445,15 @@ def built_repeat_fraction(project, cfg):
         return C.repeat_fraction(cfg)
 
 
-def reliability_sentences(cfg, n_repeats, reliability, project=None, shown=0, of=0):
+def pairs_left_out(n, of, what, codes=()):
+    """The draft's words for unblind.left_pairs, "" when there are none."""
+    return (f" [{n} of the {of} pairs {'are' if n != 1 else 'is'} left out where {'they have' if n != 1 else 'it has'} an answer the criteria "
+            f"no longer have: {what}.]") if n else ""
+
+
+def reliability_sentences(cfg, n_repeats, reliability, project=None, shown=0, of=0, left=(0, 0, "")):
     """n_repeats: the repeats the agreement rests on. shown: all there are, with those of images a later rule left out.
-    of: the included images, given when some were added after the build that drew the repeats."""
+    of: the included images, given when some were added after the build that drew the repeats. left: unblind.left_pairs."""
     shown = max(shown, n_repeats)
     if not shown:
         return [], []
@@ -472,7 +478,8 @@ def reliability_sentences(cfg, n_repeats, reliability, project=None, shown=0, of
                 "neuron calls the interval that resamples images is the one to report, since the one that resamples "
                 "neurons treats the neurons of an image as independent; an interval is left blank where kappa was "
                 "undefined (every answer the same) in more than 10% of the 2,000 resamples."
-                if cfg["reliability"].get("extra_statistics") else " No confidence interval was computed for kappa.")) if parts
+                if cfg["reliability"].get("extra_statistics") else " No confidence interval was computed for kappa.")
+             + pairs_left_out(*left)) if parts
             else "[No repeat was scored together with its original.]"]
     return [blind], stat
 
@@ -500,7 +507,7 @@ def second_scorer_sentences(second, between):
                    "seeing the first scorer's answers"
                    + (", after the primary analysis had been unblinded" if s["after_unblinding"] else "")
                    + ". Results use the first scorer's answers only. Agreement between scorers: "
-                   + (parts or "[no image scored by both]") + ".")
+                   + (parts or "[no image scored by both]") + "." + pairs_left_out(*s.get("left", (0, 0, ""))))
     return out
 
 
@@ -861,7 +868,7 @@ def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_pl
 
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
               interaction_tests=(), added=(), key_rows=(), excluded_rows=(), reliability=(), n_repeats=0,
-              dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(),
+              dim_rows=(), dim_skipped=0, dim_unmeasured=0, second_scorers=(), between=(), form_status="yes", rank_tests=(), rel_left=(0, 0, ""),
               form_changes=(), late_excluded=None, after_unblinding=(0, "", ""), genotype_changes=(), first_unblinding="",
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
@@ -869,7 +876,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               same_plan=True):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
-    reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later.
+    reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later. rel_left:
+    unblind.left_pairs of them.
     after_unblinding: (codes scored late, the day, "3 images and 1 hidden repeat"). dim_rows: the measured check of calls.
     counted: the images the results rest on. left_out, unusable_reasons: how many included images they leave out, and why.
     behind: (images, which answers) with saved answers the criteria no longer have. replaced: images whose file holds
@@ -892,7 +900,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         str(b.get("imager_knew_genotype", "")).lower(),
         "[State whether the person who imaged the animals knew their genotype.]")
     ref = cfg["unblinding"]["reference_genotype"]
-    rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability, project, repeats_shown, n_included if added else 0)
+    rel_blind, rel_stat = reliability_sentences(cfg, n_repeats, reliability, project, repeats_shown, n_included if added else 0, rel_left)
     from . import analysis
     weights = analysis.weights_change(project, cfg, history) if (reliability or second_scorers) else None
     if weights:         # review of 1.26.31 (Cohen 1968, p. 215: weights are set before the data are collected)

@@ -390,7 +390,7 @@ def between_scorers(project, rows, cfg, originals=()):
                         "answer": label + stats.numbered_otherwise(f, a, other, cfg, "the second scorer's"),
                         "primary": a.get(f, ""), "second": b.get(f, "")}.items()})
         saved = sorted(v.get("score_saved", "") for v in second.values() if v.get("score_saved"))
-        about.append({"scorer": rec["scorer"], "id": sid, "made": rec["made"], "fraction": rec["fraction"],
+        about.append({"scorer": rec["scorer"], "id": sid, "made": rec["made"], "fraction": rec["fraction"], "pairs": pairs,
                       # images added later: "100% of each genotype" was said of 4 images in 12
                       "of": len(originals) if added > rec["made"] or any(
                           sum(c in rec["originals"] for c in codes) != share_of(len(codes), rec["fraction"])

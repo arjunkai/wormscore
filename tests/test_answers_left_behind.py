@@ -8,7 +8,7 @@ import pytest
 
 from wormscore import config as C
 from wormscore import editconfig as E
-from wormscore import interim, ranks, stats
+from wormscore import interim, ranks, scorers, stats
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.pipeline import prepare
@@ -75,6 +75,51 @@ def test_a_renamed_call_gives_no_percentage_and_says_so_everywhere(fresh_project
     unblind(fresh_project, finished=True, log=quiet)
     assert (out / "penetrance.csv").read_bytes() == first
     assert "p_fisher_two_sided" in read_csv(out / "fisher_tests.csv")[0]
+
+
+def agreement(out, name, measure="neuron call"):
+    return next((r["same_answer"], r["pairs"]) for r in read_csv(out / name) if r["measure"] == measure)
+
+
+def test_a_pair_that_is_left_out_of_an_agreement_is_said(fresh_project, tmp_path):
+    """One hidden repeat had a call that was renamed since. Its pair was left out, "3/3 same" where it was 3 of 4, without a word: only the
+    images in the results were looked at, and a repeat is none of them. With a second scorer the same."""
+    p = fresh_project
+    edit_config(p, lambda c: c.update(reliability={"repeat_fraction": 0.2}))
+    prepare(p, reassign=True, log=quiet)
+    key = {r["code"]: r for r in read_csv(p / "key" / "key.csv")}
+    repeat = next(c for c, r in key.items() if r["repeat_of"])
+    win = Project(p)
+    for c in key:
+        win.save_score(c, {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "n1_call": "normal",
+                           "n2_call": "missing" if c == repeat else "normal", "flag_answers": {}, "notes": ""})
+    out = unblind(p, finished=True, log=quiet)
+    text = lambda name: (out / name).read_text(encoding="utf-8")
+    assert agreement(out, "reliability.csv") == ("3", "4") and "no longer have" not in text("summary.txt") + text("methods_text.md")
+    assert rename(p, "missing", "off")["answers_left"] == ['call "missing"']
+    unblind(p, finished=True, log=quiet)
+    assert agreement(out, "reliability.csv") == ("3", "3")
+    said = f"WARNING: 1 of the 2 pairs ({repeat}) has an answer that the scoring criteria no longer have: the call \"missing\" (1 time). It is " \
+           "left out of the figures that need that answer. Change the criteria back, or score the image again, then unblind again."
+    assert said in text("summary.txt")
+    assert "[1 of the 2 pairs is left out where it has an answer the criteria no longer have: the call \"missing\" (1 time).]" in text("methods_text.md")
+    # a second scorer's package made now, and the other scorer's own image with the old call
+    original = key[repeat]["repeat_of"]
+    rename(p, "off", "missing", "back")
+    win = Project(p)
+    win.save_score(original, dict(win.load("scores.json", {})[original], n2_call="missing"))
+    rename(p, "missing", "off")
+    pkg = tmp_path / "for_sam"
+    scorers.export_package(p, "Sam", pkg, fraction=1, log=quiet)
+    sam = Project(pkg)
+    for c in sam.cfg["scorer_package"]["order"]:
+        sam.save_score(c, {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "n1_call": "normal",
+                           "n2_call": "normal", "flag_answers": {}, "notes": ""})
+    scorers.import_scores(p, pkg, log=quiet)
+    unblind(p, finished=True, log=quiet)
+    assert agreement(out, "between_scorers.csv") == ("11", "11")
+    assert f"WARNING: 1 of the 6 pairs ({original}) has an answer that the scoring criteria no longer have: the call \"missing\" (1 time). It is" in text("summary.txt")
+    assert "[1 of the 6 pairs is left out where it has an answer the criteria no longer have: the call \"missing\" (1 time).]" in text("methods_text.md")
 
 
 def test_the_results_card_tells_the_two_definitions_of_affected_apart(fresh_project):
