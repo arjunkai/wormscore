@@ -248,6 +248,30 @@ def test_what_scoring_locks_opens_with_a_reason(settings):
 
 # ---------------------------------------------------------------- the scoring criteria
 
+def test_what_a_level_looks_like_right_after_it_was_named(settings):
+    """A level was typed, and a click on Add definition did nothing: the page looked for the level's old name."""
+    desk, go = settings
+    page = go("form")
+    page.get_by_role("button", name="Add question").click()
+    n = page.locator(".sf-q").count()
+    page.keyboard.type("How long is the dendrite?")
+    q = page.locator(".sf-q").last
+    q.get_by_label("Scale").check()
+    for k, (name, looks) in enumerate((("full", "reaches the nose"), ("short", "ends before the nerve ring"), ("none", "nothing there")), start=1):
+        q.get_by_label(f"Question {n}: level {k}").fill("")
+        page.keyboard.type(name)
+        q.get_by_label(f"Question {n}, level {k}: definition").click()
+        page.wait_for_timeout(120)
+        page.keyboard.type(looks)
+        assert q.get_by_label(f"Question {n}, level {k}: definition").input_value() == looks
+    q.get_by_label(f"Question {n}: level 2").fill("shorter")                # the words go with the level that gets another name
+    page.keyboard.press("Tab")
+    save(page)
+    asked = cfg(desk.project)["scoring"]["neuron_questions"][-1]
+    assert asked["options"][:3] == ["full", "shorter", "none"] and asked["definitions"] == {
+        "full": {"text": "reaches the nose"}, "shorter": {"text": "ends before the nerve ring"}, "none": {"text": "nothing there"}}
+
+
 def test_every_part_of_the_criteria(settings):
     desk, go = settings
     page = go("form")

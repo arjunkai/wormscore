@@ -187,14 +187,19 @@ def test_a_rule_changed_after_unblind_asks_for_unblind_again(opened):
     """The message asked for a scan, which nothing needed: the coded images follow, and only the results are old."""
     desk, page = opened
     score_as_seen(desk.project)
+    page.evaluate("refresh(true)")
+
+    def another_rule(pattern, said):
+        page.evaluate("openProjectSettings()")
+        page.locator("[data-k=srcUnlock0]").click()
+        page.locator("#srcReason").fill("the strain has another name")
+        press(page, "Unlock the image folders")
+        page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 2']").fill(pattern)          # the same images by another rule
+        page.locator(".ps-foot button", has_text="Save").click()
+        toast(page, said)
+    another_rule("*mutant*.tif", "Saved. The coded images follow.")                         # still scored blind: there are no results
     finish(page, desk.project)
-    page.evaluate("openProjectSettings()")
-    page.locator("[data-k=srcUnlock0]").click()
-    page.locator("#srcReason").fill("the strain has another name")
-    press(page, "Unlock the image folders")
-    page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 2']").fill("*mutant*.tif")          # the same images by another rule
-    page.locator(".ps-foot button", has_text="Save").click()
-    toast(page, "Saved. Click Unblind again, so the results use it.")
+    another_rule("*mutant_0*.tif", "Saved. Click Unblind again, so the results use it.")
 
 
 # ---------------------------------------------------------------- Project settings while a project is scored blind
