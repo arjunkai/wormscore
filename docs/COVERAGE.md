@@ -5,12 +5,12 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-27, on top of commit e5d60d9.
+Last run: 2026-12-27, on top of commit 419843b.
 
 | | Done |
 |---|---|
 | Controls used by a test, or checked another way | 402 of 402 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 817 of 817 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 819 of 819 (100.0%) |
 
 ## Still to do
 
@@ -525,7 +525,7 @@ Nothing.
 | | Control | Checked by |
 |---|---|---|
 | x | Replace them (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` and 1 more |
-| x | mCancel (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` |
+| x | mCancel (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 
 ### Home: window: Save your changes?
 
@@ -797,7 +797,7 @@ Nothing.
 | `home.js:2004` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
 | `home.js:2148` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
 | `app.js:9` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
-| `app.js:1992` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
-| `app.js:399` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
+| `app.js:1993` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
+| `app.js:400` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
 | `terms.js:124` | in add: prev.text += t; | Joins two parts of one kind; a gene name always has another character before it, so two never meet. Read, not run. |
 
