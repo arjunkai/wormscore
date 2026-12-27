@@ -5,7 +5,7 @@ import threading
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import looks_right  # noqa: E402
+from pagewalk import looks_right, open_from_list  # noqa: E402
 from test_production_pass import score  # noqa: E402
 from test_review_part3_page import chromium, make_project, opened, serving, show  # noqa: E402, F401
 from test_scoring_page import playwright  # noqa: E402, F401
@@ -108,7 +108,7 @@ def test_brightfield_and_every_help_button(chromium, fresh_project):  # noqa: F8
             page.keyboard.press("Escape")
             page.wait_for_function("!document.querySelector('.tip-bubble.on')")
         b.click() if b.is_visible() else page.locator("#rangeHelp .tip-btn").click()
-        page.locator("#codeTitle").click()                          # a click elsewhere closes it too
+        page.locator("#canvasWrap").click(position={"x": 4, "y": 4})        # a click elsewhere closes it too
         page.wait_for_function("!document.querySelector('.tip-bubble.on')")
         page.close()
 
@@ -171,16 +171,24 @@ def test_every_answer_every_refusal_and_the_last_image(chromium, fresh_project):
         page.locator("#nextBtn").click()
         page.wait_for_function("st.code === 'W0002' && !st.loading && st.drawn")
         fill(page)
-        page.locator("[name=n1_side]").select_option("left")
-        page.locator("[name=n2_side]").select_option("right")
+        page.locator("[name=n1_side][value=left]").check()
+        page.locator("[name=n2_side][value=right]").check()
         for f in page.locator("#flags input").all():
             f.check()
         for q in page.locator("#neurons .nq input[value=yes]").all():
             q.check()
         page.keyboard.press("Control+Enter")
         page.wait_for_function("st.code === 'W0003' && !st.loading && st.drawn")
-        page.locator("#list button").last.click()
+        page.locator("#allBtn").click()
+        looks_right(page, "all images", DARK)
+        page.locator("#allBtn").click()
+        open_from_list(page, "W0006")
         page.wait_for_function("st.code === 'W0006' && !st.loading && st.drawn")
+        page.locator("#prevBtn").click()
+        page.wait_for_function("st.code === 'W0005' && !st.loading && st.drawn")
+        page.locator("#aheadBtn").click()
+        page.wait_for_function("st.code === 'W0006' && !st.loading && st.drawn")
+        assert page.locator("#aheadBtn").is_disabled()
         assert page.locator("#nextBtn").is_disabled() and page.locator("#nextBtn").get_attribute("title") == "This is the last image in the list"
         fill(page)
         page.route("**/api/worm/W0006/score", lambda r: r.fulfill(status=500, json={"ok": False, "error": "scores.csv is open in another program (Excel?)."}))

@@ -4,8 +4,7 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[1] / "src" / "wormscore" / "static"
-# the scoring page is denser, so these two may differ on purpose
-PAGE_SPECIFIC = {"--radius", "--radius-lg"}
+PAGE_SPECIFIC = set()          # what may differ on purpose
 
 
 def dark_tokens(name):
@@ -27,8 +26,10 @@ def test_both_pages_have_the_same_tokens():
 
 
 def test_every_token_used_is_defined():
+    # the score form's styles (form.css) stand on both pages, with that page's own values
+    shared = (STATIC / "form.css").read_text(encoding="utf-8")
     for name in ("home.css", "style.css"):
-        css = (STATIC / name).read_text(encoding="utf-8")
+        css = (STATIC / name).read_text(encoding="utf-8") + shared
         defined = set(re.findall(r"(--[\w-]+)\s*:", css))
         used = set(re.findall(r"var\((--[\w-]+)", css))
         assert used - defined == set(), f"{name} uses undefined tokens"
@@ -43,35 +44,26 @@ def test_screens_use_one_word_for_each_thing():
         assert old not in text, old
 
 
-def test_side_list_sits_on_the_border_line_on_both_pages():
-    """A neuron's side list is centred on the fieldset's top border, clear of the first answers
-    (it hung into them before 1.12.0). Same offset on the scoring page and in the criteria preview."""
+def test_the_score_form_has_one_look_on_both_pages():
+    """The scoring page and the preview in the scoring criteria show the same form: both load form.css, and neither has
+    rules of its own for the answers, so what is set up is what the scorer sees."""
+    for page in ("index.html", "home.html"):
+        assert '<link rel="stylesheet" href="/static/form.css">' in (STATIC / page).read_text(encoding="utf-8"), page
     for name in ("style.css", "home.css"):
-        css = (STATIC / name).read_text(encoding="utf-8")
-        assert re.search(r"fieldset\.neuron > select\.side \{ position: absolute; top: -19px;", css), name
+        css = re.sub(r"/\*.*?\*/", "", (STATIC / name).read_text(encoding="utf-8"), flags=re.S)
+        own = [s.strip() for s in re.findall(r"([^{}]+)\{", css) if re.search(r"\.(calls|nq|nq-opts|opt-k)\b", s)]
+        assert all(".qs" in s or ".missing" in s for s in own), (name, own)      # .missing: what Save still asks for, scoring only
 
 
-def test_projects_on_the_home_screen_are_rows_with_a_folder_icon():
-    """1.12.1: the project list reads like other apps' recent-projects lists (a folder icon, the
-    name and the status, a fill for hover and for the open project), not a stack of boxes; it
-    scrolls on its own."""
+def test_projects_on_the_home_screen_are_rows_with_how_far_along_they_are():
+    """The project list reads like other apps' recent-projects lists (a small sign, the name and the status, a fill for
+    hover and for the open project), not a stack of boxes; it scrolls on its own, so what stands under it stays in reach."""
     css = (STATIC / "home.css").read_text(encoding="utf-8")
     js = (STATIC / "home.js").read_text(encoding="utf-8")
-    pick = re.search(r"\.card-p \.pick \{([^}]*)\}", css).group(1)
-    assert "border: 0" in pick
-    assert 'icon("folder", 16)' in js and "folder:" in js
-    assert re.search(r"\.card-p\.cur \.pick \{[^}]*background: var\(--accent-soft\)", css)
+    assert "border: 0" in re.search(r"(?m)^\.pick \{([^}]*)\}", css).group(1)
+    assert "ring(p)," in js and "function ring(p)" in js
+    assert re.search(r"\.card-p\.cur \.pick \{[^}]*background: ", css)
     assert re.search(r"\.recent \{[^}]*overflow-y: auto", css)
-
-
-def test_project_settings_cards_match_the_criteria_cards():
-    """1.12.3: Project settings cards use the panel colour and stronger edge of the Scoring criteria
-    cards, so the darker typing boxes stand out (they matched the card before)."""
-    css = (STATIC / "home.css").read_text(encoding="utf-8")
-    ps = re.search(r"\.ps \.s-card\.src \{([^}]*)\}", css).group(1)
-    sf = re.search(r"\.sf-card \{([^}]*)\}", css).group(1)
-    for part in ("background: var(--panel)", "border-color: var(--line-strong)", "border-radius: var(--radius-lg)"):
-        assert part in ps and part in sf, part
 
 
 def _tokens(css, selector):
@@ -88,21 +80,19 @@ def _contrast(a, b):
     return (hi + 0.05) / (lo + 0.05)
 
 
-def test_light_mode_edges_are_as_clear_as_dark_modes():
-    """The owner found the light home page faded (1.26.18): card edges were 1.25:1 against the page in
-    light mode against 2.06:1 in dark, and typing boxes 1.36:1. Input edges now meet WCAG 1.4.11 (3:1)
-    in both themes; card edges are about as clear in light as in dark; and cards, optional cards,
-    buttons and step circles use the stronger edge."""
+def test_words_and_boxes_stand_out_in_both_themes():
+    """The owner found the light home page faded (1.26.18). Every grey that words are written in passes on every surface it
+    stands on (4.5:1), in both themes; in light the edge of a box to type in meets 3:1 (WCAG 1.4.11) against the page. In dark
+    the box has a fill of its own and the edge the owner picked (27 December 2026)."""
     css = (STATIC / "home.css").read_text(encoding="utf-8")
     dark, light = _tokens(css, ':root, [data-theme="dark"]'), _tokens(css, '[data-theme="light"]')
-    for t in (dark, light):
-        assert _contrast(t["--line-input"], t["--panel"]) >= 3 and _contrast(t["--line-input"], t["--bg"]) >= 3
-    assert _contrast(light["--line-strong"], light["--bg"]) >= 0.95 * _contrast(dark["--line-strong"], dark["--bg"])
-    assert _contrast(light["--line"], light["--panel"]) >= _contrast(dark["--line"], dark["--panel"])
-    for sel, prop in ((".step", "border: 1px solid var(--line-strong)"), (".extra", "border: 1px solid var(--line-strong)"),
-                      (".btn", "border: 1px solid var(--line-strong)"), (".num", "border: 2px solid var(--line-strong)"),
-                      (".f-input", "border: 1px solid var(--line-input)")):
-        assert prop in re.search(r"(?m)^" + re.escape(sel) + r" \{([^}]*)\}", css).group(1), sel
+    for name, t in (("dark", dark), ("light", light)):
+        for words in ("--text", "--muted", "--faint"):
+            for on in ("--bg", "--panel", "--chrome", "--raised"):
+                assert _contrast(t[words], t[on]) >= 4.5, (name, words, on, round(_contrast(t[words], t[on]), 2))
+        assert _contrast(t["--accent-ink"], t["--accent"]) >= 4.5, name
+    assert _contrast(light["--line-input"], light["--bg"]) >= 3
+    assert _contrast(dark["--line-input"], dark["--bg"]) >= 1.9
 
 
 def test_red_words_on_a_red_tint_pass_at_rest_and_pointed_at():

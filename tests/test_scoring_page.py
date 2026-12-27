@@ -153,7 +153,7 @@ def test_browse_fits_a_laptop_screen_at_125_percent(browser, scheme, tmp_path):
         page.wait_for_function("typeof st !== 'undefined' && st.meta && st.mip")
         at = page.evaluate(LAYOUT)
         assert at["next"]["right"] <= at["panel"]["right"] - 8, "Next image is cut off"
-        assert at["title"]["right"] <= at["next"]["left"]
+        assert at["title"]["right"] <= at["panel"]["right"]
         assert at["panelScroll"][0] <= at["panelScroll"][1]
         # two suggested cells as Neuron 1 and Neuron 2, then Measure
         page.locator("#sugList .item").nth(0).locator("button").nth(0).click()
@@ -170,9 +170,9 @@ def test_browse_fits_a_laptop_screen_at_125_percent(browser, scheme, tmp_path):
         text = page.locator(".m-table").inner_text()
         for word in ("Neuron 1", "Neuron 2", "Area", "Sharpest plane", "Saturated pixels", "Peak"):
             assert word in text
-        # Next image is still in reach, above the numbers
-        assert at["next"]["right"] <= at["panel"]["right"] - 8 and at["next"]["top"] >= at["panel"]["top"]
-        assert at["next"]["bottom"] <= at["table"]["top"]
+        # Next image is still in reach, under the numbers
+        assert at["next"]["right"] <= at["panel"]["right"] - 8 and at["next"]["top"] >= at["actions"]["top"]
+        assert at["next"]["bottom"] <= at["panel"]["bottom"]
         ctx.close()
     finally:
         srv.shutdown()
@@ -582,19 +582,22 @@ def test_the_image_fits_again_when_its_area_shrinks_without_a_window_resize(brow
 
 
 @pytest.mark.parametrize("width", [1536, 900, 420])
-def test_the_keys_line_keeps_its_height_when_the_depth_tip_shows(browser, url, width):
-    # 1.26.26: the keys wrap at narrow widths and the one-line tip replaced them, so the image moved
-    # while the cursor crossed it
+def test_nothing_moves_when_the_plane_under_the_cursor_is_said(browser, url, width):
+    # 1.26.26: the image moved while the cursor crossed it, because the line that says the plane came and went
     page = open_page(browser, url)
     page.set_viewport_size({"width": width, "height": 785})
     page.wait_for_timeout(100)
-    row = "document.querySelector('.hint').getBoundingClientRect().height"
-    keys = page.evaluate(row)
-    page.evaluate("showDepth(3)")
-    assert page.locator("#depthTip").is_visible()
-    assert page.evaluate(row) == keys
-    page.evaluate("showDepth(0)")
-    assert page.evaluate(row) == keys
+    row = """['#canvasWrap', '.toolbar', '.toolbar .seg:last-child'].map(s => { const r = document.querySelector(s).getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height].join(); }).join(' | ')"""
+    for view in ("mip", "3d"):
+        page.evaluate("v => setView(v)", view)
+        page.wait_for_timeout(60)
+        still = page.evaluate(row)
+        page.evaluate("showDepth(3)")
+        assert page.locator("#depthTip").is_visible()
+        assert page.evaluate(row) == still, view
+        page.evaluate("showDepth(0)")
+        assert page.evaluate(row) == still, view
 
 
 def test_score_and_outline_are_pressed_buttons_and_the_arrow_keys_still_move_planes(browser, url):
@@ -602,7 +605,7 @@ def test_score_and_outline_are_pressed_buttons_and_the_arrow_keys_still_move_pla
     # the arrow keys, which move through the planes
     page = open_page(browser, url)
     page.wait_for_function("st.meta && st.drawn")
-    buttons = page.locator(".tabs button")
+    buttons = page.locator(".tabs > button")
     assert page.locator("[role=tab], [role=tablist]").count() == 0
     assert buttons.evaluate_all("bs => bs.map(b => [b.getAttribute('aria-pressed'), !!document.getElementById(b.getAttribute('aria-controls'))])") \
         == [["true", True], ["false", True]]
@@ -702,10 +705,13 @@ def test_next_image_while_outlines_save_is_ready_to_score(browser, url):
 def test_an_image_picked_in_the_list_by_keyboard_is_ready_to_score(browser, url):
     page = open_page(browser, url)
     page.wait_for_function("st.meta && st.drawn")
-    second = page.locator("#list button").nth(1)
-    code = second.inner_text().strip()[:5]
-    second.focus()
+    page.locator("#allBtn").focus()
     page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.getAttribute('aria-current')") == "true"        # the list opens on the image that is open
+    page.keyboard.press("ArrowRight")
+    code = page.evaluate("document.activeElement.textContent")
+    page.keyboard.press("Enter")
+    assert page.locator("#list").is_hidden()
     page.wait_for_function(f"st.code === '{code}' && st.drawn && !st.loading")
     page.wait_for_function("document.activeElement.tagName === 'FIELDSET'")
 
@@ -722,7 +728,7 @@ def test_browse_search_and_list_keep_the_keyboard(browser, tmp_path):
     srv = browse.make_server(project, 0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        page = browser.new_page(viewport={"width": 1536, "height": 500})
+        page = browser.new_page(viewport={"width": 1536, "height": 300})
         page.goto(f"http://127.0.0.1:{srv.server_address[1]}/")
         page.wait_for_function("typeof st !== 'undefined' && st.meta && st.mip")
         page.locator("#listFind").click()

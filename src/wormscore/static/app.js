@@ -451,6 +451,15 @@ function showList(on) {
   } else if (had) btn.focus();
 }
 $("#allBtn").onclick = () => showList($("#list").classList.contains("hidden"));
+// Ten boxes to a row: the arrow keys go from box to box, not through the planes.
+$("#list").addEventListener("keydown", e => {
+  const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key];
+  if (!by || browsing()) return;
+  const all = $$("#list .l-nums button"), to = all[all.indexOf(document.activeElement) + by];
+  e.preventDefault();
+  e.stopPropagation();
+  to?.focus();
+});
 
 // Back to the project's own page, in the app's other window. Started from the command line there is none.
 $("#backBtn").onclick = () => api("/api/home", {}).catch(() => {});
@@ -517,9 +526,10 @@ function setupBrowse() {
     + "The numbers are shown here and not ", h("span", { class: "nowrap" }, "saved.", wsHelp(h, "roi", "an ROI")));
   $("#saveRois").textContent = "Measure";
   st.tab = "mark";
+  $(".p-top").append(h("div", { class: "b-links" }, $$(".more > *")));          // the scoring rules and the keys
   // 1.27.0: the imaging settings report (report.py), opened as a page of its own to print or save as PDF. Not for
   // one file opened on its own (Open image, 1.28.0): it has no settings groups to compare.
-  if (!st.cfg.single) $(".p-top").append(h("a", { class: "b-report", href: "/report", target: "_blank", rel: "noopener",
+  if (!st.cfg.single) $(".b-links").prepend(h("a", { class: "b-report", href: "/report", target: "_blank", rel: "noopener",
     title: "What each settings group's images share and what differs, with every image's settings. Opens in a new tab." },
     "Settings report", NEW_TAB()));
   st.listFind = h("input", { type: "search", id: "listFind", class: "list-find", placeholder: "Search images",
@@ -668,12 +678,12 @@ function renderList() {
   const changed = st.worms.filter(w => w.scored && w.draft).length, need = Math.min(st.cfg.min_scored, st.worms.length);
   const box = w => {
     const said = (w.scored ? (w.has_roi ? "scored, cells marked" : "scored") + (w.draft ? ", but changes not saved" : "")
-      : w.draft ? "started, not saved" : "not scored") + (w.unanswered_flags && w.scored ? `, ${w.unanswered_flags} new to confirm` : "");
+      : w.draft ? "started, not saved" : "not scored") + (w.unanswered_flags ? `, ${w.unanswered_flags} questions to confirm` : "");
     // the code's whole name is in the box; the eye gets its number
     const [, head, num] = /^(\D*0*)(.*)$/.exec(w.code);
     return h("button", { type: "button", class: `im ${at(w)}${w.code === st.code ? " cur" : ""}`, "aria-current": w.code === st.code ? "true" : null,
       "aria-label": `${w.code}, ${said}`, title: `${w.code}, ${said}`, onclick: () => { showList(false); openWorm(w.code); } },
-      h("span", {}, h("span", { class: "sr" }, head), num));
+      h("small", {}, head), num);
   };
   const key = [["done", "scored", true], ["", "to score", true], ["begun", "started", st.worms.some(w => at(w) === "begun")],
     ["cur", "open", true], ["done again", "look again", st.worms.some(w => at(w) === "done again")]];

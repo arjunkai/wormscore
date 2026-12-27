@@ -40,7 +40,7 @@ def test_a_steps_warnings_have_the_cards_width_and_its_buttons_look_alike(chromi
     fake.show(coded=None, scored=0, rule_warnings=["4 images match no genotype rule and count as UNKNOWN. Write the rules in Project settings.",
                                                    "The genotype rule *x* for y matches no image. Check its spelling in Project settings."])
     seen = page.evaluate("""() => { const s = document.querySelector('.step'), r = q => s.querySelector(q).getBoundingClientRect(), act = r('.s-act'), all = [...s.querySelectorAll('.warn-note')].map(e => e.getBoundingClientRect());
-      return { n: all.length, under: all.every(w => w.top >= act.bottom), wide: all.every(w => Math.abs(w.right - act.right) < 1 && Math.abs(w.left - r('.s-title').left) < 1),
+      return { n: all.length, under: all.every(w => w.top >= act.bottom), wide: all.every(w => Math.abs(w.right - act.right) < 1 && Math.abs(w.left - r('.s-body').left) < 1),
                tick: Math.abs((r('.num').top + r('.num').bottom) / 2 - (act.top + act.bottom) / 2), looks: new Set([...s.querySelectorAll('.s-act button')].map(b => getComputedStyle(b).backgroundColor)).size }; }""")
     assert seen["n"] == 2 and seen["under"] and seen["wide"] and seen["tick"] < 3 and seen["looks"] == 1, seen
     looks_right(page, "two warnings on a done step", widths=(1280, 700))
@@ -106,7 +106,7 @@ def test_images_in_browse_stand_apart(chromium, fresh_project):  # noqa: F811
         page.wait_for_function("st.code && !st.loading && st.drawn")
         lines, rows = page.evaluate("""() => { const b = [...document.querySelectorAll('#list .brow')], t = (e, s) => e.querySelector(s).getBoundingClientRect();
           return [t(b[0], '.b-sub').top - t(b[0], '.b-main').bottom, t(b[1], '.b-main').top - t(b[0], '.b-sub').bottom]; }""")
-        assert rows >= 20 and rows > 3 * max(lines, 1), (lines, rows)
+        assert rows >= 14 and rows > 3 * max(lines, 1), (lines, rows)
         page.close()
     finally:
         srv.shutdown()

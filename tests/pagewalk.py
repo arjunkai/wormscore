@@ -95,6 +95,12 @@ def looks_right(page, where="", themes=("dark", "light"), widths=()):
     assert not wrong, "\n".join(wrong)
 
 
+def open_from_list(page, code):
+    """The way a scorer goes to another image: the line that names the open one, then the image's own box."""
+    page.locator("#allBtn").click()
+    page.locator("#list button", has_text=code).click()
+
+
 class Desk:
     """The home server for one test: the answers to its folder windows, and what it was asked to open."""
 

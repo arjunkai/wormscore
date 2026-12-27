@@ -5,7 +5,7 @@ import threading
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import looks_right  # noqa: E402
+from pagewalk import looks_right, open_from_list  # noqa: E402
 from test_every_control_scoring import DARK, fill, message  # noqa: E402
 from test_production_pass import score  # noqa: E402
 from test_review_part3_page import chromium, make_project, opened, serving  # noqa: E402, F401
@@ -67,7 +67,7 @@ def test_one_click_outlines_a_cell_and_save_keeps_it(chromium, fresh_project):  
         # opened again, it is drawn as it was, and says where it came from
         page.reload()
         ready(page)
-        page.locator("#list button").first.click()
+        open_from_list(page, "W0001")
         page.wait_for_function("st.code === 'W0001' && !st.loading && st.rois.length === 2")
         page.locator("#markTab").click()
         assert "click" in page.locator("#roiList").inner_text()

@@ -18,25 +18,25 @@ def test_the_list_marks_an_image_with_changes_that_were_not_saved(chromium, fres
     with serving(fresh_project) as (srv, url):
         page = opened(chromium, url)
         row = page.locator("#list button", has_text="W0001")
-        assert row.get_attribute("aria-label") == "W0001, scored" and row.inner_text().split() == ["W0001"]
+        assert row.get_attribute("aria-label") == "W0001, scored" and row.text_content() == "W0001"
         assert "not saved" not in page.locator("#progText").inner_text()
         was = page.evaluate("document.querySelector('#scoreForm').elements.n1_call.value")
         page.locator("[name=n1_call][value=dim]").check()
         show(page, "W0002")
         assert row.get_attribute("aria-label") == "W0001, scored, but changes not saved" == "W0001, " + row.get_attribute("title")
-        assert row.inner_text().split() == ["W0001", "unsaved"]
-        others = page.locator("#list button", has_text="W0003").bounding_box()["height"]
-        assert abs(row.bounding_box()["height"] - others) < 1                                # on one line, as every other row
-        assert "6 of 6 scored · 1 with changes not saved · cells outlined on 0" == page.locator("#progText").inner_text()
+        # its box has a ring, the key says what the ring means, and the line above says how many there are
+        ringed = "() => [...document.querySelectorAll('#list .l-nums .again')].map(b => b.textContent)"
+        assert page.evaluate(ringed) == ["W0001"] and "look again" in page.locator("#list .l-key").text_content()
+        assert "6 of 6 scored · 1 not saved" == page.locator("#progText").inner_text()
+        page.locator("#allBtn").click()
         looks_right(page, "an image with changes that were not saved")
-        for width in (1000, 760):                           # under the code where both do not fit; the list never scrolls sideways
+        for width in (1000, 760):                           # the list never scrolls sideways
             page.set_viewport_size({"width": width, "height": 700})
             assert page.evaluate("(() => { const n = document.querySelector('#list'); return n.scrollWidth - n.clientWidth; })()") <= 0, width
-            assert row.locator(".flagmark").bounding_box()["y"] > row.locator(".dot").bounding_box()["y"] + 8
         page.set_viewport_size({"width": 1536, "height": 785})
         page.reload()                                       # the same after a reload, from the server's list
         page.wait_for_function("typeof st !== 'undefined' && st.code && st.drawn && !st.loading")
-        assert row.inner_text().split() == ["W0001", "unsaved"]
+        assert page.evaluate(ringed) == ["W0001"]
         # put back as it was saved: nothing is unsaved, and opened again it says nothing of restored answers
         show(page, "W0001")
         assert page.locator("#saveMsg").inner_text().startswith("Restored answers you had not saved (")
@@ -95,7 +95,7 @@ def test_the_home_page_says_it_at_the_score_step_and_before_unblind(home_page): 
             Project(desk.project).set_draft(c, form_of(desk.project, c, notes="look again"))
         page.evaluate("refresh(true)")
         page.wait_for_function("n => st.data.project.unsaved.length === n", arg=n)
-        assert f"Scored 6 of 6. {n} image{'s' if n > 1 else ''} with changes that were never saved." in step(page, 4).inner_text()
+        assert f"{n} image{'s' if n > 1 else ''} with changes that were never saved." in step(page, 4).inner_text()
         page.evaluate(ask_to_unblind)
         said[n] = dialog(page).inner_text()
         assert "Unblind now?" in said[n] and "6 of 6 images are scored." in said[n]

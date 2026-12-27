@@ -2,7 +2,7 @@
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import looks_right  # noqa: E402
+from pagewalk import looks_right, open_from_list  # noqa: E402
 from test_answers_left_behind import score_as_seen  # noqa: E402
 from test_every_control_scoring import fill  # noqa: E402
 from test_review_part3_page import chromium, opened, serving  # noqa: E402, F401
@@ -239,7 +239,7 @@ def test_the_picture_has_room_at_200_percent(chromium, fresh_project):  # noqa: 
             page.wait_for_function("([w, h]) => innerWidth === w && innerHeight === h && st.geom", arg=[w, h])
             page.wait_for_timeout(120)
             b = boxes(page)
-            assert b["picture"] >= least and b["panel"]["left"] >= b["area"]["right"] - 1 and b["panel"]["top"] < b["area"]["top"], (w, h, b)
+            assert b["picture"] >= least and b["panel"]["left"] >= b["area"]["right"] - 1 and b["panel"]["top"] <= b["area"]["top"], (w, h, b)
             looks_right(page, f"scoring at {w} x {h}")
         # an image is scored in it from the first question to the next image, and the plane slider is there when it does something
         page.set_viewport_size({"width": 720, "height": 450})
@@ -251,7 +251,7 @@ def test_the_picture_has_room_at_200_percent(chromium, fresh_project):  # noqa: 
         save_score(page)
         page.locator(NEXT).click()
         page.wait_for_function("st.code === 'W0002' && !st.loading")
-        # a tall window has the answers under the image, as before, and one of a usual size the line of keys
+        # a tall window has the answers under the image, as before, and one of a usual size beside it
         page.set_viewport_size({"width": 720, "height": 800})
         page.wait_for_timeout(120)
         b = boxes(page)
@@ -259,7 +259,7 @@ def test_the_picture_has_room_at_200_percent(chromium, fresh_project):  # noqa: 
         page.set_viewport_size({"width": 1440, "height": 830})
         page.wait_for_timeout(120)
         b = boxes(page)
-        assert (b["panel"]["width"], b["area"]["left"]) == (360, 150) and page.locator("#keysText").is_visible() and page.locator("#zSlider").is_visible()
+        assert (b["panel"]["width"], b["area"]["left"], b["area"]["width"]) == (400, 0, 1040)
         page.close()
 
 
@@ -283,7 +283,7 @@ def test_notes_is_a_line_high_after_the_first_image_too(chromium, fresh_project)
         fill(page)
         save_score(page)
         for code, height in (("W0001", first), ("W0002", three)):
-            page.locator("#list button", has_text=code).click()
+            open_from_list(page, code)
             page.wait_for_function("c => st.code === c && !st.loading", arg=code)
             assert page.evaluate("st.tab") == "mark"
             tab(page, "score")

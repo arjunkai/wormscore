@@ -433,7 +433,7 @@ def test_the_brightest_plane_under_the_cursor_is_shown_and_opens_on_double_click
         assert tip.is_hidden()
         page.mouse.dblclick(*at(*block_centre_on_canvas(page, "B")))
         page.wait_for_function("st.view === 'plane'")
-        assert page.evaluate("st.z") == 1 and page.locator("#zText").inner_text() == "2 / 3"
+        assert page.evaluate("st.z") == 1 and page.locator("#zText").inner_text() == "plane 2 of 3"
 
 
 def test_the_arrow_keys_move_planes_right_and_up_forward(chromium, blocks):
@@ -444,12 +444,12 @@ def test_the_arrow_keys_move_planes_right_and_up_forward(chromium, blocks):
         page.keyboard.press("ArrowRight")                            # from the projection: opens the plane shown
         assert page.evaluate("[st.view, st.z]") == ["plane", 1]
         page.keyboard.press("ArrowRight")
-        assert page.evaluate("st.z") == 2 and page.locator("#zText").inner_text() == "3 / 3"
+        assert page.evaluate("st.z") == 2 and page.locator("#zText").inner_text() == "plane 3 of 3"
         page.keyboard.press("ArrowRight")                            # stops at the last plane
         assert page.evaluate("st.z") == 2
         page.keyboard.press("ArrowLeft")
         page.keyboard.press("ArrowDown")
-        assert page.evaluate("st.z") == 0 and page.locator("#zText").inner_text() == "1 / 3"
+        assert page.evaluate("st.z") == 0 and page.locator("#zText").inner_text() == "plane 1 of 3"
         page.keyboard.press("ArrowUp")
         assert page.evaluate("st.z") == 1
 
@@ -642,13 +642,13 @@ def test_the_four_confirmations_must_be_answered_and_are_saved(chromium, fresh_p
         flags = page.locator("#flags .flag")
         assert flags.count() == 4
         asked = page.evaluate("""[...document.querySelectorAll('#flags .flag')].map(f => [f.querySelector('p').textContent,
-            f.querySelector('.q').textContent, [...f.querySelectorAll('label')].map(l => l.textContent.trim()),
+            f.querySelector('.q')?.textContent || "", [...f.querySelectorAll('label')].map(l => l.textContent.trim()),
             [...f.querySelectorAll('input')].map(i => i.value)])""")
         assert asked == [
             [FOUR_FLAGS[0]["text"], "Count this image for this animal?", ["count", "do not count"], ["count", "do not count"]],
             [FOUR_FLAGS[1]["text"], "Is the whole cell inside the stack?", ["yes", "no", "can't tell"], ["yes", "no", "can't tell"]],
-            [FOUR_FLAGS[2]["text"], "Before saving:", ["I have read this"], ["noted"]],
-            [FOUR_FLAGS[3]["text"], "Before saving:", ["I have read this"], ["noted"]]]
+            [FOUR_FLAGS[2]["text"], "", ["I have read this"], ["noted"]],
+            [FOUR_FLAGS[3]["text"], "", ["I have read this"], ["noted"]]]
         # 1.28.0: a single acknowledgement is a checkbox (it can be unticked), a choice of several stays radios
         assert page.evaluate("[...document.querySelectorAll('#flags .flag input')].map(i => i.type)") == \
             ["radio", "radio", "radio", "radio", "radio", "checkbox", "checkbox"]
