@@ -25,6 +25,10 @@
 .qs :is(.neuron, .side-qs, .animal-qs) > legend { font-size: 14px; font-weight: 600; color: var(--text); min-height: 38px; display: flex; align-items: center; }
 .qs :is(.side-qs, .animal-qs) > legend { grid-column: 1 / -1; }
 
+/* on Faint: a second line under each neuron's name, so nothing moves */
+.on-faint .neuron > legend { display: block; padding-top: 4px; line-height: 17px; }
+.on-faint .neuron > legend::after { content: "don't judge on Faint"; display: block; font-size: 11.5px; line-height: 14px; font-weight: 500; }
+
 /* the answers */
 .qs .opts { display: flex; gap: 4px; min-width: 0; }
 .qs .opts label {

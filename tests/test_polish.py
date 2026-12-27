@@ -64,12 +64,14 @@ def test_one_green_button_at_a_time_and_faint_says_so_by_the_calls(chromium, fre
         page = opened(chromium, url)
         buttons = "#nextBtn, #scoreForm button[type=submit], #saveRois"
         assert page.evaluate(GREEN, buttons) == ["Save"]
-        assert not page.locator("#faintNote").is_visible()
-        if page.locator("[data-range=faint]").is_visible():
-            page.locator("[data-range=faint]").click()
-            assert page.locator("#faintNote").is_visible()
-            page.locator("[data-range=enhanced]").click()
-            assert not page.locator("#faintNote").is_visible()
+        says = lambda: page.evaluate("getComputedStyle(document.querySelector('.neuron > legend'), '::after').content").strip('"')
+        where = lambda: [page.locator(s).first.bounding_box()["y"] for s in (".neuron .calls", "#scoreForm .notes")]
+        assert says() == "none" and page.locator("[data-range=faint]").is_visible()
+        at = where()
+        page.locator("[data-range=faint]").click()
+        assert says() == "don't judge on Faint" and where() == at          # and nothing moved under the mouse
+        page.locator("[data-range=enhanced]").click()
+        assert says() == "none"
         fill(page)
         page.locator("#scoreForm button[type=submit]").click()
         page.wait_for_function("document.querySelector('#nextBtn').classList.contains('primary')")
@@ -86,7 +88,7 @@ def test_the_next_image_opens_on_enhanced_after_faint(chromium, fresh_project): 
         page.locator("#nextBtn").click()
         page.wait_for_function("c => st.code !== c && !st.loading", arg=first)
         assert page.evaluate("st.range") == "enhanced" and page.locator("[data-range=enhanced]").get_attribute("aria-pressed") == "true"
-        assert not page.locator("#faintNote").is_visible()
+        assert page.evaluate("getComputedStyle(document.querySelector('.neuron > legend'), '::after').content").strip('"') == "none"
         page.locator("[data-range=full]").click()               # Standard stays: only Faint hides how bright a cell is
         second = page.evaluate("st.code")
         page.locator("#nextBtn").click()

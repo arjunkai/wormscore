@@ -216,6 +216,7 @@ function ask(title, body, choices, cancel = "Cancel", opts = {}) {
     const simple = choices.length > 0 && choices.every(c => !c.desc);
     $("#modal .dialog").classList.toggle("sm", simple && !opts.wide);
     $("#modal .dialog").classList.toggle("wide", !!opts.wide);
+    if (opts.wide) $("#modal .m-foot").prepend($("#mErr")); else $("#modal .m-foot").before($("#mErr"));
     // two choices plus Cancel need a little more room than one
     $("#modal .dialog").classList.toggle("two", simple && !opts.wide && choices.length > 1);
     const box = simple ? $("#mFootChoices") : $("#mChoices");
@@ -643,7 +644,7 @@ function renderMain(d) {
       : built && !building && p.coded ? h("div", { class: "stat" }, h("div", { class: "stat-top" },
           h("p", {}, h("span", {}, "Scored "), `${p.scored} of ${p.coded}`),
           p.scored && !p.unblinded ? h("button", { class: "ghost", "data-k": "interim", disabled: busy,
-            title: "Totals of your answers so far, all images together", onclick: interimReport }, icon("totals", 16), "Interim totals") : null),
+            title: "Totals of your answers so far, all images together. log.md records that you looked.", onclick: interimReport }, icon("totals", 16), "Interim totals") : null),
         h("div", { class: "mini" }, h("div", { style: `width:${Math.min(100, 100 * p.scored / p.coded)}%` }))) : null,
     quietSteps ? h("details", { class: "five", open: st.showSteps ? true : null, ontoggle: e => { st.showSteps = e.target.open; } },
       h("summary", {}, h("span", { class: "f5" }, ["Scan data", "Set scoring criteria", "Build blind set", "Score", "Unblind"].map(x => h("span", {}, icon("check", 14), x))),
@@ -685,7 +686,9 @@ function activityNow(job) {
   const shown = (st.data?.project?.rule_warnings || []).map(w => `Warning: ${w}`);      // on the Scan data card
   // nor its counts by genotype, once the rules changed
   const over = l => done && (ofRules(l.replace(/^Warning: /, "")) || (st.data?.project?.folders_stale?.scan && l.startsWith("Images per genotype: ")));
-  const last = [...st.log].reverse().find(l => l.trim() && !l.startsWith("---") && !shown.includes(l) && !over(l)) || "";
+  // the build's own last line, in the page's words: "10 images in blind/ (OME-TIFF (instrument not named): 10); 0 excluded."
+  const last = ([...st.log].reverse().find(l => l.trim() && !l.startsWith("---") && !shown.includes(l) && !over(l)) || "")
+    .replace(/^(\d+) images in blind\/.*; (\d+) excluded\.$/, (_, a, b) => `${plural(+a, "image")} coded, ${b} left out.`);
   return { pct, warns, meta, width, last, indet: job.running && pct === null };
 }
 
@@ -1257,16 +1260,18 @@ function formSection(info) {
     delete q.defs[from];
   };
 
+  const howToTell = () => m.neurons.length === 2 && m.neurons.every(n => n.trim())
+    ? `How to tell ${m.neurons[0].trim()} from ${m.neurons[1].trim()} (optional)` : "How to tell the neurons apart (optional)";
   const neuronsCard = () => h("div", { class: "s-card sf-card" },
     h("div", { class: "f-label" }, "Neurons in each image"),
     h("div", { class: "f-help" }, "Each one gets its own call and questions, in this order."),
     m.neurons.map((n, j) => h("div", { class: "sf-row" },
-      text(n, v => { m.neurons[j] = v; }, { "aria-label": `Neuron ${j + 1} name` }), tools(m.neurons, j, `neuron ${j + 1}`, 1))),
+      text(n, v => { m.neurons[j] = v; const l = edit.querySelector("label[for=sfOrder]"); if (l) l.textContent = howToTell(); }, { "aria-label": `Neuron ${j + 1} name` }),
+      tools(m.neurons, j, `neuron ${j + 1}`, 1))),
     off || m.neurons.length >= 8 ? null : h("button", { class: "btn subtle add",
       onclick: () => { m.neurons.push(`Neuron ${m.neurons.length + 1}`); m.neurons_from?.push(null); drawAll(); } }, "Add neuron"),
     m.neurons.length > 1 ? [
-      h("label", { class: "f-label", for: "sfOrder" }, m.neurons.length === 2 && m.neurons.every(n => n.trim())
-        ? `How to tell ${m.neurons[0]} from ${m.neurons[1]} (optional)` : "How to tell the neurons apart (optional)"),
+      h("label", { class: "f-label", for: "sfOrder" }, howToTell()),
       h("div", { class: "f-help" }, "Shown while scoring. Go by position, not by brightness. Left empty, the results say that the "
         + "scorer chose the order."),
       text(m.order || "", v => { m.order = v; }, { id: "sfOrder", maxlength: 300, placeholder: "For example: Neuron 1 is the one nearer the nose" }),

@@ -146,7 +146,8 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 #list { position: absolute; z-index: 6; top: 92px; left: 12px; right: 12px; padding: 14px 8px 12px 14px; border-radius: var(--radius-lg); background: #1d1d1d; box-shadow: 0 0 0 1px #363636, var(--shadow); }
 .l-key { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 6px 12px 0; font-size: var(--text-xs); color: var(--muted); }
 .l-key span { display: flex; align-items: center; gap: 6px; }
-.l-nums { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; max-height: 213px; overflow-y: auto; padding: 1px 6px 1px 1px; }
+.l-nums { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin: -3px 0 0 -3px; padding: 4px 6px 4px 4px; }          /* room for a ring */
+.l-nums:has(> :nth-child(61)) { max-height: 216px; overflow-y: auto; }
 .im { display: block; height: 28px; line-height: 28px; text-align: center; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: inset 0 0 0 1px #434343; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .im small { font-size: 0; }          /* the start of its code, W00: read out and found, not shown */
 .im:hover { color: #fff; box-shadow: inset 0 0 0 1px #7a7a7a; }

@@ -55,7 +55,7 @@ const wsForm = (() => {
   // A neuron's side: two buttons, and none pressed means "unknown", which is what is saved then, as before. A side that
   // is pressed again is taken back (takeBack).
   const side = (h, name, label, sides) => h("div", { class: "nq", "data-q": "side", role: "radiogroup", "aria-label": `${label}: side` },
-    h("span", { class: "nq-text", "aria-hidden": "true" }, "Side"),
+    h("span", { class: "nq-text", "aria-hidden": "true", title: "The animal's own left or right" }, "Side (optional)"),
     h("div", { class: "opts" }, h("input", { type: "radio", name, value: "unknown", checked: true, class: "none", "aria-label": "not said" }), radios(h, name, sides)));
 
   const neurons = (h, sc) => {
@@ -70,15 +70,15 @@ const wsForm = (() => {
     });
   };
 
-  // A side pressed a second time, with the mouse or the space bar, is taken back. A radio button alone can't do that, and for
-  // one that is chosen the space bar sends no click.
+  // An answer pressed a second time, with the mouse or the space bar, is taken back. A radio button alone can't do that, and for
+  // one that is chosen the space bar sends no click. For a side nothing pressed is "unknown", which has a button of its own that is not shown.
   function takeBack(form) {
     let was = null;
-    const chosen = e => { const r = e.target.closest?.("label")?.querySelector("input[type=radio]"); return r && /^n\d+_side$/.test(r.name) && r.checked ? r : null; };
+    const chosen = e => { const r = e.target.closest?.("label")?.querySelector("input[type=radio]"); return r && r.checked ? r : null; };
     const back = r => {
-      const none = form.querySelector(`input[name="${CSS.escape(r.name)}"][value=unknown]`);
-      none.checked = true;
-      for (const kind of ["input", "change"]) none.dispatchEvent(new Event(kind, { bubbles: true }));
+      const none = form.querySelector(`input.none[name="${CSS.escape(r.name)}"]`);
+      if (none) none.checked = true; else r.checked = false;
+      for (const kind of ["input", "change"]) (none || r).dispatchEvent(new Event(kind, { bubbles: true }));
     };
     form.addEventListener("pointerdown", e => { was = chosen(e); }, true);
     form.addEventListener("click", e => { if (was && e.target === was) back(was); was = null; });

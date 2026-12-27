@@ -50,10 +50,11 @@ function wsHelp(h, key, name, more) {
           // closed again meanwhile (a page still scrolling, a quick Escape): shown now, nothing could close it
           if (btn.getAttribute("aria-expanded") !== "true") return;
           tip.textContent = text;
+          tip.style.left = tip.style.top = "0px";          // measured at the window's edge: near the right one it was squeezed into eight short lines
           tip.classList.add("on");
           // fixed to the window, so a scrolling panel never clips it; kept inside the window
           const b = btn.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
-          const left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, innerWidth - w - 8));
+          const left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, document.documentElement.clientWidth - w - 14));
           const below = b.bottom + 6 + ht < innerHeight - 8;
           tip.style.left = `${left}px`;
           tip.style.top = `${below ? b.bottom + 6 : Math.max(8, b.top - 6 - ht)}px`;

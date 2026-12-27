@@ -71,7 +71,7 @@
           <div><span>Next plane</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
           <div><span>Projection or planes</span><kbd>P</kbd></div>
           <div><span>3D</span><kbd>D</kbd></div>
-          <div><span>Range</span><kbd>E</kbd></div>
+          <div><span>Standard, Enhanced, Faint</span><kbd>E</kbd></div>
           <div><span>Brightfield</span><kbd>B</kbd></div>
           <div id="chanKeys" class="hidden"><span>Channel</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
           <div id="answerKeys"><span>Answer</span><span><kbd>1</kbd> to <kbd>9</kbd></span></div>
@@ -102,13 +102,12 @@
         </div>
 
         <div id="meanings"></div>
-        <p id="faintNote" class="faint-note hidden"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Faint is on: don't judge how bright a cell is.</span></p>
         <div id="neurons"></div>
         <div id="sideQs"></div>
         <div id="animalQs"></div>
 
         <div class="q-group">
-          <fieldset class="radio-set">
+          <fieldset class="radio-set auto">
             <legend>Confidence <span id="confHelp"></span></legend>
             <div class="opts">
               <label><input type="radio" name="confidence" value="sure"> Sure<span class="opt-k" aria-hidden="true">1</span></label>

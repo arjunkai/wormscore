@@ -194,7 +194,7 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 .main { min-width: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 40px 40px 32px; scroll-padding-bottom: 72px; }
 .wrap { max-width: 960px; margin: 0 auto; }
 /* the scoring criteria: the editor and the preview side by side. Its words start where every page's do, as long as there is room */
-.wrap:has(.sf-cols) { max-width: 1160px; margin-left: max(0px, min((100% - 960px) / 2, 100% - 1160px)); }
+.wrap:has(.sf-cols) { max-width: 1160px; margin: 0 0 0 max(0px, (100% - 960px) / 2); }
 #psTitle:focus { outline: none; }   /* focused only so the keyboard starts at the top of the page */
 .p-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
 .p-name { min-width: 0; flex: 1 1 320px; }
@@ -424,6 +424,7 @@ code { padding: 1px 6px; border-radius: 5px; background: var(--raised); font: 12
 .m-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .m-foot .btn, .m-foot .primary, .ps-foot button, .ud-foot button { height: 36px; }
 .m-foot-choices { display: contents; }
+.m-foot .m-err { flex: 1 1 0; align-self: center; margin: 0; padding: 0; background: none; color: var(--danger-text); line-height: 18px; text-wrap: pretty; }      /* beside the buttons: above them it pushed them away */
 .m-err { margin-top: 14px; padding: 9px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--text); font-size: var(--text-sm); }
 .dialog.wide { width: min(620px, 100%); scroll-padding-bottom: 64px; }
 /* a long form keeps its buttons in view */

@@ -618,7 +618,7 @@ function measureCell(k, r) {
 function renderMeasure(rows) {
   const out = $("#measureOut");
   if (!rows) return out.replaceChildren();
-  if (!rows.length) return out.replaceChildren(h("p", { class: "small" }, "Draw a cell region to measure it."));
+  if (!rows.length) return out.replaceChildren();          // said beside the button (measure): here it was out of sight
   // One column for each region and one row for each measurement (1.26.9): six columns of numbers were
   // wider than the panel on a laptop screen. With many regions the table scrolls sideways and the
   // measurements' names stay in place.
@@ -635,7 +635,7 @@ async function measure() {
     const r = await api(`/api/worm/${code}/measure`, { rois: st.rois });
     if (st.code !== code) return;
     renderMeasure(r.rows);
-    roiMessage(r.rows.length ? "Not saved" : "");
+    roiMessage(r.rows.length ? "Not saved" : "Draw round a cell first.");
   } catch (err) {
     roiMessage(`Could not measure: ${err.message}`, true);
   }
@@ -743,7 +743,7 @@ async function openWorm(code) {
   if (st.finding && !browsing() && await st.finding.done === false && st.tab === "mark") return;
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
-  if (st.formDirty && !st.saving && !st.loading && !st.renewing && !browsing() && st.code && st.code !== code && !openAnswers($("#scoreForm")).problems.length) {
+  if (st.formDirty && !st.saving && !st.loading && !st.renewing && !browsing() && st.code && st.code !== code && everythingAnswered()) {
     const said = await confirmLeave(SAVE_FIRST);
     if (!said) return;
     if (said === "save") { setTab("score"); st.goOnTo = code; return $("#scoreForm").requestSubmit(); }
@@ -1687,6 +1687,8 @@ function openAnswers(f, v, flag_answers) {
   return { problems, places };
 }
 
+const everythingAnswered = () => { const f = $("#scoreForm"), { v, flag_answers } = answersNow(f); return !openAnswers(f, v, flag_answers).problems.length; };
+
 // The answers as they stand: the score's fields, and the answers to what stands at the top.
 function answersNow(f) {
   const fd = new FormData(f), flag_answers = {};
@@ -1883,7 +1885,8 @@ function syncButtons() {
   }
   if (st.meta && st.range === "faint" && !hasFaint(st.meta)) st.range = "enhanced";
   $$("[data-range]").forEach(b => setOn(b, b.dataset.range === st.range));
-  $("#faintNote").classList.toggle("hidden", st.range !== "faint");
+  // beside each neuron's calls, in room that is always there: as a line above them it pushed the answers down under the mouse
+  $("#neurons").classList.toggle("on-faint", st.range === "faint");
   const own = !!st.meta?.enhanced_this_image;
   $("[data-range=enhanced]").title = own ? "Background to typical bright spot of this image only: the blind set will use one range per microscope"
     : "Background to typical bright spot, same for every image from this microscope";
@@ -1996,7 +1999,7 @@ $("#zSlider").oninput = e => setZ(+e.target.value);
 $("#aSlider").oninput = e => setAngle(+e.target.value);
 $("#tSlider").oninput = e => setAngle(st.angle, +e.target.value);
 $("#bfToggle").onchange = e => { st.bf = e.target.checked; draw(); };
-$("#sugToggle").onchange = draw;
+$("#sugToggle").onchange = () => { $("#sugList").classList.toggle("hidden", !$("#sugToggle").checked); draw(); };
 
 document.addEventListener("keydown", e => {
   if (st.dialogOpen) return;     // the dialog handles its own keys; no shortcut acts behind it
