@@ -5,11 +5,11 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-26, on top of commit 669b4c7.
+Last run: 2026-12-27, on top of commit e5d60d9.
 
 | | Done |
 |---|---|
-| Controls used by a test, or checked another way | 400 of 400 (100.0%) |
+| Controls used by a test, or checked another way | 402 of 402 (100.0%) |
 | Functions and branches of the page scripts that ran, or are explained | 817 of 817 (100.0%) |
 
 ## Still to do
@@ -525,7 +525,7 @@ Nothing.
 | | Control | Checked by |
 |---|---|---|
 | x | Replace them (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` and 1 more |
-| x | mCancel (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
+| x | mCancel (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` |
 
 ### Home: window: Save your changes?
 
@@ -699,7 +699,7 @@ Nothing.
 | x | flag_repeat (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_saturation (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_streak (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
-| x | n#_call (its answers) (input:radio) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 44 more |
+| x | n#_call (its answers) (input:radio) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 45 more |
 | x | n#_side (select) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` |
 | x | notes (textarea) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 10 more |
 | x | reasonSelect (select) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 6 more |
@@ -718,7 +718,7 @@ Nothing.
 
 | | Control | Checked by |
 |---|---|---|
-| x | markTab (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 25 more |
+| x | markTab (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 26 more |
 | x | nextBtn (button) | `test_click_a_cell_page.py::test_next_image_waits_for_a_cell_that_was_clicked` and 7 more |
 | x | tab=score (button) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 14 more |
 
@@ -771,6 +771,13 @@ Nothing.
 | x | leaveGo (button) | `test_tab_left_open_page.py::test_answers_never_go_to_another_picture` |
 | x | leaveStay (button) | `test_tab_left_open_page.py::test_answers_never_go_to_another_picture` |
 
+### Scoring: window: The neurons changed
+
+| | Control | Checked by |
+|---|---|---|
+| x | leaveGo (button) | `test_tab_left_open_page.py::test_a_page_whose_neurons_are_not_known_says_so_and_keeps_nothing` |
+| x | leaveStay (button) | `test_tab_left_open_page.py::test_a_page_whose_neurons_are_not_known_says_so_and_keeps_nothing` |
+
 ### Scoring: window: The project changed
 
 | | Control | Checked by |
@@ -786,11 +793,11 @@ Nothing.
 | `home.js:165` | in keepPlace: : { name: null } | A guard for a keyboard focus on something without a name; every control has one (tests/pagewalk.py). Read, not run. |
 | `home.js:187` | in , had.selectionDirection] : null; return =>: catch { /* not a text box */ } | A guard for a kind of box the page does not have. Read, not run. |
 | `home.js:192` | in , had.selectionDirection] : null; return =>: ? { top: 0, bottom: innerHeight } | For a layout where the whole window scrolls; the page's middle part always does. Read, not run. |
-| `home.js:1122` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
-| `home.js:2000` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
-| `home.js:2144` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
+| `home.js:1126` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
+| `home.js:2004` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
+| `home.js:2148` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
 | `app.js:9` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
-| `app.js:1987` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
-| `app.js:394` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
+| `app.js:1992` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
+| `app.js:399` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
 | `terms.js:124` | in add: prev.text += t; | Joins two parts of one kind; a gene name always has another character before it, so two never meet. Read, not run. |
 
