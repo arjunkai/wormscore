@@ -151,7 +151,11 @@ def opened(browser, url, code="W0001"):
 
 
 def show(page, code):
-    page.evaluate("c => openWorm(c)", code)
+    """Another image, whatever is not saved on this one: when every question is answered the page asks first (test_first_day)."""
+    page.evaluate("c => { openWorm(c); }", code)
+    page.wait_for_function("c => st.dialogOpen || st.code === c", arg=code)
+    if page.evaluate("st.dialogOpen && document.querySelector('#leaveTitle').textContent === SAVE_FIRST.title"):
+        page.locator("#leaveGo").click()
     page.wait_for_function("c => st.code === c && !st.loading && st.drawn && st.drawn.vals === st.mip", arg=code)
 
 
