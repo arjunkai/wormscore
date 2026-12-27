@@ -266,7 +266,7 @@ function cardStatus(p) {
   if (!p.has_config) return "Folder or config.json missing";
   if (p.package?.practice) return `Practice set: scored ${p.practice_set?.scored ?? p.scored} of ${p.practice_set?.total ?? p.coded ?? 0}`;
   if (p.package) return `Second-scorer package: scored ${p.scored} of ${p.coded ?? 0}`;
-  if (p.unblinded) return "Unblinded";
+  if (p.unblinded && !p.blind_again) return "Unblinded";
   if (p.coded !== null && p.coded !== undefined) return `Scored ${p.scored} of ${p.coded}`;
   if (p.scanned !== null && p.scanned !== undefined) return "Scanned; blind set not built";
   return "Not scanned yet";
@@ -297,11 +297,11 @@ function shortPath(path) {
 // How far along a project is, as a ring: empty, the share that is scored, or a tick once the key was opened.
 function ring(p) {
   const total = p.practice_set?.total ?? p.coded ?? 0, scored = p.practice_set?.scored ?? p.scored ?? 0;
-  const part = p.unblinded ? 100 : total ? Math.min(100, 100 * scored / total) : 0;
+  const open = p.unblinded && !p.blind_again, part = open ? 100 : total ? Math.min(100, 100 * scored / total) : 0;
   const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
   for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", width: 16, height: 16, class: "ring", "aria-hidden": "true" })) s.setAttribute(k, v);
   s.innerHTML = '<circle class="r0" cx="8" cy="8" r="6"/>' + (part ? `<circle class="r1" cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="${part} 100" transform="rotate(-90 8 8)"/>` : "")
-    + (p.unblinded ? '<path class="r1 r2" d="m5.600 8.200 1.700 1.700 3.100-3.500"/>' : "");
+    + (open ? '<path class="r1 r2" d="m5.600 8.200 1.700 1.700 3.100-3.500"/>' : "");
   return s;
 }
 

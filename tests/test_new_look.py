@@ -108,6 +108,7 @@ def test_images_added_after_unblind_come_before_the_results(chromium, walk_desk,
     page.wait_for_selector(".steps:visible")
     said = page.locator("#main").inner_text()
     assert "Scored 6 of 8" in said and "outputs\\unblinded. They stand here again after the next Unblind." in said
+    assert page.locator(".pick .st").first.inner_text() == "Scored 6 of 8"            # in the list too
     assert page.locator(".results-card").count() == 0 and "%" not in said and "Penetrance" not in said and "mutant" not in said
     step = page.locator(".steps > li").nth(3)
     assert "next" in step.get_attribute("class").split() and "primary" in step.get_by_role("button", name="Continue scoring").get_attribute("class")
