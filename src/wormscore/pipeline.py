@@ -312,6 +312,26 @@ def _has_files(folder):
     return folder.is_dir() and any(folder.iterdir())
 
 
+def _size(n):
+    return f"{n / 2**30:.1f} GB" if n >= 2**30 else f"{n / 2**20:.0f} MB"
+
+
+def as_scanned(images, log):
+    """Whether the files of these images are the ones the last Scan data read, by their checksums. A build takes the pictures from the
+    files as they are now and everything else from the scan: two files that had swapped names since put each other's picture under the
+    codes, also under scores given before, and nothing said so."""
+    scanned = {s["local_path"]: s["file_sha256"] for s in images if s.get("file_sha256")}
+    log(f"Checking {plural(len(scanned), 'image file')} ({_size(sum(Path(p).stat().st_size for p in scanned))}) against the last Scan data...")
+
+    def same(path):
+        try:
+            return R.sha256(path) == scanned[path]
+        except OSError:
+            return True                     # the build says which file it cannot read
+    with ThreadPoolExecutor(4) as pool:
+        return all(list(pool.map(same, scanned)))
+
+
 def missing_files(images):
     """The image files of these records that cannot be found (a drive not connected, a folder moved)."""
     return sorted({s["local_path"] for s in images if not Path(s["local_path"]).is_file()})
@@ -732,7 +752,7 @@ def _check_space(project, n_images, log):
     except OSError:
         return                    # a drive that cannot say: the build goes on as before
     if free < need:
-        gb = lambda n: f"{n / 2**30:.1f} GB" if n >= 2**30 else f"{n / 2**20:.0f} MB"
+        gb = _size
         log(f"Warning: the coded images may need about {gb(need)} and the project's drive has {gb(free)} free. "
             "If the build runs out of space, it stops and leaves the blind set, key and scores as they were.")
 
@@ -886,6 +906,9 @@ def _build(project, reassign, add, log, run):
         raise SystemExit(f"{len(gone)} image file{'s' if len(gone) != 1 else ''} cannot be found, for example "
                          f"{gone[0]}. The blind set was not changed. Connect the drive, or correct the folder in Project "
                          "settings, then build again.")
+    if not add and not reassign and key_file.is_file() and not as_scanned(render, log):
+        raise SystemExit("No build was made: image files were changed, or swapped names, since the last Scan data. Scan data again, then "
+                         "read the Build step.")
     _check_space(project, len(render), log)
     from . import flatfield as FF
     corr = FF.load(project, cfg)          # None unless the project turned the correction on (1.21.0)

@@ -4,6 +4,7 @@ Two mislabelled files that swapped names after scoring kept their old genotypes,
 each other's picture under the saved scores. No step said a word."""
 import hashlib
 import json
+import re
 
 import pytest
 import tifffile
@@ -99,6 +100,45 @@ def test_two_files_that_swapped_names_after_scoring(own_files):
     got = {g: (r["animals_any_affected"], r["animals"]) for g, r in penetrance(p).items()}
     assert got == {"control": ("1", "3"), "mutant": ("2", "3")}
     assert "file_holds_another_image_now" not in read_csv(out / "merged.csv")[0]
+
+
+@pytest.mark.parametrize("state", ["not scored", "blind", "unblinded"])
+def test_a_rebuild_looks_at_the_files_itself(own_files, state):
+    """Two files swapped names and the set was built again at once, without Scan data. The pictures come from the files as they are, all
+    else from the last scan: each other's picture stood under the saved scores, and no step said a word."""
+    p = own_files
+    if state != "not scored":
+        score_as_seen(p)
+    if state == "unblinded":
+        unblind(p, finished=True, log=quiet)
+    a, b = data(p) / "demo_control_01.ome.tif", data(p) / "demo_mutant_01.ome.tif"
+    codes = [r["code"] for r in read_csv(p / "key" / "key.csv")]
+    pictures = {c: picture(p, c) for c in codes}
+    heard = []
+    prepare(p, log=heard.append)                                    # the files are the ones that were scanned: said, and built
+    assert re.fullmatch(r"Checking 6 image files \(\d+ MB\) against the last Scan data\.\.\.", heard[0])
+    assert {c: picture(p, c) for c in codes} == pictures
+    swap(a, b)
+    key, log, heard = (p / "key" / "key.csv").read_bytes(), (p / "log.md").read_bytes(), []
+    with pytest.raises(SystemExit) as stopped:
+        prepare(p, log=heard.append)
+    assert str(stopped.value) == "No build was made: image files were changed, or swapped names, since the last Scan data. Scan data again, then " \
+                                 "read the Build step."
+    assert {c: picture(p, c) for c in codes} == pictures and ((p / "key" / "key.csv").read_bytes(), (p / "log.md").read_bytes()) == (key, log)
+    assert not any(x in "".join(heard) for x in (*codes, a.name, b.name))         # nor which, nor how many
+    inventory(p, log=quiet)
+    (line,) = project_status(p)["scan_changes"]
+    assert line.startswith("The files of 2 coded images hold another image now")
+    if state == "not scored":
+        prepare(p, log=quiet)
+        assert picture(p, code_of(p, a.name)) == pictures[code_of(p, b.name)]
+    # the old names back, without a scan: the scan is still the one of the other names
+    swap(a, b)
+    with pytest.raises(SystemExit, match="No build was made" if state == "not scored" else "The files of 2 coded images hold other images now"):
+        prepare(p, log=quiet)
+    inventory(p, log=quiet)
+    prepare(p, log=quiet)
+    assert {c: picture(p, c) for c in codes} == pictures
 
 
 def test_before_the_first_score_a_rebuild_uses_the_files_as_they_are(own_files):
