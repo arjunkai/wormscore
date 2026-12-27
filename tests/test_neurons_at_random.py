@@ -1,7 +1,8 @@
 """Everything that can happen to neurons once scoring began, in random orders, against a record kept beside it of which call and which outline
 was given for which cell. The faults with neurons came from orders nobody had thought of: a page left open, wormscore started again,
 a list that an earlier version had changed. What such a version saved is right where it left it, a call at its place in the list and an
-outline under its name, and goes with that neuron from there; a call that was given for another name is one that is named.
+outline under its name, and goes with that neuron from there. Each of its images is named under any other list than its own, however that
+came about: by the arrows, by names typed over each other or new ones, here or there.
 RANDOM_SEEDS=0-200 runs more of them than the few here (27 found one)."""
 import datetime as dt
 import json
@@ -41,7 +42,8 @@ class Kept:
     def answers(self, code):
         calls = [self.rng.choice(CALLS) for _ in self.names]
         self.calls.setdefault(code, {}).update(zip(self.cells, calls))
-        self.given_for[code] = {c: n for c, n in self.given_for.get(code, {}).items() if c not in self.cells}
+        out = {c: n for n, c in self.out.items()}
+        self.given_for[code] = {c: n for c, n in self.given_for.get(code, {}).items() if c not in self.cells and out.get(c) != n}
         self.first.pop(code, None)
         return self.given(calls)
 
@@ -215,7 +217,7 @@ class Kept:
                 c = self.cells[i] if i < len(self.cells) else self.out.get(n) if n not in self.names else None
                 if c is not None and call:
                     self.calls.setdefault(code, {})[c] = call
-                    if given != (self.names[i] if i < len(self.names) else n):
+                    if given != (self.names[i] if i < len(self.names) else n) or code in self.first:
                         self.given_for.setdefault(code, {})[c] = given
                 elif call and i >= len(self.names) and n not in self.names and " of an earlier list" not in n:
                     self.nobodys.setdefault(code, {})[n] = call, given
@@ -254,8 +256,9 @@ class Kept:
         given = {code: [(n, n) for n in self.names] if code in as_saved else
                  [(n, self.given_for.get(code, {}).get(c, n)) for i, (n, c) in enumerate(zip(self.names, self.cells), 1) if calls.get(c) and f"n{i}_call" in there]
                  for code, calls in self.calls.items()}
-        assert older_neurons.noted(self.project, cfg)[0] == {code: f"Calls given for {', '.join(b for _, b in xs)} now count for {', '.join(a for a, _ in xs)}"
-                                                             for code, xs in sorted(given.items()) if any(a != b for a, b in xs)}, (self.did, self.first)
+        said = lambda xs: f"Calls given for {', '.join(b for _, b in xs)} now count for {', '.join(a for a, _ in xs)}" if any(a != b for a, b in xs) else older_neurons.SAME
+        named = {code: said(xs) for code, xs in sorted(given.items()) if any(a != b for a, b in xs) or xs and code in self.first and code not in as_saved}
+        assert older_neurons.noted(self.project, cfg)[0] == named, self.story()
         for code, calls in as_saved.items():
             assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == calls, (code, self.did)
         for code, calls in self.calls.items():

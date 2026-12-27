@@ -146,17 +146,17 @@ def plural(n, word, many=None):
     return f"{n} {word if n == 1 else many or word + 's'}"
 
 
-def codes_said(codes, rest):
-    """'W0001 to W0004, W0007': every code, in few words; of a long list the first ones, and where all are (rest)."""
+def codes_said(codes):
+    """'W0001 to W0004, W0007': every code, in few words; of a long list the first three, and how many more."""
     number, runs = lambda c: int("".join(x for x in c if x.isdigit()) or 0), []
     for c in sorted(codes):
         if runs and number(c) == number(runs[-1][-1]) + 1:
             runs[-1].append(c)
         else:
             runs.append([c])
-    first = runs if len(runs) <= 5 else runs[:3]
-    more = len(codes) - sum(map(len, first))
-    return ", ".join(f"{run[0]} to {run[-1]}" if len(run) > 2 else ", ".join(run) for run in first) + (f" and {more} more ({rest})" if more else "")
+    if len(runs) > 5:
+        return f"{', '.join(sorted(codes)[:3])} and {len(codes) - 3} more"
+    return ", ".join(f"{run[0]} to {run[-1]}" if len(run) > 2 else ", ".join(run) for run in runs)
 
 
 def append_log(project, title, lines, cfg=None):

@@ -26,9 +26,13 @@ def stands(project):
     return {(c, n): (s.get(f"n{i}_call", ""), at.get((c, n), "")) for c, s in scores.items() for i, n in enumerate(names, 1)}
 
 
-def said(project, about="scored when"):
+def said(project, about="Calls given for"):
     """The sentence of summary.txt, "" when there is none."""
     return next((x for x in summary(project).splitlines() if about in x and "listed differently" in x), "")
+
+
+def codes_of(sentence):
+    return {x.strip(".,:") for x in sentence.split() if x.startswith("W0")}
 
 
 def draft(project):
@@ -64,16 +68,45 @@ def test_it_keeps_the_numbers_it_had_and_names_the_images(fresh_project, names, 
     assert "6 images scored or outlined when the neurons were, or may have been, listed differently" in text(fresh_project, "log.md")
 
 
-@pytest.mark.parametrize("lists", [[["A", "B", "C", "D"]], [["A", "B"]], [["A", "N", "C"], ["A", "B", "C"]]])
-def test_nothing_is_said_where_every_call_and_outline_stands_under_the_name_it_was_given(fresh_project, lists):
-    """One added or taken out at the end, or a name that was changed and changed back."""
+def test_nothing_is_said_under_the_list_the_images_were_scored_with(fresh_project):
     three(fresh_project)
-    for k, names in enumerate(lists, 1):
+    for k, names in enumerate((["A", "N", "C"], ["A", "B", "C"]), 1):              # changed there, and changed back
         older_change(fresh_project, names, later(5 * k))
-    assert whose(fresh_project) == stands(fresh_project)
-    assert not said(fresh_project) and not said(fresh_project, "outlined when") and "listed differently" not in draft(fresh_project)
+    assert whose(fresh_project) == stands(fresh_project) and "listed differently" not in summary(fresh_project) + draft(fresh_project)
     assert "neurons_changed_since" not in read_csv(fresh_project / "outputs" / "unblinded" / "merged.csv")[0]
     assert project_status(fresh_project)["results"]["listed_otherwise"] == []
+
+
+@pytest.mark.parametrize("names", [["A", "B", "C", "D"], ["A", "B"]])
+def test_an_image_scored_under_another_list_is_named_also_where_its_calls_are_right(fresh_project, names):
+    """One neuron added or taken out at the end: every call counts for the neuron it was given for. That is said, and asks for nothing."""
+    three(fresh_project)
+    older_change(fresh_project, names, later(5))
+    assert whose(fresh_project) == stands(fresh_project) and not said(fresh_project) and not said(fresh_project, "outlined when")
+    line = "6 images were scored when the neurons were listed differently"
+    assert f"NOTE: {line}: W0001, W0002, W0003, W0004, W0005, W0006. Each call counts for the neuron it was given for." in summary(fresh_project).splitlines()
+    assert f"[{line}. Each call counts for the neuron it was given for.]" in draft(fresh_project)
+    assert project_status(fresh_project)["results"]["listed_otherwise"] == [f"{line}: W0001 to W0006. Each call counts for the neuron it was given for."]
+    (fresh_project / "outputs" / "unblinded" / "summary.txt").unlink()
+    assert project_status(fresh_project)["listed_otherwise"] == []                  # the question before Unblind has only what can be done
+
+
+@pytest.mark.parametrize("how, given", [([0, 1, 2], "Calls given for B, A, C now count for A, B, C"), ([1, 0, 2], "")])
+def test_names_typed_over_each_other_here_are_named_as_well(fresh_project, how, given):
+    """The list of the first images put back: the ones scored under the other list take the new names with them, and nothing said so."""
+    codes = sorted({c for c, _ in three(fresh_project)})
+    for c in codes:
+        saved_at(fresh_project, c, later(-60) + ":10")
+    older_change(fresh_project, ["B", "A", "C"], later(-50))
+    for c in codes[3:]:
+        scored_there(fresh_project, c, ("dim", "missing", "normal"), later(-40) + ":10")
+    neurons(fresh_project, ["A", "B", "C"], how)
+    whose(fresh_project)
+    assert (given in said(fresh_project) and codes_of(said(fresh_project)) == {*codes[3:]}) if given else not said(fresh_project)
+    assert codes_of(said(fresh_project, "Each call counts")) == (set() if given else {*codes[3:]})
+    neurons(fresh_project, ["A", "X", "C"], [0, 1, 2])                          # a new name here is one that is named too
+    whose(fresh_project)
+    assert codes_of(said(fresh_project)) == {*codes}
 
 
 def test_the_outlines_are_named_too_and_what_makes_them_right(fresh_project):
@@ -324,9 +357,12 @@ def test_results_an_earlier_version_made_are_not_old_and_the_card_says_it_at_onc
 
 def test_codes_are_said_in_few_words():
     from wormscore.files import codes_said
-    assert codes_said(["W0007", "W0001", "W0003", "W0002", "W0010", "W0009"], "") == "W0001 to W0003, W0007, W0009, W0010" and codes_said([], "") == ""
+    assert codes_said(["W0007", "W0001", "W0003", "W0002", "W0010", "W0009"]) == "W0001 to W0003, W0007, W0009, W0010" and codes_said([]) == ""
     forty = [f"W{i:04d}" for i in range(1, 81, 2)]
-    assert codes_said(forty, "all in summary.txt") == "W0001, W0003, W0005 and 37 more (all in summary.txt)"
+    assert codes_said(forty) == "W0001, W0003, W0005 and 37 more"
+    out = [f"A: {codes_said(forty)}. B: {codes_said(forty)}.", f"C: {codes_said(forty)}."]
+    assert older_neurons.on_page_said(out, True) == [f"A: {codes_said(forty)} (all in summary.txt after Unblind). B: {codes_said(forty)}.", out[1]]
+    assert older_neurons.on_page_said(["A: W0001."], False) == ["A: W0001."]
 
 
 def test_a_project_whose_list_never_changed_keeps_no_list_with_a_score_or_an_outline(fresh_project):
