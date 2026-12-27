@@ -79,6 +79,7 @@ def test_nothing_is_saved_from_a_page_with_old_criteria_or_old_images(app, fresh
         old = Page(app)
         assert old.current(), name
         app.stop_scoring()
+        (fresh_project / "blind" / ".DS_Store").write_bytes(name.encode())       # a Mac leaves one in a folder somebody looks at
         app.start_scoring()                              # the same project, only started again: the page goes on
         assert old.current() and old.ask("worm/W0001/draft", {"values": ANSWERS})["ok"], name
         change()

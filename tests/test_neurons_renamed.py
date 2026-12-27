@@ -88,17 +88,17 @@ def test_names_that_change_places_are_given_all_at_once(outlined):
 CALLS = ("normal", "dim", "missing")
 
 
-def three(project):
+def three(project, names=("A", "B", "C")):
     """The project with neurons A, B and C, each with calls and outlines of its own. Returns {(code, neuron): (call, its brightness)}."""
     m = E.current(project)["form"]["model"]
-    m["neurons"] = ["A", "B", "C"]
+    m["neurons"] = list(names)
     E.save(project, body_with_form(project, m))
     p = Project(project)
     for i, r in enumerate(read_csv(project / "key" / "key.csv")):
         calls = {f"n{j + 1}_{k}": v for j in range(3) for k, v in (("call", CALLS[(i + j) % 3]), ("side", "left"), ("dendrite", ""))}
         p.save_score(r["code"], {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "flag_answers": {},
                                  "notes": "", **calls})
-        p.save_rois(r["code"], [circle("A", 185 + i), circle("B", 215 - i), circle("C", 60)])
+        p.save_rois(r["code"], [circle(names[0], 185 + i), circle(names[1], 215 - i), circle(names[2], 60)])
     return whose(project)
 
 

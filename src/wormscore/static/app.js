@@ -79,7 +79,7 @@ async function api(path, body, edition = st.cfg?.edition) {
     throw new Error(LOST);
   }
   if (res.status === 409) {
-    if ((await res.json().catch(() => ({}))).error === "changed") {
+    if ((await res.json()).error === "changed") {
       outOfDate();
       throw new Error("the project changed, and this window loads it again.");
     }
@@ -199,7 +199,7 @@ async function outOfDate() {
     }
   }
   Object.assign(st, { formDirty: false, roisDirty: false, finding: null });
-  try { sessionStorage.setItem("wormscore.open", code || ""); } catch { /* storage blocked: the first image opens */ }
+  location.hash = code || "";                      // the same image opens again (start)
   location.reload();
 }
 
@@ -2013,8 +2013,8 @@ async function start() {
     await loadList();
     if (st.readbackAltered === undefined) await checkReadback();      // before the first image is shown
     st.ready = true;
-    let open = null;                          // the image that was on screen when the project changed
-    try { open = sessionStorage.getItem("wormscore.open"); sessionStorage.removeItem("wormscore.open"); } catch { /* storage blocked */ }
+    const open = location.hash.slice(1);      // the image that was on screen when the project changed
+    if (open) history.replaceState(null, "", location.pathname);
     const first = browsing() ? st.worms[0] : st.worms.find(w => w.code === open) || st.worms.find(w => !w.scored) || st.worms[0];
     if (first) openWorm(first.code);
     else $("#codeTitle").textContent = "No images";

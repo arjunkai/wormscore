@@ -28,8 +28,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   within it, with the genotypes on screen, was counted without a word, and an image left out by a rule in that minute read as
   left out before. `log.md` now gives the second, and within a minute the order of the log decides.
 - **Outlines drawn, changed or removed after Unblind are marked as not blind**, as scores are: in `summary.txt`, on the Results
-  card, in `merged.csv` and `per_neuron.csv` (`outlined_after_unblinding`), in `log.md` and in the Methods draft, whose table
-  still said that measurements were joined to genotypes only at unblinding.
+  card, in `merged.csv` and `per_neuron.csv` (`outlined_after_unblinding`), in `log.md` and in the Methods draft. Its table still
+  said that measurements were joined to genotypes only at unblinding, and "saw coded images only" of images scored after it.
 - **The Methods draft describes the markers the images were built with.** An identity channel chosen in Project settings, with
   no new build after it, was described as shown during scoring, and images without it as left out. Unblind now says when the
   settings name other markers than the build used.
@@ -115,12 +115,12 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   ticked a call under "Skip when" to get past it, untick it first: it counts as a change, and the planned tests do not run until
   then. If a second scorer numbered the neurons the other way round, Unblind again for a true list of differences; the agreement
   figures stay the same. Unblind again also if one person had two packages, if images were added to a set with a second scorer or
-  hidden repeats, if a set with hidden repeats was scored again after Unblind, or if a genotype was renamed more than once: only
-  sentences change, no result does. If you renamed a genotype after scoring and its planned test did not run, give the rules their
-  old name in every folder, save, then the new name again, and Unblind. If you replaced an image file, kept the old one in the
-  folder under another name and used Add new images since, that animal counts twice: leave the copy out with an exclusion rule
-  (Project settings, with a reason), and Unblind again. If you changed outlines after a gut autofluorescence check, run it again:
-  a check made by an earlier version kept no record of its outlines, so only ones that were removed show.
+  hidden repeats, if images were scored again after Unblind, or if a genotype was renamed more than once: only sentences change,
+  no result does. If you renamed a genotype after scoring and its planned test did not run, give the rules their old name in every
+  folder, save, then the new name again, and Unblind. If you replaced an image file, kept the old one in the folder under another
+  name and used Add new images since, that animal counts twice: leave the copy out with an exclusion rule (Project settings, with
+  a reason), and Unblind again. If you changed outlines after a gut autofluorescence check, run it again: a check made by an
+  earlier version kept no record of its outlines, so only ones that were removed show.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

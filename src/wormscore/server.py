@@ -395,7 +395,8 @@ class Project:
 
     def shown(self):
         """What the page shows of the settings, and which neurons it has."""
-        return {"neurons_id": list_id(self.cfg["scoring"]["neurons"], self.called), "marker": self.cfg["marker"]["label"], "marker_color": C.marker_color(self.cfg),
+        return {"neurons_id": list_id(self.cfg["scoring"]["neurons"], self.called),
+                "marker": self.cfg["marker"]["label"], "marker_color": C.marker_color(self.cfg),
                 "identity": ({"label": self.cfg["identity"]["label"], "color": C.identity_color(self.cfg)}
                              if self.cfg.get("identity") else None),
                 **C.identity_extra_page(self.cfg), "scoring": self.cfg["scoring"]}
@@ -405,7 +406,8 @@ class Project:
         """What a page has of this project, by a short name: the criteria, what the channels are called, the images built. A page that
         was open while they changed (a browser tab stays open, and connects again by itself) has another one: nothing is saved from
         it, and it loads the new ones."""
-        return hashlib.sha256(json.dumps([self.shown(), self.blind.stat().st_mtime_ns], sort_keys=True).encode()).hexdigest()[:12]
+        built = sorted((d.name, self.image_version(d.name)) for d in self.blind.iterdir() if (d / "meta.json").exists())
+        return hashlib.sha256(json.dumps([self.shown(), built], sort_keys=True).encode()).hexdigest()[:12]
 
     def load(self, name, default):
         p = self.scoring / name
