@@ -193,6 +193,31 @@ def differs_from_saved(values, score):
     return False
 
 
+def history_files(project):
+    """{1: scoring/score_history.csv, 2: score_history_2.csv, ...}: every save of a score, oldest first."""
+    import re
+    found = {int(m[1] or 1): f for f in (Path(project) / "scoring").glob("score_history*.csv")
+             if (m := re.fullmatch(r"score_history(?:_(\d+))?", f.stem))}
+    return {n: found[n] for n in sorted(found)}
+
+
+def score_history(project):
+    return [r for f in history_files(project).values() for r in read_csv(f)]
+
+
+def history_for(project, fields):
+    """(the file the next save of a score goes to, whether it is to be begun, the file before it). A new one begins when the criteria ask
+    for other answers than the last one has columns for: rows added to that one stood under other columns than their own."""
+    files = history_files(project)
+    last = max(files, default=0)
+    if last:
+        with open(files[last], newline="", encoding="utf-8-sig", errors="replace") as fh:
+            columns = next(csv.reader(fh), None)
+        if columns in (None, fields):
+            return files[last], columns is None, None
+    return Path(project) / "scoring" / f"score_history{f'_{last + 1}' if last else ''}.csv", True, files.get(last)
+
+
 def unsaved_changes(project):
     """The codes of images whose saved score is not their last answers: changed afterwards, and never saved. Results
     use the saved score."""

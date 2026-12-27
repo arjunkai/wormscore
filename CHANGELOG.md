@@ -49,6 +49,9 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **An image scored while a neuron or a question was out of the criteria** no longer takes the other images' answers for it out of
   `scores.csv`. Once it was back, the results said 0/0 until another image was saved. An image that was scored again meanwhile keeps
   its own answers for it too; they were gone without a word.
+- **Rows of the score history fit their columns.** Once the criteria had changed, each save was added to `score_history.csv` under
+  the columns of the old ones, so "sure" could stand under a call. Such saves now go to `score_history_2.csv`, which `log.md`
+  names, and the file before stays as it is. Results only ever read the times in it.
 - **Unblind finishes when a question is asked whatever the call.** With no call ticked under "Skip when" and the question tested at
   unblinding, it stopped with "IndexError: list index out of range" and gave no results.
 - **Lists of differences between two people go by the neuron's side**, as the agreement beside them always did. If you called the
@@ -111,21 +114,23 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   so (merged.csv has the time of each score, `log.md` that of the rebuild). If you changed answers and did not press Save, the
   images are marked now: open them, then save or put the answers back. If you renamed a neuron after its cells were outlined,
   Unblind again: summary.txt says how its outlines come back. If you scored an image again while a neuron or a question was out,
-  its earlier answers for it are only in score_history.csv: open the image, give them again and save. If you scored in a browser
-  tab that was open before you added a question, the images saved in it have no answer to it (an empty cell in scores.csv): open
-  them, answer it and save. If the tab was open before a build with new codes, look again at the first image you saved in it: the
-  answers can be for another picture. If you moved a neuron in the list after scoring began, took one out from between others, or
-  took the last one out and added another one, calls count for another neuron: put the old list back (`log.md` has it), save, and
-  Unblind again. Images you scored since are put right too. You can then make the change again. If Unblind stopped with
-  "IndexError", Unblind again. If you ticked a call under "Skip when" to get past it, untick it first: it counts as a change, and
-  the planned tests do not run until then. If a second scorer numbered the neurons the other way round, Unblind again for a true
-  list of differences; the agreement figures stay the same. Unblind again also if one person had two packages, if images were
-  added to a set with a second scorer or hidden repeats, if images were scored again after Unblind, or if a genotype was renamed
-  more than once: only sentences change, no result does. If you renamed a genotype after scoring and its planned test did not run,
-  give the rules their old name in every folder, save, then the new name again, and Unblind. If you replaced an image file, kept
-  the old one in the folder under another name and used Add new images since, that animal counts twice: leave the copy out with an
-  exclusion rule (Project settings, with a reason), and Unblind again. If you changed outlines after a gut autofluorescence check,
-  run it again: a check made by an earlier version kept no record of its outlines, so only ones that were removed show.
+  its earlier answers for it are only in score_history.csv: open the image, give them again and save. If you changed the criteria
+  after scoring began, rows added to score_history.csv since stand in the order of the criteria of their time (`log.md` has them),
+  not of its first line; scores.csv and the results are right. If you scored in a browser tab that was open before you added a
+  question, the images saved in it have no answer to it (an empty cell in scores.csv): open them, answer it and save. If the tab
+  was open before a build with new codes, look again at the first image you saved in it: the answers can be for another picture.
+  If you moved a neuron in the list after scoring began, took one out from between others, or took the last one out and added
+  another one, calls count for another neuron: put the old list back (`log.md` has it), save, and Unblind again. Images you scored
+  since are put right too. You can then make the change again. If Unblind stopped with "IndexError", Unblind again. If you ticked
+  a call under "Skip when" to get past it, untick it first: it counts as a change, and the planned tests do not run until then. If
+  a second scorer numbered the neurons the other way round, Unblind again for a true list of differences; the agreement figures
+  stay the same. Unblind again also if one person had two packages, if images were added to a set with a second scorer or hidden
+  repeats, if images were scored again after Unblind, or if a genotype was renamed more than once: only sentences change, no
+  result does. If you renamed a genotype after scoring and its planned test did not run, give the rules their old name in every
+  folder, save, then the new name again, and Unblind. If you replaced an image file, kept the old one in the folder under another
+  name and used Add new images since, that animal counts twice: leave the copy out with an exclusion rule (Project settings, with
+  a reason), and Unblind again. If you changed outlines after a gut autofluorescence check, run it again: a check made by an
+  earlier version kept no record of its outlines, so only ones that were removed show.
 
 Small repairs to the pages. They change no saved value and no result, nor how a range draws an image.
 

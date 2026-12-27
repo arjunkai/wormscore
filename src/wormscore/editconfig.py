@@ -162,7 +162,7 @@ def only_renamed(before, after):
 def renamed_genotypes(project, old_raw, raw):
     """only_renamed for the new rules: in this save, or since scoring began, when a genotype in two folders is renamed in one after the
     other."""
-    from .files import read_csv
+    from .files import read_csv, score_history
     key = Path(project) / "key" / "key.csv"
     folders = {o.get("name", ""): (Path(o.get("path", "")), n) for o, n in zip(old_raw.get("sources", []), raw.get("sources", []))}
     before, after = {}, {}
@@ -174,7 +174,7 @@ def renamed_genotypes(project, old_raw, raw):
         except (ValueError, TypeError):
             continue
         after[r["code"]] = C.genotype_for(rules, rel)
-    changed, history = Path(project) / "key" / "changes_after_scoring.csv", Path(project) / "scoring" / "score_history.csv"
+    changed = Path(project) / "key" / "changes_after_scoring.csv"
     out, first = only_renamed(before, after), dict(before)
     for r in reversed(read_csv(changed) if changed.is_file() else []):
         if r.get("field") == "genotype" and r.get("code") in first:
@@ -182,7 +182,7 @@ def renamed_genotypes(project, old_raw, raw):
     if first != before:
         from .analysis import renamed_since
         from .scoreform import _cfg_from_raw
-        known = renamed_since(project, _cfg_from_raw(old_raw), read_csv(history) if history.is_file() else [])
+        known = renamed_since(project, _cfg_from_raw(old_raw), score_history(project))
         out = only_renamed({c: known.get(g, g) for c, g in first.items()}, after) | out        # by the names the plan has now
     return out
 

@@ -18,7 +18,7 @@ import shutil
 from pathlib import Path
 
 from . import config as C
-from .files import append_log, first_revealed, read_csv, read_scores, saved_after, text_of, write_csv
+from .files import append_log, first_revealed, history_files, read_csv, read_scores, saved_after, text_of, write_csv
 
 PACKAGE_FILE = "package.json"
 # Raw config sections a scorer needs: the form, what the images look like and how drawn regions
@@ -307,7 +307,8 @@ def import_scores(project, package, log=print):
     extra = sorted({r["code"] for r in rows} - set(rec["order"]))
     if extra:
         raise SystemExit(f"The package's scores include codes it never had: {', '.join(extra[:5])}.")
-    for name in RETURNED:        # checked before the scores imported earlier are removed (1.26.22)
+    names = [*RETURNED, *(f.name for n, f in history_files(package).items() if n > 1)]
+    for name in names:           # checked before the scores imported earlier are removed (1.26.22)
         if (src / name).is_symlink():
             raise SystemExit(f"The package's {name} is a link; it cannot be used.")
     dest = own / "scoring"
@@ -326,7 +327,7 @@ def import_scores(project, package, log=print):
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir()
-    for name in RETURNED:
+    for name in names:
         f = src / name
         if f.is_file():
             shutil.copyfile(f, dest / name)

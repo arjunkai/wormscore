@@ -292,8 +292,7 @@ _changed_cache = {}
 def _changed_after_lock(project, cfg):
     """form_status(...) == "changed", read again only when log.md, the score history or the form
     changes (the home page asks every few seconds)."""
-    from .files import read_csv
-    hist = Path(project) / "scoring" / "score_history.csv"
+    from .files import history_files, score_history
 
     def stamp(f):
         try:
@@ -301,10 +300,10 @@ def _changed_after_lock(project, cfg):
             return st.st_size, st.st_mtime_ns
         except OSError:
             return None
-    key = (str(project), stamp(Path(project) / "log.md"), stamp(hist), record_text(cfg))
+    key = (str(project), stamp(Path(project) / "log.md"), *map(stamp, history_files(project).values()), record_text(cfg))
     if key not in _changed_cache:
         _changed_cache.clear()
-        _changed_cache[key] = form_status(project, cfg, read_csv(hist) if hist.is_file() else []) == "changed"
+        _changed_cache[key] = form_status(project, cfg, score_history(project)) == "changed"
     return _changed_cache[key]
 
 

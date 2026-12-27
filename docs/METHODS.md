@@ -1193,7 +1193,8 @@ The app asks for confirmation when:
 - a suggested cell is saturated;
 - a horizontal scan-line artifact is present.
 
-Answers are saved with the score. Every save is also appended to `scoring/score_history.csv`.
+Answers are saved with the score. Every save is also appended to `scoring/score_history.csv`; once the criteria ask for other answers
+than that file has columns for, to `score_history_2.csv` and so on, so that every row fits its columns. `log.md` names each file.
 
 ## 8. Unblinding
 
@@ -1717,7 +1718,7 @@ are kept.
 ### methods_text.md
 
 A draft Methods paragraph built from the project files: inclusion counts, the date codes were assigned
-(date of `key/seed.txt`), the scoring dates (`scoring/score_history.csv`), the unblinding date (the
+(date of `key/seed.txt`), the scoring dates (`scoring/score_history.csv` and the files after it), the unblinding date (the
 first one `log.md` records; unblinding again adds the date the results were computed again, where before
 the review of 1.26.31 it replaced the first date with that day), the
 questions asked besides the calls with their answers and whether each was tested (1.26.31),

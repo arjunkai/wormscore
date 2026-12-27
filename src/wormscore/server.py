@@ -19,7 +19,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import DRAFTS, OUTLINED_LATE, bytes_of, differs_from_saved, patiently, text_of
+from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, history_for, patiently, text_of
 from .neurons import left_beside, list_id, still_asked
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -477,7 +477,8 @@ class Project:
         checked = checked_score(body, self.cfg)      # in place: the caller names the stored score from body
         body.clear()
         body.update(checked)
-        check_writable(*(self.scoring / n for n in ("scores.json", "scores.csv", "score_history.csv")))
+        hist, new, before = history_for(self.path, score_fields(self.cfg))
+        check_writable(self.scoring / "scores.json", self.scoring / "scores.csv", hist)
         scores = self.load("scores.json", {})
         if not scores and not self.cfg.get("scorer_package"):
             # The first score locks the form: record the one the scorer is answering, before the
@@ -495,8 +496,10 @@ class Project:
         self.set_draft(code, None)
         with open(self.scoring / "scores.csv", "w", newline="", encoding="utf-8") as fh:
             fh.write(score_table(self.cfg, scores))
-        hist = self.scoring / "score_history.csv"
-        new = not hist.exists()
+        if before and not self.cfg.get("scorer_package"):
+            append_log(self.path, "score history goes on in a new file", [
+                f"scoring/{hist.name}: every save of a score from here on. The criteria ask for other answers than the columns of {before.name}, "
+                "which stays as it is."])
         with open(hist, "a", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=score_fields(self.cfg), extrasaction="ignore")
             if new:

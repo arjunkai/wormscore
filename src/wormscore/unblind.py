@@ -16,7 +16,7 @@ from statistics import median
 from . import config as C
 from . import analysis, methods, ranks, scoreform, stats
 from .files import (OUTLINED_LATE, REVEALED_LOG, append_log, first_revealed, local_time, patiently, plural, read_csv,  # noqa: F401
-                    recorded, refuse_if_open, saved_after, unsaved_changes, write_csv)       # (recorded re-exported)
+                    recorded, refuse_if_open, saved_after, score_history, unsaved_changes, write_csv)       # (recorded re-exported)
 from .pipeline import INTERACTION_LOG, PLAN_LOG
 from .shares import share
 
@@ -343,7 +343,7 @@ def _unblind(project, out, finished, anyway, log):
     final = project / "outputs" / "unblinded"
     late_rules = excluded_after_scoring(project, cfg, [r for r in rows if not r.get("repeat_of")], rules=True)  # 1.21.2
     late_excl = {c: rule.get("reason", "") for c, (_, rule) in late_rules.items()}
-    history = opt(project / "scoring" / "score_history.csv")
+    history = score_history(project)
     late_when = {c: rule_added(project, history, src, rule["match"], earlier) for c, (src, rule) in late_rules.items()}
     late_note = late_mark(list(late_when.values()))
     if late_excl:          # the column only when there are any, so other projects' merged.csv stays as before
