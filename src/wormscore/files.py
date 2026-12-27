@@ -154,7 +154,7 @@ def codes_said(codes, rest):
             runs[-1].append(c)
         else:
             runs.append([c])
-    first = runs if len(runs) <= 12 else runs[:5]
+    first = runs if len(runs) <= 5 else runs[:3]
     more = len(codes) - sum(map(len, first))
     return ", ".join(f"{run[0]} to {run[-1]}" if len(run) > 2 else ", ".join(run) for run in first) + (f" and {more} more ({rest})" if more else "")
 

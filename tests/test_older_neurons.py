@@ -326,7 +326,7 @@ def test_codes_are_said_in_few_words():
     from wormscore.files import codes_said
     assert codes_said(["W0007", "W0001", "W0003", "W0002", "W0010", "W0009"], "") == "W0001 to W0003, W0007, W0009, W0010" and codes_said([], "") == ""
     forty = [f"W{i:04d}" for i in range(1, 81, 2)]
-    assert codes_said(forty, "all in summary.txt") == "W0001, W0003, W0005, W0007, W0009 and 35 more (all in summary.txt)"
+    assert codes_said(forty, "all in summary.txt") == "W0001, W0003, W0005 and 37 more (all in summary.txt)"
 
 
 def test_a_project_whose_list_never_changed_keeps_no_list_with_a_score_or_an_outline(fresh_project):
