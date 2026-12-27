@@ -19,7 +19,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as C
-from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, history_for, patiently, text_of
+from .files import DRAFTS, OUTLINED_LATE, append_log, bytes_of, differs_from_saved, history_files, history_for, patiently, text_of
 from .neurons import left_beside, list_id, still_asked
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -477,8 +477,8 @@ class Project:
         checked = checked_score(body, self.cfg)      # in place: the caller names the stored score from body
         body.clear()
         body.update(checked)
+        check_writable(self.scoring / "scores.json", self.scoring / "scores.csv", *[*history_files(self.path).values()][-1:])
         hist, new, before = history_for(self.path, score_fields(self.cfg))
-        check_writable(self.scoring / "scores.json", self.scoring / "scores.csv", hist)
         scores = self.load("scores.json", {})
         if not scores and not self.cfg.get("scorer_package"):
             # The first score locks the form: record the one the scorer is answering, before the
