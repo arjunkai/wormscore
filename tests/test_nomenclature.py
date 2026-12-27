@@ -102,7 +102,7 @@ def test_the_metadata_page_italicizes_the_genotype(monkeypatch):
 
 def test_the_results_card_writes_p_in_italics():
     js = (STATIC / "home.js").read_text(encoding="utf-8")
-    assert ''': Fisher's exact ", h("i", {}, "p")''' in js and '''", corrected ", h("i", {}, "p")''' in js
+    assert '''h("span", { class: "r-p" }, h("i", {}, "p"), " = "''' in js and '''"corrected ", h("i", {}, "p"), " = "''' in js
 
 
 def test_the_home_screen_lists_genotypes_with_italics(tmp_path, monkeypatch):
@@ -137,5 +137,6 @@ def test_the_home_screen_lists_genotypes_with_italics(tmp_path, monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
-    assert preview == "5 scanned images: L1 larvae (<i>flp-17::GFP</i>) 2, <i>unc-86(e1416)</i> 3"
+    assert "5 scanned images" in preview and "[object" not in preview
+    assert "<dt>L1 larvae (<i>flp-17::GFP</i>)</dt> <dd>2</dd>" in preview and "<dt><i>unc-86(e1416)</i></dt> <dd>3</dd>" in preview
     assert gut == "<i>unc-86(e1416)</i> 1 of 4 · 2026-12-02"

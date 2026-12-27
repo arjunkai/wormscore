@@ -181,6 +181,8 @@ wormscore reads Leica files with [liffile](https://github.com/cgohlke/liffile), 
 [oirfile](https://github.com/cgohlke/oirfile) and Nikon files with [nd2](https://github.com/tlambert03/nd2)
 (all BSD-3). The Windows and Mac
 apps bundle these and other libraries; their licenses are in `THIRD_PARTY_LICENSES.txt` next to the app.
+The pages are set in [Geist](https://github.com/vercel/geist-font) (SIL Open Font License 1.1; its license stands beside the font in
+`src/wormscore/static`).
 
 ## Development
 

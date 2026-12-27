@@ -27,7 +27,7 @@ def test_the_list_marks_an_image_with_changes_that_were_not_saved(chromium, fres
         # its box has a ring, the key says what the ring means, and the line above says how many there are
         ringed = "() => [...document.querySelectorAll('#list .l-nums .again')].map(b => b.textContent)"
         assert page.evaluate(ringed) == ["W0001"] and "look again" in page.locator("#list .l-key").text_content()
-        assert "6 of 6 scored · 1 not saved" == page.locator("#progText").inner_text()
+        assert "6 of 6 · 1 not saved" == page.locator("#progText").inner_text()
         page.locator("#allBtn").click()
         looks_right(page, "an image with changes that were not saved")
         for width in (1000, 760):                           # the list never scrolls sideways

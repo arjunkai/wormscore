@@ -76,6 +76,7 @@ def test_after_unblind_the_score_step_does_not_say_genotypes_stay_hidden(desk): 
         assert "stay hidden" in step.inner_text() and "next" in step.get_attribute("class")
         unblind(project, finished=True, anyway=True, log=lambda *a: None)
         page.reload()
+        page.locator("details:has(.steps) > summary").click()          # once the genotypes are known the five steps are one line that opens
         step.wait_for()
         text = step.inner_text()
         assert "stay hidden" not in text and "marked as not blind" in text

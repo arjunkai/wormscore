@@ -156,7 +156,7 @@ def record(out, project):
 
         caption(2)
         wait(800)
-        click("button:has-text('Set criteria...')", pause=1300)
+        click("button[data-k=form]", pause=1300)
         click("button:has-text('Start from a template')", pause=2200)
         page.mouse.wheel(0, 300)
         wait(900)
@@ -259,7 +259,7 @@ def record(out, project):
         page.wait_for_function("() => !document.querySelector('[data-k=step1]')?.disabled", timeout=300000)
         speed[0] = 1.0
         wait(800)
-        res = page.locator("[class*=result]").first
+        res = page.locator(".results-card").first
         if res.count():
             res.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'smooth'})")
         wait(4000)
