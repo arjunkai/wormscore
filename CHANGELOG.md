@@ -135,7 +135,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   - *You rebuilt after that with an earlier version, without Scan data in between:* codes show each other's pictures. Give the files their old
     names, Scan data, rebuild keeping the codes, and score and outline again what was done since the wrong rebuild; Unblind names those
     images. *With Scan data in between* nothing marks them: score and outline the images again that were scored before that rebuild
-    (`merged.csv` has the time of each score, `log.md` that of the rebuild).
+    (`merged.csv` has the time of each score, `log.md` that of the rebuild). Genotypes go by the names the files had in that scan: if those
+    were the wrong ones, change the genotype rules for these files (Project settings, with a reason).
   - *The reporter was changed after images were scored or outlined, and an earlier version rebuilt the set:* nothing marks those images either.
     Score and outline them again, or say so.
   - *You kept the old copy of a replaced file and used Add new images since:* that animal counts twice. Leave the copy out with an exclusion rule
