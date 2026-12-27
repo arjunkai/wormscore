@@ -147,6 +147,85 @@ def test_the_name_the_calls_were_given_for_typed_back_ends_it(fresh_project):
     assert whose(fresh_project) == truth and "listed differently" not in summary(fresh_project)
 
 
+def scored_there(project, code, calls, when):
+    """An image scored by an earlier version, which stores the score whole and nothing beside it."""
+    Project(project).save_score(code, {"usable": "yes", "count_this_image": "yes", "cells_seen": "2", "confidence": "sure", "flag_answers": {}, "notes": "",
+                                       **{f"n{i}_call": x for i, x in enumerate(calls, 1)}})
+    f = project / "scoring" / "scores.json"
+    scores = json.loads(f.read_text(encoding="utf-8"))
+    scores[code] = {k: v for k, v in scores[code].items() if k in ("n1_call", "n2_call", "n3_call") or not k.startswith("n") or k == "notes"}
+    f.write_text(json.dumps(scores, indent=1), encoding="utf-8")
+    saved_at(project, code, when)
+
+
+@pytest.mark.parametrize("ways", [[(["A", "B", "C"], [0, None, 1])],                        # Add neuron, then the arrow
+                                  [(["A", "B", "C"], [0, 1, None])],                        # typed over, the last one added
+                                  [(["A", "B", "C"], None)],                                # the page did not say how
+                                  [(["C", "A", "X"], [1, 0, None]), (["X", "C"], [2, 0]), (["A", "B", "C"], [None, None, 1])],
+                                  [(["Z", "C"], [0, 1]), (["Z", "B", "C"], [0, None, 1]), (["A", "B", "C"], [None, 1, 2])]])
+def test_the_list_the_images_were_scored_with_put_back_brings_back_what_was_there(fresh_project, ways):
+    """1.30.1 took B out from between. In that version putting it back made everything right again; here B had no calls and C had B's."""
+    truth = three(fresh_project)
+    older_change(fresh_project, ["A", "C"], later(5))
+    there = whose(fresh_project)
+    for names, places in ways:
+        assert neurons(fresh_project, names, places)["ok"]
+        whose(fresh_project)
+        assert bool(said(fresh_project)) == (names != ["A", "B", "C"])
+    assert whose(fresh_project) == truth and "scored when" not in summary(fresh_project) + draft(fresh_project)
+    assert "6 images scored under exactly this list by an earlier version are as they were saved." in text(fresh_project, "log.md")
+    assert "p_fisher_two_sided" in read_csv(fresh_project / "outputs" / "unblinded" / "fisher_tests.csv")[0]            # the planned test runs again
+    neurons(fresh_project, ["A", "C"], [0, 2])                              # and B out once more: as that version left it, and named
+    now = {k: v[0] for k, v in whose(fresh_project).items()}
+    assert now == {k: v[0] for k, v in there.items()} or ways[0][1] != [0, None, 1]
+    assert {c for (c, n), v in now.items() if v not in ("", truth[(c, n)][0])} <= {c for c, _ in truth if c in said(fresh_project)}
+
+
+def test_images_scored_under_two_lists_are_right_under_their_own(fresh_project):
+    truth = three(fresh_project)
+    codes = sorted({c for c, _ in truth})
+    for c in codes:
+        saved_at(fresh_project, c, later(-60) + ":10")
+    older_change(fresh_project, ["B", "A", "C"], later(-50))
+    for i, c in enumerate(codes[3:]):
+        scored_there(fresh_project, c, ("dim", "missing", "normal") if i % 2 else ("normal", "dim", "missing"), later(-40) + ":10")
+    calls = lambda: {k: v[0] for k, v in whose(fresh_project).items()}
+    there, first = calls(), {k: v[0] for k, v in truth.items() if k[0] in codes[:3]}
+    assert f": {', '.join(codes[:3])}." in said(fresh_project)
+    for how in ([1, 0, 2], [0, 1, 2]):                                     # by the arrow, and typed over each other
+        neurons(fresh_project, ["A", "B", "C"], how)
+        assert {k: v for k, v in calls().items() if k[0] in codes[:3]} == first and not any(c in said(fresh_project) for c in codes[:3])
+        neurons(fresh_project, ["B", "A", "C"], how)
+        assert calls() == there and f": {', '.join(codes[:3])}." in said(fresh_project)
+    # one of them scored again here: it is this version's own, and goes with its neurons
+    again(fresh_project, codes[0], n1_call="dim", n2_call="dim", n3_call="normal")
+    neurons(fresh_project, ["A", "B", "C"], [1, 0, 2])
+    now = calls()
+    assert [now[(codes[0], n)] for n in "ABC"] == ["dim", "dim", "normal"]
+    assert {k: v for k, v in now.items() if k[0] in codes[1:3]} == {k: v for k, v in first.items() if k[0] in codes[1:3]} and not said(fresh_project)
+
+
+@pytest.mark.parametrize("last", ["here", "there"])
+def test_back_to_the_earlier_version_after_that_and_forward_again(fresh_project, last):
+    """The list is put back by the earlier version this time, in files this one had changed."""
+    truth = three(fresh_project)
+    codes = sorted({c for c, _ in truth})
+    older_change(fresh_project, ["A", "C"], later(1))
+    neurons(fresh_project, ["C", "X", "A"], [1, None, 0])
+    if last == "here":
+        neurons(fresh_project, ["A", "B", "C"], [2, None, 0])
+        assert whose(fresh_project) == truth == stands(fresh_project)            # what that version reads is right too
+        older_change(fresh_project, ["C", "B", "A"], later(20))                  # and it moves them again
+        assert {c for c in codes if c in said(fresh_project) or whose(fresh_project) and c in said(fresh_project)} == {*codes}
+    older_change(fresh_project, ["A", "B", "C"], later(30))
+    assert whose(fresh_project) == truth and not said(fresh_project)
+    again(fresh_project, codes[0])                                                    # and stays so once something is saved
+    assert whose(fresh_project) == truth and not said(fresh_project)
+    neurons(fresh_project, ["B", "A", "C"], [1, 0, 2])
+    neurons(fresh_project, ["A", "B", "C"], [1, 0, 2])
+    assert whose(fresh_project) == truth and not said(fresh_project)
+
+
 def test_two_outlines_of_one_image_never_get_one_name(fresh_project):
     codes = sorted({c for c, _ in three(fresh_project)})
     older_change(fresh_project, ["A", "N", "C"], later(-3))

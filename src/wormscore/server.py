@@ -69,7 +69,7 @@ def scores_of(project):
     list still shows what is scored."""
     f, table = (Path(project) / "scoring" / n for n in ("scores.json", "scores.csv"))
     if f.exists():
-        return json.loads(text_of(f))
+        return older_neurons.under_its_list(project, json.loads(text_of(f)))
     out = {}
     if table.is_file():
         with open(table, newline="", encoding="utf-8") as fh:

@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from .files import DRAFTS, text_of
+from .files import DRAFTS, plural, text_of
 from .scoreform import outline_texts
 
 ANSWER = re.compile(r"n(\d+)_(.+)")          # a neuron's answer in a saved score: n1_call
@@ -86,44 +86,58 @@ def follow(project, cfg, old, sent=None):
     """The list `old` becomes the one in cfg (sent: see called_now), and each neuron keeps its calls and outlines: {"files": {file: its new
     text}, "now": {neuron: its name now}, "outlined": on how many images outlines get another name, "said": the line for log.md, "" when
     nothing is saved yet}. Writes nothing."""
-    from .older_neurons import THEN, as_score, given_for, left_behind, lists, stands_at
+    from .older_neurons import AS_SAVED, THEN, UNTOLD, arranged, as_score, first_drawn, first_saved, given_for, left_behind, lists
     new, (scores, drafts, rois) = cfg["scoring"]["neurons"], saved(project)
     got = lists(project, old)
     calls = {c: given_for(s, got) for c, s in scores.items()}
-    outlines = [(c, r) for c, rs in rois.items() for r in rs if r.get("label") and r["label"] != "background"]
-    names = list(dict.fromkeys([*old, *(n for xs in calls.values() for n, _ in xs), *(r["label"] for _, r in outlines)]))
-    kept = {n for c, xs in calls.items() for i, (n, _) in enumerate(xs, 1) if i in given(scores[c])} | {r["label"] for _, r in outlines if not left_behind(r, got)}
+    outlines = {c: [r for r in rs if r.get("label") and r["label"] != "background"] for c, rs in rois.items()}
+    first = {c: first_saved(s, got) for c, s in scores.items()}              # what an earlier version saved: each change starts from that
+    drawn = {c: {r["label"]: first_drawn(r, got) for r in rs} for c, rs in outlines.items()}
+    names = list(dict.fromkeys([*old, *(n for xs in calls.values() for n, _ in xs), *(n for a in first.values() if a for n in a["at"]),
+                                *(n for xs in drawn.values() for x, a in xs.items() for n in (x, a["at"] if a else x))]))
+    kept = {n for c, xs in calls.items() for i, (n, _) in enumerate(xs, 1) if i in given(scores[c])} \
+        | {n for a in first.values() if a for i, n in enumerate(a["at"], 1) if i in given(a)} | {r["label"] for rs in outlines.values() for r in rs if not left_behind(r, got)}
     now = dict(zip(names, called_now(names, old, new, sent, kept)))
-    both = lambda a, b: any({a, b} <= {r.get("label") for r in rs} for rs in rois.values())
-    twice = next((n for n in names if now[n] != n and any(o != n and now[o].lower() == now[n].lower() and (o in kept or both(o, n)) for o in names)), None)
+    twice = next((n for n in names if now[n] != n and any(o != n and now[o].lower() == now[n].lower() and o in kept for o in names)), None)
+    labels, notes = {}, {}
+    for c, xs in drawn.items():
+        to = {x: now[a["at"] if a else x] for x, a in xs.items()}
+        back = {x: a["label"] for x, a in xs.items() if a and new in a["lists"]}                # under a list it can be from: as it was drawn
+        to |= {x: y for x, y in back.items() if y not in [to[z] for z in to if z not in back]}
+        twice = twice or next((x for x in to if to[x] != x and [*to.values()].count(to[x]) > 1), None)
+        labels |= {c: changed} if (changed := {x: y for x, y in to.items() if x != y}) else {}
+        for x, a in xs.items():
+            if a:
+                sure = to[x] == back.get(x) and len({names_.index(a["label"]) for names_ in a["lists"]}) == 1
+                notes.setdefault(c, {})[x] = {UNTOLD: not sure and (x in back or a["maybe"]), AS_SAVED: {**a, "at": now[a["at"]], "list": new}}
     if twice:
         raise ValueError(f'"{now[twice]}" is the name of a neuron that was taken out, and its calls and outlines are kept under it. Give '
                          f'"{twice}" another name. To have the other one back, use Add neuron and call it "{now[twice]}".')
 
-    def other(answers, xs):
-        """What a call was given for, where an earlier version left it at another neuron's place."""
-        notes = {now.get(n, n): x for i, (n, x) in enumerate(xs, 1) if i in given(answers) and x.lower() not in (n.lower(), now.get(n, n).lower())}
-        return {THEN: notes} if notes else {}
-    then, scores = scores, {c: {k: v for k, v in placed(s, [now[n] for n, _ in calls[c]], new).items() if k != THEN} | other(s, calls[c]) for c, s in scores.items()}
+    def moved(s, a):
+        """The score s under the new list; a: what an earlier version saved of it, if one did."""
+        if a:
+            return arranged(s, {**a, "at": [now.get(n, n) for n in a["at"]]}, new)
+        xs = given_for(s, got)               # what a call was given for, where an earlier version left it at another neuron's place
+        then = {now.get(n, n): x for i, (n, x) in enumerate(xs, 1) if i in given(s) and x.lower() not in (n.lower(), now.get(n, n).lower())}
+        return {k: v for k, v in placed(s, [now.get(n, n) for n, _ in xs], new).items() if k != THEN} | ({THEN: then} if then else {})
+    then, scores = scores, {c: moved(s, first[c]) for c, s in scores.items()}
     for c, d in drafts.items():              # answers of a neuron that is not in the list cannot be saved any more
-        values, xs = d.get("values") or {}, given_for(as_score(d), got)
-        drafts[c] = {**{k: v for k, v in d.items() if k not in (THEN, WHOSE)}, "values": still_asked(values, [now.get(n, n) for n, _ in xs], new)} | other(values, xs)
-    labels, doubt = {}, {}
-    for c, r in outlines:
-        x, at = r["label"], stands_at(r, got)
-        if now[x] != x:
-            labels.setdefault(c, {})[x] = now[x]
-        if any(n != x for n in at) if x in old else any(n and now[n] != x for n in at):
-            doubt.setdefault(c, {})[x] = True
+        s = moved(as_score(d), first_saved(as_score(d), got))
+        drafts[c] = {**{k: v for k, v in d.items() if k not in (THEN, WHOSE, AS_SAVED)}, **{k: s[k] for k in (THEN, AS_SAVED) if k in s},
+                     "values": still_asked({k: v for k, v in s.items() if k not in (THEN, WHOSE, AS_SAVED, "saved")}, new, new)}
+    under = sum(a is not None and a["neurons"] == new for a in first.values())
     gone, added = [n for n in old if now[n] not in new], [n for n in new if n not in now.values()]
     back = [n for n in new if n in now.values() and n not in [now[o] for o in old]]
     quoted = lambda xs: ", ".join(f'"{x}"' for x in xs)
     now = {n: now[n] for n in old}
-    return {"files": texts(project, cfg, scores, drafts, labels, doubt) | _pages_after(project, now, new), "now": now,
+    return {"files": texts(project, cfg, scores, drafts, labels, notes) | _pages_after(project, now, new), "now": now,
             "outlined": len(labels),
             "said": " ".join([KEPT_LOG, *([f"Taken out: {quoted(gone)}. What was saved is kept, and comes back when a neuron gets that name."] if gone else []),
                               *([f"Back, with its calls and outlines: {quoted(back)}."] if back else []),
                               *([f"Added, without calls until the images are scored again: {quoted(added)}."] if added else []),
+                              *([f"{plural(under, 'image')} scored under exactly this list by an earlier version {'are' if under != 1 else 'is'} as "
+                                 f"{'they were' if under != 1 else 'it was'} saved."] if under else []),
                               *(["The saved calls went to their neurons' places (n1_, n2_, ... in scores.csv); score_history.csv has "
                                  "every save as it was."] if _moved(then, scores) else [])]) if scores or drafts or any(rois.values()) else ""}
 
@@ -138,7 +152,7 @@ def _moved(then, now):
     return any([k for k in s if ANSWER.fullmatch(k)] != [k for k in now[c] if ANSWER.fullmatch(k)] for c, s in then.items())
 
 
-def texts(project, cfg, scores=None, drafts=None, labels=None, doubt=None):
+def texts(project, cfg, scores=None, drafts=None, labels=None, notes=None):
     """{file: its new text} for scores.json, scores.csv, drafts.json and the three outline files, those that change. scores.csv holds what the
     criteria in cfg ask for: an image saved while a neuron or a question was out took the answers for it from the table, for every
     image, and once it was back the results said 0/0 until another image was saved."""
@@ -146,7 +160,7 @@ def texts(project, cfg, scores=None, drafts=None, labels=None, doubt=None):
     from .server import score_fields, score_table
     (then, drafts_then, _), table = saved(project), Path(project) / "scoring" / "scores.csv"
     scores = then if scores is None else scores
-    out = outline_texts(project, labels or {}, doubt or {}) if labels or doubt else {}
+    out = outline_texts(project, labels or {}, notes or {}) if labels or notes else {}
     if scores != then:
         out[table.with_name("scores.json")] = json.dumps(scores, indent=1)
     if drafts and drafts != drafts_then:

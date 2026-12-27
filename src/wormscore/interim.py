@@ -13,7 +13,6 @@ only totals of the scorer's own answers, which the scorer already knows:
 Each look is written to log.md as an interim look, and the Methods draft says how many were taken.
 """
 import datetime as dt
-import json
 from collections import Counter
 from pathlib import Path
 
@@ -27,8 +26,8 @@ DRIFT_POINTS = 20       # a difference of at least this many percentage points i
 
 
 def _scores(project):
-    f = Path(project) / "scoring" / "scores.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    from .server import scores_of
+    return scores_of(project)
 
 
 def _coded(project):

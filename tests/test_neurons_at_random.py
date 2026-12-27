@@ -32,6 +32,8 @@ class Kept:
         self.left = set()                                       # those of them that an earlier version took out
         self.calls, self.drawn, self.unsaved, self.page, self.did = {}, {}, {}, None, []       # {code: {cell: call}}, {code: {cell: its outline}}
         self.given_for = {}                                     # {code: {cell: the name its call was given for}}, where it is another one
+        self.put_back, self.nobodys = False, {}                 # {code: {name: (call, the name it was given for)}}, of a call that is at no neuron
+        self.first, self.there = {}, []                         # {code: (the list an earlier version scored it with, its calls)}, the lists there were there
         self.fresh = iter(f"N{i}" for i in range(99))
         criteria(app, lambda m: m.update(neurons=list(self.names)), [0, 1, None])
         self.codes = [r["code"] for r in read_csv(project / "key" / "key.csv")]
@@ -40,6 +42,7 @@ class Kept:
         calls = [self.rng.choice(CALLS) for _ in self.names]
         self.calls.setdefault(code, {}).update(zip(self.cells, calls))
         self.given_for[code] = {c: n for c, n in self.given_for.get(code, {}).items() if c not in self.cells}
+        self.first.pop(code, None)
         return self.given(calls)
 
     def given(self, calls):
@@ -116,17 +119,21 @@ class Kept:
                 rows.append((next(self.fresh), None))
             elif what == "back" and set(self.out) - {n for n, _ in rows} and len(rows) < 6:
                 rows.append((self.rng.choice(sorted(set(self.out) - {n for n, _ in rows})), None))
+        if self.there and self.rng.random() < .3:                 # exactly a list there was in an earlier version, by the arrows or typed over
+            names, typed, self.put_back = self.rng.choice(self.there), self.rng.random() < .5, True
+            rows = [(n, i if i < len(self.names) else None) if typed else (n, self.names.index(n) if n in self.names else None) for i, n in enumerate(names)]
         self.did.append([n for n, _ in rows])
         gone = {n: c for i, (n, c) in enumerate(zip(self.names, self.cells)) if i not in [p for _, p in rows]}
         has = lambda *of: {n for n, c in {**self.out, **gone}.items() if any(c in x for xs in of for x in xs.values())}
-        taken = {n for n, i in rows if i is not None and n != self.names[i]} & has(self.calls, self.drawn)
+        nobodys = {n for xs in self.nobodys.values() for n in xs}
+        taken = {n for n, i in rows if i is not None and n != self.names[i]} & (has(self.calls, self.drawn) | nobodys)
         try:
             assert criteria(self.app, lambda m: m.update(neurons=[n for n, _ in rows]), [i for _, i in rows])["ok"]
         except ValueError as exc:
             assert taken and "is the name of a neuron that was taken out" in str(exc)
             return
         # only a name under which an earlier version left nothing but outlines can be another neuron's, and they are its outlines then
-        assert not taken & has(self.calls) and taken <= self.left, (taken, self.did)
+        assert not taken & (has(self.calls) | nobodys) and taken <= self.left, (taken, self.did)
         for n in taken:
             for x in self.drawn.values():
                 if self.out[n] in x:
@@ -136,6 +143,10 @@ class Kept:
             if i is None and n not in self.out:
                 self.free += 1
             self.cells.append(before[i] if i is not None else self.out.pop(n) if n in self.out else self.free)
+            for code, xs in self.nobodys.items() if i is None else ():        # it comes back with the neuron it was given for
+                if n in xs:
+                    self.calls.setdefault(code, {})[self.cells[-1]], given = xs.pop(n)
+                    self.given_for.setdefault(code, {}).update({self.cells[-1]: given} if given != n else {})
         self.out.update(gone)
         called = dict(zip(self.cells, self.names))
         self.given_for = {code: {c: n for c, n in xs.items() if called.get(c) != n} for code, xs in self.given_for.items()}
@@ -152,7 +163,9 @@ class Kept:
         """days: when, from now."""
         clock = dt.datetime.now() + dt.timedelta(days=days)
         self.app.stop_scoring()
+        own = {code for code, s in Project(self.project).load("scores.json", {}).items() if neurons.WHOSE in s}
         self.by_place()
+        lists, scored = [list(self.names)], {code: (list(self.names), [x for _, _, x in xs][:len(self.names)]) for code, xs in self.places.items() if code not in own}
         with monkeypatch.context() as m:
             m.setattr(older_neurons, "lists", lambda *a: [("", [])])            # no list in an outline
             m.setattr(neurons, "left_beside", lambda *a: {})
@@ -162,6 +175,8 @@ class Kept:
                 if what == "score":
                     calls = [self.rng.choice(CALLS) for _ in self.names]
                     self.places[code], _ = [(n, n, x) for n, x in zip(self.names, calls)], self.unsaved.pop(code, None)
+                    self.first.pop(code, None)
+                    scored[code] = list(self.names), calls
                     Project(self.project).save_score(code, self.given(calls))
                     saved_at(self.project, code, f"{clock:%Y-%m-%d %H:%M:%S}")
                 elif what == "outline":
@@ -170,6 +185,9 @@ class Kept:
                     self.under[code] = {r["label"]: r["cx"] for r in rois}
                 else:
                     self.older_list(f"{clock:%Y-%m-%d %H:%M}")
+                    lists.append(list(self.names))
+        if any(names != lists[0] for names in lists):
+            self.first, self.there = {**scored, **self.first}, [*self.there, *lists]
         self.by_cell()
 
     def by_place(self):
@@ -180,12 +198,15 @@ class Kept:
         lost = lambda s, i, n: (n, s.get(older_neurons.THEN, {}).get(n, n), s.get(f"n{i}_call", ""))
         self.places = {code: [(n, self.given_for.get(code, {}).get(cell[n], n), self.calls[code].get(cell[n], "")) if n in cell else lost(scores[code], i, n)
                               for i, n in enumerate(scores[code].get(neurons.WHOSE) or self.names, 1)] for code in self.calls}
+        for code, (names, calls) in self.first.items():
+            if names == self.names:                                 # it stands as it was first saved
+                self.places[code] = [(n, n, x) for n, x in zip(names, calls)]
         self.under = {code: {named[c]: x for c, x in xs.items()} for code, xs in self.drawn.items()}
         self.unsaved = {code: [xs.get(c, "") for c in self.cells] for code, xs in self.unsaved.items()}
 
     def by_cell(self):
         """And from here on: whatever stands at a neuron's place, or under its name, is that neuron's."""
-        self.calls, self.given_for, self.left = {}, {}, set()
+        self.calls, self.given_for, self.left, self.nobodys = {}, {}, set(), {}
         for code, xs in self.places.items():
             for i, (n, given, call) in enumerate(xs):
                 c = self.cells[i] if i < len(self.cells) else self.out.get(n) if n not in self.names else None
@@ -193,6 +214,8 @@ class Kept:
                     self.calls.setdefault(code, {})[c] = call
                     if given != (self.names[i] if i < len(self.names) else n):
                         self.given_for.setdefault(code, {})[c] = given
+                elif call and i >= len(self.names) and n not in self.names and " of an earlier list" not in n:
+                    self.nobodys.setdefault(code, {})[n] = call, given
         cell = {**self.out, **dict(zip(self.names, self.cells))}
         self.drawn = {code: {cell[n]: x for n, x in xs.items() if n in cell} for code, xs in self.under.items()}
         self.left = {*self.out}
@@ -220,12 +243,20 @@ class Kept:
         cfg, p = C.load(self.project), Project(self.project)
         assert cfg["scoring"]["neurons"] == self.names
         scores, rois = p.load("scores.json", {}), p.load("rois.json", {})
-        given = {code: [(n, self.given_for.get(code, {}).get(c, n)) for n, c in zip(self.names, self.cells) if calls.get(c)] for code, calls in self.calls.items()}
+        as_saved = {code: calls for code, (names, calls) in self.first.items() if names == self.names}
+        there = read_csv(self.project / "scoring" / "scores.csv")[0]              # a neuron that an earlier version added has a column only from its next save on
+        given = {code: [(n, n) for n in self.names] if code in as_saved else
+                 [(n, self.given_for.get(code, {}).get(c, n)) for i, (n, c) in enumerate(zip(self.names, self.cells), 1) if calls.get(c) and f"n{i}_call" in there]
+                 for code, calls in self.calls.items()}
         assert older_neurons.noted(self.project, cfg)[0] == {code: f"Calls given for {', '.join(b for _, b in xs)} now count for {', '.join(a for a, _ in xs)}"
-                                                             for code, xs in sorted(given.items()) if any(a != b for a, b in xs)}, self.did
+                                                             for code, xs in sorted(given.items()) if any(a != b for a, b in xs)}, (self.did, self.first)
+        for code, calls in as_saved.items():
+            assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == calls, (code, self.did)
         for code, calls in self.calls.items():
+            if code in as_saved:
+                continue
             assert [scores[code].get(f"n{i}_call", "") for i in range(1, len(self.names) + 1)] == [calls.get(c, "") for c in self.cells], (code, self.did)
-        for code, drawn in self.drawn.items():
+        for code, drawn in self.drawn.items() if not self.put_back else ():      # an outline has its first name again then: test_older_neurons.py
             at = {r["label"]: r["cx"] for r in rois[code]}
             assert [at.get(n) for n in self.names] == [drawn.get(c) for c in self.cells], (code, self.did)
         drafts = p.read_drafts()
@@ -237,8 +268,9 @@ class Kept:
         """per_neuron.csv, after an Unblind: each neuron's call, and the brightness that was measured in its outline."""
         table = {(r["code"], r["region"]): r["mean_best_minus_bg"] for r in read_csv(self.project / "scoring" / "roi_measurements.csv")} if self.drawn else {}
         for r in read_csv(unblind(self.project, finished=True, anyway=True, log=lambda *a: None) / "per_neuron.csv"):
-            cell = self.cells[self.names.index(r["neuron"])]
-            assert r["call"] == self.calls[r["code"]].get(cell, ""), (r["code"], r["neuron"], self.did)
+            i = self.names.index(r["neuron"])
+            first = self.first.get(r["code"], ([], []))
+            assert r["call"] == (first[1][i] if first[0] == self.names else self.calls[r["code"]].get(self.cells[i], "")), (r["code"], r["neuron"], self.did)
             assert r["roi_mean_best_minus_bg"] == table.get((r["code"], r["neuron"]), ""), (r["code"], r["neuron"], self.did)
 
 

@@ -240,14 +240,15 @@ OUTLINE_FILES = ("rois.json", "roi_measurements.json", "roi_measurements.csv")
 SAVED_TITLE, CHECKED_TITLE = NOTHING_SAVED_TITLES = "score form saved in Project settings", "score form checked in Project settings"
 
 
-def outline_texts(project, names, marks):
-    """{file: its new text} of the three outline files once outlines have other names ({code: {name: new one}}) or are marked UNTOLD ({code:
-    {name: True}}); nothing else in them changes. All names at once, so that none is changed twice."""
+def outline_texts(project, names, notes):
+    """{file: its new text} of the three outline files once outlines have other names ({code: {name: new one}}) or notes ({code: {name: {note: what
+    it says, or nothing}}}); nothing else in them changes. All names at once, so that none is changed twice."""
     from .files import text_of
     f, meas, table = (Path(project) / "scoring" / n for n in OUTLINE_FILES)
     new = lambda c, name: names.get(c, {}).get(name, name)
-    out = {f: {c: [{**r, "label": new(c, r["label"]), **({UNTOLD: marks[c][r["label"]]} if r["label"] in marks.get(c, {}) else {})} if r.get("label") else r
-                   for r in got] for c, got in json.loads(text_of(f)).items()}}
+    noted = lambda r, of: {k: v for k, v in {**r, **of}.items() if v or k not in of}
+    out = {f: {c: [noted({**r, "label": new(c, r["label"])}, notes.get(c, {}).get(r["label"], {})) if r.get("label") else r for r in got]
+               for c, got in json.loads(text_of(f)).items()}}
     if meas.is_file() and any(names.values()):
         out[meas] = {c: [{**r, "region": new(c, r["region"])} if r.get("region") else r for r in got] for c, got in json.loads(text_of(meas)).items()}
     out = {path: json.dumps(saved, indent=1) for path, saved in out.items()}

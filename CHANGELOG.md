@@ -60,7 +60,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
   counted for another neuron, and nothing said so. The question before Unblind, `summary.txt`, the Results card and the Methods draft now
   say which images were scored when the neurons were listed differently, for which neurons their calls were given and for which they count
   now, and what to do (`neurons_changed_since` in `merged.csv`). `log.md` cannot tell a name you put right from a neuron you moved, so
-  wormscore does not decide it. An image that is scored, or outlined, again is not named any more.
+  wormscore does not decide it. An image that is scored, or outlined, again is not named any more. Neither is one whose list is back: under
+  exactly the neurons it was scored with, in the same order, its calls are as they were saved.
 - **A question you take out and put back with the same words is the same question.** It got a new name inside the project, so its answers
   stayed away, "0/0", and its planned test could not run again.
 - **An image scored while a neuron or a question was out of the criteria** no longer takes the other images' answers for it out of
@@ -128,8 +129,8 @@ a word, ways a project could tell a genotype too early, and work that was lost.
     then only sentences change, no result does.
   - *An earlier version renamed, moved, replaced or took out a neuron after scoring or outlining began:* no number changes, but calls or
     brightness can stand under another neuron. Unblind again and read what `summary.txt` says. If you only put a name right, the calls are
-    right. If you only moved, added or took out a neuron, the outlines are. Score, or outline, the other images again. Moving the
-    neurons back here does not undo it: from now on a call goes with the neuron it stands at.
+    right. If you only moved, added or took out a neuron, the outlines are. Score, or outline, the other images again, or put
+    back the list they were scored with: the same names in the same order bring back what was saved.
   - *A tested question was taken out and put back:* take it out, save, add it with the same words, save, and score the images again that
     you scored since. If you ticked a call under "Skip when" to get past "IndexError", untick it: it counts as a change, and the planned
     tests do not run until then.

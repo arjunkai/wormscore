@@ -1,16 +1,20 @@
 """What is said of calls and outlines from before a version up to 1.30.1 changed the list of neurons.
 
 Such a version left a call at its place in the list and an outline under its name. There they stay: log.md cannot tell a name that was put
-right from a neuron that was moved. So nothing is worked out here. The images are named until they are scored, or outlined, again.
+right from a neuron that was moved. So nothing is worked out here. The images are named until they are scored, or outlined, again. One rule goes
+first: under exactly the list an image was scored with, its calls are as they were saved, and it is not named. So once this version changes the
+list, what the earlier one saved is kept (AS_SAVED), and every change starts from that.
 """
 import json
 from pathlib import Path
 
 from .files import codes_said, local_time, plural, read_csv, text_of
-from .neurons import KEPT_LOG, WHOSE, given, saved
+from .neurons import ANSWER, KEPT_LOG, WHOSE, given, saved
 from .scoreform import AFTER_LOG, FORM_LOG, NOTHING_SAVED_TITLES, UNTOLD
 
 THEN = "called_for"            # in a saved score: {neuron: the name its call was given for}, once this version changed the list as well
+AS_SAVED = "as_saved"          # and its answers as an earlier version saved them, with the list they had ("neurons"), the neurons they stand at now
+#                                ("at", in the list "list") and the name each was given for where that is another ("for"); in an outline see first_drawn
 
 
 def lists(project, now):
@@ -36,12 +40,19 @@ def listed(project, now):
     return {WHOSE: now} if len(lists(project, now)) > 1 else {}
 
 
+def _under(s, got):
+    """The lists a score can have been given under."""
+    now, at = got[-1][1], local_time(s.get("saved"))[:16]
+    if s.get(WHOSE) or (s.get(AS_SAVED) or {}).get("list") == now:
+        return [s.get(WHOSE) or now]
+    k = max(i for i, (when, _) in enumerate(got) if not i or "" < when < at)
+    return [names for i, (when, names) in enumerate(got) if i == k or i > k and when <= at]
+
+
 def given_for(s, got):
     """[(the neuron, the name its answers were given for)] of a saved score, by their places n1_, n2_, ... got: lists(). "A or B" where log.md
     does not tell which: the list was changed in that very minute, or by hand."""
-    now, at, notes, out = got[-1][1], local_time(s.get("saved"))[:16], s.get(THEN) or {}, []
-    k = max(i for i, (when, _) in enumerate(got) if not i or "" < when < at)
-    could = [s[WHOSE]] if s.get(WHOSE) else [names for i, (when, names) in enumerate(got) if i == k or i > k and when <= at]
+    now, notes, could, out = got[-1][1], s.get(THEN) or {}, _under(s, got), []
     for i in range(max([len(now), *given(s)])):
         there, unknown = [names[i] for names in could if i < len(names)], f"neuron {i + 1} of an earlier list"
         taken = {n.lower() for n in [*now, *(n for n, _ in out)]}
@@ -50,9 +61,64 @@ def given_for(s, got):
     return out
 
 
+def first_saved(s, got):
+    """AS_SAVED of a score, as it is under the list there is now. None for a score of this version, or where the list it had is not certain."""
+    a, now, pairs = s.get(AS_SAVED), got[-1][1], given_for(s, got)
+    if a and a["list"] == now:
+        return a
+    stands = [n for n, _ in pairs]
+    if a:                                    # an earlier version changed the list since: what stood at a place is that place's neuron's
+        own = a["list"] == a["neurons"]
+        then, was = [*a["list"], *(s.get(WHOSE) or ())[len(a["list"]):]], (a["neurons"] if own else a["at"])[:len(a["at"])]
+        place = [i if own else then.index(n) if n in then else len(stands) for i, n in enumerate(was)]
+        at = [stands[p] if p < len(stands) else n for p, n in zip(place, was)]
+        return {**a, "at": at, "list": now, "for": ["" if own and n == w else not own and x or (w if n != w else "") for x, n, w in zip(a["for"], at, was)]}
+    if len(got) < 2 or s.get(WHOSE) or len(could := _under(s, got)) > 1:
+        return None
+    pairs = pairs[:max(given(s), default=0)]
+    return {"neurons": could[0], "at": [n for n, _ in pairs], "for": [x if x.lower() != n.lower() else "" for n, x in pairs], "list": now,
+            **{k: v for k, v in s.items() if ANSWER.fullmatch(k)}}
+
+
+def first_drawn(r, got):
+    """The same for an outline: its first name ("label"), the lists it can be from ("lists"), and whether it may be another neuron's ("maybe")."""
+    a, now, x, at = r.get(AS_SAVED), got[-1][1], r["label"], stands_at(r, got)
+    if a and a["list"] == now:
+        return a
+    maybe = bool(r.get(UNTOLD)) or any(n != x for n in at) if x in now else any(at)
+    if a:
+        return {**a, "at": x, "list": now, "maybe": a["maybe"] or maybe}
+    return {"label": x, "lists": [names for _, names in got if x in names], "at": x, "list": now, "maybe": maybe} if len(got) > 1 and not r.get(WHOSE) else None
+
+
+def arranged(s, a, new):
+    """The score under the list `new`: as an earlier version saved it (a: AS_SAVED) when that is the list it had, else each answer at the neuron
+    it stands at."""
+    of = {i: {m[2]: v for k, v in a.items() if (m := ANSWER.fullmatch(k)) and int(m[1]) == i} for i in range(1, len(a["at"]) + 1)}
+    place = {n: i for i, n in enumerate(a["at"], 1) if i in given(a)}
+    order = new if new == a["neurons"] else [*new, *(n for n in place if n not in new)]
+    out, then = {k: v for k, v in s.items() if not ANSWER.fullmatch(k) and k not in (WHOSE, THEN)}, {}
+    for j, n in enumerate(order, 1):
+        i = j if new == a["neurons"] else place.get(n)
+        if i in of:
+            out |= {f"n{j}_{k}": v for k, v in of[i].items()}
+            then |= {n: x} if (x := a["for"][i - 1]).lower() not in ("", n.lower()) and new != a["neurons"] else {}
+    return {**out, **({WHOSE: order} if len(order) > len(new) else {}), **({THEN: then} if then else {}), AS_SAVED: {**a, "list": new}}
+
+
+def under_its_list(project, scores):
+    """The scores, those that have their first list again since an earlier version put it back as they were saved."""
+    if any(AS_SAVED in s for s in scores.values()):
+        from . import config as C
+        now = C.load(project)["scoring"]["neurons"]
+        got = lists(project, now)
+        return {c: arranged(s, first_saved(s, got), now) if AS_SAVED in s and s[AS_SAVED]["neurons"] == now != s[AS_SAVED]["list"] else s for c, s in scores.items()}
+    return scores
+
+
 def as_score(draft):
     """Answers that were not saved, as given_for takes them."""
-    return {**(draft.get("values") or {}), "saved": draft.get("at"), THEN: draft.get(THEN), WHOSE: draft.get(WHOSE)}
+    return {**(draft.get("values") or {}), "saved": draft.get("at"), **{k: draft[k] for k in (THEN, WHOSE, AS_SAVED) if k in draft}}
 
 
 def said_of(xs):
@@ -79,7 +145,7 @@ def left_behind(r, got):
 
 def plain(rois):
     """Outlines as they were drawn, without what is noted in them here."""
-    return [{k: v for k, v in r.items() if k not in (UNTOLD, WHOSE)} for r in rois]
+    return [{k: v for k, v in r.items() if k not in (UNTOLD, WHOSE, AS_SAVED)} for r in rois]
 
 
 def outlined(project, now, before, rois):
