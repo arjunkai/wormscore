@@ -14,7 +14,7 @@ from wormscore import files, neurons as N
 from wormscore.files import read_csv
 from wormscore.home import project_status
 from wormscore.scoreform import OUTLINE_FILES, rename_outlines
-from wormscore.server import Project
+from wormscore.server import Project, score_fields
 from wormscore.unblind import unblind
 from test_answers_left_behind import score_as_seen
 from test_not_blind_after_unblind import circle, text
@@ -187,15 +187,59 @@ def test_a_neuron_that_was_never_scored_has_no_calls(fresh_project, saves):
     assert whose(fresh_project)[(code, "D")] == ("dim", "") and whose(fresh_project)[(code, "B")] == truth[(code, "B")]
 
 
+def again(project, code, **answers):
+    """The image scored once more, as the page does it: with the answers the criteria ask for now."""
+    p = Project(project)
+    shown = {k: v for k, v in p.load("scores.json", {})[code].items() if k in score_fields(p.cfg) and k != "saved"}
+    p.save_score(code, {**shown, **answers})
+
+
 def test_an_image_scored_while_a_neuron_was_out_leaves_the_others_their_calls(fresh_project):
-    """scores.csv lost the neuron's calls for every image, and once it was back the results said 0/0 until another image was saved."""
+    """scores.csv lost the neuron's calls for every image, and once it was back the results said 0/0 until another image was saved. The
+    image that was scored lost its call for good."""
     truth = three(fresh_project)
     code = next(c for c, _ in truth)
     neurons(fresh_project, ["A", "B"])
-    p = Project(fresh_project)
-    p.save_score(code, {k: v for k, v in p.load("scores.json", {})[code].items() if not k.startswith(("n3_", N.WHOSE))})
+    again(fresh_project, code)
     neurons(fresh_project, ["A", "B", "C"])
-    assert whose(fresh_project) == {**truth, (code, "C"): ("", truth[(code, "C")][1])}
+    assert whose(fresh_project) == truth
+
+
+@pytest.mark.parametrize("out, back", [(["A", "B"], ["A", "B", "C"]), (["A", "C"], ["A", "B", "C"]), (["C"], ["B", "C", "A"]), (["C", "A"], ["A", "B", "C"])])
+@pytest.mark.parametrize("by", ["this version", "1.30.1"])
+def test_a_call_saved_for_a_neuron_that_is_out_outlives_every_later_score(fresh_project, out, back, by):
+    truth = three(fresh_project)
+    code = next(c for c, _ in truth)
+    if by == "1.30.1":
+        for c in {c for c, _ in truth}:
+            saved_at(fresh_project, c, later(-10) + ":00")
+        older_change(fresh_project, out, later(-5))
+    else:
+        neurons(fresh_project, out)
+    new = {n: next(x for x in CALLS if x != truth[(code, n)][0]) for n in out}                  # looked at again: other calls for those that are in
+    for _ in range(2):
+        again(fresh_project, code, **{f"n{i}_call": new[n] for i, n in enumerate(out, 1)})
+    neurons(fresh_project, back)
+    got = {k: v[0] for k, v in whose(fresh_project).items()}
+    assert got == {(c, n): new.get(n, call) if c == code else call for (c, n), (call, _) in truth.items()}
+
+
+def test_an_answer_to_a_question_that_is_out_is_kept_too(fresh_project):
+    three(fresh_project)
+    p = Project(fresh_project)
+    code = next(iter(p.load("scores.json", {})))
+    p.save_score(code, {**{k: v for k, v in p.load("scores.json", {})[code].items() if k != "saved"}, "n1_call": "normal", "n1_dendrite": "yes",
+                        "n2_call": "normal", "n2_dendrite": "no"})
+    form = E.current(fresh_project)["form"]["model"]
+    save = lambda m: E.save(fresh_project, dict(body_with_form(fresh_project, m), unlock_reason="not for this set"))
+    assert save({**form, "questions": []})["ok"]
+    neurons(fresh_project, ["B", "A", "C"])                                 # and its neuron moves meanwhile
+    again(fresh_project, code, usable="no", unusable_reason="out of focus")
+    again(fresh_project, code, usable="yes", n1_call="dim", n2_call="normal", n3_call="dim")
+    m = E.current(fresh_project)["form"]["model"]
+    assert save({**m, "questions": form["questions"]})["ok"]
+    row = next(r for r in read_csv(fresh_project / "scoring" / "scores.csv") if r["code"] == code)
+    assert [row[f"n{i}_{k}"] for i in (1, 2) for k in ("call", "dendrite")] == ["dim", "no", "normal", "yes"]
 
 
 def older_change(project, names, when):
@@ -306,6 +350,8 @@ def test_any_row_of_changes_leaves_every_neuron_its_own(fresh_project, seed):
                     cells[m] = cells.pop(n)
         order = [n for n, _ in rows]
         neurons(fresh_project, order, [i for _, i in rows])
+        for c in rng.sample(sorted({c for c, _ in truth}), 2):                # looked at again, and saved as it stood
+            again(fresh_project, c)
         if rng.random() < .5:
             assert whose(fresh_project) == {(c, n): truth.get((c, cells[n]), ("", "")) for c in {c for c, _ in truth} for n in order}
     assert whose(fresh_project) == {(c, n): truth.get((c, cells[n]), ("", "")) for c in {c for c, _ in truth} for n in order}

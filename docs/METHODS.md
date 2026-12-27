@@ -1242,7 +1242,8 @@ scoring began, both stay with the neuron. The outlines of a renamed neuron get t
 because one before it is taken out, go to its new place in `scores.json` and `scores.csv`; `score_history.csv` keeps every save as it
 was. The criteria page knows which neuron is which: a name typed over another one is a new name, while a neuron that is taken out and
 one that is added are two neurons. The calls and outlines of a neuron that was taken out are kept (in `scores.json` after the places
-of the list, with `neurons` saying whose they are) and come back when a neuron gets its name. An added neuron has no calls, so an
+of the list, with `neurons` saying whose they are) and come back when a neuron gets its name, also on an image that was scored again
+meanwhile. So do the answers to a question that was taken out. An added neuron has no calls, so an
 animal is in no share until its image is scored again. `log.md` says each of these. Up to 1.30.1 calls stayed at their places; at the
 next change of the list they go to the neurons `log.md` gives for the time each image was scored. Outlines whose name
 is no neuron of the criteria are not in the results; the summary, merged.csv (`outlines_of_no_neuron`) and the Methods draft name them.

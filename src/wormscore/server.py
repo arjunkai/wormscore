@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import config as C
 from .files import DRAFTS, OUTLINED_LATE, bytes_of, differs_from_saved, patiently, text_of
-from .neurons import list_id, still_asked
+from .neurons import left_beside, list_id, still_asked
 
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8",
@@ -487,6 +487,8 @@ class Project:
                 record_first_score(self.path, self.cfg)
             except OSError:
                 pass
+        if code in scores:
+            body.update(left_beside(self.path, self.cfg["scoring"]["neurons"], scores[code], score_fields(self.cfg)))
         body["saved"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         scores[code] = body
         self.save("scores.json", scores)

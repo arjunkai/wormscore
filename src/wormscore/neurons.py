@@ -91,11 +91,11 @@ class _Past:
 
     def whose(self, answers, saved, code=""):
         """The neurons that n1_, n2_, ... of a score or a draft saved at this time are for. code: named when it cannot be told."""
-        if answers.get(WHOSE):
-            return self.since(answers[WHOSE])
-        places = max((int(m[1]) for k in answers if (m := ANSWER.fullmatch(k))), default=0)
         minute = local_time(saved)[:16]
         k = max((i for i, (when, _) in enumerate(self.lists) if when <= minute), default=0)
+        if answers.get(WHOSE):
+            return self.since(answers[WHOSE], k)
+        places = max((int(m[1]) for k in answers if (m := ANSWER.fullmatch(k))), default=0)
         k = next((i for i in range(k, len(self.lists)) if len(self.lists[i][1]) >= places), k)
         now = self.since(self.lists[k][1], k)
         # log.md gives the minute of a change: a score saved within it can be from before or after
@@ -117,6 +117,15 @@ def placed(answers, names, new):
 def still_asked(values, names, new):
     """The same for answers not saved yet: those of a neuron that is not in the list cannot be saved any more."""
     return {k: v for k, v in placed(values, names, new).items() if k != WHOSE and not ((m := ANSWER.fullmatch(k)) and int(m[1]) > len(new))}
+
+
+def left_beside(project, now, saved, asked):
+    """What the saved score of an image that is scored again has besides the answers the criteria ask for now (asked: their columns): those
+    of a neuron or a question that is out. They stay with the score, else nothing would come back with that neuron or question."""
+    names = _Past(project, now, saved.get(WHOSE) or ()).whose(saved, saved.get("saved"))
+    out = {k: v for k, v in placed(saved, names, now).items() if k not in asked and (k == WHOSE or re.match(r"(n\d+|left|right|a)_", k))}
+    beyond = any(int(m[1]) > len(now) for k in out if (m := ANSWER.fullmatch(k)))
+    return out if beyond else {k: v for k, v in out.items() if k != WHOSE}
 
 
 def follow(project, old, new, sent=None):
