@@ -16,14 +16,15 @@ SETTLED_TITLE = "calls and outlines an earlier version saved go with their neuro
 
 
 def _lists(project, now):
-    """([(minute, neurons)], first): the lists log.md has since all that is saved stood right (KEPT_LOG), oldest first, to the one there is now.
-    first: the one from which on something can have been saved; only answers that never were can be from before."""
-    out, first, when, title, f = [], 0, "", "", Path(project) / "log.md"
+    """([(minute, neurons)], first, mixed): the lists log.md has since all that is saved stood right (KEPT_LOG), oldest first, to the one there is
+    now. first: the one from which on something can have been saved; only answers that never were can be from before. mixed: whether
+    this version saved something before an earlier one did."""
+    out, first, mixed, when, title, f = [], 0, False, "", "", Path(project) / "log.md"
     for line in text_of(f).splitlines() if f.is_file() else []:
         if line.startswith("## "):
             when, title = line[3:19], line[20:].strip()
         elif line.startswith("- " + KEPT_LOG):
-            out, first = out[-1:], 0
+            out, first, mixed = out[-1:], 0, True
         elif line.startswith(("- " + FORM_LOG, "- " + AFTER_LOG)):
             try:
                 names = json.loads(line.split(": ", 1)[1])["neurons"]
@@ -33,7 +34,7 @@ def _lists(project, now):
                 out.append((when, names))
             first = len(out) - 1 if title in NOTHING_SAVED_TITLES else first
     # a list changed by hand in config.json: nobody knows when, so what is saved is taken to be from before
-    return (out if out and out[-1][1] == now else out + [("9999", now)]), first
+    return (out if out and out[-1][1] == now else out + [("9999", now)]), first, mixed
 
 
 def _not_told(old, new, to):
@@ -53,7 +54,10 @@ def settled(project, cfg=None):
     """{file: its text once each call and outline an earlier version saved stands with its neuron}, of the files that change, {} when there is
     nothing to do. Writes nothing: settle writes these, and until then Unblind and the pages read them (read, scores). cfg: the settings
     the scoring window was opened with, else those in config.json."""
-    p, cfg = Path(project), cfg or C.load(project)
+    p = Path(project)
+    if cfg is None and not (p / "config.json").is_file():
+        return {}
+    cfg = cfg or C.load(p)
     names = ("log.md", "scoring/scores.json", "scoring/scores.csv", "scoring/rois.json", f"{DRAFTS}/drafts.json")
     stamp = [cfg["scoring"], *((s.st_size, s.st_mtime_ns) if (s := (p / n).stat() if (p / n).is_file() else None) else None for n in names)]
     if _known.get(str(p), (None,))[0] != stamp:
@@ -63,7 +67,7 @@ def settled(project, cfg=None):
 
 def _settled(p, cfg):
     now = cfg["scoring"]["neurons"]
-    lists, first = _lists(p, now)
+    lists, first, mixed = _lists(p, now)
     if len(lists) == 1 or cfg.get("scorer_package"):
         return {}
     scores, drafts, rois = saved(p)
@@ -87,9 +91,12 @@ def _settled(p, cfg):
 
     after = {}
     for c, s in scores.items():
-        # WHOSE was written by this version, before an earlier one changed the list
-        k, places = 0 if s.get(WHOSE) else under(s.get("saved"), first), max(given(s), default=0)
-        if places and places != len(whose(s, lists[k][1])):       # the page asks every neuron: it had another list, changed by hand or within that minute
+        k, places = under(s.get("saved"), first), max(given(s), default=0)
+        if s.get(WHOSE):                     # written by this version, before an earlier one changed the list
+            k = 0
+        # An earlier version's page asked every neuron: with another number of answers it had another list, one changed by hand or within that
+        # minute. Only a score that this version put in order can have too few: none for a neuron that was added later.
+        elif places > len(lists[k][1]) or 0 < places < len(lists[k][1]) and not mixed:
             k = next((i for i in [*range(k, len(lists)), *range(k - 1, first - 1, -1)] if len(lists[i][1]) == places), k)
         then = [since(n, k) for n in whose(s, lists[k][1])]
         said = [x for i, (_, untold) in enumerate(then, 1) if i in given(s) for x in untold]
@@ -140,7 +147,7 @@ def settle(project, cfg):
     if not files:
         return
     refuse_if_open([*files, log], "try again")
-    lists, _ = _lists(project, cfg["scoring"]["neurons"])
+    lists, _, _ = _lists(project, cfg["scoring"]["neurons"])
     unsure = not_told(project, cfg)
     with all_or_none([*files, log]):
         write_texts(files)

@@ -1,6 +1,6 @@
 """Everything that can happen to neurons once scoring began, in random orders, against a record kept beside it of which call and which outline
 was given for which cell. The faults with neurons came from orders nobody had thought of: a page left open, wormscore started again,
-a list that an earlier version had changed. RANDOM_SEEDS=0-200 runs more of them than the few here."""
+a list that an earlier version had changed. RANDOM_SEEDS=0-200 runs more of them than the few here (27 found one)."""
 import datetime as dt
 import json
 import os
@@ -16,7 +16,7 @@ from wormscore.unblind import unblind
 from test_neurons_renamed import older_change, saved_at
 from test_tab_left_open import Page, app, criteria, started  # noqa: F401
 
-FROM, _, TO = os.environ.get("RANDOM_SEEDS", "0-3").partition("-")
+SEEDS = range(*map(int, os.environ["RANDOM_SEEDS"].split("-"))) if "RANDOM_SEEDS" in os.environ else (0, 1, 27)
 CALLS = ("normal", "dim", "missing")
 
 
@@ -195,7 +195,7 @@ class Kept:
 
 
 @pytest.mark.parametrize("begun", ["with this version", "with an earlier one"])
-@pytest.mark.parametrize("seed", range(int(FROM), int(TO)))
+@pytest.mark.parametrize("seed", SEEDS)
 def test_every_call_and_outline_stays_with_its_neuron(app, fresh_project, monkeypatch, seed, begun):  # noqa: F811
     kept = Kept(fresh_project, app, seed)
     if begun == "with an earlier one":
