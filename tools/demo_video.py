@@ -12,6 +12,7 @@ animals: every cell is "normal"; the dendrite is "yes" where the screen shows it
 
 Needs: pip install playwright pillow; python -m playwright install chromium; ffmpeg on PATH.
 The scoring choices follow the demo's criteria; if the scoring form changes, adjust ANSWERS.
+While it scans, the app shows the whole path of the folder, so give an OUT_DIR that may be seen (C:/Lab).
 """
 import base64
 import json
@@ -275,8 +276,10 @@ def make_video(out, frames, caps, fps=30, end_hold=3.0):
     cw, ch = 1920, 1080
     aw, ah = 1680, 945                    # the app, scaled, on a dark background with a caption below
     ax, ay = (cw - aw) // 2, 26
-    font = ImageFont.truetype("C:/Windows/Fonts/seguisb.ttf" if sys.platform == "win32" else "DejaVuSans-Bold.ttf", 38)
-    num_font = font.font_variant(size=28)
+    letters = Path(__file__).parents[1] / "src" / "wormscore" / "static" / "geist.woff2"       # the app's own letters
+    font, num_font = ImageFont.truetype(letters, 38), ImageFont.truetype(letters, 28)
+    for f in (font, num_font):
+        f.set_variation_by_axes([600])
     out_t, t = [0.0], 0.0                 # output time of each frame, with the marked stretches sped up
     for (_, t0, s0), (_, t1, _) in zip(frames, frames[1:]):
         t += (t1 - t0) / s0
@@ -285,7 +288,7 @@ def make_video(out, frames, caps, fps=30, end_hold=3.0):
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, aw - 1, ah - 1], radius=14, fill=255)
     shadow = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle([ax, ay + 6, ax + aw, ay + ah + 6], radius=14, fill=(0, 0, 0, 150))
-    base = Image.new("RGB", (cw, ch), (17, 20, 23))
+    base = Image.new("RGB", (cw, ch), (32, 32, 32))      # a neutral grey, lighter than the app: its edge shows
     base.paste(shadow.filter(ImageFilter.GaussianBlur(14)), (0, 0), shadow.filter(ImageFilter.GaussianBlur(14)))
 
     def compose(src, cap):
