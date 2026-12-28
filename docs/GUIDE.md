@@ -334,6 +334,8 @@ rearrangements, otherwise from 100,000 random ones with a fixed seed.
 An optional **cutoff** (for example "4 or worse") also gives the share of animals at or past it, tested
 with Fisher's exact test.
 
+After Unblind, every question that was tested stands under the penetrance on the project's page, with its table and its tests.
+
 ### Other settings
 
 - **Primary outcome:** name one. The results and the Methods draft then call every other test

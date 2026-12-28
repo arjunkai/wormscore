@@ -13,6 +13,8 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 - **When a save fails after you went on,** its answers are kept: open the image again and click Save. They were lost before.
 - An answer changed while its image is being saved is asked about before another image opens, and an image opened again during its own save shows
   its answers. The first was lost, the second opened empty.
+- **The first Save of a project is as quick as the others.** It loaded the statistics code first, for 2 to 7 seconds; that is now done in the
+  background when the window opens.
 - Closing the window while a score is on its way to the file asks first.
 - Two builds within the same second no longer stop the second one.
 - **The small numbers on the answers** (1, 2, 3: the keys that give them) come only while you score with the keyboard, and stand clear of the
@@ -22,6 +24,7 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
   ticked had its table and its tests in the results folder only. A yes or no question shows its share, a scale or a count its median, each with
   its tests. Unblind again is not needed: the page reads the files that are there.
 - **"Faint" is now called "Extra bright",** beside Standard and Enhanced. The picture is the same, and files keep the word `faint`.
+- Gene names are in italics in the scoring rules, the questions and what each answer means, and in the line of the last step.
 
 ## 1.31.0
 

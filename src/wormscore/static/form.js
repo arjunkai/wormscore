@@ -38,7 +38,7 @@ const wsForm = (() => {
   // it is answered with one click or one number key. A long list (a count to 20, a long scale)
   // stays a list, where "choose" stays until it is answered.
   const question = (h, name, q) => {
-    const text = h("span", { class: "nq-text", id: `${name}_t` }, q.label,
+    const text = h("span", { class: "nq-text", id: `${name}_t` }, wsGeno.nodes(h, q.label),
       q.required ? h("span", { class: "nq-req", title: "Required" }, " *") : null);
     if (q.options.length <= MAX_BUTTONS)
       return h("div", { class: `nq${fits(q.options)}`, "data-q": q.id, role: "radiogroup", "aria-labelledby": `${name}_t` },
@@ -51,7 +51,7 @@ const wsForm = (() => {
 
   // How to tell Neuron 1 from Neuron 2, in the criteria's own words, above the neurons. [] if not said.
   const order = (h, sc) => sc.neuron_order && sc.neurons.length > 1
-    ? [h("p", { class: "n-order" }, h("b", {}, "Which is which: "), sc.neuron_order)] : [];
+    ? [h("p", { class: "n-order" }, h("b", {}, "Which is which: "), wsGeno.nodes(h, sc.neuron_order))] : [];
 
   // A neuron's side: two buttons, and none pressed means "unknown", which is what is saved then, as before. A side that
   // is pressed again is taken back (takeBack).
@@ -130,11 +130,11 @@ const wsForm = (() => {
         const d = defs[a];
         return h("div", { class: "m-row" },
           h("span", { class: "m-term" }, a),
-          h("span", { class: "m-text" }, d.text || ""),
+          h("span", { class: "m-text" }, wsGeno.nodes(h, d.text || "")),
           d.image ? reference(h, a, d.image) : null);
       });
       n += rows.length;
-      if (rows.length) groups.push(h("div", { class: "m-group" }, h("div", { class: "m-head" }, title), ...rows));
+      if (rows.length) groups.push(h("div", { class: "m-group" }, h("div", { class: "m-head" }, wsGeno.nodes(h, title)), ...rows));
     };
     group("Call", sc.calls, sc.call_definitions);
     for (const q of [...(sc.neuron_questions || []), ...(sc.side_questions || []), ...(sc.animal_questions || [])])

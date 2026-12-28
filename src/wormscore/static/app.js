@@ -524,7 +524,7 @@ function buildForm() {
   $("#backBtn").disabled = !st.cfg.has_home;
   $("#backBtn").classList.toggle("still", !st.cfg.has_home);
   if (browsing()) setupBrowse();
-  $("#rules").replaceChildren(...sc.rules.map(r => h("li", {}, r)));
+  $("#rules").replaceChildren(...sc.rules.map(r => h("li", {}, wsGeno.nodes(h, r))));
   // review of 1.26.31: each option has its value, so a reason with two spaces is sent as spelled
   $("#reasonSelect").append(...sc.unusable_reasons.map(r => h("option", { value: r }, r)));
   // the usual question left open whether a dim cell counts. A question somebody wrote has their own words

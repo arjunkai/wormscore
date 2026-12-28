@@ -155,7 +155,7 @@ def test_edge_window_gets_a_running_server_when_own_windows_fail(monkeypatch):
     monkeypatch.setattr(home, "log_event", logged.append)            # never the real app.log
     monkeypatch.setattr(home, "register_launch_link", lambda: False)  # never the real registry
     monkeypatch.setattr(home, "fix_shortcuts", lambda: None)
-    monkeypatch.setattr(home, "heavy_imports", lambda: None)
+    monkeypatch.setattr(home, "first_save_imports", lambda: None)
     monkeypatch.setattr(desktop, "available", lambda: True)
 
     def failing_desktop(app, srv, url, d):

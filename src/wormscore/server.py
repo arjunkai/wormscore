@@ -213,6 +213,14 @@ def heavy_imports():
     return numpy, Image, ImageDraw, measure
 
 
+def first_save_imports():
+    """What the first save of a project needs on top of that: it records the criteria and the analysis plan, and the plan's code
+    loads scipy.stats. That was done at the first Save, which took 2 to 7 seconds; now in the background, as soon as a window is open."""
+    heavy_imports()
+    with HEAVY_LOCK:
+        from . import analysis, criteriafile, inclusion, ranks, stats  # noqa: F401
+
+
 def centre_mask(roi, h, w):
     """The pixels whose centre is inside a drawn region. Pixel x covers x to x + 1 on the page (its centre is
     x + 0.5), as in ImageJ, which decides by the centre too (OvalRoi.contains, PolygonFiller)."""
@@ -489,6 +497,7 @@ class Project:
             # The first score locks the form: record the one the scorer is answering, before the
             # score's own time stamp, so unblinding can check nothing changed after it.
             from .scoreform import record_first_score
+            first_save_imports()          # loaded already, or waited for: never by two threads at once
             try:
                 record_first_score(self.path, self.cfg)
             except OSError:
@@ -866,6 +875,9 @@ def serve(project_path, port=8765, open_browser=True, log=print):
     if open_browser:
         import webbrowser
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()
+    preload = threading.Timer(1, first_save_imports)          # while the first image is looked at
+    preload.daemon = True
+    preload.start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

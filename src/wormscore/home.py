@@ -21,7 +21,7 @@ from urllib.parse import parse_qs, urlparse
 from . import __version__
 from . import update as U
 from .shares import share
-from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, heavy_imports, read_body_first
+from .server import CODE, LOCAL_HOSTS, STATIC, LocalServer, first_save_imports, heavy_imports, read_body_first
 
 SETTINGS = Path.home() / ".wormscore.json"
 HOME_FILES = {"home.js": "text/javascript; charset=utf-8", "form.js": "text/javascript; charset=utf-8", "terms.js": "text/javascript; charset=utf-8", "home.css": "text/css; charset=utf-8",
@@ -1864,7 +1864,7 @@ def main(argv=None):
               f" ({'own windows' if use_desktop else 'Edge or browser window'})")
     # numpy, scipy and Pillow load a few seconds after start, off the main thread: the window
     # opens without waiting for them, and the first region saved later does not wait either.
-    preload = threading.Timer(3, heavy_imports)
+    preload = threading.Timer(3, first_save_imports)
     preload.daemon = True
     preload.start()
     if use_desktop:

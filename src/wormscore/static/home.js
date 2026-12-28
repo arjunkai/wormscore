@@ -875,14 +875,14 @@ function activity(job) {
   const logBox = st.showLog ? h("pre", { class: "log", id: "log", "data-n": st.log.length }, st.log.join("\n")) : null;
   // finished with nothing to say: one line, so the next step is not pushed down
   if (done && job.outcome === "done" && !warns.length) return h("section", { class: "activity ok brief" },
-    h("div", { class: "a-head" }, h("span", { class: "a-title" }, `Last step: ${job.title}`), h("div", { class: "a-last", title: last }, last),
+    h("div", { class: "a-head" }, h("span", { class: "a-title" }, `Last step: ${job.title}`), h("div", { class: "a-last", title: last }, wsGeno.nodes(h, last)),
       h("span", { class: "a-meta" }, meta), logBtn), logBox);
   return h("section", { class: "activity" + cls },
     h("div", { class: "a-head" }, h("span", { class: "a-title" }, job.running ? job.title : `Last step: ${job.title}`),
       h("span", { class: "a-meta" }, meta)),
     h("div", { class: "bar" + (indet ? " indet" : "") }, h("div", { style: `transform:scaleX(${width / 100})` })),
-    warns.length ? null : h("div", { class: "a-last", title: last }, last),
-    warns.length ? h("ul", { class: "warn-list" }, warns.slice(0, 3).map(w => h("li", {}, warnNote(w))),
+    warns.length ? null : h("div", { class: "a-last", title: last }, wsGeno.nodes(h, last)),
+    warns.length ? h("ul", { class: "warn-list" }, warns.slice(0, 3).map(w => h("li", {}, warnNote(wsGeno.nodes(h, w)))),
       warns.length > 3 ? h("li", { class: "a-meta" }, `${warns.length - 3} more in the log.`) : null) : null,
     logBtn, logBox);
 }
@@ -895,9 +895,8 @@ function updateActivity(job) {
   const { meta, width, last, indet } = activityNow(job);
   const set = (sel, text) => { const el = sec.querySelector(sel); if (el && el.textContent !== text) el.textContent = text; };
   set(".a-meta", meta);
-  set(".a-last", last);
   const lastEl = sec.querySelector(".a-last");
-  if (lastEl) lastEl.title = last;
+  if (lastEl && lastEl.textContent !== last) { lastEl.replaceChildren(...wsGeno.nodes(h, last)); lastEl.title = last; }
   const bar = sec.querySelector(".bar");
   if (bar) { bar.classList.toggle("indet", indet); bar.firstChild.style.transform = `scaleX(${width / 100})`; }
   const log = sec.querySelector("#log");
@@ -1731,7 +1730,7 @@ function formSection(info) {
     const sc = formForPreview(m);
     const f = h("form", { class: "sf-form qs", "aria-label": "Preview of the scoring panel", onsubmit: e => e.preventDefault(),
       onchange: e => { if (/^n\d+_call$/.test(e.target.name)) wsForm.syncSkips(f, sc); } },
-      sc.rules.length ? h("ul", { class: "sf-rules" }, sc.rules.map(r => h("li", {}, r))) : null,
+      sc.rules.length ? h("ul", { class: "sf-rules" }, sc.rules.map(r => h("li", {}, wsGeno.nodes(h, r)))) : null,
       sc.count_question.options.length ? h("div", { class: `qset radio-set${wsForm.fits(sc.count_question.options)}`, role: "radiogroup", "aria-label": sc.count_question.label },
         h("div", { class: "qname" }, sc.count_question.label),
         h("div", { class: "opts" }, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
