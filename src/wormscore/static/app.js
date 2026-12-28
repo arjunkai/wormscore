@@ -304,7 +304,7 @@ function tellUnsaved() {
 
 // The question that last had the keyboard, for a number key pressed on a "?".
 $("#scoreForm").addEventListener("focusin", e => {
-  if (e.target.type === "radio" || e.target.tagName === "FIELDSET") st.lastAsked = e.target;
+  if (e.target.type === "radio" || e.target.classList?.contains("qset")) st.lastAsked = e.target;
 });
 
 // Notes is one line until it holds more; it grows with its text (CSS caps it, then it scrolls). While the Outline tab is
@@ -501,7 +501,7 @@ function buildForm() {
   const usual = sc.count_question.label === "Marker-positive cell bodies seen";
   $("#countLabel").replaceChildren(sc.count_question.label, usual ? wsHelp(h, "cells_seen", "a cell body seen") : "");
   $("#countOptions").replaceChildren(...radios("cells_seen", sc.count_question.options));
-  $("#countField").className = wsForm.fits(sc.count_question.options).trim();
+  $("#countField").className = `qset${wsForm.fits(sc.count_question.options)}`;
 
   sc.neurons.forEach((name, i) => { st.colors[name] = PALETTE[i % PALETTE.length]; });
   $("#meanings").replaceChildren(...wsForm.meanings(h, sc));
@@ -876,7 +876,7 @@ function focusFirstQuestion() {
   if (at && at.closest(".tip-btn")) at = document.body;                        // on a "?": read, and done with
   if (!form || form.classList.contains("hidden") || (at && at !== document.body && !form.contains(at))) return;
   if (at && at.tagName === "TEXTAREA") return;      // typing a note while the image loaded: stay there
-  const group = form.querySelector("fieldset");
+  const group = form.querySelector(".qset");
   if (!group) return;
   if (!group.hasAttribute("tabindex")) group.setAttribute("tabindex", "-1");
   group.focus({ preventScroll: true });
@@ -1770,7 +1770,7 @@ function syncUsable() {
 // What a save still needs: said in words, and the places on the page.
 function openAnswers(f, v, flag_answers) {
   const n = st.cfg.scoring.neurons.length;
-  const box = name => f.querySelector(`[name="${name}"]`)?.closest("fieldset, .flag");
+  const box = name => f.querySelector(`[name="${name}"]`)?.closest(".qset, .flag");
   const problems = [], places = [];
   const need = (text, ...where) => { problems.push(text); places.push(...where.filter(Boolean)); };
   const unanswered = st.meta.flags.filter(fl => !flag_answers[fl.id]);
@@ -1783,8 +1783,8 @@ function openAnswers(f, v, flag_answers) {
     if (open.length) need(`score all ${n} neurons`, ...open.map(i => box(`n${i}_call`)));
     const req = wsForm.missingRequired(v, st.cfg.scoring).filter(i => !open.includes(i));
     if (req.length) need("answer the questions marked *", ...req.map(i => box(`n${i}_call`)));
-    if (wsForm.missingSide(v, st.cfg.scoring)) need("answer the left and right questions marked *", $("#sideQs fieldset"));
-    if (wsForm.missingAnimal(v, st.cfg.scoring)) need("answer the questions about this animal marked *", $("#animalQs fieldset"));
+    if (wsForm.missingSide(v, st.cfg.scoring)) need("answer the left and right questions marked *", $("#sideQs .qset"));
+    if (wsForm.missingAnimal(v, st.cfg.scoring)) need("answer the questions about this animal marked *", $("#animalQs .qset"));
     if (!v.confidence) need("pick a confidence", box("confidence"));
   }
   return { problems, places };
@@ -2158,8 +2158,8 @@ document.addEventListener("keydown", e => {
   // press on Faint, or on the list of keys itself, the numbers did nothing
   const beside = !browsing() && st.tab === "score" && !t.closest?.("#scoreForm, #list, .dialog");
   const on = !beside && !t.classList?.contains("tip-btn") ? t
-    : st.lastAsked?.isConnected && st.lastAsked.offsetParent ? st.lastAsked : $$("#scoreForm fieldset").find(x => x.offsetParent) || t;
-  const asked = on.type === "radio" ? on : on.tagName === "FIELDSET" ? on.querySelector("input[type=radio]") : null;
+    : st.lastAsked?.isConnected && st.lastAsked.offsetParent ? st.lastAsked : $$("#scoreForm .qset").find(x => x.offsetParent) || t;
+  const asked = on.type === "radio" ? on : on.classList?.contains("qset") ? on.querySelector("input[type=radio]") : null;
   if (asked && /^[0-9]$/.test(k) && !st.cfg.identity && asked.closest("#scoreForm") && answerByKey(asked, +k)) {
     e.preventDefault();
     return;

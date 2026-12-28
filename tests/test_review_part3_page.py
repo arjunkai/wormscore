@@ -506,7 +506,7 @@ def test_cells_seen_calls_confidence_and_required_questions_are_asked_before_sav
             "Before saving: answer the questions marked *; answer the left and right questions marked *; "
             "answer the questions about this animal marked *.")
         assert page.evaluate("[...document.querySelectorAll('#scoreForm .missing')].map(e => e.className)") == \
-            ["neuron n1 missing", "neuron n2 missing", "side-qs missing", "animal-qs missing"]
+            ["qset neuron n1 missing", "qset neuron n2 missing", "qset side-qs missing", "qset animal-qs missing"]
         pick(page, "n1_dendrite", "yes")
         pick(page, "n2_dendrite", "no")
         pick(page, "left_process", "yes")                    # one side only

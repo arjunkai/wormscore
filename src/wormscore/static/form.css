@@ -4,30 +4,30 @@
 @font-face { font-family: "Geist"; src: url("/static/geist.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
 
 .qs { container-type: inline-size; font-size: 13px; line-height: 18px; --answers: 240px; }
-.qs fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.qs legend { float: left; padding: 0; }                       /* a floated legend takes its place in the grid */
+/* .qset: a question, or a neuron, with its answers. Not a fieldset: Safari never puts a legend into the grid, and the answers stood in its narrow place */
+.qs .qset { min-width: 0; }
 /* the question the keyboard is at after the next image opened: its words light up and its number keys show, no frame */
-.qs fieldset:focus { outline: none; }
-.qs fieldset:focus > legend { color: var(--text); }
-.qs fieldset, .qs .nq, .qs .nq-row, .qs .notes {
+.qs .qset:focus { outline: none; }
+.qs .qset:focus > .qname { color: var(--text); }
+.qs .qset, .qs .nq, .qs .nq-row, .qs .notes {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--answers)); column-gap: 12px; align-items: center;
 }
 .qs :is(.radio-set, #countField, .nq, .nq-row, .notes) { min-height: 38px; }
 .qs :is(.radio-set, .nq, .nq-row, .notes), .qs #countField { padding-block: 3px; }       /* words of three lines keep off the rule under them */
-.qs fieldset > :is(.nq, .qs-head) { grid-column: 1 / -1; }
-.qs :is(legend, .nq-text, .notes > span) { color: var(--muted); line-height: 16px; text-wrap: balance; overflow-wrap: anywhere; }
+.qs .qset > :is(.nq, .qs-head) { grid-column: 1 / -1; }
+.qs :is(.qname, .nq-text, .notes > span) { color: var(--muted); line-height: 16px; text-wrap: balance; overflow-wrap: anywhere; }
 .qs .nq-req { color: var(--text); }
-#scoreForm .radio-set > legend { white-space: nowrap; }
-.qs legend .tip, .qs legend .tip-btn { margin: 0 0 0 1px; }
+#scoreForm .radio-set > .qname { white-space: nowrap; }
+.qs .qname .tip, .qs .qname .tip-btn { margin: 0 0 0 1px; }
 
 /* a neuron, the questions for each side and the ones about the animal: a rule above, the name in full strength */
 .qs :is(.neuron, .side-qs, .animal-qs) { padding: 7px 0; border-top: 1px solid var(--line); }
-.qs :is(.neuron, .side-qs, .animal-qs) > legend { font-size: 14px; font-weight: 600; color: var(--text); min-height: 38px; display: flex; align-items: center; }
-.qs :is(.side-qs, .animal-qs) > legend { grid-column: 1 / -1; }
+.qs :is(.neuron, .side-qs, .animal-qs) > .qname { font-size: 14px; font-weight: 600; color: var(--text); min-height: 38px; display: flex; align-items: center; }
+.qs :is(.side-qs, .animal-qs) > .qname { grid-column: 1 / -1; }
 
 /* on Faint: a second line under each neuron's name, so nothing moves */
-.on-faint .neuron > legend { display: block; padding-top: 4px; line-height: 17px; }
-.on-faint .neuron > legend::after { content: "looks too bright"; display: block; font-size: 11.5px; line-height: 14px; font-weight: 500; }
+.on-faint .neuron > .qname { display: block; padding-top: 4px; line-height: 17px; }
+.on-faint .neuron > .qname::after { content: "looks too bright"; display: block; font-size: 11.5px; line-height: 14px; font-weight: 500; }
 
 /* the answers */
 .qs .opts { display: flex; gap: 4px; min-width: 0; }
@@ -57,7 +57,7 @@
 /* an answer's number key, shown while its question has the keyboard. It takes no room, so nothing moves */
 .qs .opt-k { position: absolute; right: 4px; top: 2px; visibility: hidden; font-size: 10px; line-height: 10px; color: var(--faint); font-variant-numeric: tabular-nums; pointer-events: none; }
 .qs label:has(input:checked) .opt-k { color: inherit; }
-.qs .opts:focus-within .opt-k, .qs fieldset:focus > .opts .opt-k { visibility: visible; }
+.qs .opts:focus-within .opt-k, .qs .qset:focus > .opts .opt-k { visibility: visible; }
 
 .qs select, .qs textarea { width: 100%; min-width: 0; min-height: 30px; padding: 5px 10px; border: 1px solid var(--line-input); border-radius: 6px; background-color: var(--field); color: var(--text); font: inherit; }
 .qs textarea { display: block; resize: none; overflow-y: auto; max-height: 11em; line-height: 18px; }
@@ -97,7 +97,7 @@
 
 /* a narrow panel (a small window, or one at 200%): the answers go under their question */
 @container (max-width: 318px) {
-  .qs fieldset, .qs .nq, .qs .nq-row, .qs .notes { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding-block: 5px; }
+  .qs .qset, .qs .nq, .qs .nq-row, .qs .notes { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding-block: 5px; }
   .qs .radio-set > select { grid-column: 1; }
-  .qs :is(.neuron, .side-qs, .animal-qs) > legend { min-height: 0; }
+  .qs :is(.neuron, .side-qs, .animal-qs) > .qname { min-height: 0; }
 }

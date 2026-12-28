@@ -64,7 +64,7 @@ def test_one_green_button_at_a_time_and_faint_says_so_by_the_calls(chromium, fre
         page = opened(chromium, url)
         buttons = "#nextBtn, #scoreForm button[type=submit], #saveRois"
         assert page.evaluate(GREEN, buttons) == ["Save"]
-        says = lambda: page.evaluate("getComputedStyle(document.querySelector('.neuron > legend'), '::after').content").strip('"')
+        says = lambda: page.evaluate("getComputedStyle(document.querySelector('.neuron > .qname'), '::after').content").strip('"')
         where = lambda: [page.locator(s).first.bounding_box()["y"] for s in (".neuron .calls", "#scoreForm .notes")]
         assert says() == "none" and page.locator("[data-range=faint]").is_visible()
         at = where()
@@ -88,7 +88,7 @@ def test_the_next_image_opens_on_enhanced_after_faint(chromium, fresh_project): 
         page.locator("#nextBtn").click()
         page.wait_for_function("c => st.code !== c && !st.loading", arg=first)
         assert page.evaluate("st.range") == "enhanced" and page.locator("[data-range=enhanced]").get_attribute("aria-pressed") == "true"
-        assert page.evaluate("getComputedStyle(document.querySelector('.neuron > legend'), '::after').content").strip('"') == "none"
+        assert page.evaluate("getComputedStyle(document.querySelector('.neuron > .qname'), '::after').content").strip('"') == "none"
         page.locator("[data-range=full]").click()               # Standard stays: only Faint hides how bright a cell is
         second = page.evaluate("st.code")
         page.locator("#nextBtn").click()

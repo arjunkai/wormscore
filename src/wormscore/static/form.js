@@ -63,8 +63,8 @@ const wsForm = (() => {
     const signs = signsOf(sc.calls);
     return sc.neurons.map((name, i) => {
       const n = i + 1;
-      return h("fieldset", { class: `neuron n${n}${fits(sc.calls, !!Object.keys(signs).length)}` },
-        h("legend", {}, name),
+      return h("div", { class: `qset neuron n${n}${fits(sc.calls, !!Object.keys(signs).length)}`, role: "group", "aria-labelledby": `n${n}_name` },
+        h("div", { class: "qname", id: `n${n}_name` }, name),
         h("div", { class: "calls opts" }, radios(h, `n${n}_call`, sc.calls, sc.call_definitions, signs)),
         sc.sides.length ? side(h, `n${n}_side`, name, sc.sides) : null,
         sc.neuron_questions.map(q => question(h, `n${n}_${q.id}`, q)));
@@ -107,12 +107,12 @@ const wsForm = (() => {
       }));
   };
   const sides = (h, sc) => (sc.side_questions || []).length
-    ? [h("fieldset", { class: "side-qs" }, h("legend", {}, "Left and right"), sc.side_questions.map(q => sideQuestion(h, q)))]
+    ? [h("div", { class: "qset side-qs", role: "group", "aria-label": "Left and right" }, h("div", { class: "qname" }, "Left and right"), sc.side_questions.map(q => sideQuestion(h, q)))]
     : [];
 
   // Questions asked once per image (wormscore 1.4.0), after the neurons. [] if there are none.
   const animal = (h, sc) => (sc.animal_questions || []).length
-    ? [h("fieldset", { class: "animal-qs" }, h("legend", {}, "This animal"),
+    ? [h("div", { class: "qset animal-qs", role: "group", "aria-label": "This animal" }, h("div", { class: "qname" }, "This animal"),
         sc.animal_questions.map(q => question(h, `a_${q.id}`, q)))]
     : [];
 

@@ -61,6 +61,24 @@ def open_page(browser, url, script=None):
     return page
 
 
+# Each group of answers: its name, how far its right edge is from the form's, and whether it is beside its question, with every answer on one line.
+BESIDE = """() => [...document.querySelectorAll('.qs .opts')].filter(o => o.offsetParent && !o.closest('.long')).map(o => {
+  const r = o.getBoundingClientRect(), row = o.parentElement.getBoundingClientRect(), labels = [...o.querySelectorAll('label')].map(l => l.getBoundingClientRect());
+  return [o.querySelector('input').name, Math.round(row.right - r.right), r.left > row.left + 80, Math.max(...labels.map(l => l.height)) <= 36, new Set(labels.map(l => Math.round(l.top))).size === 1]; })"""
+
+
+@pytest.mark.parametrize("width, height", [(1536, 785), (1400, 700), (1200, 760)])
+def test_the_answers_stand_beside_their_question_in_every_browser(browser, url, width, height):
+    """In Safari's engine the answers of "Usable image?", of a call and of the confidence stood in the narrow place of the question, a letter or two
+    to a line: a fieldset's legend is no part of a grid there. Every test passed, because each button could be pressed. Seen on the Mac's pictures
+    of 1.31.0 before it went out."""
+    page = open_page(browser, url)
+    page.set_viewport_size({"width": width, "height": height})
+    groups = page.evaluate(BESIDE)
+    assert {"usable", "n1_call", "n1_side", "n2_call", "confidence"} <= {g[0] for g in groups}
+    assert [g for g in groups if g[1:] != [0, True, True, True]] == []
+
+
 def test_no_warning_when_the_browser_hands_back_the_image_data_unchanged(browser, url):
     page = open_page(browser, url)
     assert page.evaluate("st.readbackAltered") is False
@@ -699,7 +717,7 @@ def test_next_image_while_outlines_save_is_ready_to_score(browser, url):
         page.wait_for_timeout(50)
     held[0].continue_()
     page.wait_for_function(f"st.code !== '{first}' && st.drawn && !st.loading")
-    page.wait_for_function("document.activeElement.tagName === 'FIELDSET'")
+    page.wait_for_function("document.activeElement.classList.contains('qset')")
 
 
 def test_an_image_picked_in_the_list_by_keyboard_is_ready_to_score(browser, url):
@@ -713,7 +731,7 @@ def test_an_image_picked_in_the_list_by_keyboard_is_ready_to_score(browser, url)
     page.keyboard.press("Enter")
     assert page.locator("#list").is_hidden()
     page.wait_for_function(f"st.code === '{code}' && st.drawn && !st.loading")
-    page.wait_for_function("document.activeElement.tagName === 'FIELDSET'")
+    page.wait_for_function("document.activeElement.classList.contains('qset')")
 
 
 def test_browse_search_and_list_keep_the_keyboard(browser, tmp_path):

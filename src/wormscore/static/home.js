@@ -1708,7 +1708,8 @@ function formSection(info) {
     const f = h("form", { class: "sf-form qs", "aria-label": "Preview of the scoring panel", onsubmit: e => e.preventDefault(),
       onchange: e => { if (/^n\d+_call$/.test(e.target.name)) wsForm.syncSkips(f, sc); } },
       sc.rules.length ? h("ul", { class: "sf-rules" }, sc.rules.map(r => h("li", {}, r))) : null,
-      sc.count_question.options.length ? h("fieldset", { class: `radio-set${wsForm.fits(sc.count_question.options)}` }, h("legend", {}, sc.count_question.label),
+      sc.count_question.options.length ? h("div", { class: `qset radio-set${wsForm.fits(sc.count_question.options)}`, role: "radiogroup", "aria-label": sc.count_question.label },
+        h("div", { class: "qname" }, sc.count_question.label),
         h("div", { class: "opts" }, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
       ...wsForm.meanings(h, sc, { open: true }), ...wsForm.order(h, sc), ...wsForm.neurons(h, sc), ...wsForm.sides(h, sc), ...wsForm.animal(h, sc));
     wsForm.takeBack(f);          // as on the scoring page: an answer pressed again is taken back

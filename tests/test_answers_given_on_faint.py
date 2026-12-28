@@ -18,7 +18,7 @@ def shown(page):
     """The range the picture is on, by the page's state and by its buttons, which must agree; and the line about Faint by the calls."""
     on = page.evaluate("st.range")
     assert page.locator("[data-range][aria-pressed=true]").get_attribute("data-range") == on
-    assert (page.evaluate("getComputedStyle(document.querySelector('.neuron > legend'), '::after').content").strip('"') == "looks too bright") == (on == "faint")
+    assert (page.evaluate("getComputedStyle(document.querySelector('.neuron > .qname'), '::after').content").strip('"') == "looks too bright") == (on == "faint")
     return on
 
 

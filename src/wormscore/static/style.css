@@ -355,7 +355,7 @@ a.b-report { margin-right: auto; color: var(--muted); }
   .scroll { padding-top: 10px; } .flag { margin-bottom: 8px; }
   .qs :is(.radio-set, #countField, .nq, .nq-row, .notes) { min-height: 35px; }
   .qs :is(.neuron, .side-qs, .animal-qs) { padding: 5px 0; }
-  .qs :is(.neuron, .side-qs, .animal-qs) > legend { min-height: 35px; }
+  .qs :is(.neuron, .side-qs, .animal-qs) > .qname { min-height: 35px; }
   .actions { padding-block: 8px 10px; } .btn, .primary { height: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

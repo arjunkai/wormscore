@@ -33,7 +33,7 @@ RECORD = ROOT / "tools" / "page_coverage.json"
 LIST = ROOT / "docs" / "COVERAGE.md"
 EXCUSED = ROOT / "tools" / "page_coverage_excused.json"      # {"id": "why no test can do it, and how it was checked"}
 SCRIPTS = ("home.js", "app.js", "form.js", "terms.js")
-WATCHED = [f"src/wormscore/static/{f}" for f in (*SCRIPTS, "home.html", "index.html", "home.css", "style.css")] \
+WATCHED = [f"src/wormscore/static/{f}" for f in (*SCRIPTS, "home.html", "index.html", "home.css", "style.css", "form.css")] \
     + ["src/wormscore/report.py", "src/wormscore/metadata.py", "src/wormscore/pages.py"]
 
 # Runs in every page before its own scripts: remembers each control that could be seen, and each one used.

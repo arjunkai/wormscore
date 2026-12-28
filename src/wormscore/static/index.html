@@ -86,19 +86,19 @@
         <div id="flags"></div>
 
         <div class="q-group">
-          <fieldset class="radio-set">
-            <legend>Usable image? <span id="usableHelp"></span></legend>
+          <div class="qset radio-set" role="radiogroup" aria-labelledby="usableName">
+            <div class="qname"><span id="usableName">Usable image?</span> <span id="usableHelp"></span></div>
             <div class="opts">
               <label><input type="radio" name="usable" value="yes"> Yes<span class="opt-k" aria-hidden="true">1</span></label>
               <label><input type="radio" name="usable" value="no"> No<span class="opt-k" aria-hidden="true">2</span></label>
             </div>
             <select name="unusable_reason" id="reasonSelect" class="hidden" aria-label="Why not usable"><option value="">Why not usable?</option></select>
-          </fieldset>
+          </div>
 
-          <fieldset id="countField">
-            <legend id="countLabel"></legend>
+          <div class="qset" id="countField" role="radiogroup" aria-labelledby="countLabel">
+            <div class="qname" id="countLabel"></div>
             <div id="countOptions" class="opts"></div>
-          </fieldset>
+          </div>
         </div>
 
         <div id="meanings"></div>
@@ -107,14 +107,14 @@
         <div id="animalQs"></div>
 
         <div class="q-group">
-          <fieldset class="radio-set auto" id="confField">
-            <legend>Confidence <span id="confHelp"></span></legend>
+          <div class="qset radio-set auto" id="confField" role="radiogroup" aria-labelledby="confName">
+            <div class="qname"><span id="confName">Confidence</span> <span id="confHelp"></span></div>
             <div class="opts">
               <label><input type="radio" name="confidence" value="sure"> Sure<span class="opt-k" aria-hidden="true">1</span></label>
               <label><input type="radio" name="confidence" value="fairly sure"> Fairly sure<span class="opt-k" aria-hidden="true">2</span></label>
               <label><input type="radio" name="confidence" value="unsure"> Unsure<span class="opt-k" aria-hidden="true">3</span></label>
             </div>
-          </fieldset>
+          </div>
 
           <label class="notes"><span>Notes (optional)</span><textarea name="notes" rows="1"></textarea></label>
         </div>
