@@ -5,12 +5,12 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-27, on top of commit 16c0323.
+Last run: 2026-12-27, on top of commit cd0f48b.
 
 | | Done |
 |---|---|
 | Controls used by a test, or checked another way | 405 of 405 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 830 of 830 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 837 of 837 (100.0%) |
 
 ## Still to do
 
@@ -91,7 +91,7 @@ Nothing.
 | | Control | Checked by |
 |---|---|---|
 | x |  (input:file) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 3 more |
-| x | Cancel (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 10 more |
+| x | Cancel (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 11 more |
 | x | Close (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
 | x | Close message (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 2 more |
 | x | Save (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 25 more |
@@ -182,7 +182,7 @@ Nothing.
 | x | psIa_single_a (select) | `test_every_control_settings.py::test_the_analysis_plan` |
 | x | psIa_single_b (select) | `test_every_control_settings.py::test_the_analysis_plan` |
 | x | psIdentity (select) | `test_every_control_settings.py::test_markers` |
-| x | psName (input:text) | `test_every_control_rest.py::test_answers_the_program_gives_badly` and 4 more |
+| x | psName (input:text) | `test_every_control_rest.py::test_answers_the_program_gives_badly` and 5 more |
 | x | psRef (select) | `test_every_control_settings.py::test_the_analysis_plan` and 3 more |
 | x | psRepeats (select) | `test_every_control_settings.py::test_the_analysis_plan` |
 | x | psReporter (select) | `test_every_control_rest.py::test_the_rest_of_the_settings` and 1 more |
@@ -265,7 +265,7 @@ Nothing.
 | x | Required (Save waits until it is answered) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Show the reference image for (each answer) (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Skip when call is (each call) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
-| x | Start from a template... (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
+| x | Start from a template... (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
 | x | Test this question at unblinding (input:checkbox) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
 | x | The last answer means that many or more (#+) (input:checkbox) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
 | x | The last answer means that many or more (#.#+) (input:checkbox) | `test_every_control_rest.py::test_the_last_corners` |
@@ -274,7 +274,7 @@ Nothing.
 | x | What is a primary outcome? (button) | `test_every_control_rest.py::test_every_question_mark_says_something` |
 | x | cells_seen (its answers) (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | defect (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
-| x | n#_call (its answers) (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
+| x | n#_call (its answers) (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 3 more |
 | x | n#_side (select) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | sfAsk#=on (input:radio) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | sfCount (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
@@ -315,7 +315,7 @@ Nothing.
 | | Control | Checked by |
 |---|---|---|
 | x | What is Unblind? (button) | `test_every_control_rest.py::test_every_question_mark_says_something` |
-| x | finished (input:checkbox) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 1 more |
+| x | finished (input:checkbox) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 2 more |
 | x | results (button) | `test_every_control_rest.py::test_every_cancel_of_the_steps` |
 | x | step# (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 2 more |
 
@@ -532,9 +532,9 @@ Nothing.
 
 | | Control | Checked by |
 |---|---|---|
-| x | Discard changes (button) | `test_every_control_rest.py::test_the_last_corners` and 5 more |
+| x | Discard changes (button) | `test_every_control_rest.py::test_the_last_corners` and 6 more |
 | x | Save (button) | `test_every_control_settings.py::test_leaving_asks_and_a_wrong_answer_is_said` |
-| x | mCancel (button) | `test_every_control_rest.py::test_answers_the_program_gives_badly` and 2 more |
+| x | mCancel (button) | `test_every_control_rest.py::test_answers_the_program_gives_badly` and 3 more |
 
 ### Home: window: Scan again?
 
@@ -570,7 +570,7 @@ Nothing.
 
 | | Control | Checked by |
 |---|---|---|
-| x | Axon guidanceCall each neuron, then yes/no questions about its axon: d (button) | `test_every_control_settings.py::test_templates_export_and_import` |
+| x | Axon guidanceCall each neuron, then yes/no questions about its axon: d (button) | `test_every_control_settings.py::test_templates_export_and_import` and 1 more |
 | x | BlankOne neuron and a seen / not seen call. Add your own questions. (button) | `test_every_control_settings.py::test_templates_export_and_import` |
 | x | Counts and positionMarker-positive cells counted on the left and on th (button) | `test_every_control_settings.py::test_templates_export_and_import` |
 | x | Dendrite lengthEach neuron seen or not seen, then its dendrite called  (button) | `test_every_control_settings.py::test_templates_export_and_import` |
@@ -686,7 +686,7 @@ Nothing.
 
 | | Control | Checked by |
 |---|---|---|
-| x | Save score (button) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 42 more |
+| x | Save score (button) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 43 more |
 | x | Show the reference image for (each answer) (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` |
 | x | What each answer means (#) (summary) | `test_every_control_rest.py::test_the_last_corners` and 1 more |
 | x | What is a usable image? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` |
@@ -698,13 +698,13 @@ Nothing.
 | x | flag_edge (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_new (its answers) (input:checkbox) | A made-up flag of a later version; the flags that exist are pressed in test_every_control_scoring.py. |
 | x | flag_repeat (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
-| x | flag_saturation (its answers) (input:checkbox) | `test_first_day.py::test_a_note_to_confirm_counts_among_the_answers` and 3 more |
+| x | flag_saturation (its answers) (input:checkbox) | `test_first_day.py::test_a_note_to_confirm_counts_among_the_answers` and 4 more |
 | x | flag_streak (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
-| x | n#_call (its answers) (input:radio) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 50 more |
+| x | n#_call (its answers) (input:radio) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 52 more |
 | x | n#_side (select) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` |
-| x | notes (textarea) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 10 more |
+| x | notes (textarea) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 12 more |
 | x | reasonSelect (select) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 6 more |
-| x | the answer to a question asked for each neuron (input:radio) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 9 more |
+| x | the answer to a question asked for each neuron (input:radio) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 10 more |
 | x | the answer to a question asked for each neuron (select) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` |
 | x | the answer to a question asked for the left side (input:radio) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 8 more |
 | x | the answer to a question asked for the left side (select) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` |
@@ -798,14 +798,14 @@ Nothing.
 | Where | What | Why |
 |---|---|---|
 | `home.js:6` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
-| `home.js:165` | in keepPlace: : { name: null } | A guard for a keyboard focus on something without a name; every control has one (tests/pagewalk.py). Read, not run. |
-| `home.js:187` | in , had.selectionDirection] : null; return =>: catch { /* not a text box */ } | A guard for a kind of box the page does not have. Read, not run. |
-| `home.js:192` | in , had.selectionDirection] : null; return =>: ? { top: 0, bottom: innerHeight } | For a layout where the whole window scrolls; the page's middle part always does. Read, not run. |
-| `home.js:1127` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
-| `home.js:2006` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
-| `home.js:2150` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
+| `home.js:166` | in keepPlace: : { name: null } | A guard for a keyboard focus on something without a name; every control has one (tests/pagewalk.py). Read, not run. |
+| `home.js:188` | in , had.selectionDirection] : null; return =>: catch { /* not a text box */ } | A guard for a kind of box the page does not have. Read, not run. |
+| `home.js:193` | in , had.selectionDirection] : null; return =>: ? { top: 0, bottom: innerHeight } | For a layout where the whole window scrolls; the page's middle part always does. Read, not run. |
+| `home.js:1128` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
+| `home.js:2008` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
+| `home.js:2152` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
 | `app.js:9` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
-| `app.js:2012` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
-| `app.js:400` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
+| `app.js:2047` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
+| `app.js:401` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
 | `terms.js:124` | in add: prev.text += t; | Joins two parts of one kind; a gene name always has another character before it, so two never meet. Read, not run. |
 

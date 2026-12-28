@@ -258,6 +258,31 @@ def test_an_answer_that_is_put_back_is_no_change(chromium, fresh_project):  # no
         page.close(run_before_unload=False)
 
 
+def test_an_unusable_image_and_a_note_are_put_back_too(chromium, fresh_project):  # noqa: F811
+    f = fresh_project / "blind" / "W0001" / "meta.json"
+    meta = json.loads(f.read_text(encoding="utf-8"))
+    meta["flags"] = [{"id": "saturation", "text": "A suggested cell has pixels at the detector's maximum."}]
+    f.write_text(json.dumps(meta), encoding="utf-8")
+    p = Project(fresh_project)
+    p.save_score("W0001", {"usable": "no", "unusable_reason": p.cfg["scoring"]["unusable_reasons"][0], "count_this_image": "yes",
+                           "flag_answers": {"saturation": "noted"}, "notes": ""})
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        dirty, note = lambda: page.evaluate("!!st.formDirty"), page.locator("[name=flag_saturation]")
+        page.route("**/draft", lambda r: r.abort())                        # the app does not answer: the page still knows what was saved
+        if not note.is_checked():                                          # a note is confirmed anew each time an image opens
+            note.check()
+        page.locator("[name=notes]").fill("x")
+        assert dirty()
+        page.locator("[name=notes]").fill("")
+        assert not dirty()
+        note.uncheck()
+        assert dirty()
+        note.check()
+        assert not dirty()
+        page.close(run_before_unload=False)
+
+
 def test_an_open_page_says_that_the_genotypes_were_revealed(chromium, fresh_project):  # noqa: F811
     """After Unblind the scoring page looked as before: only an image without a score said it, and its first answer took the words away."""
     score_as_seen(fresh_project)
@@ -327,7 +352,7 @@ def test_the_preview_skips_what_a_template_skips(chromium, walk_desk):  # noqa: 
     page.get_by_role("button", name="Start from a template").click()
     page.locator("#modal .choice", has_text="Axon guidance").click()
     page.wait_for_function("document.querySelector(\"[aria-label='Call 2']\").value === 'not seen'")
-    shown = lambda: page.locator(".sf-prev .nq").evaluate_all("xs => xs.map(x => !x.hidden)")
+    shown = lambda: page.locator(".sf-prev .nq").evaluate_all(r"xs => xs.filter(x => /^n\d_p\d+$/.test(x.querySelector('input').name)).map(x => !x.hidden)")
     before = shown()
     assert all(before) and len(before) >= 4
     page.locator(".sf-prev [name=n1_call][value='not seen']").check()
