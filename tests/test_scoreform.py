@@ -271,11 +271,13 @@ def test_criteria_and_plan_changed_after_a_look_at_the_form_are_the_ones_used(de
     st, r = call(port, "POST", "/api/project-settings", {**keep, "project_name": "Another name"})
     assert st == 200 and r["changed"] and not r["form_changed"] and app.scoring[2] == first
     assert app.scoring[1].project.cfg["project_name"] == "Another name"
-    # the criteria: the old window's server is gone, and Score opens one that asks the new ones
+    # the criteria: the same address asks the new ones at once, and refuses what the window that is still open asked before
+    old = app.scoring[1].project.edition
     model = call(port, "POST", "/api/project-settings", {"action": "preset", "preset": "blank"})[1]["model"]
     st, r = call(port, "POST", "/api/project-settings", {**keep, "form": model})
-    assert st == 200 and r["form_changed"] and not r["after_lock"] and app.scoring is None
-    assert call(port, "POST", "/api/score", {})[0] == 200 and asked() == ["Neuron 1"]
+    assert st == 200 and r["form_changed"] and not r["after_lock"]
+    assert app.scoring[2] == first and asked() == ["Neuron 1"] and app.scoring[1].project.edition != old
+    assert call(port, "POST", "/api/score", {})[1]["url"] == first and asked() == ["Neuron 1"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
