@@ -373,6 +373,15 @@ def other_pictures(project, new, key):
     return out
 
 
+def aside_stamp(project):
+    """The time in the names of what is set aside, a second later while something set aside has that name: a second build within the
+    same second could not make its folder, and was refused."""
+    now = dt.datetime.now()
+    while any((project / f"{where}superseded_{now:%Y%m%d_%H%M%S}{end}").exists() for where, end in (("key/", ""), ("scoring_drafts/", ".json"))):
+        now += dt.timedelta(seconds=1)
+    return f"{now:%Y%m%d_%H%M%S}"
+
+
 def other_picture_lines(project, codes, added):
     """The Build log's line about these codes, after note_other_image has kept what was made on their other picture. Unsaved answers of all
     images are set aside: which code has none any more would tell a scorer which these are. added: {code: when it was added}."""
@@ -380,7 +389,7 @@ def other_picture_lines(project, codes, added):
     when = lambda c: max(built, f"{a[:4]}-{a[4:6]}-{a[6:8]} {a[9:11]}:{a[11:13]}" if (a := added.get(c)) else "")
     note_other_image(project, {c: when(c) for c in codes})
     if drafts.is_file():
-        drafts.replace(drafts.with_name(f"superseded_{dt.datetime.now():%Y%m%d_%H%M%S}.json"))
+        drafts.replace(drafts.with_name(f"superseded_{aside_stamp(project)}.json"))
     n = len(codes)
     return [f"Warning: {plural(n, 'coded image')} show{'' if n != 1 else 's'} another picture now. The last build ({built or 'no date'}) was made from "
             "image files that had swapped names since the scan, or were others." + (
@@ -514,7 +523,7 @@ def assign_codes(project, images, reassign, add=False, cfg=None, later=None, und
         raise SystemExit("Nothing was changed. A second scorer has a package of this blind set, and their scores can only come back "
                          "to these codes. Use Add new images: the codes there are stay as they are. (If the package will never "
                          f"be used, move {', '.join('scorers/' + s for s in scorer_ids(project))} out of the project first.)")
-    stamp = f"{dt.datetime.now():%Y%m%d_%H%M%S}"
+    stamp = aside_stamp(project)
 
     def set_aside():
         if key_path.exists():

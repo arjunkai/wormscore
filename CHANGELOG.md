@@ -5,6 +5,20 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## Unreleased
+
+- **Save works while the last image is still being saved.** On a slow disk or a network drive, Save on the next image did nothing until the save
+  before it was through, and Next image then left those answers without a word. Each image is now saved by itself, and a save that takes longer
+  says so.
+- **When a save fails after you went on,** its answers are kept: open the image again and click Save. They were lost before.
+- An answer changed while its image is being saved is asked about before another image opens, and an image opened again during its own save shows
+  its answers. The first was lost, the second opened empty.
+- Closing the window while a score is on its way to the file asks first.
+- Two builds within the same second no longer stop the second one.
+- **The small numbers on the answers** (1, 2, 3: the keys that give them) come only while you score with the keyboard, and stand clear of the
+  word. They came with every click before.
+- On a Mac, Add genotype rule puts the cursor in the new rule.
+
 ## 1.31.0
 
 Updating changes no number, and neither does unblinding again. The wording of `summary.txt` and the Methods draft can change the next time you

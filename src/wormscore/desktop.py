@@ -173,7 +173,7 @@ class Desktop:
             return True
         what = [x for k, x in (("answers", "your answers"), ("outlines", "the outlines you drew"))
                 if kind == "scoring" and self.app.unsaved.get(k)]
-        if what and not self.ask(self.windows.get(kind), f"{' and '.join(what).capitalize()} on this image are not saved yet. Close the window "
+        if what and not self.ask(self.windows.get(kind), f"{' and '.join(what).capitalize()} are not saved yet. Close the window "
                                  "without saving them?\n\nChoose No to go back and save them."):
             return False
         if kind == "home" and getattr(self.app, "settings_dirty", False):

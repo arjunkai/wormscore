@@ -169,3 +169,23 @@ def test_a_rebuild_without_room_for_its_images_says_so_at_once(fresh_project, mo
         raise OSError("the share cannot say")
     monkeypatch.setattr(pipeline.shutil, "disk_usage", broken)
     prepare(fresh_project, log=said.append)                 # builds as before
+
+
+def test_two_builds_within_one_second(fresh_project):
+    """What is set aside is named after the second: the second build could not make its folder and was refused (seen on a fast Mac)."""
+    import datetime as dt
+    now = dt.datetime.now()
+    names = [f"superseded_{now + dt.timedelta(seconds=s):%Y%m%d_%H%M%S}" for s in range(20)]
+    drafts = fresh_project / "scoring_drafts"
+    drafts.mkdir(exist_ok=True)
+    (drafts / "drafts.json").write_text('{"W0001": {"values": {}}}', encoding="utf-8")
+    for n in names[:10]:
+        (fresh_project / "key" / n).mkdir()
+    for n in names[10:]:
+        (drafts / f"{n}.json").write_text("{}", encoding="utf-8")
+    was = (fresh_project / "key" / "key.csv").read_bytes()
+    prepare(fresh_project, reassign=True, log=quiet)
+    new = [d for d in (fresh_project / "key").glob("superseded_*") if d.name not in names]
+    assert [(d / "key.csv").read_bytes() for d in new] == [was]
+    assert '"W0001"' in (drafts / f"{new[0].name}.json").read_text(encoding="utf-8")
+    assert not any(any((fresh_project / "key" / n).iterdir()) for n in names[:10])

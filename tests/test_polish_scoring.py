@@ -290,3 +290,28 @@ def test_notes_is_a_line_high_after_the_first_image_too(chromium, fresh_project)
             assert high() == height, code
             tab(page, "mark")
         page.close()
+
+
+COVERED = """() => [...document.querySelectorAll('#scoreForm .opt-k')].filter(k => k.checkVisibility({ visibilityProperty: true })).map(k => {
+  const a = k.getBoundingClientRect(), words = [...k.parentElement.childNodes].filter(n => n.nodeType === 3 && n.data.trim()).map(n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); });
+  return words.some(b => a.left < b.right + 1 && a.right > b.left - 1 && a.top < b.bottom - 3 && a.bottom > b.top + 3); })"""
+
+
+def test_number_keys_show_only_while_the_keyboard_is_used(chromium, fresh_project):  # noqa: F811
+    """After a click on an answer the numbers stood on its row, touching the words, and nobody knew what they were."""
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        for sel in ("[name=usable][value=yes]", "[name=n1_call][value=normal]"):
+            page.locator(f"label:has({sel})").click()
+            assert page.locator(sel).is_checked() and page.evaluate(COVERED) == []
+        looks_right(page, "an answer clicked", widths=(1400, 1000))
+        for rows in range(1, 6):                                      # a number answers and goes on to the next question
+            page.keyboard.press("1")
+            shown = page.evaluate(COVERED)
+            assert not any(shown) and len(shown) in (0, 2, 3), rows    # none where the answers are numbers themselves
+        page.locator("[name=n1_call][value=dim]").focus()
+        assert page.evaluate(COVERED) == [False] * 3
+        looks_right(page, "the number keys", widths=(1400, 1000))
+        page.locator("label:has([name=n1_call][value=missing])").click()
+        assert page.evaluate(COVERED) == []
+        page.close()

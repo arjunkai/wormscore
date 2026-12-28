@@ -59,7 +59,13 @@ const st = {
   angle: 0, tilt: 0, rot: new Map(),   // 3D: the turn and tilt in degrees, and turned views already drawn for this image
   mipDepth: null,      // the plane of the brightest point at each pixel of the projection (1.18.0)
   next: null,   // the next image's projection and brightfield, decoded ahead: { code, mip, bfVals }
+  // Scores on their way to the file, one for each image: { rev, next, done }. Each goes by itself, so a slow one (a network drive) holds
+  // nothing up: Save on the next image did nothing until the one before was through.
+  saves: new Map(),
+  late: new Map(),   // answers whose save failed after another image was opened, until a copy of them is kept (keepLate)
+  get saving() { return this.saves.size > 0; },
 };
+const savingThis = () => st.saves.has(st.code);
 
 const browsing = () => st.cfg?.mode === "browse";
 
@@ -133,7 +139,7 @@ function setConnected(ok) {
   bar.classList.add("hidden");
   if (was) st.told = null;                     // wormscore started again: it does not know what is unsaved here
   if (!st.ready) start();
-  if (was && st.formDirty && !st.saving) {
+  if (was && st.formDirty && !savingThis()) {
     draftNow();
     saveMessage("Connected again. Click Save to save this image.");
   }
@@ -187,6 +193,7 @@ async function outOfDate() {
   try {
     await st.finding?.done;
     await st.roisSaving;
+    await Promise.all([...st.saves.values()].map(s => s.done));
     now = await api("/api/config");
     r = code && await api(`/api/worm/${code}`);
   } catch (err) {
@@ -194,7 +201,16 @@ async function outOfDate() {
   }
   if (st.dialogOpen) return later(2000);           // a question that is open is answered first
   const u = unsaved(), picture = r && r.img_v === st.imgV;
-  const same = picture && [now.neurons_id, ...now.neurons_known].includes(st.cfg.neurons_id);
+  const known = [now.neurons_id, ...now.neurons_known].includes(st.cfg.neurons_id), same = picture && known;
+  // answers of an image that was left while its save was refused, or failed: kept under the same rules
+  for (const [other, d] of st.late) {
+    try {
+      if (known && (await api(`/api/worm/${other}`)).img_v === d.v) await api(`/api/worm/${other}/draft`, { ...d, ...page }, now.edition);
+    } catch (err) {
+      if (!err.message.startsWith("404")) return later(2000);
+    }
+    st.late.delete(other);
+  }
   if (u.answers || u.outlines) {
     const what = `${u.answers ? "Your answers" : "The outlines you drew"}${u.answers && u.outlines ? " and the outlines you drew" : ""} on ${code} are not saved`;
     const drop = await confirmLeave(same
@@ -295,11 +311,12 @@ $("#scoreForm").addEventListener("click", e => {
 // What is not saved on this image. A browser asks by itself before the tab closes (beforeunload); wormscore's own window never
 // asks the page, so the page says whenever this changes, and the window asks (desktop.py).
 const unsaved = () => ({ answers: !!st.formDirty, outlines: !browsing() && !!(st.roisDirty || st.finding) });
+const onItsWay = () => st.saving || st.late.size > 0;      // the score of an image that was left before it was saved
 function tellUnsaved() {
-  const now = JSON.stringify(unsaved());
+  const u = unsaved(), now = JSON.stringify({ ...u, answers: u.answers || onItsWay() });
   if (browsing() || !st.projectId || now === st.told) return;
   st.told = now;
-  api("/api/unsaved", unsaved()).catch(() => { if (st.told === now) st.told = null; });      // said again at the next change or check-in
+  api("/api/unsaved", JSON.parse(now)).catch(() => { if (st.told === now) st.told = null; });      // said again at the next change or check-in
 }
 
 // The question that last had the keyboard, for a number key pressed on a "?".
@@ -329,11 +346,24 @@ async function saveDraft() {
 function draftNow() {
   const code = st.code;
   saveDraft().catch(err => {
-    if (st.code !== code || !st.formDirty || st.saving || st.renewing || err.message === LOST) return;
+    if (st.code !== code || !st.formDirty || savingThis() || st.renewing || err.message === LOST) return;
     saveMessage(`Unsaved changes, and wormscore could not keep a copy of them: ${err.message} Trying again...`, "warn");
     clearTimeout(st.draftTimer);
     st.draftTimer = setTimeout(draftNow, 3000);
   });
+}
+
+// A save failed and its image was left: the answers are kept as a copy, as those of any image left without saving, tried again until
+// that works. Until then this window has them, and shows them when the image is opened.
+function keepLate(code, draft) {
+  st.late.set(code, draft);
+  const still = () => st.late.get(code) === draft;
+  api(`/api/worm/${code}/draft`, draft).then(() => {
+    if (!still()) return;
+    st.late.delete(code);
+    tellUnsaved();
+    return loadList();
+  }).catch(() => setTimeout(() => still() && keepLate(code, draft), 3000));
 }
 
 // Before another image opens: this image's unsaved answers are kept first. Resolves false to stay here,
@@ -671,7 +701,11 @@ async function measure() {
 }
 
 async function loadList() {
-  st.worms = (await api("/api/worms")).worms;
+  const turn = (st.listAsked = (st.listAsked || 0) + 1);
+  const { worms } = await api("/api/worms");
+  if (turn < st.listShown) return;                 // two saves ended together: a newer list is there already
+  st.listShown = turn;
+  st.worms = worms;
   renderList();
 }
 
@@ -782,13 +816,20 @@ async function openWorm(code) {
   if (st.finding && !browsing() && await st.finding.done === false && st.tab === "mark") return;
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
-  if (st.formDirty && !st.saving && !st.loading && !st.renewing && !browsing() && st.code && st.code !== code && everythingAnswered()) {
+  // An answer changed while this image is saved is not in that save: it is asked about once the save is through.
+  const own = st.saves.get(st.code), turn = (st.openTurn = (st.openTurn || 0) + 1);
+  if (own && (code === st.code || own.rev !== st.formRev)) {
+    saveMessage(`${st.code} is still being saved. ${code === st.code ? "It" : "The other image"} opens after that.`);
+    await own.done;
+    if (turn !== st.openTurn) return;            // another image was picked meanwhile
+  }
+  if (st.formDirty && !savingThis() && !st.loading && !st.renewing && !browsing() && st.code && st.code !== code && everythingAnswered()) {
     const said = await confirmLeave(st.worms.find(w => w.code === st.code)?.scored ? SAVE_AGAIN : SAVE_FIRST);
     if (!said) return;
     if (said === "save") { setTab("score"); st.goOnTo = code; return $("#scoreForm").requestSubmit(); }
   }
   // review of 1.26.31: no draft while this image's score saves; the draft would land after the score
-  if (st.formDirty && !st.saving && !(await keepAnswers())) return;
+  if (st.formDirty && !savingThis() && !(await keepAnswers())) return;
   st.formDirty = st.roisDirty = false;
   if (st.code !== code) st.lastAsked = null;       // a number key begins at the new image's first question
   // Clicking codes quickly starts several loads; only the latest may fill the page.
@@ -798,12 +839,19 @@ async function openWorm(code) {
   st.loading = true;
   let r, pixels;
   try {
+    if (st.saves.has(code)) {                      // it was read before its answers were in the file, and opened empty
+      saveMessage(`${code} is still being saved. It opens after that.`);
+      await st.saves.get(code).done;
+      if (seq !== st.openSeq) return;
+    }
     r = await api(`/api/worm/${code}`);
   } catch (err) {
     if (seq === st.openSeq) loadFailed(code, err);
     return;
   }
   if (seq !== st.openSeq) return;
+  const late = st.late.get(code);
+  if (late) r.draft = late;
   // Faint is for finding a dim cell in one image: the next one is judged on Enhanced again, unless it is chosen there too,
   // or was: answers given on Faint open on it, else a note added to them saved them as given on Enhanced. After such an
   // image the range used before it comes back.
@@ -841,6 +889,10 @@ async function openWorm(code) {
     renderFlags();
     markMissing([]);       // outlines from pressing Save on the last image do not carry over
     if (r.draft) applyDraft(r.draft);
+    if (late) {
+      st.late.delete(code);
+      draftNow();
+    }
   }
   renderSuggestions();
   renderRoiList();
@@ -1729,11 +1781,11 @@ function tellRevealed() {
 }
 
 async function checkScore() {
-  if (browsing() || !st.ready || !st.code || !st.scoreV || st.loading || st.saving) return;
+  if (browsing() || !st.ready || !st.code || !st.scoreV || st.loading || savingThis()) return;
   const code = st.code, had = st.scoreV;
   let now;
   try { now = (await api(`/api/worm/${code}/score-version`)).version; } catch { return; }
-  if (!now || st.code !== code || st.scoreV !== had || st.saving || now === had || now === st.scoreElsewhere) return;
+  if (!now || st.code !== code || st.scoreV !== had || savingThis() || now === had || now === st.scoreElsewhere) return;
   st.scoreElsewhere = now;
   if (st.tab !== "score") setTab("score");      // the message sits on the Score tab: show it
   saveMessage("Another window changed this score. Open the image again, or save yours.", "warn");
@@ -1803,7 +1855,7 @@ function answersNow(f) {
 // "3 answers to go" beside Save, until the image is scored.
 function sayToGo() {
   const el = $("#toGo");
-  if (browsing() || !st.meta || (st.score && !st.formDirty)) return void (el.textContent = "");
+  if (browsing() || !st.meta || (st.score && !st.formDirty) || savingThis()) return void (el.textContent = "");
   const { v, flag_answers } = answersNow($("#scoreForm"));
   const left = wsForm.toGo(v, st.cfg.scoring, st.noCount) + st.meta.flags.filter(f => !flag_answers[f.id]).length;
   el.textContent = left ? `${left} ${left === 1 ? "answer" : "answers"} to go` : "Ready to save";
@@ -1818,7 +1870,7 @@ function markMissing(places) {
 // Whether the form says what was saved. Every place of the form is compared, also one that is empty now: a call that skips a question clears its
 // answer. While a save runs, what is saved is about to change.
 function asSaved(f) {
-  if (!st.score || st.saving) return false;
+  if (!st.score || savingThis()) return false;
   const fd = new FormData(f), was = st.score, flags = was.flag_answers || {};
   const said = (k, v) => v === "unknown" && k.endsWith("_side") ? "" : String(v ?? "");          // the form fills in "unknown" for a side nobody gave
   for (const k of new Set([...f.elements].map(el => el.name).filter(Boolean))) {
@@ -1854,10 +1906,10 @@ $("#scoreForm").addEventListener("input", e => {
   st.draftTimer = setTimeout(draftNow, 600);
 });
 
-// The first image after this one that is not scored, or before it when none after it is left.
+// The first image after this one that is not scored, or before it when none after it is left. One that is being saved is on its way.
 function nextUnscored() {
   const i = st.worms.findIndex(w => w.code === st.code);
-  return [...st.worms.slice(i + 1), ...st.worms.slice(0, i)].find(w => !w.scored);
+  return [...st.worms.slice(i + 1), ...st.worms.slice(0, i)].find(w => !w.scored && !st.saves.has(w.code));
 }
 
 // Ctrl+Enter on the Outline tab: what is not saved is saved, on both tabs, then the next unscored image opens.
@@ -1878,16 +1930,15 @@ async function saveAllAndNext() {
 
 $("#scoreForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const goOnTo = st.goOnTo;          // "Save and go on": the image to open once this one is saved
+  const goOnTo = st.goOnTo, next = st.saveAndNext;     // "Save and go on": the image to open once this one is saved. Ctrl+Enter: the next one
   st.goOnTo = null;
-  // One save at a time, and only for an image that is on screen. Ctrl+Enter pressed again while the first one saves changes
-  // nothing: the image was saved and stayed, on its Outline tab, where the same keys did nothing.
-  if (st.saving) return;
-  if (st.loading) {
-    saveMessage("Wait for the image to load, then save.", true);
-    st.saveAndNext = false;
+  st.saveAndNext = false;
+  // One save at a time for each image, and only for the one on screen. Ctrl+Enter pressed while it is saved: the next image opens after that.
+  if (savingThis()) {
+    st.saves.get(st.code).next ||= next;
     return;
   }
+  if (st.loading) return saveMessage("Wait for the image to load, then save.", true);
   const { v, flag_answers } = answersNow(e.target);
   if (v.usable === "no") {
     // answers about cells do not apply to an unusable image, so they are not saved
@@ -1896,7 +1947,6 @@ $("#scoreForm").addEventListener("submit", async e => {
   const { problems, places } = openAnswers(e.target, v, flag_answers);
   markMissing(places);
   if (problems.length) {
-    st.saveAndNext = false;
     saveMessage(`Before saving: ${problems.join("; ")}.`, true);
     places[0]?.querySelector("input, select")?.focus();
     return;
@@ -1904,63 +1954,70 @@ $("#scoreForm").addEventListener("submit", async e => {
   const count = "repeat" in flag_answers ? (flag_answers.repeat === "count" ? "yes" : "no")
     : (st.meta.counted_by_default ? "yes" : "no");
   const body = { ...v, flag_answers, count_this_image: count, display_preset_when_saved: st.range };
-  const rev = st.formRev;
-  const code = st.code;
-  st.saving = true;
+  const code = st.code, rev = st.formRev, left = { values: formValues(), range: st.range, v: st.imgV, at: new Date().toLocaleString("sv") };
+  let through;
+  const mine = { rev, next: !!next, done: new Promise(ok => { through = ok; }) };
+  st.saves.set(code, mine);
+  sayToGo();
+  const slow = setTimeout(() => { if (st.code === code && st.formRev === rev) saveMessage("Saving..."); }, 500);
+  const ended = () => { clearTimeout(slow); st.saves.delete(code); sayToGo(); tellUnsaved(); };
   try {
-    const r = await api(`/api/worm/${code}/score`, { ...body, ...(st.scoreV ? { loaded: st.scoreV } : {}) });
-    st.saving = false;
-    if (st.code !== code) {
-      // review of 1.26.31: another image opened while this one saved; its score, version, message and tab stay its own
-      st.saveAndNext = false;
-      await loadList();
-      return;
+    let r;
+    try {
+      r = await api(`/api/worm/${code}/score`, { ...body, ...(st.scoreV ? { loaded: st.scoreV } : {}) });
+    } catch (err) {
+      ended();
+      // review of 1.26.31: a failed save of an image no longer on screen names that image
+      if (st.code !== code) {
+        keepLate(code, left);
+        return saveMessage(`${code} not saved: ${err.message.replace(/[.]$/, "")}. Your answers are kept: open ${code} and click Save.`, true);
+      }
+      return saveMessage(err.message === LOST
+        ? "Not saved: lost connection to wormscore. Your answers stay here; open wormscore again and click Save once this window reconnects."
+        : `Not saved: ${err.message}`, true);
     }
+    ended();
+    // review of 1.26.31: another image opened while this one saved; its score, version, message and tab stay its own
+    if (st.code !== code) return void await loadList().catch(() => {});
     st.score = { ...body, saved: r.saved };
     if (r.version) Object.assign(st, { scoreV: r.version, scoreElsewhere: null });
     if (st.formRev === rev) {
       clearTimeout(st.draftTimer);
       st.formDirty = false;
-      if (r.replaced) {
-        // the later save wins; it replaced a score another window saved after this window opened the image.
-        // The window stays on this image, so the warning is read.
-        st.saveAndNext = false;
-        saveMessage("Score saved, replacing one from another window. Use one scoring window at a time.", "warn");
-      } else saveMessage(`Saved ${r.saved}${r.not_blind ? ", marked as not blind" : ""}`);
+      // the later save wins; it replaced a score another window saved after this window opened the image.
+      // The window stays on this image, so the warning is read.
+      if (r.replaced) saveMessage("Score saved, replacing one from another window. Use one scoring window at a time.", "warn");
+      else saveMessage(`Saved ${r.saved}${r.not_blind ? ", marked as not blind" : ""}`);
     } else {
       // an answer was changed while saving: that change is not in the saved score yet. A save that
       // replaced another window's score says that first; the unsaved change still shows as a draft.
-      st.saveAndNext = false;
       if (r.replaced) saveMessage("Score saved, replacing one from another window. Click Save again for your latest change.", "warn");
       else saveMessage(`Saved ${r.saved}, but you changed an answer while it saved. Click Save again.`, true);
     }
     markAvailable(true);
-    await loadList();
-    if (goOnTo && !st.formDirty && !r.replaced && st.worms.some(w => w.code === goOnTo)) return openWorm(goOnTo);
-    if (st.saveAndNext) {
-      st.saveAndNext = false;
-      const next = nextUnscored();
-      if (next) return openWorm(next.code);
-      return saveMessage(`Saved ${r.saved}. Every image is scored.`);
+    await loadList().catch(() => {});                // it is saved: the list is read again at the next change
+    const stays = () => st.code === code && !st.formDirty && !r.replaced;
+    if (goOnTo && stays() && st.worms.some(w => w.code === goOnTo)) return void openWorm(goOnTo);
+    if (mine.next && stays()) {
+      // nothing left but images that are being saved: one of them can still fail
+      if (!nextUnscored() && st.saving) await Promise.all([...st.saves.values()].map(s => s.done));
+      const then = stays() && nextUnscored();
+      if (then) return void openWorm(then.code);
+      if (stays()) saveMessage(`Saved ${r.saved}. Every image is scored.`);
+      return;
     }
-    if (allScored() && !st.formDirty && !r.replaced) {          // said on both tabs: the other one opens now
+    if (allScored() && stays()) {          // said on both tabs: the other one opens now
       saveMessage(`Saved ${r.saved}. Every image is scored.`);
       roiMessage("Every image is scored.");
     }
     // nothing to outline on an unusable image; after a warning the Score tab stays, so it is read
-    if (v.usable === "yes" && !st.formDirty && !r.replaced) {
+    if (v.usable === "yes" && stays()) {
       setTab("mark");
       const tab = $(".tabs button[data-tab=mark]");
       if (tab) tab.focus({ preventScroll: true });
     }
-  } catch (err) {
-    st.saving = false;
-    st.saveAndNext = false;
-    // review of 1.26.31: a failed save of an image no longer on screen names that image
-    if (st.code !== code) return saveMessage(`${code} not saved: ${err.message}`, true);
-    saveMessage(err.message === LOST
-      ? "Not saved: lost connection to wormscore. Your answers stay here; open wormscore again and click Save once this window reconnects."
-      : `Not saved: ${err.message}`, true);
+  } finally {
+    through();
   }
 });
 
@@ -2216,7 +2273,7 @@ if (window.ResizeObserver) {
 }
 window.addEventListener("beforeunload", e => {
   const u = unsaved();
-  if (u.answers || u.outlines) e.preventDefault();
+  if (u.answers || u.outlines || onItsWay()) e.preventDefault();
 });
 
 // Start the page; if wormscore cannot be reached yet, try again when the connection is back.

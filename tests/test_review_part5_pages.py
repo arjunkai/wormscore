@@ -234,3 +234,18 @@ def test_a_new_question_does_not_take_the_id_of_one_removed_after_scoring_began(
     new = question(after, "Dendrite reaches the nose, then branches?")
     # W0001's "yes" and "no" were answers to the removed question, not to this one
     assert new["id"] != old["id"]
+
+
+def test_the_new_rule_has_the_cursor_on_a_mac(webkit, desk):  # noqa: F811
+    """Safari's engine gives a pressed button no keyboard: after "Add genotype rule" nobody could type at once."""
+    call(desk["port"], "POST", "/api/select", {"path": str(desk["project"])})
+    page = webkit.new_page(viewport={"width": 1400, "height": 700})
+    page.goto(f"http://127.0.0.1:{desk['port']}/")
+    page.wait_for_function("st.data && st.data.project")
+    page.evaluate("openProjectSettings('folders')")
+    boxes = page.locator(".ps .rules").first.locator(".rule:not(.dflt)")
+    n = boxes.count()
+    page.get_by_role("button", name="Add genotype rule").first.click()
+    page.keyboard.type("*day2*")
+    assert boxes.count() == n + 1 and boxes.last.locator("input").first.input_value() == "*day2*"
+    page.close()

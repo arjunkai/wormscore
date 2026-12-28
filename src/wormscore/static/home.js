@@ -252,6 +252,11 @@ const CONTROLS = "input, select, textarea, button, summary, [tabindex]";
 let removedRow = false;          // a Remove button removed its row: set just before the redraw
 let pointerDown = false;          // a mouse button or finger is down (see drawAllSoon)
 addEventListener("pointerdown", () => { pointerDown = true; }, true);
+// Safari's engine gives a pressed button no keyboard, so after "Add genotype rule" the page did not know which list to go on in
+addEventListener("click", e => {
+  const b = e.target.closest?.("button");
+  if (b && document.activeElement !== b) b.focus({ preventScroll: true });
+}, true);
 for (const ev of ["pointerup", "pointercancel", "contextmenu"]) addEventListener(ev, () => { pointerDown = false; }, true);
 addEventListener("blur", e => { if (e.target === window) pointerDown = false; });     // the window, not a box in it
 function controlName(el) {

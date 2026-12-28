@@ -8,7 +8,8 @@ are not touched), drives it in Chromium with a drawn cursor, and writes OUT_DIR/
 about a minute and a quarter, no sound), demo-poster.webp (its first frame) and the raw frames. Waiting and
 images 3 and 4 are sped up 3x; images 1 and 2 are looked at and scored at normal speed. All four are normal
 animals: every cell is "normal"; the dendrite is "yes" where the screen shows it (the L2 heads) and
-"can't tell" where it does not (the L1 heads).
+"can't tell" where it does not (the L1 heads). So their results are 0% and 0%: at the end the finished demo of
+20 simulated worms is opened from the list, to show results with a difference. The caption says what it is.
 
 Needs: pip install playwright pillow; python -m playwright install chromium; ffmpeg on PATH.
 The scoring choices follow the demo's criteria; if the scoring form changes, adjust ANSWERS.
@@ -45,7 +46,8 @@ CAPTIONS = {1: "Scan data: find every image and read its metadata",
             2: "Set the scoring criteria, or start from a template",
             3: "Build the blind set: random codes, key sealed",
             4: "Score each coded image: no file names, no genotypes",
-            5: "Unblind: results, tests and a draft Methods paragraph"}
+            5: "Unblind: results, tests and a draft Methods paragraph",
+            6: "Another project, already finished: 20 simulated worms"}       # no step, so no number
 INTRO, OUTRO = "wormscore: a project from start to finish", "Free and open source  ·  wormscore.org"
 
 # a drawn cursor and a ring on each click: headless screenshots show no mouse
@@ -85,7 +87,29 @@ def start_home(out):
     return f"http://127.0.0.1:{srv.server_address[1]}", srv
 
 
-def record(out, project):
+def finished_demo(project):
+    """The demo of 20 simulated worms, answered as its own truth file says, and unblinded."""
+    import csv
+    from wormscore.demo import make_demo
+    from wormscore.pipeline import inventory, prepare
+    from wormscore.server import Project
+    from wormscore.unblind import unblind
+    quiet = lambda *a, **k: None
+    make_demo(project)
+    inventory(project, log=quiet)
+    prepare(project, log=quiet)
+    read = lambda f: list(csv.DictReader(open(f, encoding="utf-8-sig")))
+    truth = {r["file"]: r for r in read(project / "demo_truth.csv")}
+    p = Project(project)
+    for r in read(project / "key" / "key.csv"):
+        t = truth[r["file"]]
+        p.save_score(r["code"], {"usable": "yes", "cells_seen": "2", "n1_call": t["cell_1"], "n2_call": t["cell_2"], "n1_dendrite": "yes",
+                                 "n2_dendrite": "yes", "confidence": "sure", "count_this_image": "yes", "notes": "",
+                                 "display_preset_when_saved": "enhanced", "flag_answers": {}})
+    unblind(project, finished=True, log=quiet)
+
+
+def record(out, project, finished):
     import urllib.request
     url, srv = start_home(out)
 
@@ -94,6 +118,7 @@ def record(out, project):
         with urllib.request.urlopen(req, timeout=120) as r:
             return json.load(r)
 
+    post("select", {"path": str(finished)})
     post("select", {"path": str(project)})
     post("theme", {"theme": THEME})
     frames_dir = out / "frames"
@@ -263,7 +288,13 @@ def record(out, project):
         res = page.locator(".results-card").first
         if res.count():
             res.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'smooth'})")
-        wait(4000)
+        wait(3200)
+        caption(6)
+        click(page.locator("#recent button", has_text="simulated").first, pause=200)
+        page.wait_for_function("() => [...document.querySelectorAll('.results-card')].some(e => e.innerText.includes('90%'))", timeout=30000)
+        page.locator(".results-card").first.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'smooth'})")
+        move((W * 0.62, H * 0.9))
+        wait(4500)
         cdp.send("Page.stopScreencast")
         browser.close()
     srv.shutdown()
@@ -310,7 +341,7 @@ def make_video(out, frames, caps, fps=30, end_hold=3.0):
         cur = (0, INTRO)
         for ct, n in caps:
             if ct <= src_time:
-                cur = (n, CAPTIONS[n])
+                cur = (n if n < 6 else 0, CAPTIONS[n])
         return cur
 
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -343,7 +374,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     from wormscore.realdemo import make_real_demo
     make_real_demo(project, log=lambda *a: None)
-    frames, caps = record(out, project)
+    finished = out / "Projects" / "Demo worms"
+    finished_demo(finished)
+    frames, caps = record(out, project, finished)
     (out / "frames.json").write_text(json.dumps(frames))
     make_video(out, frames, caps)
 

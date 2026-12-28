@@ -199,9 +199,9 @@ def test_closing_the_scoring_window_with_something_unsaved_asks_first(shell, fre
         r = urllib.request.Request(url + "/api/unsaved", json.dumps(unsaved).encode(), {"Content-Type": "application/json", "X-Wormscore-Project": "x"})
         assert json.loads(urllib.request.urlopen(r).read()) == {"ok": True}
     w = d.open("scoring", url, "Scoring: A - wormscore", (1500, 900))
-    for unsaved, words in (({"outlines": True}, "The outlines you drew on this image are not saved yet. Close the window without saving them?"),
-                           ({"answers": True}, "Your answers on this image are not saved yet. Close"),
-                           ({"answers": True, "outlines": True}, "Your answers and the outlines you drew on this image are not saved yet. Close")):
+    for unsaved, words in (({"outlines": True}, "The outlines you drew are not saved yet. Close the window without saving them?"),
+                           ({"answers": True}, "Your answers are not saved yet. Close"),
+                           ({"answers": True, "outlines": True}, "Your answers and the outlines you drew are not saved yet. Close")):
         said(**unsaved)
         w.destroy()                               # No: the window stays, and so does what was drawn
         assert asked.pop().startswith(words) and not asked and "scoring" in d.windows and app.scoring

@@ -5,6 +5,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 from pagewalk import looks_right  # noqa: E402
+from test_every_control_scoring import fill  # noqa: E402
 from test_neurons_renamed import three  # noqa: E402
 from test_not_blind_after_unblind import text  # noqa: E402
 from test_review_part3_page import chromium, opened, show  # noqa: E402, F401
@@ -79,6 +80,27 @@ def test_what_was_not_saved_is_kept_with_its_neuron(chromium, app, fresh_project
     was = {r["code"]: r for r in read_csv(fresh_project / "scoring" / "scores.csv")}["W0002"]
     assert page.evaluate("st.code") == "W0002" and page.locator("#saveMsg").inner_text().startswith("Restored answers you had not saved (")
     assert (form["n2_call"], form["n3_call"], form["n1_call"]) == ("missing", was["n3_call"], was["n1_call"])
+    page.close(run_before_unload=False)
+
+
+def test_answers_whose_save_was_on_its_way_are_kept(chromium, app, fresh_project):  # noqa: F811
+    """Saved on a slow disk, the next image opened, and then the criteria changed: the save is refused, and its image was no longer on screen."""
+    page = opened(chromium, app.start_scoring()["url"], "W0001")
+    held = []
+    page.route("**/score", lambda r: held.append(r))
+    fill(page)
+    page.locator("#scoreForm button[type=submit]").click()
+    page.wait_for_function("st.saving")
+    show(page, "W0002")
+    criteria(app, lambda m: m.update(neurons=["Neuron 2", "Neuron 1"]), [1, 0])
+    held.pop().continue_()
+    page.wait_for_function("st.late.size === 1")
+    back(page, app)
+    assert page.evaluate("st.code") == "W0002"
+    page.unroute("**/score")
+    page.evaluate("void openWorm('W0001')")
+    page.wait_for_function("document.querySelector('#saveMsg').textContent.includes('Restored answers you had not saved')")
+    assert page.locator("[name=n1_call][value=dim]").is_checked() and page.locator("[name=n2_call][value=normal]").is_checked()      # each with its neuron
     page.close(run_before_unload=False)
 
 
