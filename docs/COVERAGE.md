@@ -5,7 +5,7 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-28, on top of commit 1d8524a.
+Last run: 2026-12-28, on top of commit 88d34d0.
 
 | | Done |
 |---|---|
