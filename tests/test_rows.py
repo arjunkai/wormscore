@@ -278,7 +278,7 @@ def test_answers_and_levels_have_pictures_and_question_marks(settings):  # noqa:
     from test_every_control_settings import png
     desk, go = settings
     page = go("form")
-    for kind, options in (("Choice", "straight, wavy"), ("Scale", None)):
+    for kind, options in (("Choice", "straight, normal"), ("Scale", None)):
         page.get_by_role("button", name="Add question").click()
         n = page.locator(".sf-q").count()
         page.keyboard.type(f"Dendrite, {kind}")
@@ -286,9 +286,9 @@ def test_answers_and_levels_have_pictures_and_question_marks(settings):  # noqa:
         if options:
             page.get_by_label(f"Question {n}: answers").fill(options)
             page.keyboard.press("Tab")
-            what, name = f"Question {n}, answer 2", "wavy"
+            what, name = f"Question {n}, answer 2", "normal"
         else:
-            what, name = f"Question {n}, level 1", "good"
+            what, name = f"Question {n}, level 1", "normal"
             page.get_by_label(f"Question {n}: level 1").fill(name)
             page.keyboard.press("Tab")
         page.wait_for_timeout(120)

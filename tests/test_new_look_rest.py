@@ -224,3 +224,29 @@ def test_unblinded_without_one_image_that_counts(chromium, walk_desk):  # noqa: 
     page.wait_for_selector("#modal:not([hidden])")
     page.keyboard.press("Escape")
     page.close()
+
+
+def test_images_added_after_unblind_wait_for_the_next_one(chromium, walk_desk):  # noqa: F811
+    """The project is scored blind again: no genotype on the page, and the last step says where the results so far are."""
+    import shutil
+    from pathlib import Path
+
+    from wormscore.pipeline import inventory, prepare
+    desk = walk_desk
+    score(desk.project)
+    unblind(desk.project, finished=True, log=quiet)
+    old = next(f for f in sorted(Path(cfg(desk.project)["sources"][0]["path"]).rglob("*.tif")) if "mutant" in f.name)
+    shutil.copy(old, old.with_name("mutant_new" + old.suffix))
+    inventory(desk.project, log=quiet)
+    prepare(desk.project, log=quiet)
+    page = open_home(chromium, desk)
+    again = page.locator("[data-k=step4]", has_text="Unblind again")
+    again.wait_for()
+    said = page.locator("#main").inner_text()
+    assert "The results so far are in outputs\\unblinded. They stand here again after the next Unblind." in said
+    assert page.locator(".results-card").count() == 0 and "mutant" not in said and "control" not in said
+    looks_right(page, "blind again after images were added")
+    again.click()
+    page.wait_for_selector("#modal:not([hidden])")
+    page.keyboard.press("Escape")
+    page.close()

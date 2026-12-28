@@ -5,32 +5,16 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-27, on top of commit 15896ed.
+Last run: 2026-12-27, on top of commit 8a41e17.
 
 | | Done |
 |---|---|
-| Controls used by a test, or checked another way | 425 of 432 (98.4%) |
-| Functions and branches of the page scripts that ran, or are explained | 1025 of 1035 (99.0%) |
+| Controls used by a test, or checked another way | 432 of 432 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 1029 of 1029 (100.0%) |
 
 ## Still to do
 
-- [ ] Home | Penetrance | button | What is brightness?
-- [ ] Home | Scoring criteria | button | What is a primary outcome?
-- [ ] Home | Scoring criteria | button | What is the kinds of answers?
-- [ ] Home | Scoring criteria | input:radio | n#_side=unknown
-- [ ] Home | window: Give a file another genotype after scoring began? | button | mCancel
-- [ ] Scoring | Score | button | Reference image: normal. Make it small again
-- [ ] Scoring | Score | input:checkbox | flag_odd (its answers)
-- [ ] `home.js:187` back
-- [ ] `home.js:217` in moveMenu: ? at.top - m.height - 4
-- [ ] `home.js:213` in onkeydown: : all.length - 1
-- [ ] `home.js:283` in keepPlace: : had.closest(".sf-row") ? ".sf-row" : null
-- [ ] `home.js:751` onclick
-- [ ] `home.js:754` onclick
-- [ ] `home.js:1388` in erySelectorAll(".open > .grow").forEach( =>: close(x);
-- [ ] `home.js:1418` ks(`Question ${j + 1}, answer ${i + 1}`, =>
-- [ ] `home.js:1568` oks(`Question ${j + 1}, level ${k + 1}`, =>
-- [ ] `home.js:1832` in previewText: || "UNKNOWN"
+Nothing.
 
 ## Every control
 
@@ -117,7 +101,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 
 | | Control | Checked by |
 |---|---|---|
-| x |  (input:file) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 3 more |
+| x |  (input:file) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 4 more |
 | x | Cancel (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 12 more |
 | x | Close (button) | `test_polish.py::test_locked_criteria_have_one_button_and_it_closes` |
 | x | Close message (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 2 more |
@@ -170,7 +154,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 
 | | Control | Checked by |
 |---|---|---|
-|   | What is brightness? (button) | **not yet** |
+| x | What is brightness? (button) | `test_brightness_on_the_page.py::test_every_outlined_cell_is_a_dot_and_the_median_is_right` |
 | x | methods-copy (button) | `test_new_look.py::test_the_calls_and_the_methods_draft_on_the_page_are_the_files` |
 | x | methods-more (button) | `test_new_look_rest.py::test_the_results_on_the_page_to_their_last_button` |
 
@@ -262,12 +246,12 @@ Last run: 2026-12-27, on top of commit 15896ed.
 
 | | Control | Checked by |
 |---|---|---|
-| x | Add a reference image for (each answer) (button) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 2 more |
+| x | Add a reference image for (each answer) (button) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 3 more |
 | x | Add a “can't tell” answer (that one is left out of the results) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Add call (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 9 more |
 | x | Add level (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
 | x | Add neuron (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
-| x | Add question (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 13 more |
+| x | Add question (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 14 more |
 | x | Also ask which side each neuron is on (left / right) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Ask a count for each image (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Call # (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 13 more |
@@ -282,13 +266,13 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | x | Move question # (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Neuron # name (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 5 more |
 | x | Per-image questions and general rules (summary) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
-| x | Question # (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 11 more |
+| x | Question # (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 12 more |
 | x | Question #, answer (each): definition (textarea) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 5 more |
 | x | Question #, level #: definition (textarea) | `test_every_control_settings.py::test_what_a_level_looks_like_right_after_it_was_named` and 1 more |
-| x | Question #: answers (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 5 more |
+| x | Question #: answers (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 6 more |
 | x | Question #: cutoff (select) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 | x | Question #: highest count (input:number) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 6 more |
-| x | Question #: level # (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 2 more |
+| x | Question #: level # (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 3 more |
 | x | Question #: lowest count (input:number) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Question #: outcome name (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Question #: value per animal (select) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
@@ -297,7 +281,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | x | Remove neuron # (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 2 more |
 | x | Remove question # (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
 | x | Required (Save waits until it is answered) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
-| x | Show the reference image for (each answer) (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
+| x | Show the reference image for (each answer) (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
 | x | Skip when call is (each call) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Start from a template (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
 | x | Test this question at unblinding (input:checkbox) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
@@ -306,13 +290,13 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | x | The last answer means that many or more (+) (input:checkbox) | `test_every_control_rest.py::test_the_last_corners` |
 | x | What each answer means (#) (summary) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | What is a defect? (button) | `test_every_control_rest.py::test_every_question_mark_says_something` |
-|   | What is a primary outcome? (button) | **not yet** |
-|   | What is the kinds of answers? (button) | **not yet** |
+| x | What is the kind of answer? (button) | `test_rows.py::test_answers_and_levels_have_pictures_and_question_marks` |
+| x | What is the primary outcome? (button) | `test_rows.py::test_answers_and_levels_have_pictures_and_question_marks` |
 | x | cells_seen (its answers) (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | n#_call (its answers) (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 3 more |
 | x | n#_side=left (input:radio) | `test_new_look_rest.py::test_the_preview_of_the_criteria_can_be_pressed` |
 | x | n#_side=right (input:radio) | `test_new_look_rest.py::test_the_preview_of_the_criteria_can_be_pressed` |
-|   | n#_side=unknown (input:radio) | **not yet** |
+| x | n#_side=unknown (input:radio) | `test_new_look_rest.py::test_the_preview_of_the_criteria_can_be_pressed` |
 | x | sfAsk#=on (input:radio) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | sfCount (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 | x | sfCountAnswers (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
@@ -320,7 +304,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | x | sfPrimary (select) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 | x | sfReasons (textarea) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | sfRules (textarea) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
-| x | sfType#=on (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 10 more |
+| x | sfType#=on (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 11 more |
 | x | sfUnlock (button) | `test_every_control_settings.py::test_what_scoring_locks_opens_with_a_reason` and 5 more |
 | x | the answer to a question asked for each neuron (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | the answer to a question asked for each neuron (select) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
@@ -353,8 +337,8 @@ Last run: 2026-12-27, on top of commit 15896ed.
 |---|---|---|
 | x | What is Unblind? (button) | `test_every_control_rest.py::test_every_question_mark_says_something` |
 | x | finished (input:checkbox) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 2 more |
-| x | results (button) | `test_every_control_rest.py::test_every_cancel_of_the_steps` |
-| x | step# (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 1 more |
+| x | results (button) | `test_every_control_rest.py::test_every_cancel_of_the_steps` and 1 more |
+| x | step# (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 3 more |
 
 ### Home: side
 
@@ -498,7 +482,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | | Control | Checked by |
 |---|---|---|
 | x | Go on (button) | `test_first_day_later.py::test_it_is_said_that_a_file_moves_with_all_its_images` and 1 more |
-|   | mCancel (button) | **not yet** |
+| x | mCancel (button) | `test_first_day_later.py::test_one_image_is_moved_to_the_other_group_from_the_image` |
 | x | srcReason (textarea) | `test_first_day_later.py::test_it_is_said_that_a_file_moves_with_all_its_images` and 1 more |
 
 ### Home: window: Go back to (version)?
@@ -581,7 +565,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | | Control | Checked by |
 |---|---|---|
 | x | Replace them (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` and 1 more |
-| x | mCancel (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` |
+| x | mCancel (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 
 ### Home: window: Save your changes?
 
@@ -737,7 +721,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | | Control | Checked by |
 |---|---|---|
 | x | Reference image: dim. Make it small again (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 1 more |
-|   | Reference image: normal. Make it small again (button) | **not yet** |
+| x | Reference image: normal. Make it small again (button) | `test_new_look_rest.py::test_small_things_beside_the_image` |
 | x | Save score (button) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 47 more |
 | x | Show the reference image for (each answer) (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 2 more |
 | x | What each answer means (#) (summary) | `test_every_control_rest.py::test_the_last_corners` and 3 more |
@@ -750,7 +734,7 @@ Last run: 2026-12-27, on top of commit 15896ed.
 | x | confidence=unsure (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 5 more |
 | x | flag_edge (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_new (its answers) (input:checkbox) | A made-up flag of a later version; the flags that exist are pressed in test_every_control_scoring.py. |
-|   | flag_odd (its answers) (input:checkbox) | **not yet** |
+| x | flag_odd (its answers) (input:checkbox) | `test_new_look_rest.py::test_a_button_whose_answer_does_not_come_breaks_nothing` |
 | x | flag_repeat (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_saturation (its answers) (input:checkbox) | `test_first_day.py::test_a_note_to_confirm_counts_among_the_answers` and 4 more |
 | x | flag_streak (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
