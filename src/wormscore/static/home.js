@@ -280,7 +280,7 @@ function keepPlace(root) {
     // the kind of item removed: a rule, a comparison, a row, or a whole question or image folder;
     // an Add button inside any item of that kind (another folder's "Add genotype rule") is skipped
     const kind = had.closest(".rule") ? ".rule" : had.closest(".an-pair") ? ".an-pair"
-      : had.closest(".sf-q-head") ? ".sf-q" : had.closest(".src-head") ? ".src" : had.closest(".it") ? ".it" : had.closest(".sf-row") ? ".sf-row" : null;
+      : had.closest(".sf-q-head") ? ".sf-q" : had.closest(".src-head") ? ".src" : had.closest(".it") ? ".it" : null;
     const item = (kind && had.closest(kind)) || had.parentElement;
     const all = controls();
     const next = all.slice(all.indexOf(had) + 1).find(el => el.tagName === "BUTTON" && !el.hasAttribute("aria-label")
@@ -1385,7 +1385,6 @@ function formSection(info) {
   // and while it is written its box opens over the rows below. The preview has all of it, as the scorer sees it.
   const close = el => { el.parentElement.classList.remove("open"); el.style.height = ""; el.scrollTop = 0; };
   const open = el => {
-    edit.querySelectorAll(".open > .grow").forEach(x => { if (x !== el) close(x); });
     el.parentElement.classList.add("open");
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight + 2}px`;
@@ -1519,7 +1518,7 @@ function formSection(info) {
             if (v === "animal") q.rollup = "";
             else if (ranked && !q.rollup) q.rollup = ROLLUPS[q.type][0];
           })),
-        ...row(["Answers", wsHelp(h, "answer_types", "the kinds of answers")],
+        ...row(["Answers", wsHelp(h, "answer_types", "the kind of answer")],
           radioRow(j, "Type", "answer type", Object.entries(TYPE_NAMES), q.type, t => setType(q, t)),
           q.type === "choice" ? text(q.options.join(", "), v => {
             const old = q.options, nu = splitList(v);
@@ -1606,7 +1605,7 @@ function formSection(info) {
     const names = outcomes();
     if (m.primary && m.primary !== "calls" && !names.includes(m.primary)) m.primary = "";
     return h("div", { class: "s-card sf-card" },
-      h("div", { class: "f-label" }, h("label", { for: "sfPrimary" }, "Primary outcome"), wsHelp(h, "primary_outcome", "a primary outcome")),
+      h("div", { class: "f-label" }, h("label", { for: "sfPrimary" }, "Primary outcome"), wsHelp(h, "primary_outcome", "the primary outcome")),
       h("div", { class: "f-help" }, "The one result the study is about. Every other test is then secondary."),
       h("select", { id: "sfPrimary", class: "f-input sf-select", disabled: off, onchange: e => { m.primary = e.target.value; } },
         [["", "Not named"], ["calls", "Neuron calls (any defect call)"], ...names.map(n => [n, n])]
@@ -1709,6 +1708,7 @@ function formSection(info) {
       sc.count_question.options.length ? h("fieldset", { class: `radio-set${wsForm.fits(sc.count_question.options)}` }, h("legend", {}, sc.count_question.label),
         h("div", { class: "opts" }, wsForm.radios(h, "cells_seen", sc.count_question.options))) : null,
       ...wsForm.meanings(h, sc, { open: true }), ...wsForm.order(h, sc), ...wsForm.neurons(h, sc), ...wsForm.sides(h, sc), ...wsForm.animal(h, sc));
+    wsForm.takeBack(f);          // as on the scoring page: an answer pressed again is taken back
     wsForm.syncSkips(f, sc);
     requestAnimationFrame(more);
     prev.replaceChildren(h("div", { class: "sf-prev-head" }, h("span", { class: "f-label" }, "Preview"),

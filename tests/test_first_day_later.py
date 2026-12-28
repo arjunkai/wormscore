@@ -94,6 +94,11 @@ def test_one_image_is_moved_to_the_other_group_from_the_image(chromium, walk_des
     page.get_by_text("Give a file another genotype after scoring began?").wait_for()
     assert "Moved or renamed folder" not in page.locator("#modal").inner_text()          # what is asked is about the file, not about the folders
     looks_right(page, "a reason to move an image")
+    page.locator("#modal").get_by_role("button", name="Cancel").click()          # not now; asked for again from the image
+    assert page.locator("[aria-label='Genotype, rule 1']").is_disabled()
+    image.get_by_role("button", name="Change", exact=True).click()
+    page.evaluate("refresh(true)")
+    page.get_by_text("Give a file another genotype after scoring began?").wait_for()
     page.locator("#srcReason").fill("it was in the wrong tube")
     page.get_by_role("button", name="Go on").click()
     rule = page.locator("[aria-label='Genotype, rule 1']")

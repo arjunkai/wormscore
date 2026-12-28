@@ -15,6 +15,8 @@ from test_scoring_page import playwright  # noqa: E402, F401
 from test_truthful_home_page import shown_with  # noqa: E402
 
 from wormscore.browse import make_server as browse_server  # noqa: E402
+from wormscore.pipeline import read_csv  # noqa: E402
+from wormscore.server import Project  # noqa: E402
 from wormscore.unblind import unblind  # noqa: E402
 
 quiet = lambda *a, **k: None
@@ -59,6 +61,7 @@ def test_what_the_rules_make_of_the_images_in_rare_cases(settings):  # noqa: F81
     assert "Not scanned with these settings yet. Save, then run Scan data to see how the rules sort the images." in said({"folder_found": True, "images": None, "genotypes": {}})
     many = said({"folder_found": True, "images": None, "files": 5000, "more": True, "genotypes": {"control": 2500, "UNKNOWN": 2500}})
     assert "At least 5,000 files, by their names. Not scanned with these settings yet." in many and "2500 match no rule." in many
+    assert "2 match no rule" in said({"folder_found": True, "images": 2, "genotypes": {"UNKNOWN": 2}}, "{ path: 'C:/x', genotypes: [], default_genotype: '  ' }")
     # hidden repeats: one of a few buttons
     page.locator("#psRepeats label").nth(1).click()
     assert page.locator("#psRepeats input").nth(1).is_checked()
@@ -84,6 +87,8 @@ def test_the_preview_of_the_criteria_can_be_pressed(settings):  # noqa: F811
     for i in range(sides.count()):
         sides.nth(i).check()
         assert sides.nth(i).is_checked()
+    sides.last.click()                                                     # pressed again it is taken back: the button that is not shown holds "unknown"
+    assert page.evaluate("document.querySelector('.sf-prev input[name=n1_side]:checked').value") == "unknown"
     # it goes on below its edge, and fades out there until its end is reached
     page.set_viewport_size({"width": 1400, "height": 520})
     page.wait_for_function("document.querySelector('.sf-prev').classList.contains('more')")
@@ -107,6 +112,8 @@ def test_a_button_whose_answer_does_not_come_breaks_nothing(chromium, fresh_proj
         # a note to confirm that this version has no words for, and a wheel that counts in lines (Firefox)
         page.evaluate("() => { FLAG_QUESTIONS.odd = { q: '', options: ['read twice'] }; st.meta.flags = [{ id: 'odd', text: 'Something odd.' }]; renderFlags(); }")
         assert "read twice" in page.locator("#flags").inner_text()
+        page.locator("#flags [name=flag_odd]").click()
+        assert page.locator("#flags [name=flag_odd]").is_checked()
         page.evaluate("setView('plane')")
         z = page.evaluate("st.z")
         page.locator("#canvasWrap").evaluate("e => e.dispatchEvent(new WheelEvent('wheel', { deltaY: 3, deltaMode: 1, cancelable: true, bubbles: true }))")
@@ -188,9 +195,32 @@ def test_small_things_beside_the_image(chromium, fresh_project):  # noqa: F811
         assert big.is_visible() and page.evaluate("document.activeElement.className") == "m-big"
         page.keyboard.press("Escape")
         assert big.is_hidden() and page.evaluate("document.activeElement.className") == "m-thumb"
+        page.locator(".m-thumb").first.click()
+        big.click()
+        assert big.is_hidden() and page.evaluate("document.activeElement.className") == "m-thumb"
         # a square outlined by hand: its name stands beside it
         page.evaluate("""() => { markAvailable(true); setTab('mark'); st.rois = [{ type: 'polygon', label: 'background', points: [[180, 180], [205, 180], [205, 205], [180, 205]], source: 'drawn' }];
             window.__at = []; const was = ctx.fillText.bind(ctx); ctx.fillText = (t, x, y) => { __at.push([t, x, y]); was(t, x, y); }; draw(); }""")
         assert page.evaluate("""() => { const [n, x, y] = __at.find(a => a[0] === 'background'), [x0, y0, x1, y1] = roiBox(st.rois[0]);
             ctx.font = `bold ${13 * st.zoom}px system-ui`; return x >= x1 || x + ctx.measureText(n).width <= x0 || y <= y0 || y - 10 >= y1; }""")
         page.close(run_before_unload=False)
+
+
+def test_unblinded_without_one_image_that_counts(chromium, walk_desk):  # noqa: F811
+    """No percentage, so no results on the page: the last step keeps the way to the folder and to Unblind again."""
+    desk = walk_desk
+    p = Project(desk.project)
+    for r in read_csv(desk.project / "key" / "key.csv"):
+        p.save_score(r["code"], {"usable": "no", "unusable_reason": p.cfg["scoring"]["unusable_reasons"][0], "count_this_image": "yes", "notes": "",
+                                 "flag_answers": {f["id"]: "noted" for f in p.meta(r["code"])["flags"]}})
+    unblind(desk.project, finished=True, log=quiet)
+    page = open_home(chromium, desk)
+    page.wait_for_selector("[data-k=results]")
+    assert page.locator(".results-card").count() == 0
+    looks_right(page, "unblinded without results")
+    page.locator("[data-k=results]").click()
+    page.wait_for_timeout(200)
+    page.locator("[data-k=step4]").click()
+    page.wait_for_selector("#modal:not([hidden])")
+    page.keyboard.press("Escape")
+    page.close()

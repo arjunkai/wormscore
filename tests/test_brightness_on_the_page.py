@@ -53,6 +53,10 @@ def test_every_outlined_cell_is_a_dot_and_the_median_is_right(chromium, walk_des
     who = page.locator(".b-dots i").evaluate_all("xs => xs.map(x => x.title.split(':')[0]).sort()")
     assert who == [f"W000{i}, Neuron 1" for i in range(1, 5)]
     looks_right(page, "brightness with the results", widths=(1440, 960, 420))
+    page.get_by_label("What is brightness?").click()
+    page.wait_for_selector(".tip-bubble.on")
+    assert "above the background around it" in page.locator(".tip-bubble.on").inner_text()
+    page.keyboard.press("Escape")
     # two settings groups are never on one scale; a cell at the detector's maximum is said; many dots stay apart
     cells = [[1000 + i % 7, i % 3, f"W{i:04d}, Neuron 1", i == 0] for i in range(40)]
     two = {"calls": 3, "groups": [{"group": g, "system": s, "rows": [{"genotype": "control", "all": 40, "cells": sorted(cells), "median": 1003},

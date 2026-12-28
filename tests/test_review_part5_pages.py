@@ -140,13 +140,13 @@ def add_question(page, label):
 def test_typing_a_new_call_does_not_move_another_calls_skip_rule(chromium, desk):  # noqa: F811
     page = home_page(chromium, desk, "form")
     add_question(page, "Axon reaches the ring?")          # a new question is skipped when the call is missing
-    page.locator("button", has_text="Add call").click()   # a new call, before "missing"
-    page.locator("[aria-label='Call 3']").click()
+    page.locator("button", has_text="Add call").click()   # a new call, at the end
+    page.locator("[aria-label='Call 4']").click()
     page.keyboard.type("missing (unsure)")                # passes through "missing" while it is typed
     after, err, _ = press_save(page, desk["project"])
     assert err == ""
     sc = after["scoring"]
-    assert sc["calls"] == ["normal", "dim", "missing (unsure)", "missing"]
+    assert sc["calls"] == ["normal", "dim", "missing", "missing (unsure)"]
     assert question(after, "Axon reaches the ring?")["skip_when_calls"] == ["missing"]
 
 

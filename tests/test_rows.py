@@ -62,6 +62,16 @@ def test_a_row_is_dragged_and_takes_everything_with_it(settings):  # noqa: F811
     page.mouse.up()
     assert names(page) == ["dim", "normal", "missing"] and page.locator(".held, .moving, .dragging").count() == 0 and page.locator(".sf").count() == 1
     page.keyboard.press("Escape") if page.locator(".move-menu").count() else None
+    # the system takes the pointer away in the middle of it (a touch that becomes a scroll): the row goes back too
+    x, y = middle(page, "call 1")
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + 60, steps=5)
+    assert page.locator(".held").count() == 1
+    page.get_by_label("Move call 1", exact=True).evaluate("e => e.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))")
+    assert names(page) == ["dim", "normal", "missing"] and page.locator(".held, .moving, .dragging").count() == 0
+    page.mouse.up()
+    page.keyboard.press("Escape") if page.locator(".move-menu").count() else None
     save(page)
     c = cfg(desk.project)["scoring"]
     assert c["calls"] == ["dim", "normal", "missing"] and c["defect_calls"] == ["missing"] and c["call_definitions"]["dim"]["text"] == "half as bright"
@@ -109,6 +119,23 @@ def test_nobody_has_to_drag(settings):  # noqa: F811
     page.keyboard.press("ArrowDown")
     assert names(page) == ["dim", "missing", "normal"] and page.evaluate(FOCUS) == "Move call 3"
     page.wait_for_function("document.querySelector('#said')?.textContent === 'Now 3 of 3.'")
+    # at the lower edge of the window it opens above its row; the arrows go round in it
+    page.set_viewport_size({"width": 1280, "height": 420})
+    dots = page.locator(".grip[aria-label='Move call 2']")
+    dots.evaluate("e => e.scrollIntoView({ block: 'end' })")
+    page.evaluate("""() => { const d = document.querySelector(".grip[aria-label='Move call 2']").getBoundingClientRect();
+        document.querySelector(".main").scrollBy(0, d.bottom - document.querySelector(".ps-foot").getBoundingClientRect().top - 8); }""")          # half behind Cancel and Save
+    page.wait_for_timeout(120)
+    dots.focus()
+    page.keyboard.press("Enter")
+    m, d = menu.bounding_box(), dots.bounding_box()
+    assert m["y"] + m["height"] <= d["y"] and m["y"] >= 0, (m, d)
+    for text in ("Move down", "Move up"):
+        page.keyboard.press("ArrowUp")
+        assert page.evaluate("document.activeElement.textContent") == text
+    page.keyboard.press("Tab")
+    assert menu.count() == 0
+    page.set_viewport_size({"width": 1440, "height": 790})
     # one neuron has no order
     page.get_by_label("Remove neuron 2").click()
     assert page.get_by_label("Move neuron 1", exact=True).count() == 0 and page.get_by_label("Remove neuron 1").is_disabled()
@@ -244,3 +271,38 @@ def test_the_page_goes_along_when_a_row_is_dragged_past_its_edge(settings):  # n
     page.mouse.move(x, 420 - 82)
     page.mouse.up()
     assert names(page)[-1] == "call 1" and names(page)[0] == "call 2"
+
+
+def test_answers_and_levels_have_pictures_and_question_marks(settings):  # noqa: F811
+    """Only a call's picture was ever opened by a test; an answer's and a level's window has its name from another place."""
+    from test_every_control_settings import png
+    desk, go = settings
+    page = go("form")
+    for kind, options in (("Choice", "straight, wavy"), ("Scale", None)):
+        page.get_by_role("button", name="Add question").click()
+        n = page.locator(".sf-q").count()
+        page.keyboard.type(f"Dendrite, {kind}")
+        page.locator(".sf-q").last.get_by_label(kind).check()
+        if options:
+            page.get_by_label(f"Question {n}: answers").fill(options)
+            page.keyboard.press("Tab")
+            what, name = f"Question {n}, answer 2", "wavy"
+        else:
+            what, name = f"Question {n}, level 1", "good"
+            page.get_by_label(f"Question {n}: level 1").fill(name)
+            page.keyboard.press("Tab")
+        page.wait_for_timeout(120)
+        with page.expect_file_chooser() as fc:
+            page.get_by_label(f"Add a reference image for {what}").click()
+        fc.value.set_files({"name": "a.png", "mimeType": "image/png", "buffer": png()})
+        page.get_by_label(f"Show the reference image for {what}").click()
+        page.wait_for_selector("#modal:not([hidden])")
+        assert page.locator("#modal h2, #modal h3").first.inner_text() == name
+        page.keyboard.press("Escape")
+    for name in ("What is the kind of answer?", "What is the primary outcome?"):
+        page.get_by_label(name).first.scroll_into_view_if_needed()
+        page.wait_for_timeout(80)                                          # its text closes when the page is scrolled
+        page.get_by_label(name).first.click()
+        page.wait_for_selector(".tip-bubble.on")
+        assert len(page.locator(".tip-bubble.on").inner_text()) > 40
+        page.keyboard.press("Escape")
