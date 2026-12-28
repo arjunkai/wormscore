@@ -121,6 +121,10 @@ def test_without_the_rows_the_sentences_read_as_before():
     assert methods.results_rest_on(6, None, None, "") == ""
     one = {"score_display_preset_when_saved": "enhanced"}
     assert methods.shown_range([one, {}]) == "the same fixed brightness range"        # one score does not say its view
+    # a set with the Faint range: three, also when nobody saved a score on Standard
+    two = [{"score_display_preset_when_saved": r} for r in ("enhanced", "faint")]
+    assert methods.shown_range(two, 3).startswith("the same three fixed brightness ranges") and methods.shown_range(two).startswith("the same two")
+    assert methods.shown_range([one], 3) == "the same fixed brightness range (Enhanced when each score was saved)"
 
 
 # ---------------------------------------------------------------- files another program holds

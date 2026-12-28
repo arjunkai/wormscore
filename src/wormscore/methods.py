@@ -613,15 +613,23 @@ def results_rest_on(n_included, counted, left_out, reasons, late_excluded=None):
 RANGES = {"full": "Standard", "enhanced": "Enhanced", "faint": "Faint"}
 
 
-def shown_range(rows):
-    """The brightness range the images were shown at, from the view recorded with each score."""
+def _marks(project):
+    from .pipeline import blind_set_marks
+    return blind_set_marks(project)
+
+
+def shown_range(rows, had=None):
+    """The brightness range the images were shown at, from the view recorded with each score. had: how many the blind set
+    was built with (2 or 3), which says how many the scorer could switch between; a score saved with one that is not
+    there any more is still named."""
     seen = Counter(RANGES[r["score_display_preset_when_saved"]] for r in rows or ()
                    if r.get("score_display_preset_when_saved") in RANGES)
+    count = max(had or 0, len(seen))
     if len(seen) < 2:
         # named only when every score holds its view
         return "the same fixed brightness range" + (
             f" ({next(iter(seen))} when each score was saved)" if seen and sum(seen.values()) == len(rows) else "")
-    return (f"the same {'two' if len(seen) == 2 else 'three'} fixed brightness ranges, between which the scorer could switch ("
+    return (f"the same {'two' if count == 2 else 'three'} fixed brightness ranges, between which the scorer could switch ("
             + _and([f"{n} score{'s were' if n != 1 else ' was'} saved with {name} shown" for name, n in sorted(seen.items())]) + ")")
 
 
@@ -944,7 +952,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + "".join(rel_blind)
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
         "brightness measurements, with every image from the same microscope shown at "
-        f"{shown_range(counted)}. " + frame_sentence(project, cfg, key_rows) + f"Each neuron was called {calls}; "
+        f"{shown_range(counted, 3 if _marks(project)['faint'] else 2)}. " + frame_sentence(project, cfg, key_rows) + f"Each neuron was called {calls}; "
         f"{' or '.join(sc['defect_calls'])} counted as affected. " + neuron_order_sentence(cfg) + questions_sentence(cfg, counted) + definitions_sentence(cfg) + criteria_sentence(cfg, project) + practice_sentence(project) + interim_sentence(project) + bleed_sentence(project) + "Codes were "
         # review of 1.26.31: unblinding again wrote that day as the day the codes were linked back
         + (f"first linked back to genotypes on {first_unblinding}; these results were computed again on "

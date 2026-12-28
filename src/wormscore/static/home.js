@@ -112,7 +112,8 @@ async function act(path, body) {
 // Puts focus back on a control after the page was redrawn (controls carry a data-k name).
 function refocus(k, fallback) {
   const el = k ? document.querySelector(`[data-k="${CSS.escape(k)}"]`) : null;
-  (el || (fallback?.isConnected ? fallback : null))?.focus();
+  const to = el || (fallback?.isConnected ? fallback : null);
+  to?.focus({ preventScroll: !!to.closest(".ps-foot") });
 }
 
 // Before a form is drawn again: remembers where the page is scrolled and which control has the
@@ -511,7 +512,7 @@ function renderMain(d) {
            h("button", { class: "btn", "data-k": "step4", disabled: busy || !built || !p.scored,
              title: "Run the results again, for example after more images were scored", onclick: () => unblind(true) }, "Unblind again...")]
         : [h("label", { class: "check" },
-            h("input", { type: "checkbox", "data-k": "finished", checked: st.finished, onchange: e => { st.finished = e.target.checked; render(); } }),
+            h("input", { type: "checkbox", "data-k": "finished", checked: st.finished && !!p.scored, disabled: !p.scored, title: p.scored ? null : "Score at least one image first.", onchange: e => { st.finished = e.target.checked; render(); } }),
             "I have finished scoring"),
            h("button", { class: s4 === "next" && st.finished ? "primary" : "btn", "data-k": "step4", disabled: busy || !built || !p.scored || !st.finished,
              title: !built ? "Build the blind set first." : !p.scored ? "Score at least one image first."
@@ -529,7 +530,7 @@ function renderMain(d) {
             : p.browse === "after" ? "Look up a code with its genotype and file" : "See each image with its file name and genotype, without scoring",
         }, p.browse === "locked" ? [icon("lock", 14), " Browse images"] : "Browse images") : null,
         h("button", { class: "btn", "data-k": "settings", disabled: !p.has_config || busy, onclick: () => openProjectSettings() }, "Project settings..."))),
-    !p.has_config ? h("div", { class: "banner" }, "This folder has no config.json. Open another project or make a new one.") : null,
+    !p.has_config && !busy ? h("div", { class: "banner" }, "This folder has no config.json. Open another project or make a new one.") : null,
     p.config_error ? h("div", { class: "banner" }, "config.json needs a fix before the next step:\n" + p.config_error) : null,
     busy && !runningHere ? h("div", { class: "banner" }, `"${job.title}" is running for another project.`) : null,
     activity(job),
@@ -990,7 +991,7 @@ function packageView(p, job) {
 function formForPreview(m) {
   const asQ = (q, i) => ({
     id: `p${i}`, label: q.label || "Untitled question", type: q.type, required: q.required,
-    skip_when_calls: q.ask === "neuron" ? q.skip_when : [],
+    skip_when_calls: (q.ask || "neuron") === "neuron" ? q.skip_when : [],
     options: [...answersOf(q), ...(q.cant_tell ? [q.cant_tell] : [])],
     definitions: DEFINED.includes(q.type) ? q.defs || {} : {},
   });
@@ -1867,6 +1868,7 @@ async function openProjectSettings(section) {
     st.pageKey = "";
     if (what === "config") act("/api/open", { what: "config" });
     render();
+    for (const e of [$(".main"), document.scrollingElement]) if (e) e.scrollTop = 0;
   };
   // review of 1.26.31: one save at a time; a double click on Save posted the settings twice and logged them twice
   let saving = false;

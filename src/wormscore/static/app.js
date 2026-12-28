@@ -137,6 +137,7 @@ async function checkIn() {
   if (now?.edition && st.cfg?.edition && now.edition !== st.cfg.edition) return outOfDate();
   if (ok) checkOutlines();
   if (ok) checkScore();
+  if (now?.revealed) tellRevealed();
   if (ok) tellUnsaved();
   checkAgain(ok ? 20000 : 2000);
 }
@@ -1581,6 +1582,14 @@ function saveMessage(text, err = false) {
 
 // The same check for the score: another window saved a score for this image since this window loaded it
 // or last saved it (st.scoreV). Said once for each change.
+// Unblind while this page is open: it says so, once, before anything is saved.
+const REVEALED = "The genotypes have been revealed: a score you save now is marked as not blind.";
+function tellRevealed() {
+  if (browsing() || !st.cfg || st.cfg.revealed) return;
+  st.cfg.revealed = true;
+  saveMessage(REVEALED, "warn");
+}
+
 async function checkScore() {
   if (browsing() || !st.ready || !st.code || !st.scoreV || st.loading || st.saving) return;
   const code = st.code, had = st.scoreV;
@@ -1601,7 +1610,7 @@ function fillForm() {
     if (el.type === "radio") el.checked = s[el.name] === el.value;
     else el.value = s[el.name];
   }
-  saveMessage(st.score ? `Saved ${st.score.saved}` : st.cfg.revealed ? "The genotypes have been revealed: a score you save now is marked as not blind." : "");
+  saveMessage(st.score ? `Saved ${st.score.saved}` : st.cfg.revealed ? REVEALED : "");
   markAvailable(!!st.score);
   syncUsable();
   wsForm.syncSkips(f, st.cfg.scoring);
@@ -1625,15 +1634,41 @@ function markMissing(places) {
   for (const el of places) { el.classList.add("missing"); el.setAttribute("aria-invalid", "true"); }
 }
 
+// Whether the form says what was saved. Every place of the form is compared, also one that is empty now: a call that skips a question clears its
+// answer. While a save runs, what is saved is about to change.
+function asSaved(f) {
+  if (!st.score || st.saving) return false;
+  const fd = new FormData(f), was = st.score, flags = was.flag_answers || {};
+  const said = (k, v) => v === "unknown" && k.endsWith("_side") ? "" : String(v ?? "");          // the form fills in "unknown" for a side nobody gave
+  for (const k of new Set([...f.elements].map(el => el.name).filter(Boolean))) {
+    if (fd.get("usable") === "no" && (k === "confidence" || k === "cells_seen" || /^(n\d+|a|left|right)_/.test(k))) continue;       // not saved with it
+    if (said(k, fd.get(k)) !== said(k, k.startsWith("flag_") ? flags[k.slice(5)] : was[k])) return false;
+  }
+  return true;
+}
+
+// An answer put back is no change: "Unsaved changes" stayed, with Save beside it, and after Unblind that save marks a blind score as not blind. The copy
+// of the changed answers goes too, or it would come back as answers that were not saved.
+function putBack() {
+  clearTimeout(st.draftTimer);
+  st.formDirty = false;
+  saveMessage(`Saved ${st.score.saved}`);
+  const w = st.worms.find(x => x.code === st.code);
+  api(`/api/worm/${st.code}/draft`, { discard: true }).catch(() => {});
+  if (w?.draft) { w.draft = false; renderList(); }
+}
+
 $("#scoreForm").addEventListener("input", e => {
   const sec = e.target.closest(".missing");
   if (sec) { sec.classList.remove("missing"); sec.removeAttribute("aria-invalid"); }
   st.formDirty = true;
   st.formRev = (st.formRev || 0) + 1;
-  saveMessage(st.connected === false ? `Unsaved changes (${LOST}; they stay in this window)` : "Unsaved changes");
+  saveMessage(st.connected === false ? `Unsaved changes (${LOST}; they stay in this window)`
+    : st.cfg.revealed ? "Unsaved changes. A score you save now is marked as not blind." : "Unsaved changes");
   if (e.target.name === "usable") syncUsable();
   if (e.target.name === "notes") fitNotes();
   if (/^n\d+_call$/.test(e.target.name)) wsForm.syncSkips(e.currentTarget, st.cfg.scoring);
+  if (asSaved(e.currentTarget)) return putBack();
   clearTimeout(st.draftTimer);
   st.draftTimer = setTimeout(draftNow, 600);
 });

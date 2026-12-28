@@ -676,7 +676,7 @@ def make_handler(project):
             project.last_seen = time.time()
             parts = [p for p in self.path.split("?")[0].split("/") if p]
             if parts == ["api", "ping"]:
-                return self.send_json({"ok": True, "edition": project.edition})
+                return self.send_json({"ok": True, "edition": project.edition, "revealed": bool(first_revealed(project.path))})
             if not parts:
                 return self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
             if parts[0] == "static" and len(parts) == 2 and parts[1] in STATIC_FILES:
