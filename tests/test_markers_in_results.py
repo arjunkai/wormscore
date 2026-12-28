@@ -204,6 +204,25 @@ def test_a_reporter_that_was_changed_and_changed_back(project):
     assert not {"calls_given_on", "outlines_measured_on"} & set(first)
 
 
+def test_scored_in_the_same_minute_as_the_next_build(project):
+    """log.md has the minute of a build. Images scored on GFP, and mCherry built within that minute: once GFP was back and two more builds were
+    made, the scores counted as made on mCherry (27 December 2026, seen on a slow computer of GitHub's)."""
+    score_as_seen(project)
+    codes, day = [r["code"] for r in read_csv(project / "key" / "key.csv")], "2020-01-01"
+    Project(project).save_rois(codes[0], [circle()])
+    for c in codes:
+        saved_at(project, c, f"{day} 10:00:20")
+    built = [f"{day} 09:00"]
+    for name in ("mCherry", "GFP", "mCherry", "GFP"):
+        builds_at(project, *built)
+        reporter(project, name)
+        built.append(f"{day} 10:0{len(built) - 1}")
+        marked = read_csv(unblind(project, finished=True, log=quiet) / "merged.csv")
+        for column in ("calls_given_on", "outlines_measured_on"):
+            told = {r["code"]: r[column] for r in marked if r.get(column)}
+            assert told == ({} if name == "GFP" else {c: "GFP" for c in (codes if column == "calls_given_on" else codes[:1])}), (name, column)
+
+
 def test_after_a_rebuild_by_an_earlier_version_only_what_was_made_on_the_other_reporter_is_named(project):
     """Scored on GFP, rebuilt on mCherry by 1.30.1, which kept no note of it, some more scored, and back to GFP: all of them were said to be
     scored on mCherry. log.md has the time and the reporter of each build; outlines have no time, but the numbers of their channel."""

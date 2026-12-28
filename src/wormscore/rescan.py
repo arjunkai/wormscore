@@ -271,15 +271,19 @@ def _stamps(project):
             "outlines": {c: hashlib.sha256("".join(numbers(rows)).encode()).hexdigest()[:16] for c, rows in drawn.items() if rows}}
 
 
-def made_on_another_reporter(project):
-    """({code: the reporter then} of the scores, the same of the outlines): what is still from before a rebuild that changed the reporter."""
-    project = Path(project)
-    f = project / "key" / OTHER_REPORTER
+def _noted(project):
+    """({code: (the reporter then, whether the image has it back)} of the scores, the same of the outlines), as the last such rebuild noted it."""
+    f = Path(project) / "key" / OTHER_REPORTER
     if not f.is_file():
         return {}, {}
-    now, rows = _stamps(project), read_csv(f)
-    return tuple({r["code"]: r["reporter"] for r in rows if r["made"] == what and now[what].get(r["code"]) == r["stamp"]}
+    now, rows = _stamps(Path(project)), read_csv(f)
+    return tuple({r["code"]: (r["reporter"], bool(r.get("back"))) for r in rows if r["made"] == what and now[what].get(r["code"]) == r["stamp"]}
                  for what in ("score", "outlines"))
+
+
+def made_on_another_reporter(project):
+    """({code: the reporter then} of the scores, the same of the outlines): what is still from before a rebuild that changed the reporter."""
+    return tuple({c: name for c, (name, back) in made.items() if not back} for made in _noted(project))
 
 
 def _measured_here(project, codes):
@@ -300,12 +304,12 @@ def _measured_here(project, codes):
 
 def note_other_reporter(project, codes, was, now_on):
     """Called by a rebuild that gives these images another reporter channel than was. What an earlier rebuild left on another one stays
-    as it is, unless the image has that channel back (now_on: the names of the reporter from here on). A version up to 1.30.1 kept nothing at
-    a rebuild. Its builds in log.md tell what was shown when an image was scored; outlines have no time, and are measured again where
-    more than one channel comes in question. Returns [{reporter: how many of these images' scores}, the same of their outlines]."""
+    as it is; where the image has that channel back (now_on: the names of the reporter from here on) it is kept as such and not told, for the
+    next rebuild. A version up to 1.30.1 kept nothing at a rebuild. Its builds in log.md tell what was shown when an image was scored, to the
+    minute; outlines have no time, and are measured again where more than one channel comes in question. Returns [{reporter: how many of these images' scores}, the same of their outlines]."""
     from .files import local_time
     from .methods import _markers_of, builds
-    held, stamps, rows = made_on_another_reporter(project), _stamps(project), []
+    held, stamps, rows = _noted(project), _stamps(project), []
     made, last = [], None
     for when, title, got, body in builds(project):
         if title == "prepare":          # other channels under the same settings: a newer version read the files otherwise
@@ -324,14 +328,14 @@ def note_other_reporter(project, codes, was, now_on):
         here = _measured_here(project, [c for c in first["outlines"] if c not in held[1]])
         first["outlines"] = {c: " or ".join(names) if len(names) > 1 else was for c in first["outlines"] if c not in here}
     for what, then in zip(("score", "outlines"), held):
-        then = {**first[what], **then}
-        rows += [{"code": c, "made": what, "reporter": v, "stamp": stamps[what][c]} for c, v in sorted(then.items())
-                 if c not in codes or v not in now_on]
+        then = {**{c: (v, False) for c, v in first[what].items()}, **then}
+        rows += [{"code": c, "made": what, "reporter": v, "stamp": stamps[what][c], "back": "yes" if (v in now_on if c in codes else back) else ""}
+                 for c, (v, back) in sorted(then.items())]
     if rows:
         write_csv(project / "key" / OTHER_REPORTER, rows)
     else:
         (project / "key" / OTHER_REPORTER).unlink(missing_ok=True)
-    return [Counter(r["reporter"] for r in rows if r["made"] == what and r["code"] in codes) for what in ("score", "outlines")]
+    return [Counter(r["reporter"] for r in rows if r["made"] == what and r["code"] in codes and not r["back"]) for what in ("score", "outlines")]
 
 
 # What was scored or outlined while a code showed another image than it does since a rebuild: a version up to 1.30.1 built the pictures from files
