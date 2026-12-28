@@ -62,8 +62,13 @@ def test_the_button_goes_to_what_is_not_scored_and_then_back_to_the_project(chro
         assert page.locator("#roiMsg").inner_text() == "Every image is scored." and page.evaluate("document.querySelector('#saveMsg').textContent").endswith("Every image is scored.")
         assert "primary" in go.get_attribute("class") and gone == []
         looks_right(page, "every image is scored", DARK)
-        page.keyboard.press("n")                       # the key opens images only
-        assert gone == []
+        page.keyboard.press("n")                       # the key goes on through the images, as when somebody looks at them again
+        at(page, "W0006")
+        page.keyboard.press("n")                       # the last one
+        page.wait_for_timeout(150)
+        assert gone == [] and page.evaluate("st.code") == "W0006"
+        page.evaluate("void openWorm('W0005')")
+        at(page, "W0005")
         go.click()
         page.wait_for_timeout(200)
         assert gone == [1] and page.evaluate("st.code") == "W0005"
@@ -86,10 +91,11 @@ def test_one_image_is_moved_to_the_other_group_from_the_image(chromium, walk_des
     at(image, code)
     image.get_by_role("button", name="Change", exact=True).click()
     page.evaluate("refresh(true)")
-    page.get_by_text("Change the image folders after scoring began?").wait_for()
+    page.get_by_text("Give a file another genotype after scoring began?").wait_for()
+    assert "Moved or renamed folder" not in page.locator("#modal").inner_text()          # what is asked is about the file, not about the folders
     looks_right(page, "a reason to move an image")
     page.locator("#srcReason").fill("it was in the wrong tube")
-    page.get_by_role("button", name="Unlock the image folders").click()
+    page.get_by_role("button", name="Go on").click()
     rule = page.locator("[aria-label='Genotype, rule 1']")
     rule.wait_for()
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Genotype, rule 1"
@@ -135,7 +141,7 @@ def test_it_is_said_that_a_file_moves_with_all_its_images(chromium, walk_desk): 
     page.locator("#srcReason").wait_for()
     assert page.locator("#srcReason").get_attribute("placeholder") == "For example: day [1].lif was in the wrong tube."
     page.locator("#srcReason").fill("it was in the wrong tube")
-    page.get_by_role("button", name="Unlock the image folders").click()
+    page.get_by_role("button", name="Go on").click()
     toast(page, "day [1].lif holds 12 images. The rule is for all of them.")
     assert page.locator("[aria-label^='Pattern'][aria-label$='rule 1']").input_value() == "day [[]1].lif"
     looks_right(page, "a rule for a file with several images")

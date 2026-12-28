@@ -51,8 +51,14 @@ a word, ways a project could tell a genotype too early, and work that was lost.
 - **An image that is answered and not saved is not left without a question.** Next image stands beside Save score: the next image opened, and in the
   results the animal was missing. It now asks "Save this score first?" when every answer is given. Images with answers that were never saved are
   counted at the Score step, named in the question before Unblind, and named in `summary.txt`.
-- **The scoring page says when a score is no longer blind:** when an image without a score is opened after Unblind, and after Save. The Results card names the
-  codes of such scores.
+- **The scoring page says when a score is no longer blind:** when an image without a score is opened after Unblind, as soon as an answer is changed, and
+  after Save. A page that was open while the genotypes were revealed says so too. The Results card names the codes of such scores.
+- **An answer that is put back to what was saved is no change.** "Unsaved changes" stayed, with Save beside it, and after Unblind that save marked a score
+  given blind as not blind.
+- **The Methods draft gives the number of brightness ranges the scorer could switch between.** It counted those that scores were saved with, so it said two
+  where there were three (Standard, Enhanced and Faint).
+- Smaller: the preview of the scoring criteria skips what a template skips. A project that is being made is not called a folder without config.json.
+  "Keep editing" no longer moves the settings, and leaving them begins at the top of the project's page. "I have finished scoring" waits for the first score.
 - **After a genotype rule is changed following Unblind,** Browse images stays open. It said "off while this project is scored blind", with the
   results on the page. The message after Save says Unblind again; it asked for a scan that nothing needed. A new project name asks for none either.
 - **What was changed in the minute after Unblind is no longer called blind.** The log gave the minute only, so a call changed
@@ -252,6 +258,8 @@ The pages look different. Files, numbers and saved scores are the same, and so i
 - **Calls, levels and genotype rules stand in columns, one line each,** with six dots to drag instead of arrows. Clicked, the dots offer Move up and
   Move down. A long description opens while it is written. A reference image stands small in its line; clicked, it opens in the middle of the window,
   where it can be exchanged or removed. A new call starts without the tick for a defect: "unsure" was counted as one unless somebody took it away.
+- **A new question is skipped for a neuron that is not there** (missing, off, not seen and the like). It was skipped for the last call, whatever that
+  said. A new call goes to the end of the list.
 - "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
 
 ## 1.30.1

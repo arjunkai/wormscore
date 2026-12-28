@@ -147,3 +147,50 @@ def test_change_is_taken_up_even_when_it_cannot_be_ticked_off(settings):  # noqa
     rule = page.locator("[aria-label^='Pattern'][aria-label$='rule 1']")
     page.wait_for_function("document.querySelector(\"[aria-label^='Pattern'][aria-label$='rule 1']\")?.value === 'a.tif'")
     assert rule.input_value() == "a.tif" and page.evaluate("st.askTaken") == 7
+
+
+def test_a_new_question_is_skipped_for_a_neuron_that_is_not_there(settings):  # noqa: F811
+    """It was skipped for the last call, whatever that said: with "moved" at the end the question was never asked for a neuron out of its place."""
+    desk, go = settings
+    page = go("form")
+    said = page.evaluate("""["missing", "Off", " gone ", "absent", "not seen", "no cell body", "nothing there", "moved", "dim", "not normal", "nose", ""].map(wsForm.nothingThere)""")
+    assert said == [True] * 7 + [False] * 5
+    page.get_by_role("button", name="Add call").click()
+    page.keyboard.type("moved")
+    page.get_by_role("button", name="Add question").click()
+    page.keyboard.type("Axon reaches the ring?")
+    q = page.locator(".sf-q").last
+    assert q.get_by_label("call is missing").is_checked() and not q.get_by_label("call is moved").is_checked() and not q.get_by_label("call is normal").is_checked()
+    # config.json opened from the settings: it is said where it went
+    page = go()
+    page.evaluate("st.leaveGuard = null")
+    page.locator(".ps").get_by_role("button", name="edit config.json").click()
+    page.wait_for_selector(".steps")
+    assert "config.json is open in your editor. The page follows once you save it there." in page.locator("#toast").inner_text()
+
+
+def test_small_things_beside_the_image(chromium, fresh_project):  # noqa: F811
+    """A date broken at its hyphen, a name written across its own square, a large picture that Escape did not make small again."""
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    (fresh_project / "criteria").mkdir(exist_ok=True)
+    from PIL import Image
+    Image.new("RGB", (60, 40), (20, 120, 60)).save(fresh_project / "criteria" / "a.png")
+    c["scoring"]["call_definitions"] = {"normal": {"text": "bright", "image": "criteria/a.png"}}
+    f.write_text(json.dumps(c), encoding="utf-8")
+    score(fresh_project)
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        assert page.locator("#saveMsg .nowrap").count() == 1 and page.locator("#saveMsg").inner_text().startswith("Saved 20")
+        page.locator(".meanings summary").click()
+        page.locator(".m-thumb").first.click()
+        big = page.locator(".m-big").first
+        assert big.is_visible() and page.evaluate("document.activeElement.className") == "m-big"
+        page.keyboard.press("Escape")
+        assert big.is_hidden() and page.evaluate("document.activeElement.className") == "m-thumb"
+        # a square outlined by hand: its name stands beside it
+        page.evaluate("""() => { markAvailable(true); setTab('mark'); st.rois = [{ type: 'polygon', label: 'background', points: [[180, 180], [205, 180], [205, 205], [180, 205]], source: 'drawn' }];
+            window.__at = []; const was = ctx.fillText.bind(ctx); ctx.fillText = (t, x, y) => { __at.push([t, x, y]); was(t, x, y); }; draw(); }""")
+        assert page.evaluate("""() => { const [n, x, y] = __at.find(a => a[0] === 'background'), [x0, y0, x1, y1] = roiBox(st.rois[0]);
+            ctx.font = `bold ${13 * st.zoom}px system-ui`; return x >= x1 || x + ctx.measureText(n).width <= x0 || y <= y0 || y - 10 >= y1; }""")
+        page.close(run_before_unload=False)

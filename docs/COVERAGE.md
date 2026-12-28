@@ -5,16 +5,16 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-27, on top of commit 8cef6fe.
+Last run: 2026-12-27, on top of commit 16c0323.
 
 | | Done |
 |---|---|
-| Controls used by a test, or checked another way | 404 of 404 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 829 of 830 (99.9%) |
+| Controls used by a test, or checked another way | 405 of 405 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 830 of 830 (100.0%) |
 
 ## Still to do
 
-- [ ] `home.js:1918` in saveNow: : "Saved. The coded images follow."
+Nothing.
 
 ## Every control
 
@@ -94,7 +94,7 @@ Last run: 2026-12-27, on top of commit 8cef6fe.
 | x | Cancel (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 10 more |
 | x | Close (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
 | x | Close message (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 2 more |
-| x | Save (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 24 more |
+| x | Save (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 25 more |
 | x | browse (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` |
 | x | folder (button) | `test_every_control_home.py::test_a_practice_set` and 4 more |
 | x | log (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 3 more |
@@ -222,14 +222,14 @@ Last run: 2026-12-27, on top of commit 8cef6fe.
 | | Control | Checked by |
 |---|---|---|
 | x | Add a definition for Call # (button) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 2 more |
-| x | Add a definition for Question #, answer (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | Add a definition for Question #, answer (each) (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 4 more |
+| x | Add a definition for Question #, level # (button) | `test_every_control_settings.py::test_what_a_level_looks_like_right_after_it_was_named` |
 | x | Add a reference image for (each answer) (button) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 2 more |
 | x | Add a “can't tell” answer (that one is left out of the results) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Add call (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 6 more |
 | x | Add level (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
 | x | Add neuron (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
-| x | Add question (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 10 more |
+| x | Add question (button) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 11 more |
 | x | Also ask which side each neuron is on (left / right) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Ask a count for each image (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Call # (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 9 more |
@@ -247,12 +247,13 @@ Last run: 2026-12-27, on top of commit 8cef6fe.
 | x | Move question # up (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Neuron # name (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 4 more |
 | x | Per-image questions and general rules (summary) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
-| x | Question # (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 8 more |
+| x | Question # (input:text) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 9 more |
 | x | Question #, answer (each): definition (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 4 more |
+| x | Question #, level #: definition (input:text) | `test_every_control_settings.py::test_what_a_level_looks_like_right_after_it_was_named` |
 | x | Question #: answers (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 4 more |
 | x | Question #: cutoff (select) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 | x | Question #: highest count (input:number) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 6 more |
-| x | Question #: level # (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
+| x | Question #: level # (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
 | x | Question #: lowest count (input:number) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Question #: outcome name (input:text) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Question #: value per animal (select) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
@@ -282,7 +283,7 @@ Last run: 2026-12-27, on top of commit 8cef6fe.
 | x | sfPrimary (select) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 | x | sfReasons (textarea) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | sfRules (textarea) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
-| x | sfType#=on (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 8 more |
+| x | sfType#=on (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 9 more |
 | x | sfUnlock (button) | `test_every_control_settings.py::test_what_scoring_locks_opens_with_a_reason` and 4 more |
 | x | the answer to a question asked for each neuron (input:radio) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
 | x | the answer to a question asked for each neuron (select) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` |
@@ -525,7 +526,7 @@ Last run: 2026-12-27, on top of commit 8cef6fe.
 | | Control | Checked by |
 |---|---|---|
 | x | Replace them (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` and 1 more |
-| x | mCancel (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
+| x | mCancel (button) | `test_every_control_settings.py::test_another_windows_save_is_not_lost` |
 
 ### Home: window: Save your changes?
 
@@ -801,8 +802,8 @@ Last run: 2026-12-27, on top of commit 8cef6fe.
 | `home.js:187` | in , had.selectionDirection] : null; return =>: catch { /* not a text box */ } | A guard for a kind of box the page does not have. Read, not run. |
 | `home.js:192` | in , had.selectionDirection] : null; return =>: ? { top: 0, bottom: innerHeight } | For a layout where the whole window scrolls; the page's middle part always does. Read, not run. |
 | `home.js:1127` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
-| `home.js:2005` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
-| `home.js:2149` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
+| `home.js:2006` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
+| `home.js:2150` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
 | `app.js:9` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
 | `app.js:2012` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
 | `app.js:400` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |

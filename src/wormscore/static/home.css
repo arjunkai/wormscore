@@ -529,6 +529,7 @@ select option { background: var(--panel); color: var(--text); }
 .line > .v { display: grid; gap: 6px; min-width: 0; }
 .line .sf-select { min-width: 304px; }
 .ps-part > .lo, .ps-part > .warn-note { max-width: 676px; }
+details.lo > .f-help { margin-bottom: 8px; }
 .src { display: grid; grid-template-columns: minmax(0, 676px) minmax(0, 236px); gap: 0 48px; }
 .src + .src { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .src > :is(.src-head, .warn-note) { grid-column: 1; }
@@ -628,7 +629,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .it-line { position: absolute; inset: 1px 40px 1px 1px; padding: 0 0 0 12px; border-radius: 7px 0 0 7px; background: var(--field); font-size: var(--text-md); line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .sf-q .it-line { background: var(--bg); }
 .it-line:empty, .open > .it-line { display: none; }
-.grow:disabled + .it-line { color: var(--muted); }
+.grow:disabled + .it-line { background: var(--bg); color: var(--muted); } .grow:disabled + .it-line:last-child { right: 1px; padding-right: 10px; border-radius: 7px; }
 .it:has(.open) { z-index: 4; }
 /* the picture, or the sign for adding one, at the end of the box: nothing moves when it comes */
 .it-def:has(> button) .f-input { padding-right: 40px; }
@@ -689,6 +690,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .sf-prev { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow: auto; padding: 16px 20px 20px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--rest); }
 .sf-prev .qs { --field: var(--bg); --answers: 222px; }
 .sf-prev .qs .opts label { gap: 5px; padding-inline: 2px; }
+.sf-prev .qs .opt-k { display: none; }
 .sf-prev.more { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
 .sf-prev-head { margin-bottom: 14px; }
 .sf-prev-head .f-label { margin: 0; color: var(--text); font-size: var(--text-md); font-weight: 550; }

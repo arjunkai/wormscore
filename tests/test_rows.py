@@ -139,11 +139,11 @@ def test_a_long_text_opens_over_the_rows_and_closes_again(settings):  # noqa: F8
     assert page.get_by_label("Call 3: definition").input_value() == "nothing there"
     assert "less than half as bright" in page.locator(".sf-prev").inner_text()
     looks_right(page, "calls with their words", widths=(1280, 960, 700))
-    page.get_by_role("button", name="Add call").click()                    # before the last one, and the keyboard is in its name
-    assert page.evaluate(FOCUS) == "Call 3" and names(page) == ["normal", "dim", "", "missing"]
+    page.get_by_role("button", name="Add call").click()                    # at the end, and the keyboard is in its name
+    assert page.evaluate(FOCUS) == "Call 4" and names(page) == ["normal", "dim", "missing", ""]
     page.keyboard.type("moved")
     save(page)
-    assert cfg(desk.project)["scoring"]["calls"] == ["normal", "dim", "moved", "missing"]
+    assert cfg(desk.project)["scoring"]["calls"] == ["normal", "dim", "missing", "moved"]
 
 
 def test_the_cursor_stays_when_a_name_was_just_typed(settings):  # noqa: F811
@@ -183,16 +183,16 @@ def test_a_double_click_on_an_x_removes_one_row(settings):  # noqa: F811
     for name in ("moved", "unsure"):
         page.get_by_role("button", name="Add call").click()
         page.keyboard.type(name)
-    assert names(page) == ["normal", "dim", "moved", "unsure", "missing"]
-    assert [c[2] for c in page.evaluate(CALLS)] == [False, True, False, False, True]          # a new one counts as nothing until somebody ticks it
+    assert names(page) == ["normal", "dim", "missing", "moved", "unsure"]
+    assert [c[2] for c in page.evaluate(CALLS)] == [False, True, True, False, False]          # a new one counts as nothing until somebody ticks it
     x = page.get_by_label("Remove call 2", exact=True)
     x.scroll_into_view_if_needed()
     b = x.bounding_box()
     page.mouse.dblclick(b["x"] + 14, b["y"] + 14)
-    assert names(page) == ["normal", "moved", "unsure", "missing"]
+    assert names(page) == ["normal", "missing", "moved", "unsure"]
     page.wait_for_timeout(500)
     page.mouse.click(b["x"] + 14, b["y"] + 14)                              # and a second, meant one works
-    assert names(page) == ["normal", "unsure", "missing"]
+    assert names(page) == ["normal", "moved", "unsure"]
 
 
 def test_genotype_rules_and_a_locked_form(settings):  # noqa: F811
@@ -213,11 +213,18 @@ def test_genotype_rules_and_a_locked_form(settings):  # noqa: F811
     assert page.locator(".ps .rules .grip").count() == 0
     # locked: nothing to move, to remove or to add
     page.evaluate("st.dirty = false")
+    c = cfg(desk.project)
+    c["scoring"]["call_definitions"] = {"dim": {"text": "You can still see the cell body, but it is less than half as bright as a normal cell and you have to look for it."}}
+    (desk.project / "config.json").write_text(json.dumps(c), encoding="utf-8")
     score(desk.project)
     page.reload()
     page.wait_for_selector(".steps")
     page = go("form")
     assert page.locator(".sf .grip, .sf .it-x, .sf .btn.add").count() == 0 and page.get_by_label("Call 1", exact=True).is_disabled()
+    # a long text of a locked call: its line covers the whole box, in the box's colour (letters stood behind the "...")
+    line = page.locator("[aria-label='Call 2: definition'] + .it-line")
+    assert line.evaluate("""e => { const r = e.getBoundingClientRect(), b = e.previousElementSibling.getBoundingClientRect(); const page = getComputedStyle(document.body).backgroundColor;
+        return [Math.round(r.left - b.left), Math.round(b.right - r.right), getComputedStyle(e).backgroundColor === page, e.scrollWidth > e.clientWidth]; }""") == [1, 1, True, True]
     looks_right(page, "locked criteria with columns")
 
 

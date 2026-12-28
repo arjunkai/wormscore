@@ -8,7 +8,9 @@ import pytest
 pytest.importorskip("playwright.sync_api")
 from test_editconfig import body_of  # noqa: E402
 from test_every_control_scoring import fill  # noqa: E402
+from pagewalk import Pretend, press, walk_desk  # noqa: E402, F401
 from test_answers_left_behind import score_as_seen  # noqa: E402
+from test_every_control_home import JOB, open_home  # noqa: E402
 from test_review_part3_page import chromium, opened, serving  # noqa: E402, F401
 from test_scoring_page import playwright  # noqa: E402, F401
 
@@ -208,3 +210,129 @@ def test_the_summary_gives_the_brightness_of_every_neuron_under_its_name(fresh_p
     parts = {n: said.split(f"{n} drawn-region mean above background (sharpest plane), by settings group and call;")[1] for n in ("AWA", "AWB")}
     assert "Neuron 1 drawn-region" not in said and all("(n=" in part.split("drawn-region mean")[0] for part in parts.values())
     assert 'by this written rule: "AWA is the one nearer the nose". ' in (out / "methods_text.md").read_text(encoding="utf-8")
+
+
+def test_an_answer_that_is_put_back_is_no_change(chromium, fresh_project):  # noqa: F811
+    """A tester changed an answer of a finished study and set it back: "Unsaved changes" stayed, with Save beside it, and that save would have marked a
+    score given blind as not blind."""
+    f = fresh_project / "config.json"
+    c = json.loads(f.read_text(encoding="utf-8"))
+    c["scoring"]["neuron_questions"][0]["skip_when_calls"] = ["missing"]
+    f.write_text(json.dumps(c), encoding="utf-8")
+    score_as_seen(fresh_project, n1_dendrite=("yes", ""), n2_dendrite=("yes", "yes"))
+    control = next(r["code"] for r in read_csv(fresh_project / "key" / "key.csv") if r["genotype"] == "control")
+    with serving(fresh_project) as (srv, url):
+        page = opened(chromium, url, control)
+        said, dirty = lambda: page.locator("#saveMsg").inner_text(), lambda: page.evaluate("!!st.formDirty")
+        call = lambda v: page.locator(f"[name=n1_call][value={v}]").check()
+        saved = said()
+        assert saved.startswith("Saved 20") and not dirty()
+        call("dim")
+        assert (said(), dirty()) == ("Unsaved changes", True)
+        page.wait_for_timeout(900)                             # long enough for a copy of the changed answers to be kept
+        assert control in srv.project.read_drafts()
+        call("normal")
+        assert (said(), dirty()) == (saved, False)
+        page.wait_for_timeout(300)
+        assert srv.project.read_drafts() == {} and project_status(fresh_project)["unsaved"] == []
+        page.locator("[name=notes]").fill("x")
+        assert dirty()
+        page.locator("[name=notes]").fill("")
+        assert (said(), dirty()) == (saved, False)
+        # "missing" skips a question and clears its answer: back at "normal" that answer is still gone, so something is not as saved
+        call("missing")
+        call("normal")
+        assert (said(), dirty()) == ("Unsaved changes", True)
+        page.locator("[name=n1_dendrite][value=yes]").check()
+        assert (said(), dirty()) == (saved, False)
+        # while a save runs, what is saved is about to change: an answer put back then is a change
+        held = []
+        page.route("**/score", lambda r: held.append(r))
+        call("dim")
+        page.locator("#scoreForm button[type=submit]").click()
+        call("normal")
+        assert dirty()
+        held[0].continue_()
+        page.wait_for_function("document.querySelector('#saveMsg').textContent.includes('you changed an answer while it saved')")
+        assert dirty()
+        page.close(run_before_unload=False)
+
+
+def test_an_open_page_says_that_the_genotypes_were_revealed(chromium, fresh_project):  # noqa: F811
+    """After Unblind the scoring page looked as before: only an image without a score said it, and its first answer took the words away."""
+    score_as_seen(fresh_project)
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        said = lambda: page.locator("#saveMsg").inner_text()
+        saved = said()
+        page.evaluate("void checkIn()")
+        page.wait_for_timeout(300)
+        assert said() == saved                                 # nothing was revealed yet
+        unblind(fresh_project, finished=True, log=quiet)
+        page.evaluate("void checkIn()")
+        page.wait_for_function("document.querySelector('#saveMsg').textContent.includes('The genotypes have been revealed: a score you save now is marked as not blind.')")
+        page.locator("[name=n1_call][value=dim]").check()
+        assert said() == "Unsaved changes. A score you save now is marked as not blind."
+        page.evaluate("void checkIn()")                        # said once: it does not take the place of what the page says now
+        page.wait_for_timeout(300)
+        assert said() == "Unsaved changes. A score you save now is marked as not blind."
+        page.close(run_before_unload=False)
+
+
+def test_the_settings_are_left_and_kept_without_a_jump(chromium, walk_desk):  # noqa: F811
+    page = open_home(chromium, walk_desk)
+    page.set_viewport_size({"width": 1280, "height": 520})
+    top = lambda: page.evaluate("document.querySelector('.main').scrollTop")
+    foot = page.locator(".ps-foot")
+    page.evaluate("void openProjectSettings()")
+    page.locator("#psName").fill("Another name")
+    page.locator(".main").evaluate("e => e.scrollTo(0, 260)")
+    page.wait_for_timeout(100)
+    foot.get_by_role("button", name="Cancel").click()
+    was = top()
+    assert was > 200
+    press(page, "Keep editing")
+    page.wait_for_timeout(150)
+    assert top() == was and page.locator("#psName").input_value() == "Another name"
+    foot.get_by_role("button", name="Cancel").click()
+    press(page, "Discard changes")
+    page.wait_for_selector(".steps")
+    assert top() == 0
+    page.close()
+
+
+def test_a_project_that_is_being_made_is_not_called_broken(chromium, walk_desk):  # noqa: F811
+    page = open_home(chromium, walk_desk)
+    fake = Pretend(page, page.evaluate("st.data"))
+    text = lambda: page.locator("#main").inner_text()
+    here = page.evaluate("st.data.project.path")
+    fake.show(has_config=False, top={"job": {**JOB, "title": "Make demo", "project": here}})
+    assert "This folder has no config.json" not in text() and "Make demo" in text()
+    fake.show(has_config=False, top={"job": {**JOB, "running": False}})
+    assert "This folder has no config.json. Open another project or make a new one." in text()
+    # nothing is scored: there is nothing to have finished
+    fake.show(has_config=True, scored=0, unblinded=False)
+    done = page.locator("[data-k=finished]")
+    assert done.is_disabled() and done.get_attribute("title") == "Score at least one image first."
+    fake.show(scored=1)
+    done.check()
+    assert page.locator("[data-k=step4]").is_enabled()
+    page.close()
+
+
+def test_the_preview_skips_what_a_template_skips(chromium, walk_desk):  # noqa: F811
+    page = open_home(chromium, walk_desk)
+    page.evaluate("void openProjectSettings('form')")
+    page.wait_for_selector(".sf")
+    page.get_by_role("button", name="Start from a template").click()
+    page.locator("#modal .choice", has_text="Axon guidance").click()
+    page.wait_for_function("document.querySelector(\"[aria-label='Call 2']\").value === 'not seen'")
+    shown = lambda: page.locator(".sf-prev .nq").evaluate_all(r"xs => xs.filter(x => /^n\d_p\d+$/.test(x.querySelector('input').name)).map(x => !x.hidden)")
+    before = shown()
+    assert all(before) and len(before) >= 4
+    page.locator(".sf-prev [name=n1_call][value='not seen']").check()
+    half = len(before) // 2
+    assert shown() == [False] * half + [True] * half                       # the first neuron's questions go, the second one's stay
+    page.locator(".sf-prev [name=n1_call][value=seen]").check()
+    assert all(shown())
+    page.close()

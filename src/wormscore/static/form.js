@@ -24,6 +24,7 @@ const wsForm = (() => {
   // sign beside "ectopic" would say something the criteria do not.
   const SIGNS = { normal: "full", bright: "full", present: "full", on: "full", dim: "half", faint: "half", weak: "half",
     missing: "none", absent: "none", off: "none", gone: "none" };
+  const nothingThere = call => SIGNS[String(call).trim().toLowerCase()] === "none" || /^(not|nothing|no) (seen|visible|there|cell|cell body|neuron|signal|there)$/i.test(String(call).trim());
   const signsOf = calls => calls.every(c => SIGNS[c.toLowerCase()]) ? Object.fromEntries(calls.map(c => [c, SIGNS[c.toLowerCase()]])) : {};
 
   // Where the answers stand: beside their question, all of one width ("") or each as wide as its words ("auto"), or
@@ -154,7 +155,7 @@ const wsForm = (() => {
     const small = h("button", { type: "button", class: "m-thumb", title: `Reference image: ${answer}`, "aria-label": `Show the reference image for ${answer}`,
       onclick: () => show(true) }, h("img", { src: "/" + image, alt: "", loading: "lazy" }));
     const big = h("button", { type: "button", class: "m-big", title: "Make it small again", "aria-label": `Reference image: ${answer}. Make it small again`,
-      onclick: () => show(false) }, h("img", { src: "/" + image, alt: "", loading: "lazy" }),
+      onclick: () => show(false), onkeydown: e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); show(false); } } }, h("img", { src: "/" + image, alt: "", loading: "lazy" }),
       h("span", {}, "Compare shape and position. Its brightness depends on how it was saved, not on this project's display range."));
     return [small, big];
   }
@@ -203,5 +204,5 @@ const wsForm = (() => {
       + SIDES.reduce((n, [s]) => n + asked(sc.side_questions, q => `${s}_${q.id}`), 0) + asked(sc.animal_questions, q => `a_${q.id}`);
   }
 
-  return { radios, byKey, order, neurons, sides, animal, meanings, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
+  return { nothingThere, radios, byKey, order, neurons, sides, animal, meanings, fits, takeBack, syncSkips, toGo, missingRequired, missingSide, missingAnimal };
 })();

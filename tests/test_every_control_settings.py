@@ -295,12 +295,12 @@ def test_every_part_of_the_criteria(settings):
     page.get_by_label("Also ask which side").check()
     # calls, their definitions and pictures
     page.get_by_role("button", name="Add call").click()
-    page.get_by_label("Call 3", exact=True).fill("faint")
-    page.get_by_label("Call 3", exact=True).press("Tab")
+    page.get_by_label("Call 4", exact=True).fill("faint")
+    page.get_by_label("Call 4", exact=True).press("Tab")
     page.wait_for_timeout(50)
-    assert not page.get_by_label("Call 3 counts as a defect").is_checked()           # nobody has said so yet
-    page.get_by_label("Call 3 counts as a defect").check()
-    page.get_by_label("Call 3 counts as a defect").uncheck()
+    assert not page.get_by_label("Call 4 counts as a defect").is_checked()           # nobody has said so yet
+    page.get_by_label("Call 4 counts as a defect").check()
+    page.get_by_label("Call 4 counts as a defect").uncheck()
     page.get_by_label("Call 1: definition").click()
     page.keyboard.type("Clearly bright")
     looks_right(page, "a definition")

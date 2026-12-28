@@ -44,7 +44,7 @@ def test_around_the_image_there_are_only_black_and_neutral_greys(chromium, fresh
         page.locator("#allBtn").click()
         seen("the list")
         page.keyboard.press("Escape")
-        for name in ("Scoring rules", "Keys"):
+        for name in ("General rules", "Keys"):
             page.locator(".defs summary", has_text=name).click()
             seen(name)
         page.keyboard.press("Escape")

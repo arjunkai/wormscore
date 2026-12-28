@@ -234,7 +234,8 @@ function say(text) {
 // Puts focus back on a control after the page was redrawn (controls carry a data-k name).
 function refocus(k, fallback) {
   const el = k ? document.querySelector(`[data-k="${CSS.escape(k)}"]`) : null;
-  (el || (fallback?.isConnected ? fallback : null))?.focus();
+  const to = el || (fallback?.isConnected ? fallback : null);
+  to?.focus({ preventScroll: !!to.closest(".ps-foot") });
 }
 
 // Before a form is drawn again: remembers where the page is scrolled and which control has the
@@ -730,7 +731,7 @@ function renderMain(d) {
                : !st.finished ? "Tick I have finished scoring first." : null,
              onclick: () => unblind() }, "Unblind")], null,
       p.unblinded || !built ? null : h("label", { class: "check" },
-        h("input", { type: "checkbox", "data-k": "finished", checked: st.finished, onchange: e => { st.finished = e.target.checked; render(); } }),
+        h("input", { type: "checkbox", "data-k": "finished", checked: st.finished && !!p.scored, disabled: !p.scored, title: p.scored ? null : "Score at least one image first.", onchange: e => { st.finished = e.target.checked; render(); } }),
         "I have finished scoring"))];
   const steps = h("ol", { class: "steps" }, step);
   // a finished study: its results are the page, and the five steps one line that opens
@@ -748,7 +749,7 @@ function renderMain(d) {
     h("header", { class: "p-head" },
       h("div", { class: "p-name" }, h("h2", { title: p.name || null }, p.name || "Project"), h("div", { class: "p-path", title: p.path }, shortPath(p.path))),
       h("div", { class: "p-tools" }, tools)),
-    !p.has_config ? topNote("This folder has no config.json. Open another project or make a new one.") : null,
+    !p.has_config && !busy ? topNote("This folder has no config.json. Open another project or make a new one.") : null,
     p.config_error ? topNote("config.json needs a fix before the next step:\n" + p.config_error) : null,
     busy && !runningHere ? h("div", { class: "note" }, `"${job.title}" is running for another project.`) : null,
     activity(job),
@@ -1207,7 +1208,7 @@ function packageView(p, job) {
 function formForPreview(m) {
   const asQ = (q, i) => ({
     id: `p${i}`, label: q.label || "Untitled question", type: q.type, required: q.required,
-    skip_when_calls: q.ask === "neuron" ? q.skip_when : [],
+    skip_when_calls: (q.ask || "neuron") === "neuron" ? q.skip_when : [],
     options: [...answersOf(q), ...(q.cant_tell ? [q.cant_tell] : [])],
     definitions: DEFINED.includes(q.type) ? q.defs || {} : {},
   });
@@ -1431,9 +1432,9 @@ function formSection(info) {
         onchange: e => { c.defect = e.target.checked; drawAll(); } })),
       remove(m.calls, j, `call ${j + 1}`, 2)))),
     off ? null : h("button", { class: "btn subtle add", onclick: () => {
-      m.calls.splice(Math.max(m.calls.length - 1, 0), 0, { text: "", defect: false, def: "", image: "" });
+      m.calls.push({ text: "", defect: false, def: "", image: "" });
       drawAll();
-      edit.querySelector(`[aria-label="Call ${m.calls.length - 1}"]`)?.focus();
+      edit.querySelector(`[aria-label="Call ${m.calls.length}"]`)?.focus();
     } }, "Add call"));
 
   const radioRow = (j, key, label, choices, current, pick) => h("div", { class: "sf-opts", role: "radiogroup", "aria-label": `Question ${j + 1}: ${label}` },
@@ -1563,12 +1564,13 @@ function formSection(info) {
       nNeuron > info.warn_questions ? h("div", { class: "pv warn" },
         `${nNeuron} questions per neuron. More than ${info.warn_questions} makes scoring slower and less consistent.`) : null,
       off || [nNeuron, nSide, nAnimal].every(n => n >= info.max_questions) ? null : h("button", { class: "btn subtle add", onclick: () => {
-        const last = m.calls.at(-1)?.text;
+        // nothing to ask about a neuron that is not there; a word that does not say so is not guessed at
+        const gone = m.calls.filter(c => wsForm.nothingThere(c.text));
         const ask = nNeuron < info.max_questions ? "neuron" : nSide < info.max_questions ? "side" : "animal";
         m.questions.push({ id: null, label: "", type: "yesno", ask,
           options: [], count: null, cant_tell: "can't tell", defect: ["no"], required: true, defs: {},
-          skip_when: last && ask === "neuron" ? [last] : [], outcome: "", rollup: "", cutoff: "" });
-        skips.set(m.questions.at(-1), new Set(last && ask === "neuron" ? [m.calls.at(-1)] : []));
+          skip_when: ask === "neuron" ? gone.map(c => c.text) : [], outcome: "", rollup: "", cutoff: "" });
+        skips.set(m.questions.at(-1), new Set(ask === "neuron" ? gone : []));
         drawAll();
         $$(".sf-q").at(-1)?.querySelector("input")?.focus();
       } }, "Add question"));
@@ -1918,14 +1920,15 @@ async function openProjectSettings(section, wish) {
   const unlockFolders = async example => {
     const box = h("textarea", { id: "srcReason", class: "f-input", rows: 3, maxlength: 500,
       placeholder: typeof example === "string" ? example : "For example: the images moved to a new drive." });
-    const go = await ask("Change the image folders after scoring began?", h("div", { class: "sf-unlock" },
-      h("p", {}, h("b", {}, "Moved or renamed folder"), ": the coded images follow. Scores do not change."),
+    const one = typeof example === "string";
+    const go = await ask(one ? "Give a file another genotype after scoring began?" : "Change the image folders after scoring began?", h("div", { class: "sf-unlock" },
+      one ? null : h("p", {}, h("b", {}, "Moved or renamed folder"), ": the coded images follow. Scores do not change."),
       h("p", {}, h("b", {}, "Genotype rules"), ": each coded image's genotype is worked out again; the changes are listed in key\\changes_after_scoring.csv. "
         + "If you only give a genotype another name, the planned tests go with it."),
-      h("p", {}, h("b", {}, "Exclusion rules"), ": matching images keep their scores but are left out at unblinding, "
+      one ? null : h("p", {}, h("b", {}, "Exclusion rules"), ": matching images keep their scores but are left out at unblinding, "
         + "and the summary and Methods draft say so."),
       h("label", { class: "f-label", for: "srcReason" }, "Reason (written to log.md with the change)"), box),
-      [{ value: true, label: "Unlock the image folders", danger: true }], "Cancel",
+      [{ value: true, label: one ? "Go on" : "Unlock the image folders", danger: true }], "Cancel",
       { wide: true, check: () => box.value.trim() ? null : "Write a reason first. It goes into log.md with the change." });
     if (!go) return;
     srcReason = box.value.trim().replace(/\s+/g, " ");
@@ -2038,7 +2041,7 @@ async function openProjectSettings(section, wish) {
             a.comparisons = []; a.alternative = "two-sided"; a.reference_genotype = v;
           }),
         mode === PAIRS ? null : psHelp("Pick the control to test each genotype against it, or test every pair (Fisher's exact test)."
-          + (an.genotypes.length ? "" : " Scan data first to see the genotypes.")),
+          + (an.genotypes.length ? "" : " You can choose it after Scan data.")),
         ...(mode === PAIRS ? pairRows() : [])),
       mode === PAIRS ? psLine("Direction", "psDir", select({ id: "psDir" }, [["two-sided", "Either direction (two-sided)"], ["greater", "First genotype more often affected"],
         ["less", "First genotype less often affected"]], a.alternative, v => { a.alternative = v; }),
@@ -2134,8 +2137,12 @@ async function openProjectSettings(section, wish) {
     setTimeout(reportDirty);
     st.settingsOpen = null;
     st.pageKey = "";
-    if (what === "config") act("/api/open", { what: "config" });
+    if (what === "config") {
+      act("/api/open", { what: "config" });
+      toast("config.json is open in your editor. The page follows once you save it there.", "ok");
+    }
     render();
+    for (const e of [$(".main"), document.scrollingElement]) if (e) e.scrollTop = 0;
   };
   // review of 1.26.31: one save at a time; a double click on Save posted the settings twice and logged them twice
   let saving = false;
