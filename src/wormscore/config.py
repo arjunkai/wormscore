@@ -711,5 +711,8 @@ def template(name="My project"):
             }
         ],
         "marker": DEFAULTS["marker"],
-        "scoring": {"neurons": DEFAULTS["scoring"]["neurons"], **copy.deepcopy(FATE_SCORING)},
+        # no count of cells: it is in no percentage, and cost a press for every image. The source of the categories stands with the template that
+        # has it; here the line stayed when somebody used other calls
+        "scoring": {"neurons": DEFAULTS["scoring"]["neurons"], **copy.deepcopy(FATE_SCORING), "rules": FATE_SCORING["rules"][:1],
+                    "count_question": {**DEFAULTS["scoring"]["count_question"], "options": []}},
     }

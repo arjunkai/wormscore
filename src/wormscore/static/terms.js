@@ -20,6 +20,7 @@ const WS_TERMS = {
   primary_outcome: "The one result you choose in advance as the main test. Every other test is reported as secondary.",
   penetrance: "The share of animals with at least one affected neuron.",
   defect: "An animal counts as affected when at least one of its neurons has a ticked call. The results give the share of affected animals.",
+  brightness: "The mean of each outlined cell above the background around it, in its sharpest plane, in the detector's own units. Compared only within one settings group. A cell that is not outlined, or not there, has no dot.",
   answer_types: "Choice: answers without an order. Scale: levels from best to worst. Count: a number. The kind decides how the answers are compared after Unblind.",
   kappa: "Cohen's kappa measures agreement between two scorers beyond what chance alone would give: 1 is perfect, 0 is no better than chance.",
   second_scorer: "Agreement between two people scoring the same coded images (inter-rater reliability), reported at unblinding as percent agreement and kappa (the results say whether each kappa is weighted).",

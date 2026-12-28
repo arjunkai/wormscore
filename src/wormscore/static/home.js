@@ -522,7 +522,7 @@ function resultsCard(p) {
       + `${r.regrouped.length > 5 ? ` and ${r.regrouped.length - 5} more` : ""}. summary.txt says when and why.`) : null,
     r.outlined_late ? warnNote(`Cells of ${plural(r.outlined_late, "image")} were outlined, or their outlines changed, after the genotypes were revealed, so not blind.`) : null,
   ].filter(Boolean);
-  const calls = r.calls && r.calls.rows.length ? callsPart(r) : null, methods = r.methods ? methodsPart(r.methods) : null;
+  const calls = r.calls && r.calls.rows.length ? callsPart(r) : null, bright = r.brightness ? brightnessPart(r) : null, methods = r.methods ? methodsPart(r.methods) : null;
   return h("section", { class: "results-card", "aria-labelledby": "resHead" },
     notes.length ? h("div", { class: "r-notes" }, notes) : null,
     h("div", { class: "r-cols" + (calls || methods ? "" : " one") },
@@ -531,7 +531,7 @@ function resultsCard(p) {
         h("p", { class: "r-sub" }, "The share of animals with at least one affected neuron"
           + (two ? ". The second definition of affected is the one under Analysis in Project settings." : "")),
         penetrance(r), tests(r)),
-      calls || methods ? h("div", { class: "r-side" }, calls, methods) : null));
+      calls || methods ? h("div", { class: "r-side" }, calls, bright, methods) : null));
 }
 
 // The share of each genotype's animals, with how sure it is: up to four genotypes of one microscope stand beside each other as
@@ -602,6 +602,32 @@ function callsPart(r) {
         h("tr", { "aria-hidden": "true" }, h("td", { colspan: names.length + 1 }, h("div", { class: few ? "sqs" : "sqs share" },
           few ? x.counts.flatMap((n, k) => Array.from({ length: n }, () => h("i", { class: kind(k) })))
             : x.counts.map((n, k) => n ? h("i", { class: kind(k), style: `flex-grow:${n}` }) : null))))]))));
+}
+
+// How bright the outlined cells are: a dot for each, in the colour of its call, and the median. Every cell is shown, not a bar with an error
+// (Weissgerber et al. 2015), and no test is made of it: the cells of one animal are not independent (Lord et al. 2020).
+function brightnessPart(r) {
+  const b = r.brightness, kind = k => k < 0 ? "k3" : k === 0 ? "k0" : k === b.calls - 1 ? "kz" : `k${Math.min(k, 3)}`, say = v => Math.round(v).toLocaleString();
+  const high = b.groups.reduce((n, g) => n + g.rows.reduce((m, x) => m + x.cells.filter(c => c[3]).length, 0), 0);
+  return h("section", { class: "r-bri" }, h("h3", {}, "Brightness", wsHelp(h, "brightness", "brightness")),
+    h("p", { class: "r-sub" }, "One dot is one outlined cell, the line their median. Not tested."),
+    b.groups.map(g => {
+      const all = g.rows.flatMap(x => x.cells.map(c => c[0])), low = Math.min(0, ...all), top = Math.max(...all, low + 1), at = v => 100 * (v - low) / (top - low);
+      return h("div", { class: "b-group" }, b.groups.length > 1 ? h("p", { class: "b-name" }, `Settings group ${g.group}, ${g.system}`) : null,
+        g.rows.map(x => {
+          const lanes = [];          // dots that would lie on each other stand above and below the line
+          const dots = x.cells.map(([v, call, who, clipped]) => {
+            const left = at(v); let k = lanes.findIndex(last => left - last >= 2.5); if (k < 0) k = lanes.length < 7 ? lanes.length : lanes.indexOf(Math.min(...lanes));
+            lanes[k] = left;
+            return h("i", { class: kind(call), style: `left:${left}%;top:calc(50% + ${(k % 2 ? 1 : -1) * Math.ceil(k / 2) * 9}px)`, title: `${who}: ${say(v)}${clipped ? ", at the detector's maximum" : ""}` });
+          });
+          return h("div", { class: "b-row", role: "img", "aria-label": x.cells.length ? `${x.genotype}: ${x.cells.length} of ${x.all} cells outlined, median ${say(x.median)}` : `${x.genotype}: no cell outlined` },
+            h("div", { class: "b-head" }, h("span", {}, wsGeno.nodes(h, x.genotype)), h("small", {}, `${x.cells.length} of ${x.all} outlined`), x.cells.length ? h("b", {}, h("small", {}, "median"), say(x.median)) : null),
+            x.cells.length ? h("div", { class: "b-dots", style: `height:${22 + 9 * (lanes.length - 1 + (lanes.length + 1) % 2)}px` }, h("b", { style: `left:${at(x.median)}%` }), dots) : null);
+        }),
+        h("div", { class: "b-scale", "aria-hidden": "true" }, h("span", {}, say(low)), h("span", {}, say(top))));
+    }),
+    high ? h("p", { class: "r-sub" }, `${plural(high, "cell")} reached the detector's maximum and ${high === 1 ? "is" : "are"} brighter than shown.`) : null);
 }
 
 // The draft Methods text, to read and to copy. What stands in [brackets] is for the author to fill in.

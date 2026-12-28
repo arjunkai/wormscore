@@ -277,6 +277,7 @@ made before 1.10.0 keep normal / dim / missing.
 
 - **Neurons and calls:** name the neurons and the calls, and tick which calls count as a defect. Each call is one line: its name, what it
   looks like, the tick, and an X that removes it. A new call starts without the tick.
+- **A count of cells** for each image is off in a new project, since no percentage uses it. Switch it on under **Per-image questions and general rules**.
 - **Their order:** drag the six dots in front of a row, or click them for **Move up** and **Move down**. With the keyboard on the dots, the
   arrow keys move the row. Neurons, levels, questions and genotype rules have the same dots.
 - **What each answer means:** each call, and each answer of a Choice or Scale question, can have a

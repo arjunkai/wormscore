@@ -400,8 +400,7 @@ PRESETS = {
     "fate": {
         "title": "Fate reporter",
         "desc": "Each neuron called on, dim or off (categories after Reilly et al. 2022); wormscore asks that dim "
-                "be judged against wild type imaged at the same settings. A count of marker-positive cells. What a "
-                "new project starts with.",
+                "be judged against wild type imaged at the same settings. What a new project starts with.",
         "source": "Reilly et al. 2022, PLoS Genet",
     },
     "axon": {
@@ -447,6 +446,7 @@ def preset_model(name):
         raise ValueError("Unknown template.")
     cfg = C.merge(C.DEFAULTS, {})
     m = to_model_cfg(cfg)
+    m["count"]["options"] = []          # asked only when somebody switches it on
     seen = [_call("seen", False, "The cell body is visible."), _call("not seen", True, "No cell body in any plane.")]
     if name == "fate":
         fate = C.FATE_SCORING
@@ -524,7 +524,6 @@ def preset_model(name):
     elif name == "blank":
         m["neurons"] = ["Neuron 1"]
         m["calls"] = [_call("seen", False), _call("not seen", True)]
-        m["count"] = {"label": "Marker-positive cell bodies seen", "options": ["0", "1", "2+"]}
         m["rules"] = []
         m["primary"] = ""
     return m

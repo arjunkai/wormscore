@@ -55,10 +55,12 @@ def test_saving_an_unchanged_form_leaves_config_json_as_it_was(fresh_project):
 
 
 def test_fate_preset_is_what_a_new_project_starts_with():
-    # since 1.10.0 a new project and the Fate reporter preset say on / dim / off (Reilly et al. 2022)
+    # since 1.10.0 a new project and the Fate reporter preset say on / dim / off (Reilly et al. 2022); only the template names the paper, since
+    # a new project may well use other calls (27 December 2026)
     raw = C.template("x")
-    assert S.apply(raw, S.preset_model("fate")) == raw
-    assert raw["scoring"]["calls"] == ["on", "dim", "off"] and "Reilly" in raw["scoring"]["rules"][-1]
+    fate = S.apply(raw, S.preset_model("fate"))
+    assert "Reilly" in fate["scoring"]["rules"].pop() and fate == raw
+    assert raw["scoring"]["calls"] == ["on", "dim", "off"]
 
 
 def test_projects_without_their_own_calls_keep_normal_dim_missing():

@@ -315,6 +315,36 @@ def calls_by_genotype(p, out):
                                       "counts": [int(_number(r.get(f"neuron_calls_{c}")) or 0) for c in names]} for r in rows]}
 
 
+def brightness(p, out, order=()):
+    """The outlined cells' brightness for the page, from per_neuron.csv: every cell on its own, for each settings group (brightness is compared
+    only within one) and genotype (in the order of the other figures), with the median. None when no cell was outlined."""
+    from statistics import median
+
+    from . import config as C
+    try:
+        rows = [r for r in _csv_rows(out / "per_neuron.csv") if r.get("genotype")]
+    except OSError:
+        return None
+    try:
+        calls = C.load(p)["scoring"]["calls"]
+    except (Exception, SystemExit):
+        calls = []
+    groups = {}
+    for r in rows:
+        g = groups.setdefault((r.get("settings_group", ""), r.get("system", "")), {})
+        cells = g.setdefault(r["genotype"], {"all": 0, "cells": []})
+        cells["all"] += 1
+        value = _number(r.get("roi_mean_best_minus_bg"))
+        if value is not None:
+            cells["cells"].append([value, calls.index(r["call"]) if r.get("call") in calls else -1, f"{r['code']}, {r['neuron']}",
+                                   (_number(r.get("roi_saturated_px_mip")) or 0) > 0])
+    shown = [{"group": g, "system": s, "rows": [{"genotype": name, "all": x["all"], "cells": sorted(x["cells"]),
+                                                  "median": median([c[0] for c in x["cells"]]) if x["cells"] else None} for name, x in
+                       sorted(of.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else len(order))]}
+             for (g, s), of in sorted(groups.items()) if any(x["cells"] for x in of.values())]
+    return {"groups": shown, "calls": len(calls)} if shown else None
+
+
 def methods_draft(out):
     """The running text of the Methods draft, to read and copy: up to its first table (the file has the rest)."""
     try:
@@ -391,7 +421,7 @@ def results_summary(p, scored, coded):
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),
             "other_image": sum(bool(r.get("made_on_another_image")) for r in merged),
-            "listed_otherwise": otherwise, "calls": calls, "methods": methods} if pen else None
+            "listed_otherwise": otherwise, "calls": calls, "brightness": brightness(p, out, list(dict.fromkeys(x["genotype"] for x in pen))), "methods": methods} if pen else None
 
 
 # ------------------------------------------------------------------ background steps
