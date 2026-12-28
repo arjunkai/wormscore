@@ -213,6 +213,7 @@ def folder_changes(project, old_raw, raw, reason):
         (project / "key" / "backups").mkdir(exist_ok=True)
         shutil.copy2(key_path, project / "key" / "backups" / f"key-{stamp}.csv")
     changes, lines = [], [f"Reason given: {reason}"]
+    was = {r["code"]: r.get("genotype", "") for r in rows}
     # review of 1.26.31: the reason and whether genotypes had been revealed go with each change, so unblinding
     # can report them (they used to be in log.md only, and unblinding never read this file)
     from .unblind import first_unblinded
@@ -262,6 +263,10 @@ def folder_changes(project, old_raw, raw, reason):
         if o.get("exclude", []) != n.get("exclude", []):
             what.append("exclusion rules changed: unblinding leaves matching coded images out and lists them")
         lines.append(f"Image folder {name_n!r}: " + "; ".join(what or ["changed"]) + ".")
+    named = only_renamed(was, {r["code"]: r.get("genotype", "") for r in rows}) if after_unblinding == "yes" else {}
+    named.pop("UNKNOWN", None)
+    if named:                # never while the project is scored blind: it tells that these images have one genotype
+        lines.append("Only the name changed: " + ", ".join(f"{a} is now called {b}" for a, b in sorted(named.items())) + ".")
     if rows:
         write_csv(key_path, rows)
     if inv:

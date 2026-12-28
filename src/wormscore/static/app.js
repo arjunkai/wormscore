@@ -735,11 +735,15 @@ const LEAVE_OUTLINES = { title: "Leave without saving the outlines?", go: "Leave
   text: "The outlines you drew on this image are not saved. Your score is not affected." };
 // Every question is answered and Save was not pressed: the next image opened without a word, and in the results the animal was missing.
 const SAVE_FIRST = { title: "Save this score first?", save: "Save and go on", go: "Go on without saving",
-  text: "Every question is answered, but not saved. Only saved images count in the results." };
+  here: true, text: "Every question is answered, but not saved. Only saved images count in the results." };
+const SAVE_AGAIN = { ...SAVE_FIRST, title: "Save your changes first?",
+  text: "This image was saved before. Until you save again, the results use the earlier answers." };
 const REPLACE_OUTLINES = { title: "Replace the other window's outlines?", go: "Replace them", stay: "Cancel",
   text: "Another window saved outlines for this image after you opened it. Saving yours replaces them, and they cannot be got back." };
 function confirmLeave(words = LEAVE_OUTLINES) {
-  const m = $("#leaveDlg"), stay = $("#leaveStay"), go = $("#leaveGo"), opener = document.activeElement;
+  const m = $("#leaveDlg"), stay = $("#leaveStay"), go = $("#leaveGo"), here = $("#leaveHere"), opener = document.activeElement;
+  const order = [stay, go, ...(words.here ? [here] : [])];
+  here.classList.toggle("hidden", !words.here);
   $("#leaveTitle").textContent = words.title;
   $("#leaveText").textContent = words.text;
   stay.textContent = words.save || words.stay;
@@ -750,16 +754,17 @@ function confirmLeave(words = LEAVE_OUTLINES) {
     const done = leave => {
       m.classList.add("hidden");
       st.dialogOpen = false;
-      m.onkeydown = stay.onclick = go.onclick = null;
+      m.onkeydown = stay.onclick = go.onclick = here.onclick = null;
       if (!leave) opener?.focus?.();
       resolve(leave);
     };
     m.onkeydown = e => {
       if (e.key === "Escape") { e.preventDefault(); done(false); }
-      else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === stay ? go : stay).focus(); }
+      else if (e.key === "Tab") { e.preventDefault(); order[(order.indexOf(document.activeElement) + (e.shiftKey ? order.length - 1 : 1)) % order.length].focus(); }
     };
     stay.onclick = () => done(words.save ? "save" : false);
     go.onclick = () => done(true);
+    here.onclick = () => done(false);
     st.dialogOpen = true;
     m.classList.remove("hidden");
     stay.focus();
@@ -774,7 +779,7 @@ async function openWorm(code) {
   if (st.roisSaving) await st.roisSaving;      // outlines on their way to the file: no question about leaving them
   if (st.roisDirty && !(await confirmLeave())) return;
   if (st.formDirty && !st.saving && !st.loading && !st.renewing && !browsing() && st.code && st.code !== code && everythingAnswered()) {
-    const said = await confirmLeave(SAVE_FIRST);
+    const said = await confirmLeave(st.worms.find(w => w.code === st.code)?.scored ? SAVE_AGAIN : SAVE_FIRST);
     if (!said) return;
     if (said === "save") { setTab("score"); st.goOnTo = code; return $("#scoreForm").requestSubmit(); }
   }
@@ -2227,6 +2232,10 @@ async function start() {
         document.body.classList.add("no-answer-keys");
       }
       buildForm();
+      // where the answers are numbers each is its own key, so 0 is one too
+      const f = $("#scoreForm"), values = name => [...f.querySelectorAll(`input[type=radio][name="${CSS.escape(name)}"]:not(.none)`)].map(el => el.value);
+      const zero = [...new Set([...f.querySelectorAll("input[type=radio]")].map(el => el.name))].some(name => wsForm.byKey(values(name), 0) >= 0);
+      $("#answerKeys kbd").textContent = zero ? "0" : "1";
     }
     await loadList();
     if (st.readbackAltered === undefined) await checkReadback();      // before the first image is shown

@@ -8,6 +8,7 @@ classifies a cell; every call in these tables is the scorer's.
 import datetime as dt
 import json
 import os
+import re
 import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -135,6 +136,21 @@ def first_unblinded(project):
         return ""
     found = re.findall(r"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) unblinded$", log_path.read_text(encoding="utf-8"), re.M)
     return min(found) if found else ""
+
+
+def names_only(rows):
+    """{old name: name now} of the genotypes of which only the name changed after scoring began, also those the analysis plan does not
+    name (it does not when every pair is compared). rows: every coded image, with genotype_changed_after_scoring."""
+    from .editconfig import only_renamed
+    now = {r["code"]: r["genotype"] for r in rows}
+    before = {r["code"]: r["genotype_changed_after_scoring"].split(" -> ")[0] if r.get("genotype_changed_after_scoring") else r["genotype"] for r in rows}
+    return {a: b for a, b in only_renamed(before, now).items() if a != b and a != "UNKNOWN"}
+
+
+def counts_said(counts):
+    """"normal 3, missing 1"; "0: 1, 1: 1" where an answer is itself a number, or ends in one."""
+    sep = ": " if any(re.search(r"^\d|\d$", str(k)) for k in counts) else " "
+    return ", ".join(f"{k}{sep}{n}" for k, n in counts.items())
 
 
 def genotype_changes(project, earlier):
@@ -431,11 +447,13 @@ def _unblind(project, out, finished, anyway, log):
     if unknown:
         lines.append(f"WARNING: {plural(unknown, 'image')} matched no genotype rule and {'are' if unknown != 1 else 'is'} "
                      "counted below as the genotype UNKNOWN. Write the rules in Project settings, then unblind again.")
-    new_names = analysis.renamed_since(project, cfg, history)
+    planned_names = analysis.renamed_since(project, cfg, history)
+    new_names = {**names_only(rows), **planned_names}
     same_plan = "changed" not in (plan_status(project, cfg, history), analysis.ref_status(project, cfg, history))
     if new_names:
         lines.append("NOTE: " + ", ".join(f"the genotype {a} was renamed {b}" for a, b in sorted(new_names.items())) + " after scoring "
-                     "began. Only the name changed" + (", so the analysis plan recorded before scoring is used with the new name." if same_plan else "."))
+                     "began. Only the name changed" + (", so the analysis plan recorded before scoring is used with the new name." if same_plan and planned_names
+                                                                    else "."))
     if after_unblinding:
         n = len(after_unblinding)
         lines.append(f"WARNING: {images_said(after_unblinding, key)} {'were' if n != 1 else 'was'} scored, or had {'their' if n != 1 else 'its'} "
@@ -559,7 +577,7 @@ def _unblind(project, out, finished, anyway, log):
         lines.append(f"  {system} | {geno}: {len(rs)} animals, {defect} with a defect"
                      + (f", {uncalled} with a neuron uncalled (left out of penetrance)" if uncalled else "")
                      + (f", {unlisted} with a call the criteria no longer have" if unlisted else "")
-                     + f"; neuron calls: {', '.join(f'{k} {v}' for k, v in Counter(calls).items())}")
+                     + f"; neuron calls: {counts_said(Counter(calls))}")
         summary.append({"system": system, "genotype": geno, "animals": len(rs), "animals_with_defect": defect,
                         "animals_with_a_neuron_uncalled": uncalled,
                         **{f"neuron_calls_{c}": n for c, n in Counter(calls).items()}})
@@ -937,6 +955,8 @@ def _unblind(project, out, finished, anyway, log):
         lines.append("Scoring criteria changes made in the app after scoring began (reasons as typed; see log.md):")
         lines += [f"  {when}: {'wording only' if wording else 'beyond wording'}. Reason: {why or '(none given)'}"
                   for when, why, wording in form_changes]
+        if fstatus == "yes" and not all(wording for _, _, wording in form_changes):
+            lines.append("  " + methods.AS_BEFORE)
     if primary:
         lines.append("")
         lines.append(f"Primary outcome (named before scoring): {primary}. Every other test is secondary "
@@ -989,7 +1009,8 @@ def _unblind(project, out, finished, anyway, log):
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), rel_left=rel_left, dim_rows=dims,
         dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),
-        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10], new_names=new_names, same_plan=same_plan,
+        after_unblinding=(len(after_unblinding), earlier[:10], images_said(after_unblinding, key)), genotype_changes=geno_events, first_unblinding=earlier[:10], new_names=planned_names, same_plan=same_plan,
+        only_names={a: b for a, b in new_names.items() if a not in planned_names},
         tests_run=run, plan_status=status, rank_tables=rank_rows, wild_type=wild_type,
         same_animal=(doubles, double_images), saturation=sat, day_sentence=day_sentence,
         outcome_tables=[r for name, t in by_outcome.items() if name != "calls" for r in t],

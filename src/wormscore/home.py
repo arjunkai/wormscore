@@ -209,6 +209,14 @@ def project_status(path):
     blind = p / "blind"
     st["coded"] = (len([d for d in blind.iterdir() if d.is_dir() and CODE.match(d.name)])
                    if blind.is_dir() and (info or (p / "key" / "key.csv").is_file()) else None)
+    st["uncoded"], st["answers_left"] = False, []        # images found and not coded yet; saved answers the criteria no longer have
+    if st["coded"] is not None and not info and not st["config_error"]:
+        from .rescan import uncoded
+        from .scoreform import saved_answers_left
+        try:
+            st["uncoded"], st["answers_left"] = uncoded(p, cfg), saved_answers_left(p, cfg)
+        except (Exception, SystemExit):
+            pass
     st["second_scorers"] = [] if info else packages(p)
     # how the genotype rules sort the scanned images: counts, and rules that match nothing
     st["groups"], st["rule_warnings"] = {}, []         # "groups": this state never says genotype while blind

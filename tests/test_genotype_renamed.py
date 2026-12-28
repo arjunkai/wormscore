@@ -92,8 +92,10 @@ def test_a_genotype_the_plan_does_not_name_is_not_in_the_log(fresh_project):
     score_as_seen(fresh_project)
     assert rules(fresh_project, ("*control*", "wild type"), ("*mutant*", "mutant"))["genotypes_renamed"] == []
     assert A.RENAMED_LOG not in text(fresh_project, "log.md")
-    (test,), summary, draft = results(fresh_project)               # every pair is tested, as before
-    assert (test["genotype_a"], test["genotype_b"]) == ("mutant", "wild type") and "was renamed" not in summary + draft
+    (test,), summary, draft = results(fresh_project)               # every pair is tested, as before; after Unblind the names are said
+    assert (test["genotype_a"], test["genotype_b"]) == ("mutant", "wild type")
+    assert "NOTE: the genotype control was renamed wild type after scoring began. Only the name changed.\n" in summary
+    assert "genotype_changed_after_scoring). Only the name changed: control is now called wild type" in draft
 
 
 def test_planned_pairs_and_their_direction_follow_too(fresh_project):

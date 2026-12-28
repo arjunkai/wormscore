@@ -100,9 +100,10 @@ def report(project):
 
 def lines(rep):
     """The report as log.md lines."""
+    from .unblind import counts_said
     out = [f"Scored {rep['scored']} of {rep['coded']} images ({rep['usable']} usable, {rep['unusable']} not usable)."]
     if rep["neurons"]:
-        out.append("Calls: " + ", ".join(f"{c} {n}" for c, n in rep["calls"].items()) + f" ({rep['neurons']} neurons).")
+        out.append("Calls: " + counts_said(rep["calls"]) + f" ({rep['neurons']} neurons).")
     if rep["judged"]:
         out.append(f"Animals with a defect call: {rep['affected']} of {rep['judged']} ({rep['affected_pct']}%), "
                    "all genotypes together.")

@@ -376,6 +376,25 @@ def note_other_image(project, since):
 _scan_changes = {}
 
 
+_uncoded = {}
+
+
+def uncoded(project, cfg):
+    """Whether the last Scan data found images that Build would take and that have no code yet. Never how many: while a project is
+    scored blind no number may say what was added. An image the last build left out (a copy of another one) is not new."""
+    from .inclusion import include_reason, typed
+    project = Path(project)
+    files = [project / "key" / "key.csv", project / "outputs" / "inventory.csv", project / "outputs" / "excluded.csv", project / "config.json"]
+    if not files[0].is_file() or not files[1].is_file():
+        return False
+    stamp = tuple((f.stat().st_mtime_ns, hashlib.blake2b(f.read_bytes(), digest_size=16).digest()) if f.is_file() else None for f in files)
+    if _uncoded.get(str(project), (None,))[0] != stamp:
+        place = lambda r: (r.get("local_path"), r.get("location_in_file"))
+        known = {place(r) for f in (files[0], files[2]) if f.is_file() for r in read_csv(f)}
+        _uncoded[str(project)] = stamp, any(place(r) not in known and not include_reason(typed(r), cfg) for r in read_csv(files[1]))
+    return _uncoded[str(project)][1]
+
+
 def scan_changes(project, cfg=None):
     """1.26.7: what the next build would change for images that already have a code, because Scan data
     now reads them differently than the key records (a newer wormscore reads more of the microscope

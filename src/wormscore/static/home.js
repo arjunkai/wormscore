@@ -726,7 +726,8 @@ function renderMain(d) {
       [h("button", { class: sF === "next" ? "primary" : "btn", "data-k": "form", disabled: busy || !ok, onclick: () => openProjectSettings("form") },
         f?.locked ? "View criteria" : formDone ? "Edit criteria" : "Set criteria")]),
     stepCard(3, s2, ["Build blind set", wsHelp(h, "blind_set", "a blind set")], "Give every image a random code.",
-      building ? "Building..." : built ? `${plural(p.coded, "image")} coded.` : null,
+      building ? "Building..." : built ? `${plural(p.coded, "image")} coded.`
+          + (p.uncoded ? ` New images were found: ${p.scoring_started ? "Add or rebuild" : "Rebuild"} gives them a code.` : "") : null,
       [h("button", { class: s2 === "next" ? "primary" : "btn", "data-k": "step2", disabled: busy || !ok || !scanned, onclick: build,
          title: !scanned ? "Scan data first." : null },
         !built ? "Build blind set" : p.scoring_started ? "Add or rebuild" : "Rebuild")],
@@ -743,7 +744,9 @@ function renderMain(d) {
       [h("button", { class: s3 === "next" ? "primary" : "btn", "data-k": "step3", disabled: busy || !built, onclick: score,
          title: !built && !building ? "Build the blind set first."
            : p.unblinded ? "Scores saved now are marked as not blind" : null },
-        allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring")]),
+        allScored ? "Open scoring" : p.scored ? "Continue scoring" : "Start scoring")],
+      p.answers_left?.length && (!p.unblinded || again) ? warnNote(`Images were scored with ${listed(p.answers_left)}, which the criteria no longer have. `
+        + "Score them again, or change the criteria back.") : null),
     stepCard(5, s4, ["Unblind", wsHelp(h, "unblind", "Unblind")], again ? "The results so far are in outputs\\unblinded. They stand here again after the next Unblind."
         : p.unblinded || s4 === "next" ? "Reveal the genotypes and write the results. Do this when scoring is finished."
         : built ? null : "Reveal the genotypes and write the results.",
@@ -2696,13 +2699,15 @@ async function unblind(again = false) {
   // answered and never saved: to the results nobody has looked at these images
   const begun = p.begun || [], single = begun.length === 1, some = codes => codes.slice(0, 5).join(", ") + (codes.length > 5 ? ` and ${codes.length - 5} more` : "");
   // scored when the neurons were listed differently (an earlier version): the last moment to score them again blind
-  const listed = [begun.length ? h("p", { class: "m-warn" }, `${plural(begun.length, "image")} ${single ? "was" : "were"} answered and never saved (${some(begun)}), so ${single ? "it is" : "they are"} left out. `
+  const told = [begun.length ? h("p", { class: "m-warn" }, `${plural(begun.length, "image")} ${single ? "was" : "were"} answered and never saved (${some(begun)}), so ${single ? "it is" : "they are"} left out. `
     + `To use the answers, open ${single ? "it" : "each"} and click Save score first.`) : null,
+    p.answers_left?.length ? h("p", { class: "m-warn" }, `Images were scored with ${listed(p.answers_left)}, which the criteria no longer have. `
+      + "Their genotypes get no percentage and no test until they are scored again or the criteria are changed back.") : null,
     ...(p.listed_otherwise || []).map(x => h("p", { class: "m-warn" }, x))].filter(Boolean);
   let anyway = false;
   if (p.scored < p.min_scored && left > 0) {
     anyway = await ask("Fewer images scored than the minimum",
-      h("div", { class: "m-list" }, h("p", {}, counts), unsaved, ...listed,
+      h("div", { class: "m-list" }, h("p", {}, counts), unsaved, ...told,
         h("p", {}, (p.min_set ? `Your plan set a minimum of ${p.min_scored}${p.coded < p.min_scored ? `, so here all ${p.coded}` : ""}.`
           : `wormscore asks for at least ${Math.min(p.min_scored, p.coded)} scored images before Unblind.`)
           + " If you unblind anyway, log.md notes that you did.")),
@@ -2712,7 +2717,7 @@ async function unblind(again = false) {
     const go = await ask(again ? "Unblind again?" : "Unblind now?",
       h("div", { class: "m-list" },
         h("p", {}, counts + (left ? ` The ${plural(left, "unscored image")} ${left === 1 ? "is" : "are"} left out of the results.` : "")),
-        unsaved, ...listed,
+        unsaved, ...told,
         h("p", {}, again ? "The results are made again from the scores, outlines and genotypes as they are now. Scores saved since the first Unblind are marked as not blind."
           + (p.browse === "locked" ? " You will see which genotype each code was." : "")
           : "You will see which genotype each code was. A score saved after this is no longer blind: report it as a separate, unblinded look.")),

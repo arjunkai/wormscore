@@ -647,6 +647,13 @@ def cells_outlined(cfg, rows):
     return sum(n), sum(1 for x in n if x)
 
 
+def outlined_genotypes(cfg, rows):
+    """How many genotypes have an outlined cell: with one, no brightness was compared. None: not known."""
+    if rows is None:
+        return None
+    return len({r.get("genotype") for r in rows if any(r.get(f"n{i}_roi_source") for i in range(1, len(cfg["scoring"]["neurons"]) + 1))})
+
+
 def neuron_order_sentence(cfg):
     """Which cell each numbered neuron was, or that the numbers are the scorer's own order."""
     names, said = cfg["scoring"]["neurons"], C.neuron_order(cfg)
@@ -690,8 +697,9 @@ def region_sentences(cfg, rows, used_mc, mc_note, centre=None):
                "Pixels under the line of a drawn region were counted as part of it. ")
             + click_sentence(cfg, rows, cfg["measurement"])       # a click comes after the build, so the ring is the config's
             + "Reported values are the background-subtracted mean in the sharpest plane "
-            "and the background-subtracted sum over all planes; saturated pixels were counted. Brightness was "
-            "compared only between images taken on the same microscope with the same settings." + mc_note
+            "and the background-subtracted sum over all planes; saturated pixels were counted."
+            + ("" if outlined_genotypes(cfg, rows) == 1 else
+               " Brightness was compared only between images taken on the same microscope with the same settings.") + mc_note
             + (f" Regions were outlined for {cells} neuron{'s' if cells != 1 else ''} in {images} of the {len(rows)} images "
                "in the results." if rows is not None and images < len(rows) else ""))
 
@@ -746,7 +754,7 @@ def definitions_sentence(cfg):
     cats = lambda n: f"{n} answer categor{'y' if n == 1 else 'ies'}"
     said = " and ".join(x for x in (f"a written definition for {cats(n_text)}" if n_text else "",
                                      f"a reference image for {cats(n_img)}" if n_img else "") if x)
-    return (f"While scoring, the scoring page showed {said}; the definitions and a checksum of each image "
+    return (f"While scoring, the scorer could look up {said} on the scoring page; the definitions and a checksum of each image "
             "were recorded in the project log with the scoring criteria. ")
 
 
@@ -759,6 +767,9 @@ def late_plan_sentence(project, cfg, tests):
     return (f" The analysis plan was changed after scoring began{' (' + when[:10] + ')' if when else ''}"
             + (f", because {why.rstrip('.')}" if why else "")
             + "; the tests were therefore not set in advance and are reported as exploratory.")
+
+
+AS_BEFORE = "After the last of these changes the neurons, answers, questions and what counts as a defect were again those recorded before scoring."
 
 
 def form_sentences(cfg, form_status, form_changes=()):
@@ -776,6 +787,8 @@ def form_sentences(cfg, form_status, form_changes=()):
         out.append(f"[On {when[:10]} the scoring criteria were changed after scoring began "
                    f"({'wording only; the planned tests still ran' if wording else 'beyond wording'}). Reason recorded: "
                    f"{why or 'none given'}. Describe what changed and how it affects the results.]")
+    if form_status == "yes" and not all(wording for _, _, wording in form_changes):          # a change that was taken back
+        out.append(AS_BEFORE)
     if primary:
         name = "the neuron calls" if primary == "calls" else f"\"{primary}\""
         out.append(f"The primary outcome, named before scoring and recorded with the scoring criteria, was {name}; "
@@ -860,12 +873,12 @@ def late_when_phrase(when, first_unblinding=""):
             }.get(tuple(when), f"after coding [state whether before or after scoring began and {revealed}]")
 
 
-def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_plan=True):
+def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_plan=True, only_names=None):
     """Review of 1.26.31: ". After scoring began, the genotype rules were changed and N images were assigned
     another genotype on DATE because REASON, before the genotypes were first revealed (...)", one clause per
     change (unblind.genotype_changes); "" when there was none, so other projects read as before.
     new_names: {old: new} of genotypes of the analysis plan of which only the name changed (analysis.renamed_since).
-    same_plan: the plan was not changed otherwise."""
+    same_plan: the plan was not changed otherwise. only_names: the same for genotypes the plan does not name."""
     if not changes:
         return ""
     parts = []
@@ -878,7 +891,8 @@ def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_pl
     return (". After scoring began, the genotype rules were changed and " + "; ".join(parts)
             + " (merged.csv, column genotype_changed_after_scoring)"
             + (f"; {_and([f'{a} was only given the name {b}' for a, b in sorted(new_names.items())])}"
-               + (", so the tests planned before scoring are the same" if same_plan else "") if new_names else ""))
+               + (", so the tests planned before scoring are the same" if same_plan else "") if new_names else "")
+            + (f". Only the name changed: {_and([f'{a} is now called {b}' for a, b in sorted(only_names.items())])}" if only_names else ""))
 
 
 def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, outcome_tests=(),
@@ -888,7 +902,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
               replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", "", ""), repeats_shown=0, new_names=None, scored_on=(),
-              same_plan=True, listed_otherwise=(), other_image=(0, "")):
+              same_plan=True, listed_otherwise=(), other_image=(0, ""), only_names=None):
     """added: (date, number of images) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later. rel_left:
@@ -939,7 +953,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
             f"exclusion rule added {late_when_phrase(when, first_unblinding)}"
             for (why, when), n in sorted(late_excluded.items())) if late_excluded else "")
         + kept_below_minimum(project, cfg, key_rows)
-        + genotype_change_phrase(genotype_changes, first_unblinding, new_names, same_plan)
+        + genotype_change_phrase(genotype_changes, first_unblinding, new_names, same_plan, only_names)
         + (f". [The file{'s' if replaced != 1 else ''} of {replaced} coded image{'s' if replaced != 1 else ''} "
            f"hold{'' if replaced != 1 else 's'} another image now than when {'they were' if replaced != 1 else 'it was'} coded, or "
            f"{'have' if replaced != 1 else 'has'} another name (summary.txt names them): check their genotypes before you "

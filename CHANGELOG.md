@@ -46,6 +46,22 @@ The pages look different. Files, numbers and saved scores are the same, and so i
 - "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
 - Text is never smaller than 13 px.
 
+### Said more clearly
+
+No number changes. The wording of `summary.txt` and the Methods draft can, the next time you Unblind.
+
+- **A genotype that only got another name after scoring began** is said with both names, also when every pair of genotypes is compared. The draft
+  said only that its images were given another genotype. `log.md` names it only when it was changed after Unblind.
+- **Criteria that were changed and changed back:** the summary and the draft say that they are again those recorded before scoring.
+- **Images found by a later scan that have no code yet** are said at Build blind set, without a number.
+- **A call or an answer that was renamed or removed after images were scored with it** is named on the project's page and in the question before
+  Unblind, not only when you save the criteria and in the results.
+- **"Save this score first?" has a Stay button,** and for an image that was saved before it says that the results use the earlier answers until you
+  save again.
+- **The Methods draft** says that the scorer could look the definitions up, not that they were shown, and no longer says how brightness was compared when all
+  outlined cells are of one genotype.
+- Counts of answers that are numbers read "0: 1, 1: 1" instead of "0 1, 1 1", and the list of keys says 0 to 9 where 0 is an answer.
+
 ## 1.30.2
 
 Updating alone changes no finished number. A few change when you Unblind again: **Who is affected**, at the end of this list, says which.
