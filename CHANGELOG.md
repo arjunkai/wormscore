@@ -5,7 +5,10 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
-## Unreleased
+## 1.31.0
+
+Updating changes no number, and neither does unblinding again. The wording of `summary.txt` and the Methods draft can change the next time you
+Unblind: see "Said more clearly".
 
 ### A new look
 
@@ -47,8 +50,6 @@ The pages look different. Files, numbers and saved scores are the same, and so i
 - Text is never smaller than 13 px.
 
 ### Said more clearly
-
-No number changes. The wording of `summary.txt` and the Methods draft can, the next time you Unblind.
 
 - **A genotype that only got another name after scoring began** is said with both names, also when every pair of genotypes is compared. The draft
   said only that its images were given another genotype. `log.md` names it only when it was changed after Unblind.
