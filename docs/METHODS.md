@@ -760,13 +760,13 @@ fixed ranges per microscope, the same for every image from that microscope:
   background) to the median, over images, of each image's 99.9th percentile (typical bright spot).
   Computed once over all included images of both genotypes from that microscope, so it depends on
   which images are in the set; images added later to an existing key keep their microscope's range.
-- **Faint:** the same with the 99th percentile as the top. A small bright cell sets the 99.9th percentile, so
+- **Extra bright** (called Faint up to 1.31.0; the files still say `faint`): the same with the 99th percentile as the top. A small bright cell sets the 99.9th percentile, so
   Enhanced can be nearly as wide as Standard (on the four real worms of the demo it ended at 57,617 of 65,535), and a
   dendrite then stays black. "Too wide an intensity range results in 'faded' images that lack details" (Schmied et
-  al. 2024). Bright cells all look equally bright in Faint, so it is for finding a dim cell, not for judging its brightness. The
+  al. 2024). Bright cells all look equally bright in Extra bright, so it is for finding a dim cell, not for judging its brightness. The
   99th percentile is wormscore's own choice. The view shown when a score was saved is recorded with it. While scoring, the next
-  image opens on Enhanced again, so that no image is judged on Faint by oversight. An image whose answers were given on
-  Faint opens on Faint, so that a note added later does not record them as given on Enhanced.
+  image opens on Enhanced again, so that no image is judged on Extra bright by oversight. An image whose answers were given on
+  Extra bright opens on Extra bright, so that a note added later does not record them as given on Enhanced.
 
 A blind set built before 1.29.0 has the first two ranges only, also after it is built again with its codes or
 images are added, so every image of a project was scored with the same choices.
@@ -1028,7 +1028,7 @@ values). For each region:
 **Numbers chosen by the app.** These are wormscore's own choices, not taken from a published method: the
 3 x 3 median filter; the background ring, 2 um out and 4 um wide; the robust SD as 1.4826 x the median
 absolute deviation (the factor that makes it equal the SD for normally distributed noise); the suggestion
-rules and their numbers; the Enhanced and Faint display ranges (median over images of each image's median to
+rules and their numbers; the Enhanced and Extra bright display ranges (median over images of each image's median to
 median of its 99.9th or 99th percentile); the autofluorescence cutoff of 3 robust SDs (this is not the Rose criterion,
 which is 5); the 15% spacing of hidden repeats; the 20-point warning on uneven shares left out; and the
 flat-field limits (0.1% saturated pixels, a flat below 20% of its mean, smoothing with sigma 2% of the

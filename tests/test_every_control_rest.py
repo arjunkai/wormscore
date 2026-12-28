@@ -504,7 +504,7 @@ def test_images_built_long_ago_and_quick_changes(chromium, fresh_project):  # no
         page = scoring(chromium, url)
         assert "built with wormscore 0.14.0 or later" in page.evaluate("why3dOff()")
         assert "A flag of a later version.\n\nI have read this" == page.locator("#flags").inner_text() and page.locator("#flags input").count() == 1
-        page.evaluate("st.range = 'faint'; syncButtons()")               # an image that has no Faint
+        page.evaluate("st.range = 'faint'; syncButtons()")               # an image that has no Extra bright
         assert page.evaluate("st.range") == "enhanced"
         page.locator("body").press("p")
         page.locator("body").press("p")

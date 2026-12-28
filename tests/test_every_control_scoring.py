@@ -419,7 +419,7 @@ def test_open_image_on_its_own(chromium, fresh_project):  # noqa: F811
             page = chromium.new_page(viewport={"width": 1440, "height": 860})
             page.goto(f"http://127.0.0.1:{srv.server_address[1]}/")
             page.wait_for_function("st.code && !st.loading && st.drawn")
-            assert "Enhanced and Faint are set from this image alone" in page.locator("#browseInfo").inner_text()
+            assert "Enhanced and Extra bright are set from this image alone" in page.locator("#browseInfo").inner_text()
             if said:
                 assert said in page.locator("#browseInfo").inner_text()
             page.locator("[data-range=faint]").click()

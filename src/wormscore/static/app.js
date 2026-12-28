@@ -333,7 +333,7 @@ function fitNotes() {
   t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
 }
 
-// The range on screen goes with them: answers given on Faint are opened on Faint again.
+// The range on screen goes with them: answers given on Extra bright are opened on Extra bright again.
 // Resolves to whether a copy is kept: answers that are the saved ones again need none.
 async function saveDraft() {
   clearTimeout(st.draftTimer);
@@ -652,8 +652,8 @@ function renderInfo(r) {
         title: "Every metadata field of the original file, with where the microscope software shows each setting. Opens in a new tab." },
         "All fields in the file", NEW_TAB())))];
   if (r.meta.enhanced_this_image) lines.push(h("p", { class: "small" }, st.cfg.single
-    ? "Enhanced and Faint are set from this image alone, so compare brightness between images with Standard."
-    : "Enhanced and Faint are set from this image alone. Build blind set sets one range of each per microscope, so "
+    ? "Enhanced and Extra bright are set from this image alone, so compare brightness between images with Standard."
+    : "Enhanced and Extra bright are set from this image alone. Build blind set sets one range of each per microscope, so "
       + "compare brightness between images with Standard."));
   if (r.score) {
     const skip = new Set(["saved", "flag_answers", "display_preset_when_saved"]);
@@ -852,8 +852,8 @@ async function openWorm(code) {
   if (seq !== st.openSeq) return;
   const late = st.late.get(code);
   if (late) r.draft = late;
-  // Faint is for finding a dim cell in one image: the next one is judged on Enhanced again, unless it is chosen there too,
-  // or was: answers given on Faint open on it, else a note added to them saved them as given on Enhanced. After such an
+  // Extra bright is for finding a dim cell in one image: the next one is judged on Enhanced again, unless it is chosen there too,
+  // or was: answers given on Extra bright open on it, else a note added to them saved them as given on Enhanced. After such an
   // image the range used before it comes back.
   if (!browsing() && st.code !== code) {
     if (st.range === "faint") st.range = st.rangeBefore || "enhanced";
@@ -1192,12 +1192,12 @@ function mipDepth() {
   return (st.mipDepth = d);
 }
 
-// The brightness ranges this image can be shown at. A blind set built before Faint has the first two.
+// The brightness ranges this image can be shown at. A blind set built before Extra bright has the first two.
 const RANGES = ["full", "enhanced", "faint"];
 const rangeOf = (m, name) => m[`${name}_range`] || m.enhanced_range;
 const hasFaint = m => !!m?.faint_range;
 const rangeHelp = m => $("#rangeHelp").replaceChildren(wsHelp(h, m?.enhanced_this_image ? "display_one" : "display",
-  hasFaint(m) ? "Standard, Enhanced and Faint" : "Standard and Enhanced", hasFaint(m) ? "display_faint" : null) || "");
+  hasFaint(m) ? "Standard, Enhanced and Extra bright" : "Standard and Enhanced", hasFaint(m) ? "display_faint" : null) || "");
 
 // The plane of the brightest point under the cursor in Projection or 3D, or 0 if not known yet.
 function depthAt(x, y) {
@@ -2212,7 +2212,7 @@ document.addEventListener("keydown", e => {
   // a number answers the focused question: from one of its answers, or from the question itself after the
   // next image opened (focusFirstQuestion)
   // or, from a "?" or anything beside the form, the question that had the keyboard last, and on a new image the first one: after a
-  // press on Faint, or on the list of keys itself, the numbers did nothing
+  // press on Extra bright, or on the list of keys itself, the numbers did nothing
   const beside = !browsing() && st.tab === "score" && !t.closest?.("#scoreForm, #list, .dialog");
   const on = !beside && !t.classList?.contains("tip-btn") ? t
     : st.lastAsked?.isConnected && st.lastAsked.offsetParent ? st.lastAsked : $$("#scoreForm .qset").find(x => x.offsetParent) || t;

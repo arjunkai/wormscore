@@ -11,7 +11,7 @@ const WS_TERMS = {
   unblind: "Links each code back to its genotype and writes the results tables and a draft Methods text. A score saved afterwards is no longer blind.",
   display: "Standard shows the detector's full range. Enhanced runs from background to a typical bright spot, so dim cells are easier to see. Both stay the same for every image from one microscope, so images are always shown alike.",
   display_one: "Standard shows the detector's full range, the same for every image from one microscope. Enhanced runs from background to a typical bright spot, so dim cells are easier to see. Here Enhanced is set from each image alone, so compare brightness between images with Standard.",
-  display_faint: "Faint has a lower top than Enhanced, so dim cells and thin processes show, and every bright cell looks equally bright: do not judge how bright a cell is with it.",
+  display_faint: "Extra bright has a lower top than Enhanced, so dim cells and thin processes show, and every bright cell looks equally bright: do not judge how bright a cell is with it.",
   roi: "ROI (region of interest): an outline you draw around a cell body so wormscore can measure its brightness. Optional: skip it if there is nothing to outline. Each cell is measured against a ring around it, so no background is needed; one you draw adds a second set of numbers.",
   cells_seen: "Every cell body you can see in the reporter counts, dim ones too. The percentages come from the calls below, not from this number.",
   suggested: "Spots wormscore found automatically, brightest first (S1). A spot can be empty background, and two touching cells can share one, so check it against the image. Use one as a neuron's outline or draw your own.",

@@ -18,6 +18,10 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 - **The small numbers on the answers** (1, 2, 3: the keys that give them) come only while you score with the keyboard, and stand clear of the
   word. They came with every click before.
 - On a Mac, Add genotype rule puts the cursor in the new rule.
+- **Questions that are tested show their result on the project's page,** under the penetrance: a question with "Test this question at unblinding"
+  ticked had its table and its tests in the results folder only. A yes or no question shows its share, a scale or a count its median, each with
+  its tests. Unblind again is not needed: the page reads the files that are there.
+- **"Faint" is now called "Extra bright",** beside Standard and Enhanced. The picture is the same, and files keep the word `faint`.
 
 ## 1.31.0
 

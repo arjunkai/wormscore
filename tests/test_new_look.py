@@ -52,7 +52,7 @@ def test_around_the_image_there_are_only_black_and_neutral_greys(chromium, fresh
             page.evaluate("v => setView(v)", view)
             seen(view)
         page.evaluate("st.range = 'faint'; syncButtons()")
-        seen("Faint")
+        seen("Extra bright")
         # what can go wrong has no amber sign or ring either: the image stays in view behind these
         page.evaluate("""() => { document.querySelectorAll('.conn, .load-err, .img-warn, .load-err button, .conn button').forEach(e => e.classList.remove('hidden'));
             const m = document.querySelector('#saveMsg'); m.className = 'warn'; m.replaceChildren(drawing('warn'), 'Not saved.'); }""")

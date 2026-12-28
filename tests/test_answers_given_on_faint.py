@@ -1,6 +1,6 @@
-"""Answers given on Faint are saved as given on Faint, also when the image was left and opened again.
+"""Answers given on Extra bright are saved as given on Extra bright, also when the image was left and opened again.
 
-The next image opens on Enhanced after Faint. An image left before it was saved, or one scored on Faint and opened again to add
+The next image opens on Enhanced after Extra bright. An image left before it was saved, or one scored on Extra bright and opened again to add
 a note, opened on Enhanced too, so its answers were stored, and described in the Methods draft, as given on Enhanced."""
 import pytest
 
@@ -15,7 +15,7 @@ quiet = lambda *a, **k: None
 
 
 def shown(page):
-    """The range the picture is on, by the page's state and by its buttons, which must agree; and the line about Faint by the calls."""
+    """The range the picture is on, by the page's state and by its buttons, which must agree; and the line about Extra bright by the calls."""
     on = page.evaluate("st.range")
     assert page.locator("[data-range][aria-pressed=true]").get_attribute("data-range") == on
     assert (page.evaluate("getComputedStyle(document.querySelector('.neuron > .qname'), '::after').content").strip('"') == "looks too bright") == (on == "faint")
@@ -43,7 +43,7 @@ def test_an_image_answered_on_faint_opens_on_it_again(chromium, fresh_project): 
         assert shown(page) == "faint"
         save(page)
         assert kept("W0001") == "faint"
-        # scored on Faint, opened later from Standard to add a note: Faint again, and Standard after it
+        # scored on Extra bright, opened later from Standard to add a note: Extra bright again, and Standard after it
         show(page, "W0003")
         assert shown(page) == "enhanced"
         page.locator("[data-range=full]").click()
@@ -64,7 +64,7 @@ def test_an_image_answered_on_faint_opens_on_it_again(chromium, fresh_project): 
         assert kept("W0001") == "enhanced"
         show(page, "W0002")
         assert shown(page) == "enhanced"
-        # one more, left on Faint and saved after coming back, carried through to Unblind
+        # one more, left on Extra bright and saved after coming back, carried through to Unblind
         page.locator("[data-range=faint]").click()
         page.locator(".tabs button[data-tab=score]").click()
         page.locator("#scoreForm textarea[name=notes]").fill("faint")
@@ -74,7 +74,7 @@ def test_an_image_answered_on_faint_opens_on_it_again(chromium, fresh_project): 
         save(page)
         page.close()
     out = unblind(fresh_project, finished=True, log=quiet)
-    assert "(5 scores were saved with Enhanced shown and 1 score was saved with Faint shown)" in (out / "methods_text.md").read_text(encoding="utf-8")
+    assert "(5 scores were saved with Enhanced shown and 1 score was saved with Extra bright shown)" in (out / "methods_text.md").read_text(encoding="utf-8")
 
 
 def test_a_copy_kept_by_an_earlier_version_says_no_range(chromium, fresh_project):  # noqa: F811
@@ -89,7 +89,7 @@ def test_a_copy_kept_by_an_earlier_version_says_no_range(chromium, fresh_project
         assert shown(page) == "enhanced"
         show(page, "W0002")
         assert shown(page) == "faint"
-        # a blind set without Faint has nothing to come back to
+        # a blind set without Extra bright has nothing to come back to
         page.route("**/api/worm/W0001", lambda r: r.fulfill(json=(lambda x: (x["meta"].pop("faint_range"), x)[1])(r.fetch().json())))
         show(page, "W0001")
         assert shown(page) == "enhanced" and page.locator("[data-range=faint]").is_hidden()

@@ -201,7 +201,7 @@ scored or saved.
   and saved score. The list shows what each neuron was called, and the search finds it: `missing`, or `not usable`.
 - **An image in the wrong group.** **Change**, beside its genotype, opens Project settings with a rule for that one file. After scoring has
   begun it asks for a reason. Then click **Unblind again**; the results name the image. A file with several images moves as a whole.
-- **Brightness before the build.** Enhanced and Faint are set from each image alone until the blind set exists,
+- **Brightness before the build.** Enhanced and Extra bright are set from each image alone until the blind set exists,
   so compare brightness between images with Standard.
 - **If the key folder is moved away during scoring** (for example to keep it sealed elsewhere),
   Browse stays off. Put the key back before you build again or unblind: once scores are saved, a build
@@ -244,7 +244,7 @@ Nothing is saved.
 
 - **Which channel.** A file with more than one fluorescence channel asks which one to show and measure.
   The GFP reporter, if wormscore finds one, is first. From the command line: `--channel 2`.
-- **Brightness.** Enhanced and Faint are set from each image alone, so compare brightness between images with
+- **Brightness.** Enhanced and Extra bright are set from each image alone, so compare brightness between images with
   Standard.
 - **Files in a project.** A file inside an image folder of a project on the list does not open while that
   project is scored blind (from Build blind set until Unblind), so it cannot get around the Browse lock.

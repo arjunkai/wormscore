@@ -127,7 +127,7 @@ def fingerprint(p, root):
             data = str((a.shape, a.dtype.str)).encode() + a.tobytes()
         else:
             data = f.read_bytes()
-            if f.name == "meta.json":       # new codes: the Faint range and the outline rule are noted too, nothing else
+            if f.name == "meta.json":       # new codes: the Extra bright range and the outline rule are noted too, nothing else
                 meta = json.loads(data)
                 assert meta.pop("outline_rule") == "centre" and meta.pop("spot_rule", "grainy") == "grainy" and len(meta.pop("faint_range")) == 2
                 data = json.dumps(meta, indent=1).replace("\n", os.linesep).encode()

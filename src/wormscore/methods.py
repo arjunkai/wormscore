@@ -610,7 +610,7 @@ def results_rest_on(n_included, counted, left_out, reasons, late_excluded=None):
     return f" The results rest on {len(counted)} of the {n_included} included images: {_and([x for x in why if x])}."
 
 
-RANGES = {"full": "Standard", "enhanced": "Enhanced", "faint": "Faint"}
+RANGES = {"full": "Standard", "enhanced": "Enhanced", "faint": "Extra bright"}
 
 
 def _marks(project):

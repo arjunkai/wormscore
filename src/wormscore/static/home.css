@@ -362,6 +362,8 @@ code { padding: 1px 6px; border-radius: 5px; background: var(--raised); font: 12
 .r-pt2 { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--text); }
 .r-tests { list-style: none; margin-top: 18px; padding: 0; }
 .r-tests li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.r-ask { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line-strong); } .r-ask .r-sub + .r-tests { margin-top: 12px; }
+.r-ask thead .n { white-space: normal; vertical-align: bottom; } .r-ask .r-table tbody th { min-width: 84px; }
 .r-vs { font-weight: 500; }
 .r-how { color: var(--faint); font-size: var(--text-sm); }
 .r-p { margin-left: auto; font-size: var(--text-lg); font-weight: 500; text-align: right; }

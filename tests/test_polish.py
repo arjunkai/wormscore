@@ -89,7 +89,7 @@ def test_the_next_image_opens_on_enhanced_after_faint(chromium, fresh_project): 
         page.wait_for_function("c => st.code !== c && !st.loading", arg=first)
         assert page.evaluate("st.range") == "enhanced" and page.locator("[data-range=enhanced]").get_attribute("aria-pressed") == "true"
         assert page.evaluate("getComputedStyle(document.querySelector('.neuron > .qname'), '::after').content").strip('"') == "none"
-        page.locator("[data-range=full]").click()               # Standard stays: only Faint hides how bright a cell is
+        page.locator("[data-range=full]").click()               # Standard stays: only Extra bright hides how bright a cell is
         second = page.evaluate("st.code")
         page.locator("#nextBtn").click()
         page.wait_for_function("c => st.code !== c && !st.loading", arg=second)

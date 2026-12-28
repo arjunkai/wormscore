@@ -125,7 +125,7 @@ def test_a_number_key_gives_the_number_that_was_counted(chromium, fresh_project)
 
 
 def test_number_keys_go_on_after_a_press_beside_the_form(chromium, fresh_project):  # noqa: F811
-    """After the list of keys was opened and closed, or Faint pressed, the numbers did nothing until an answer was clicked."""
+    """After the list of keys was opened and closed, or Extra bright pressed, the numbers did nothing until an answer was clicked."""
     with serving(fresh_project) as (_, url):
         page = opened(chromium, url)
         value = lambda name: page.evaluate("n => document.querySelector(`#scoreForm [name=${n}]:checked`)?.value ?? null", name)

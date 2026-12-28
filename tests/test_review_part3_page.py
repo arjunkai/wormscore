@@ -7,6 +7,7 @@ Needs Playwright with Chromium (skipped without it).
 """
 import json
 import math
+import os
 import shutil
 import threading
 from contextlib import contextmanager
@@ -24,10 +25,13 @@ sync_api = pytest.importorskip("playwright.sync_api")
 
 @pytest.fixture(scope="module")
 def chromium(playwright):  # noqa: F811
+    """The browser the page tests use: Chromium, or what WORMSCORE_ENGINE names ("webkit" is Safari's engine, which the Mac app's
+    window has too)."""
+    engine = os.environ.get("WORMSCORE_ENGINE") or "chromium"
     try:
-        b = playwright.chromium.launch()
+        b = getattr(playwright, engine).launch()
     except Exception as exc:          # the engine is not installed on this computer
-        pytest.skip(f"chromium is not installed for Playwright ({type(exc).__name__})")
+        pytest.skip(f"{engine} is not installed for Playwright ({type(exc).__name__})")
     yield b
     b.close()
 

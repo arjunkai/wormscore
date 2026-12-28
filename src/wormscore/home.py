@@ -376,33 +376,78 @@ def regrouped(merged):
     return sorted(c for c in was if was[c] != now[c] and not (len(to[was[c]]) == 1 and len(fro[now[c]]) == 1))
 
 
+def _shares(rows, which=lambda r: ""):
+    """The rows of penetrance.csv or question_outcomes.csv for the page. "left": animals whose saved answer the criteria no longer
+    have; their genotype has no share then. "again": a row for animals that have one already, by the second definition or pooled
+    over microscopes."""
+    from .ranks import LEFT_BEHIND, WHICH_LEFT
+    return [{"definition": which(r), "again": r.get("definition", "primary") != "primary",
+             "system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
+             "pct": _number(r.get("penetrance_pct")), "low": _number(r.get("ci95_low_pct")), "high": _number(r.get("ci95_high_pct")),
+             "affected": int(r["animals_any_affected"]), "left": int(r.get(LEFT_BEHIND) or 0), "which": r.get(WHICH_LEFT) or "",
+             "share": "" if r.get(LEFT_BEHIND) not in (None, "", "0") else
+             share(int(r["animals_any_affected"]), int(r["animals"]))}
+            for r in rows if r.get("genotype")]
+
+
+def _tests(path, which=lambda r: "", only=lambda r: True):
+    """The planned tests in one of the results tables (Fisher's exact test, Mann-Whitney), for the page."""
+    tests = []
+    for r in (_csv_rows(path) if path.is_file() else []):
+        pk = next((k for k in r if k.startswith("p_") and k not in ("p_bonferroni", "p_method") and r[k] not in (None, "")), None)
+        if not pk or not r.get("genotype_a") or not only(r):
+            continue
+        a, b = ((r.get(f"{x}_affected") or "") for x in "ab")
+        tests.append({"definition": which(r), "system": r["system"], "a": f"{r['genotype_a']} {a}".strip(),
+                      "b": f"{r['genotype_b']} {b}".strip(), "p": _p(r[pk]),
+                      "p_corr": _p(r.get("p_bonferroni", "")), "n": int(float(r.get("n_tests") or 1)),
+                      "role": r.get("outcome_role", ""), "kind": "Mann-Whitney test" if "mann" in pk else "Fisher's exact test"})
+    return tests
+
+
+def question_results(p, out):
+    """The questions that were ticked "Test this question at unblinding": for each outcome its table and its tests, read from the
+    results tables. [] when there is none. What was asked, and which answers count, is said from the criteria as they are now."""
+    from . import config as C, ranks, stats
+    try:
+        cfg = C.load(p)
+        asked, un = ranks.questions(cfg), cfg["unblinding"]
+        shares, medians = (_csv_rows(out / f) if (out / f).is_file() else [] for f in ("question_outcomes.csv", "rank_outcomes.csv"))
+    except (Exception, SystemExit):
+        return []
+    named = lambda q: asked[q][0].get("label") or q
+    found = []
+    for oc in un["question_outcomes"]:
+        rows = [r for r in shares if r.get("outcome") == oc["name"] and r.get("genotype")]
+        if rows and all(q in asked for q in oc["questions"]):
+            once = {(r["system"], r["genotype"]): r for r in rows if not r.get("microscopes")}
+            found.append({"name": oc["name"], "kind": "share", "questions": [named(q) for q in oc["questions"]], "answers": list(oc["defect_answers"]),
+                          "asked": stats.outcome_scope(cfg, oc), "rows": _shares(rows),
+                          "left_out": sum(int(r.get(k) or 0) for r in once.values() for k in ("left_out_no_visible_neuron", "left_out_unclear", "animals_incomplete")),
+                          "tests": _tests(out / "question_outcome_tests.csv", only=lambda r, n=oc["name"]: r.get("outcome") == n)})
+    for ro in un.get("rank_outcomes") or []:
+        rows = [r for r in medians if r.get("outcome") == ro["name"] and r.get("genotype")]
+        if rows and ro["question"] in asked:
+            mine = lambda r, n=ro["name"]: r.get("outcome") == n
+            found.append({"name": ro["name"], "kind": "median", "questions": [named(ro["question"])], "asked": asked[ro["question"]][1],
+                          "levels": rows[0].get("levels") or "", "cutoff": rows[0].get("cutoff") or "",
+                          "rows": [{"system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]), "median": r["median"], "q1": r["q1"], "q3": r["q3"],
+                                    "left": int(r.get(ranks.LEFT_BEHIND) or 0), "past": r.get("pct_at_or_above_cutoff") or "",
+                                    "past_n": r.get("animals_at_or_above_cutoff") or ""} for r in rows],
+                          "left_out": sum(int(r.get(f"left_out_{x}") or 0) for r in rows for x in ranks.REASONS),
+                          "tests": _tests(out / "rank_outcome_tests.csv", only=mine)})
+    return found
+
+
 def results_summary(p, scored, coded):
     """Headline numbers for the home screen once a project is unblinded: penetrance per microscope
     and genotype, and the planned Fisher tests. Read from the results tables, never from the key."""
-    from .ranks import LEFT_BEHIND, WHICH_LEFT
     out = Path(p) / "outputs" / "unblinded"
     try:
         rows = _csv_rows(out / "penetrance.csv")
         two = any((r.get("definition") or "").startswith("secondary") for r in rows)       # a second definition of affected
         which = lambda r: "" if not two else "second" if (r.get("definition") or "").startswith("secondary") else "first"
-        # "left": animals whose saved call the criteria no longer have; their genotype has no share then. "again": a row for
-        # animals that have one already, by the second definition or pooled over microscopes
-        pen = [{"definition": which(r), "again": r.get("definition", "primary") != "primary",
-                "system": r["system"], "genotype": r["genotype"], "animals": int(r["animals"]),
-                "pct": _number(r.get("penetrance_pct")), "low": _number(r.get("ci95_low_pct")), "high": _number(r.get("ci95_high_pct")),
-                "affected": int(r["animals_any_affected"]), "left": int(r.get(LEFT_BEHIND) or 0), "which": r.get(WHICH_LEFT) or "",
-                "share": "" if r.get(LEFT_BEHIND) not in (None, "", "0") else
-                share(int(r["animals_any_affected"]), int(r["animals"]))}
-               for r in rows if r.get("genotype")]
-        tests = []
-        for r in (_csv_rows(out / "fisher_tests.csv") if (out / "fisher_tests.csv").is_file() else []):
-            pk = next((k for k in r if k.startswith("p_fisher")), None)
-            if not pk or not r.get("genotype_a"):
-                continue
-            tests.append({"definition": which(r), "system": r["system"], "a": f"{r['genotype_a']} {r['a_affected']}",
-                          "b": f"{r['genotype_b']} {r['b_affected']}", "p": _p(r[pk]),
-                          "p_corr": _p(r.get("p_bonferroni", "")), "n": int(float(r.get("n_tests") or 1)),
-                          "role": r.get("outcome_role", "")})
+        pen, tests, asked = _shares(rows, which), _tests(out / "fisher_tests.csv", which), question_results(p, out)
     except (OSError, KeyError, ValueError):
         return None
     calls, methods = calls_by_genotype(p, out), methods_draft(out)
@@ -424,7 +469,7 @@ def results_summary(p, scored, coded):
     except (Exception, SystemExit):
         otherwise, left = [], set()
     on = [r["calls_given_on"] for r in merged if r.get("calls_given_on")]        # the reporter before the last rebuild
-    return {"penetrance": pen, "tests": tests, "scored": scored, "coded": coded, "not_blind": late,
+    return {"penetrance": pen, "tests": tests, "questions": asked, "scored": scored, "coded": coded, "not_blind": late,
             "not_blind_codes": sorted(r["code"] for r in merged if r.get("score_saved_after_unblinding") == "yes"), "regrouped": regrouped(merged),
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),

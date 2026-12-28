@@ -915,7 +915,7 @@ def prepare(project, reassign=False, add=False, log=print):
 
 def blind_set_marks(project):
     """{"centre", "faint", "grainy"}: whether the blind set was built with the outline rule by pixel centres, the
-    Faint range (1.29.0), and the second try for grainy cells with the exact pixel size (1.29.1). One built before
+    Extra bright range (1.29.0), and the second try for grainy cells with the exact pixel size (1.29.1). One built before
     them has none, and keeps it so while its codes are kept: scores and outlines already saved then stay
     comparable with the ones still to come."""
     for f in sorted((Path(project) / "blind").glob("*/meta.json")):

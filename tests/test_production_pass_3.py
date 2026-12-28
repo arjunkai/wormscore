@@ -1,5 +1,5 @@
 """Production pass of 2026-12-24, third part: what a review of the first part found, how a drawn region is measured,
-the Faint range, and which neuron is Neuron 1. Each test fails without its change."""
+the Extra bright range, and which neuron is Neuron 1. Each test fails without its change."""
 import copy
 import json
 import math
@@ -36,7 +36,7 @@ def metas(project):
 
 
 def made_before(project):
-    """The project as a wormscore without the outline rule and the Faint range built it."""
+    """The project as a wormscore without the outline rule and the Extra bright range built it."""
     for code, m in metas(project).items():
         m = {k: v for k, v in m.items() if k not in ("outline_rule", "faint_range", "spot_rule")}
         (project / "blind" / code / "meta.json").write_text(json.dumps(m, indent=1))
@@ -222,7 +222,7 @@ def test_images_added_to_an_older_blind_set_follow_it(fresh_project, tmp_path):
     assert "faint_high" not in Path(fresh_project / "outputs" / "display_ranges.csv").read_text(encoding="utf-8")
 
 
-# ---------------------------------------------------------------- Faint
+# ---------------------------------------------------------------- Extra bright
 
 def test_faint_is_one_range_per_microscope_with_a_lower_top(demo_project):
     from PIL import Image
@@ -240,7 +240,7 @@ def test_faint_is_one_range_per_microscope_with_a_lower_top(demo_project):
 def test_the_draft_names_faint(fresh_project):
     score(fresh_project, preset=("faint", "enhanced"))
     unblind(fresh_project, finished=True, log=quiet)
-    assert "3 scores were saved with Enhanced shown and 3 scores were saved with Faint shown" in draft(fresh_project)
+    assert "3 scores were saved with Enhanced shown and 3 scores were saved with Extra bright shown" in draft(fresh_project)
     three = [{"score_display_preset_when_saved": k} for k in ("full", "enhanced", "faint")]
     assert methods.shown_range(three).startswith("the same three fixed brightness ranges")
 
@@ -267,7 +267,7 @@ def test_the_page_shows_faint_and_records_it(chromium, fresh_project):  # noqa: 
         page.locator("[data-range=faint]").click()
         page.locator("#rangeHelp .tip-btn").click()
         page.wait_for_selector("#rangeHelp .tip-bubble.on")
-        assert "Faint has a lower top" in page.locator("#rangeHelp .tip-bubble").inner_text()
+        assert "Extra bright has a lower top" in page.locator("#rangeHelp .tip-bubble").inner_text()
     finally:
         page.close()
         srv.shutdown()

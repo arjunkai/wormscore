@@ -535,18 +535,18 @@ function resultsCard(p) {
         h("h3", { id: "resHead" }, "Penetrance"),
         h("p", { class: "r-sub" }, "The share of animals with at least one affected neuron"
           + (two ? ". The second definition of affected is the one under Analysis in Project settings." : "")),
-        penetrance(r), tests(r)),
+        penetrance(r), tests(r), (r.questions || []).map(questionPart)),
       calls || methods ? h("div", { class: "r-side" }, calls, bright, methods) : null));
 }
 
 // The share of each genotype's animals, with how sure it is: up to four genotypes of one microscope stand beside each other as
 // columns; more of them, several microscopes or two definitions of affected are rows under each other.
 const FULL = x => x.pct !== null && x.pct !== undefined && x.low !== null && x.high !== null && x.share;
-function penetrance(r) {
+function penetrance(r, word = "Penetrance") {
   const rows = r.penetrance, systems = [...new Set(rows.map(x => x.system))], many = systems.length > 1, two = rows.some(x => x.definition);
   const short = v => String(Math.round(v * 10) / 10);
   const [low, high] = [x => x.share.split(", 95% CI ")[1], x => x.share.split(", ")[0]];
-  if (!many && !two && rows.length <= 4 && rows.every(FULL)) {
+  if (word === "Penetrance" && !many && !two && rows.length <= 4 && rows.every(FULL)) {
     const at = v => `${v}%`;
     // the words stand beside the point, never over the interval's end, and never outside the figure
     const words = x => Math.min(74, Math.max(3, x.pct - 13));
@@ -574,7 +574,7 @@ function penetrance(r) {
   return h("table", { class: "r-table" },
     h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Genotype"),
       !drawn ? null : h("th", { scope: "col", class: "r-span" }, h("span", { class: "r-scale", "aria-hidden": "true" }, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")), h("span", { class: "sr" }, "Interval")),
-      ["Penetrance", "95% CI", "Affected"].map(t => h("th", { scope: "col", class: "n" }, t)))),
+      [word, "95% CI", word === "Penetrance" ? "Affected" : "Animals"].map(t => h("th", { scope: "col", class: "n" }, t)))),
     h("tbody", {}, rows.map(row)));
 }
 
@@ -590,8 +590,27 @@ function tests(r) {
   const name = x => x.replace(/ \d+\/\d+$/, "");           // "control 0/10": the counts stand in the figure
   return h("ul", { class: "r-tests" }, r.tests.map(t => h("li", {},
     h("span", { class: "r-vs" }, wsGeno.nodes(h, name(t.a)), " vs ", wsGeno.nodes(h, name(t.b))),
-    h("span", { class: "r-how" }, [two ? `${nth(t)} definition` : "", many ? t.system : "", `Fisher's exact test${t.role ? ` (${t.role})` : ""}`].filter(Boolean).join(", ")),
+    h("span", { class: "r-how" }, [two ? `${nth(t)} definition` : "", many ? t.system : "", `${t.kind || "Fisher's exact test"}${t.cut ? ` at ${t.cut}` : ""}${t.role ? ` (${t.role})` : ""}`].filter(Boolean).join(", ")),
     h("span", { class: "r-p" }, h("i", {}, "p"), " = ", sci(t.p), t.n > 1 ? h("small", {}, "corrected ", h("i", {}, "p"), " = ", sci(t.p_corr), ` (${t.n} tests)`) : null))));
+}
+
+// A question that was ticked "Test this question at unblinding": the share of animals with the answers that count as a defect, or, for a
+// scale or a count, the median animal. The same numbers as question_outcomes.csv and rank_outcomes.csv.
+function questionPart(q) {
+  const or = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`, asked = or(q.questions.map(x => `“${x}”`));
+  const many = new Set(q.rows.map(x => x.system)).size > 1, r = { penetrance: q.rows, tests: q.tests.map(t => ({ ...t, cut: q.kind === "median" && /^Fisher/.test(t.kind) ? q.cutoff : "" })) };
+  const each = { neuron: "at least one neuron", side: "at least one side" }[q.asked];
+  const what = q.kind === "share" ? `The share of animals where ${asked} was answered ${or(q.answers)}${each ? ` for ${each}` : ""}.`
+    : `One value for each animal from ${asked}.${q.levels ? ` ${q.levels.replace(/ = /g, " is ").replace(/; /g, ", ")}.` : ""}`;
+  return h("section", { class: "r-ask" }, h("h3", {}, q.name), h("p", { class: "r-sub" }, what),
+    q.kind === "share" ? penetrance(r, "Share") : h("table", { class: "r-table" },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Genotype"),
+        ["Median", "IQR", ...(q.cutoff ? [`At ${q.cutoff}`] : []), "Animals"].map(t => h("th", { scope: "col", class: "n" }, t)))),
+      h("tbody", {}, q.rows.map(x => h("tr", {}, h("th", { scope: "row" }, wsGeno.nodes(h, x.genotype), many ? h("small", {}, x.system) : null),
+        h("td", { class: "n strong" }, x.left ? "" : x.median), h("td", { class: "n" }, x.left ? "" : x.q1 === "" ? "" : `${x.q1} to ${x.q3}`),
+        q.cutoff ? h("td", { class: "n" }, x.left || x.past === "" ? "" : `${Number(x.past)}%`) : null, h("td", { class: "n" }, x.left ? "not counted" : String(x.animals)))))),
+    q.left_out ? h("p", { class: "r-sub" }, `${plural(q.left_out, "animal")} left out: no answer, or one that can't be counted.`) : null,
+    tests(r));
 }
 
 // How often each call was given: a square for each neuron while there are few, a bar of shares when there are many.
