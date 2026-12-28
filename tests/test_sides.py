@@ -38,7 +38,7 @@ def test_forms_without_side_questions_record_and_hash_as_before():
     assert not any(f.startswith(("left_", "right_")) for f in score_fields(cfg))
     for name in ("fate", "axon", "degeneration", "dendrite", "blank"):
         m = S.clean(S.preset_model(name))
-        assert m["count"]["options"] and all(q["ask"] != "side" for q in m["questions"])
+        assert m["count"]["options"] == [] and all(q["ask"] != "side" for q in m["questions"])
 
 
 def test_an_empty_side_list_written_by_hand_changes_nothing():
