@@ -5,7 +5,9 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
-## Unreleased
+## 1.30.2
+
+Updating alone changes no finished number. A few change when you Unblind again: **Who is affected**, at the end of this list, says which.
 
 What two checks of whole projects, each carried through to Unblind, found after 1.30.1: results that could mislead without
 a word, ways a project could tell a genotype too early, and work that was lost.
