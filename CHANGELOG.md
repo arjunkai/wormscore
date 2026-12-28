@@ -261,7 +261,8 @@ The pages look different. Files, numbers and saved scores are the same, and so i
 - **The brightness of outlined cells stands with the results:** one dot for each cell, in the colour of its call, and the median. It was in `per_neuron.csv`,
   `summary.txt` and Browse images only. No test is made of it, because the cells of one animal are not independent.
 - **A new project asks for no cell count, and cites nobody.** The count is in no percentage and cost a press for every image; the line "Categories after
-  Reilly et al. 2022" stayed when other calls were used. The template Fate reporter still has it. Projects made before are unchanged.
+  Reilly et al. 2022" stayed when other calls were used. The template Fate reporter still has
+  that line; no template asks for the count any more. Projects made before are unchanged.
 - **A new question is skipped for a neuron that is not there** (missing, off, not seen and the like). It was skipped for the last call, whatever that
   said. A new call goes to the end of the list.
 - "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
