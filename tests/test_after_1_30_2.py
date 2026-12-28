@@ -3,11 +3,11 @@ page or the Methods draft said something that was not so, or left out what someb
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import walk_desk  # noqa: E402, F401
+from pagewalk import Pretend, walk_desk  # noqa: E402, F401
 from test_add_images import add_new_worms  # noqa: E402
 from test_answers_left_behind import rename, score_as_seen  # noqa: E402
 from test_brightness_on_the_page import outlined  # noqa: E402
-from test_every_control_home import open_home  # noqa: E402
+from test_every_control_home import JOB, open_home  # noqa: E402
 from test_every_control_scoring import fill  # noqa: E402
 from test_first_day import at  # noqa: E402
 from test_genotype_renamed import results, rules  # noqa: E402
@@ -78,6 +78,14 @@ def test_images_found_later_are_said_without_a_number(chromium, walk_desk, tmp_p
     page = open_home(chromium, walk_desk)
     step = page.locator(".step", has_text="Build blind set")
     step.get_by_text("New images were found: Rebuild gives them a code.").wait_for()
+    # once scoring has begun the button and its window say it too, and nobody is sent back to a scan that was just made
+    score_as_seen(p)
+    page.reload()
+    step.get_by_text("New images were found: Add or rebuild gives them a code.").wait_for()
+    page.locator("[data-k=step2]").click()
+    page.locator("#modal").get_by_text("Add new images").wait_for()
+    assert "Run Scan data first" not in page.locator("#modal").inner_text()
+    page.keyboard.press("Escape")
     page.close()
     prepare(p, add=True, log=quiet)
     assert project_status(p)["uncoded"] is False
@@ -135,9 +143,19 @@ def test_leaving_changed_answers_says_what_counts_and_can_be_left_alone(chromium
         page.evaluate("void openWorm('W0003')")
         ask.wait_for()
         assert "the results use the earlier answers" in ask.inner_text()
+        here.click()
+        assert ask.is_hidden() and page.evaluate("st.code") == "W0001"
+        page.evaluate("void openWorm('W0003')")
         page.get_by_role("button", name="Go on without saving").click()
         at(page, "W0003")
         assert srv.project.load("scores.json", {})["W0001"]["n1_call"] == "normal"          # as it was saved
+        page.evaluate("void openWorm('W0001')")                  # the changed answer came back, and is saved now
+        at(page, "W0001")
+        page.locator("[name=n2_call][value=missing]").check()
+        page.evaluate("void openWorm('W0003')")
+        page.get_by_role("button", name="Save and go on").click()
+        at(page, "W0003")
+        assert srv.project.load("scores.json", {})["W0001"]["n1_call"] == "missing"
         # outlines: the question is the one it was, with two buttons
         page.evaluate("void confirmLeave()")
         assert here.is_hidden() and "Leave without saving the outlines?" in ask.inner_text()
@@ -254,4 +272,17 @@ def test_the_list_says_which_images_to_score_again(chromium, walk_desk):  # noqa
     page.locator("[name=n1_call][value=absent]").check()
     page.locator("#scoreForm button[type=submit]").click()
     page.wait_for_function("c => !st.worms.find(w => w.code === c).left", arg=left[0])
+    page.close()
+
+
+def test_the_results_folder_is_a_quiet_button_while_the_results_are_made_again(chromium, walk_desk):  # noqa: F811
+    p = walk_desk.project
+    score_as_seen(p)
+    results(p)
+    page = open_home(chromium, walk_desk)
+    page.wait_for_selector(".results-card")
+    state = page.evaluate("st.data")
+    pretend = Pretend(page, state)
+    pretend.show(top={"job": {**JOB, "title": "Unblind", "project": state["project"]["path"]}})
+    assert page.locator("[data-k=results]").get_attribute("class") == "btn"
     page.close()
