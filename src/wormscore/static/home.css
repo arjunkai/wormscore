@@ -227,6 +227,7 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 .step { display: grid; grid-template-columns: 24px 172px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
 .step:first-child, .step:is(.next, .running, .changed), .step:is(.next, .running, .changed) + .step { border-top-color: transparent; }
 .num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-input); font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
+.step:has(> .s-note):not(.next, .running, .changed) { padding: 14px 0; }          /* a note makes the row two rows high: air above its button */
 .step.done .num { border-color: transparent; color: var(--accent); }
 .s-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-weight: 500; }
 .step .s-body { min-width: 0; color: var(--muted); }
