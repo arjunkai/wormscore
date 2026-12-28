@@ -702,6 +702,7 @@ def make_handler(project):
                                        "neurons_known": sorted(project.pages),
                                        "min_scored": project.cfg["unblinding"]["min_scored_worms"]})
             if parts == ["api", "worms"]:
+                from .ranks import unlisted_answers
                 scores, rois, drafts = project.load("scores.json", {}), project.load("rois.json", {}), project.drafts()
                 worms = []
                 order = (project.cfg.get("scorer_package") or {}).get("order") or []
@@ -710,9 +711,12 @@ def make_handler(project):
                     if not (d / "meta.json").exists():
                         continue
                     meta = json.loads(text_of(d / "meta.json"))
-                    answered = scores.get(d.name, {}).get("flag_answers", {})
+                    saved = scores.get(d.name, {})
+                    answered = saved.get("flag_answers", {})
                     worms.append({"code": d.name, "scored": d.name in scores, "has_roi": bool(rois.get(d.name)),
                                   "draft": project.draft_of(d.name, drafts, scores) is not None,
+                                  # a call or an answer that was renamed or removed since: to score again
+                                  "left": bool(unlisted_answers({f"score_{k}": v for k, v in saved.items() if isinstance(v, str)}, project.cfg)),
                                   "unanswered_flags": len([f for f in meta["flags"] if f["id"] not in answered])})
                 return self.send_json({"worms": worms})
             if parts[:2] == ["api", "worm"] and len(parts) == 3 and CODE.match(parts[2]) \

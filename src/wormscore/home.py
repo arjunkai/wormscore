@@ -1196,7 +1196,7 @@ class HomeApp:
             raise ValueError(f"A step is still running. Open {'Browse images' if viewer == 'browse' else 'scoring'} when it is done.")
         return self.open_viewer(p, viewer, lambda port: make_server(p, port=port))
 
-    def open_viewer(self, key, viewer, make):
+    def open_viewer(self, key, viewer, make, show=True):
         """Start (or keep) the viewer window's server: one at a time, for one project or file (key)."""
         started = time.time()
         same = bool(self.scoring and self.scoring[0] == key and self.viewer == viewer)
@@ -1215,7 +1215,7 @@ class HomeApp:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             self.scoring = (key, srv, f"http://127.0.0.1:{srv.server_address[1]}")
             self.viewer = viewer
-        if self.open_windows:
+        if self.open_windows and show:
             self.show_scoring_window(started, new_server=not same)
         return {"ok": True, "url": self.scoring[2]}
 
@@ -1279,6 +1279,22 @@ class HomeApp:
                 raise_window(windows[0])
                 return
         open_window(self.scoring[2], (1500, 900))
+
+    def scoring_follows(self):
+        """The criteria changed: the scoring window that is open goes on at the same address. It notices the new criteria at its next
+        check-in, offers to keep what is not saved and loads them (app.js, outOfDate). Its server used to stop here, so until
+        somebody pressed Continue scoring the window said that wormscore is not running, and took answers it could not keep."""
+        key, srv, _ = self.scoring
+        port, seen, viewer = srv.server_address[1], srv.project.last_seen, self.viewer
+        self.stop_scoring()
+        if viewer != "score":
+            return
+        from .server import make_server
+        try:
+            self.open_viewer(key, viewer, lambda _: make_server(key, port=port), show=False)
+        except (OSError, ValueError):
+            return                      # as before: Continue scoring opens it again
+        self.scoring[1].project.last_seen = seen
 
     def stop_scoring(self):
         if self.scoring:
@@ -1386,7 +1402,7 @@ class HomeApp:
                     # 1.30.1: also before the first score. The window read the settings once, when it opened: criteria
                     # edited after a look at the form were not asked, and the old analysis plan was recorded.
                     if r.get("form_changed") or r.get("after_lock"):
-                        self.stop_scoring()   # the open scoring window still shows the old form
+                        self.scoring_follows()   # the open scoring window still shows the old form
                     else:                     # nothing it shows: the window stays, and what is typed in it
                         from . import config
                         self.scoring[1].project.cfg = config.load(p)

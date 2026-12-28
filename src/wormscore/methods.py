@@ -873,18 +873,20 @@ def late_when_phrase(when, first_unblinding=""):
             }.get(tuple(when), f"after coding [state whether before or after scoring began and {revealed}]")
 
 
-def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_plan=True, only_names=None):
+def genotype_change_phrase(changes, first_unblinding="", new_names=None, same_plan=True, only_names=None, named_only=()):
     """Review of 1.26.31: ". After scoring began, the genotype rules were changed and N images were assigned
     another genotype on DATE because REASON, before the genotypes were first revealed (...)", one clause per
     change (unblind.genotype_changes); "" when there was none, so other projects read as before.
     new_names: {old: new} of genotypes of the analysis plan of which only the name changed (analysis.renamed_since).
-    same_plan: the plan was not changed otherwise. only_names: the same for genotypes the plan does not name."""
+    same_plan: the plan was not changed otherwise. only_names: the same for genotypes the plan does not name.
+    named_only: the codes of all their images."""
     if not changes:
         return ""
     parts = []
     for d, why, after, codes in changes:
         n = len(codes)
-        parts.append(f"{n} image{'s were' if n != 1 else ' was'} assigned another genotype on {d or '[date]'} "
+        parts.append((f"the genotype of {n} image{'s' if n != 1 else ''} got another name" if named_only and set(codes) <= set(named_only) else
+                      f"{n} image{'s were' if n != 1 else ' was'} assigned another genotype") + f" on {d or '[date]'} "
                      + (f"because {why.rstrip('.')}" if why else "[reason]")
                      + (f", after the genotypes had first been revealed on {first_unblinding or '[date]'}" if after
                         else ", before the genotypes were first revealed"))
@@ -902,8 +904,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
               tests_run=True, plan_status="", repeats_scored=0, rank_tables=(), outcome_tables=(), wild_type=None, same_animal=(0, 0),
               saturation=(), day_sentence="", counted=None, left_out=None, unusable_reasons="", behind=(0, ""),
               replaced=0, outlined_late=(0, ""), other_channel=(), no_neuron=(0, "", "", ""), repeats_shown=0, new_names=None, scored_on=(),
-              same_plan=True, listed_otherwise=(), other_image=(0, ""), only_names=None):
-    """added: (date, number of images) for each batch added to an existing key.
+              same_plan=True, listed_otherwise=(), other_image=(0, ""), only_names=None, named_only=()):
+    """added: (date, number of images, whether scoring had begun) for each batch added to an existing key.
     key_rows, excluded_rows: for the table of images per genotype and microscope.
     reliability, n_repeats: agreement of hidden repeats. repeats_shown: all of them, also of images left out later. rel_left:
     unblind.left_pairs of them.
@@ -953,7 +955,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
             f"exclusion rule added {late_when_phrase(when, first_unblinding)}"
             for (why, when), n in sorted(late_excluded.items())) if late_excluded else "")
         + kept_below_minimum(project, cfg, key_rows)
-        + genotype_change_phrase(genotype_changes, first_unblinding, new_names, same_plan, only_names)
+        + genotype_change_phrase(genotype_changes, first_unblinding, new_names, same_plan, only_names, named_only)
         + (f". [The file{'s' if replaced != 1 else ''} of {replaced} coded image{'s' if replaced != 1 else ''} "
            f"hold{'' if replaced != 1 else 's'} another image now than when {'they were' if replaced != 1 else 'it was'} coded, or "
            f"{'have' if replaced != 1 else 'has'} another name (summary.txt names them): check their genotypes before you "
@@ -961,8 +963,8 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
         + f". On {coded_date(project)}, "
         f"{who('coded_by', '[name]')} assigned every included image a random code; the key linking codes to "
         "files and genotypes was kept in a separate folder that the scoring software does not read. "
-        + "".join(f"{n} image{'s' if n != 1 else ''} added on {d} received new codes after the existing ones, "
-                  "shuffled among themselves, without changing any existing code. " for d, n in added)
+        + "".join(f"{n} image{'s' if n != 1 else ''} added on {d}{', after scoring had begun,' if any(late) else ''} received new codes after the existing ones, "
+                  "shuffled among themselves, without changing any existing code. " for d, n, *late in added)
         + "".join(rel_blind)
         + f"{who('scored_by', '[name]')} scored the coded images {span}, seeing no file names, genotypes or "
         "brightness measurements, with every image from the same microscope shown at "

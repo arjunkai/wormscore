@@ -1786,7 +1786,8 @@ function formSection(info) {
   const banner = h("div", {});
   const drawBanner = () => banner.replaceChildren(...[
     info.locked && off ? h("div", { class: "sf-lock" }, h("span", { class: "chip wait" }, "Locked"),
-      h("span", {}, `${info.locked} They were recorded in log.md and are what unblinding checks. To change them, start a new blind set`
+      h("span", {}, `${info.locked} ${st.data.project?.form?.changed_after_lock ? "They were changed after scoring began, so no planned test runs until they are changed back."
+        : "They were recorded in log.md and are what unblinding checks."} To change them, start a new blind set`
         + (info.can_unlock ? ", or " : "."),
         info.can_unlock ? h("button", { class: "linkish", "data-k": "sfUnlock", onclick: unlock }, "change them anyway") : null)) : null,
     info.locked && !off ? topNote(`Unlocked for this save (reason: \u201c${reason}\u201d). Saving writes the change and the reason to log.md; a change beyond wording stops the planned tests.`) : null,
@@ -2640,13 +2641,13 @@ async function build() {
     if (p.scoring_started) {
       mode = await ask("Scoring has already started",
         "Existing codes never change once scoring has started. Do not score while this runs.", [
-          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports. Check their names against the genotype rules first: whether they fit is only said after Unblind." },
+          { value: "add", label: "Add new images", desc: `${p.uncoded ? "" : "Run Scan data first. "}Existing codes and images stay the same; new images get codes after the last one. They form a later batch, which the Methods text reports. Check their names against the genotype rules first: whether they fit is only said after Unblind.` },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed. Takes a while." },
         ]);
     } else if (p.second_scorers?.length) {
       mode = await ask("A second scorer has a package of this blind set",
         "Their scores can only come back to the codes there are, so those stay. Do not score while this runs.", [
-          { value: "add", label: "Add new images", desc: "Run Scan data first. Existing codes and images stay the same; new images get codes after the last one. They are not in the package. Check their names against the genotype rules first: whether they fit is only said after Unblind." },
+          { value: "add", label: "Add new images", desc: `${p.uncoded ? "" : "Run Scan data first. "}Existing codes and images stay the same; new images get codes after the last one. They are not in the package. Check their names against the genotype rules first: whether they fit is only said after Unblind.` },
           { value: "keep", label: "Rebuild, keeping the current codes", desc: "Only if settings changed." },
         ]);
     } else {

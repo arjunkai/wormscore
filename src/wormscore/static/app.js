@@ -703,12 +703,12 @@ function renderList() {
   }
   // A box for each image: empty, half full once it was begun, full once it is scored. A saved score is what counts. One that was
   // changed after its last Save, or has something new to confirm, gets a ring: the results use what is saved.
-  const at = w => w.scored ? (w.draft || w.unanswered_flags ? "done again" : "done") : w.draft ? "begun" : "";
+  const at = w => w.scored ? (w.draft || w.unanswered_flags || w.left ? "done again" : "done") : w.draft ? "begun" : "";
   const n = st.worms.filter(w => w.scored).length, marked = st.worms.filter(w => w.scored && w.has_roi).length;
   const changed = st.worms.filter(w => w.scored && w.draft).length, need = Math.min(st.cfg.min_scored, st.worms.length);
   const box = w => {
     const said = (w.scored ? (w.has_roi ? "scored, cells marked" : "scored") + (w.draft ? ", but changes not saved" : "")
-      : w.draft ? "started, not saved" : "not scored") + (w.unanswered_flags ? `, ${w.unanswered_flags} questions to confirm` : "");
+      : w.draft ? "started, not saved" : "not scored") + (w.left ? ", with an answer the criteria no longer have" : "") + (w.unanswered_flags ? `, ${w.unanswered_flags} questions to confirm` : "");
     // the code's whole name is in the box; the eye gets its number
     const [, head, num] = /^(\D*0*)(.*)$/.exec(w.code);
     return h("button", { type: "button", class: `im ${at(w)}${w.code === st.code ? " cur" : ""}`, "aria-current": w.code === st.code ? "true" : null,
@@ -770,6 +770,10 @@ function confirmLeave(words = LEAVE_OUTLINES) {
     stay.focus();
   });
 }
+
+// The image's saved score has a call or an answer that was renamed or removed since: that question stands empty here.
+const leftBehind = () => !!st.worms.find(w => w.code === st.code)?.left;
+const savedSaid = () => `Saved ${st.score.saved}` + (leftBehind() ? ", with an answer the criteria no longer have. Answer what is empty and save again." : "");
 
 async function openWorm(code) {
   // Outlines are only kept once saved, so leaving them asks first. Unsaved answers stay as a
@@ -1744,7 +1748,7 @@ function fillForm() {
     if (el.type === "radio") el.checked = s[el.name] === el.value;
     else el.value = s[el.name];
   }
-  saveMessage(st.score ? `Saved ${st.score.saved}` : st.cfg.revealed ? REVEALED : "");
+  saveMessage(st.score ? savedSaid() : st.cfg.revealed ? REVEALED : "", !!st.score && leftBehind());
   markAvailable(!!st.score);
   syncUsable();
   wsForm.syncSkips(f, st.cfg.scoring);
@@ -1829,7 +1833,7 @@ function asSaved(f) {
 function putBack() {
   clearTimeout(st.draftTimer);
   st.formDirty = false;
-  saveMessage(`Saved ${st.score.saved}`);
+  saveMessage(savedSaid(), leftBehind());
   const w = st.worms.find(x => x.code === st.code);
   api(`/api/worm/${st.code}/draft`, { discard: true }).catch(() => {});
   if (w?.draft) { w.draft = false; renderList(); }

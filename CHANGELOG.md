@@ -61,6 +61,12 @@ No number changes. The wording of `summary.txt` and the Methods draft can, the n
 - **The Methods draft** says that the scorer could look the definitions up, not that they were shown, and no longer says how brightness was compared when all
   outlined cells are of one genotype.
 - Counts of answers that are numbers read "0: 1, 1: 1" instead of "0 1, 1 1", and the list of keys says 0 to 9 where 0 is an answer.
+- **An open scoring window goes on when the criteria are changed.** It asks about what is not saved and loads the new ones. Until now it said that wormscore is not
+  running until somebody pressed Continue scoring, and answers given in between were gone.
+- **The list of images marks those to score again** when their call or answer was renamed or removed, and the image says so when it opens.
+- **A double click chooses an answer.** The second click took it back. Pressing it again later still does.
+- The Methods draft says when images were added after scoring had begun. `log.md` says when a change put the criteria back to those recorded before scoring. The locked
+  criteria say so when they were changed. A scan while the project is scored blind no longer points to the tables that hold genotypes.
 
 ## 1.30.2
 

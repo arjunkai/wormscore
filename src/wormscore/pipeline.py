@@ -184,7 +184,8 @@ def inventory(project, log=print, progress=None):
            f"image now than when {'they were' if replaced != 1 else 'it was'} coded, or {'have' if replaced != 1 else 'has'} "
            f"another name (codes in key/{REPLACED_FILE}, kept from the scorer)."] if replaced else []),
     ])
-    log(f"{len(manifest)} files, {len(rows)} raw images. See outputs/manifest.csv and outputs/inventory.csv.")
+    log(f"{len(manifest)} files, {len(rows)} raw images." + ("" if scored_blind(project) else        # they say file names and genotypes
+        " See outputs/manifest.csv and outputs/inventory.csv."))
     if replaced:
         log(f"Warning: the file{'s' if replaced != 1 else ''} of {plural(replaced, 'coded image')} hold{'' if replaced != 1 else 's'} "
             f"another image now than when {'they were' if replaced != 1 else 'it was'} coded, or {'have' if replaced != 1 else 'has'} "

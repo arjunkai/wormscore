@@ -446,9 +446,13 @@ def _save(project, body):
     left = S.saved_answers_left(project, cfg) if form_changed and was_locked else []
     if form_changed and was_locked:
         same = S.form_record(cfg) == S.form_record(S._cfg_from_raw(old_raw))
+        from .files import score_history
+        back = not same and S.form_status(project, cfg, score_history(project)) == "yes"
         append_log(project, S.CHANGE_TITLE,
                    [f"Reason given: {reason}",
                     "Only wording changed (question text, rules or definitions), so the planned tests still run." if same else
+                    "The answers, neurons, required or skipped questions, or what counts as a defect changed, and are again those "
+                    "recorded before the first score, so the planned tests run." if back else
                     "The answers, neurons, required or skipped questions, or what counts as a defect changed. "
                     "Unblinding writes only descriptive tables and runs no planned test while the criteria differ "
                     "from the one recorded before the first score; changing it back runs them again.",

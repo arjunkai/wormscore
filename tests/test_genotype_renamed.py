@@ -145,7 +145,7 @@ def test_images_that_got_a_name_twice_count_once_and_those_with_their_first_name
             rules(planned, ("*control*", name), ("*mutant*", "mutant"))
         _, summary, draft = results(planned)
         if names[-1] == "N2":
-            assert "3 coded images got another genotype on" in summary and "3 images were assigned another genotype on" in draft
+            assert "the genotype of 3 coded images got another name on" in summary and "the genotype of 3 images got another name on" in draft
             assert {m[:13] for m in marks()} == {"", "control -> N2"}
     assert "genotype rules" not in summary + draft and marks() == {None}
     assert results(planned)[0] == untouched[0]

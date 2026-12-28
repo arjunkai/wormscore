@@ -154,7 +154,7 @@ def show(page, code):
     """Another image, whatever is not saved on this one: when every question is answered the page asks first (test_first_day)."""
     page.evaluate("c => { openWorm(c); }", code)
     page.wait_for_function("c => st.dialogOpen || st.code === c", arg=code)
-    if page.evaluate("st.dialogOpen && document.querySelector('#leaveTitle').textContent === SAVE_FIRST.title"):
+    if page.evaluate("st.dialogOpen && [SAVE_FIRST, SAVE_AGAIN].some(w => document.querySelector('#leaveTitle').textContent === w.title)"):
         page.locator("#leaveGo").click()
     page.wait_for_function("c => st.code === c && !st.loading && st.drawn && st.drawn.vals === st.mip", arg=code)
 

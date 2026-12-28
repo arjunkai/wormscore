@@ -111,11 +111,11 @@ def test_a_genotype_rule_changed_after_scoring_is_reported_with_count_date_and_r
     assert len(marked) == 3 and all(r["genotype"] == "wild type" for r in marked)
     assert {r["genotype_changed_after_scoring"] for r in marked} == {f"control -> wild type ({today})"}
     summary = (out / "summary.txt").read_text(encoding="utf-8")
-    assert (f"WARNING: the genotype rules were changed in the app after scoring began: 3 coded images got another "
-            f"genotype on {today} (reason: the control strain was N2, not a mutant background), before the first "
+    assert (f"NOTE: the genotype rules were changed in the app after scoring began: the genotype of 3 coded images got another "
+            f"name on {today} (reason: the control strain was N2, not a mutant background), before the first "
             "unblinding.") in summary
     text = (out / "methods_text.md").read_text(encoding="utf-8")
-    assert (f"After scoring began, the genotype rules were changed and 3 images were assigned another genotype on "
+    assert (f"After scoring began, the genotype rules were changed and the genotype of 3 images got another name on "
             f"{today} because the control strain was N2, not a mutant background, before the genotypes were first "
             "revealed (merged.csv, column genotype_changed_after_scoring).") in text
 

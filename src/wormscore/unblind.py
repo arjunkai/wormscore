@@ -138,6 +138,14 @@ def first_unblinded(project):
     return min(found) if found else ""
 
 
+def added_batches(rows, history):
+    """[(day, images, whether scoring had begun)] for the images added to a blind set that was built already."""
+    first = min((local_time(r["saved"]) for r in history if r.get("saved")), default="")
+    clock = lambda d: f"{d[:4]}-{d[4:6]}-{d[6:8]} {d[9:11]}:{d[11:13]}:{d[13:15]}"
+    n = Counter((clock(d)[:10], bool(first) and len(d) >= 15 and clock(d) > first) for d in (r.get("added_on") for r in rows) if d)
+    return [(day, k, late) for (day, late), k in sorted(n.items())]
+
+
 def names_only(rows):
     """{old name: name now} of the genotypes of which only the name changed after scoring began, also those the analysis plan does not
     name (it does not when every pair is compared). rows: every coded image, with genotype_changed_after_scoring."""
@@ -538,12 +546,15 @@ def _unblind(project, out, finished, anyway, log):
                      "genotype rules now in config.json than in the key: the rules were changed after Scan data. "
                      "These results use the key. To use the new rules, run Scan data, rebuild keeping the codes, "
                      "and unblind again.")
+    named_only = {r["code"] for r in rows if (r.get("genotype_changed_after_scoring") or "").split(" -> ")[0] in new_names}
     if geno_events:
-        lines.append("WARNING: the genotype rules were changed in the app after scoring began: " + "; ".join(
-            f"{len(codes)} coded image{'s' if len(codes) != 1 else ''} got another genotype on {d} (reason: "
+        plain = all(named_only.issuperset(codes) for _, _, _, codes in geno_events)
+        lines.append(f"{'NOTE' if plain else 'WARNING'}: the genotype rules were changed in the app after scoring began: " + "; ".join(
+            (f"the genotype of {plural(len(codes), 'coded image')} got another name" if named_only.issuperset(codes) else
+             f"{len(codes)} coded image{'s' if len(codes) != 1 else ''} got another genotype") + f" on {d} (reason: "
             f"{why or 'none given'}), {'after' if after else 'before'} the first unblinding"
             for d, why, after, codes in geno_events)
-            + ". These results use the new genotypes (merged.csv, genotype_changed_after_scoring; each change is "
+            + f". These results use the new {'names' if plain else 'genotypes'} (merged.csv, genotype_changed_after_scoring; each change is "
             "listed in key/changes_after_scoring.csv).")
     if late_excl:
         lines.append(f"WARNING: {len(late_excl)} coded image(s) left out by exclusion rules added after they were "
@@ -1005,7 +1016,7 @@ def _unblind(project, out, finished, anyway, log):
         project, cfg, len(key_orig), len(excluded), history, n_orig_scored, tests,
         repeats_scored=sum(1 for c in scores if c in key and key[c].get("repeat_of")), repeats_shown=len(key) - len(key_orig),
         outcome_tests=outcome_tests, interaction_tests=itests, rank_tests=rank_tests,
-        added=sorted(Counter(f"{d[:4]}-{d[4:6]}-{d[6:8]}" for d in (r.get("added_on") for r in key_orig) if d).items()),
+        added=added_batches(key_orig, history), named_only=named_only,
         key_rows=key_orig, excluded_rows=excluded, reliability=rel, n_repeats=len(pairs), rel_left=rel_left, dim_rows=dims,
         dim_skipped=dim_skipped, dim_unmeasured=dim_unmeasured, second_scorers=second, between=between, form_status=fstatus,
         form_changes=form_changes, late_excluded=Counter((late_excl[c], late_when[c]) for c in late_excl),

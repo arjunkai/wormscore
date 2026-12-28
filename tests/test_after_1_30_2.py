@@ -23,6 +23,18 @@ from wormscore.server import Project  # noqa: E402
 from wormscore.unblind import counts_said, names_only  # noqa: E402
 
 quiet = lambda *a, **k: None
+
+
+def rename_open(app, project):
+    """The call "missing" gets another name in Project settings, through the app, as its page saves it."""
+    from test_answers_left_behind import body_with_form
+    from wormscore import editconfig as E
+    m = E.current(project)["form"]["model"]
+    m["calls"] = [dict(c, text="absent") if c["text"] == "missing" else c for c in m["calls"]]
+    app.post("select", {"path": str(project)})
+    return app.post("project-settings", {"action": "save", **body_with_form(project, m)})
+
+
 log = lambda p: (p / "log.md").read_text(encoding="utf-8")
 
 
@@ -151,3 +163,95 @@ def test_counts_of_answers_that_are_numbers_can_be_read(fresh_project):
     score_as_seen(fresh_project)
     rep = interim.report(Project(fresh_project).path)
     assert any(x.startswith("Calls: normal ") for x in interim.lines(rep))
+
+
+# ---------------------------------------------------------------- what a second person noticed, on the state with the changes above (28 December)
+
+def test_images_moved_to_another_genotype_are_not_called_renamed(fresh_project):
+    score_as_seen(fresh_project)
+    rules(fresh_project, ("*control_01*", "mutant"), ("*control*", "control"), ("*mutant*", "mutant"))
+    _, summary, draft = results(fresh_project)
+    assert "WARNING: the genotype rules were changed in the app after scoring began: 1 coded image got another genotype on" in summary
+    assert "1 image was assigned another genotype on" in draft and "another name" not in summary + draft
+
+
+def test_images_added_after_scoring_began_are_said_so(fresh_project, tmp_path):
+    score_as_seen(fresh_project)
+    add_new_worms(fresh_project, tmp_path)
+    prepare(fresh_project, add=True, log=quiet)
+    score_as_seen(fresh_project)
+    draft = results(fresh_project)[2]
+    assert "4 images added on" in draft and ", after scoring had begun, received new codes after the existing ones" in draft
+
+
+def test_criteria_put_back_are_said_in_the_log_too(fresh_project):
+    score_as_seen(fresh_project)
+    rename(fresh_project, "missing", "absent")
+    was = log(fresh_project)
+    assert "runs no planned test while the criteria differ" in was
+    rename(fresh_project, "absent", "missing", reason="put back")
+    new = log(fresh_project)[len(was):]
+    assert "are again those recorded before the first score, so the planned tests run." in new and "runs no planned test" not in new
+
+
+def test_a_scan_while_blind_points_to_no_table_with_genotypes(fresh_project):
+    heard = []
+    inventory(fresh_project, log=heard.append)
+    assert any("raw images." in x for x in heard) and not any("inventory.csv" in x for x in heard)
+
+
+def test_a_double_click_chooses_an_answer_and_a_second_press_takes_it_back(chromium, fresh_project):  # noqa: F811
+    with serving(fresh_project) as (_, url):
+        page = opened(chromium, url)
+        call = page.locator("[name=n1_call][value=dim]")
+        press_it = page.locator("label", has=call)
+        press_it.dblclick()
+        assert call.is_checked()
+        page.wait_for_timeout(600)
+        press_it.click()
+        assert not call.is_checked()
+        page.close()
+
+
+def test_the_open_scoring_window_goes_on_with_the_new_criteria(chromium, walk_desk):  # noqa: F811
+    """It said that wormscore is not running until somebody pressed Continue scoring, and what was answered in between was gone."""
+    p, app = walk_desk.project, walk_desk.app
+    walk_desk.select()
+    app.post("score", {})
+    url = app.scoring[2]
+    page = opened(chromium, url)
+    for sel in ("[name=usable][value=yes]", "[name=cells_seen][value='2']", "[name=n1_call][value=missing]", "[name=n2_call][value=normal]"):
+        page.locator(sel).check()
+    page.wait_for_timeout(900)                                    # the answers are kept a moment after each change
+    rename_open(app, p)
+    assert app.scoring and app.scoring[2] == url                  # the same address answers, with the new criteria
+    page.locator("[name=confidence][value=sure]").check()          # answered on, not knowing it
+    page.evaluate("void checkIn()")
+    page.get_by_role("button", name="Keep them").click()
+    page.wait_for_function("typeof st === 'object' && st.ready && !st.loading && [...document.querySelectorAll('[name=n1_call]')].some(e => e.value === 'absent')")
+    got = lambda n: page.evaluate("n => document.querySelector(`[name=${n}]:checked`)?.value ?? null", n)
+    assert (got("usable"), got("cells_seen"), got("n1_call"), got("n2_call"), got("confidence")) == ("yes", "2", None, "normal", "sure")
+    assert "not running" not in page.locator("#connText").inner_text()
+    page.close()
+
+
+def test_the_list_says_which_images_to_score_again(chromium, walk_desk):  # noqa: F811
+    p, app = walk_desk.project, walk_desk.app
+    score_as_seen(p)
+    kind = {r["code"]: r["genotype"] for r in read_csv(p / "key" / "key.csv")}
+    rename(p, "missing", "absent")
+    walk_desk.select()
+    app.post("score", {})
+    page = opened(chromium, app.scoring[2])
+    left = page.evaluate("st.worms.filter(w => w.left).map(w => w.code)")
+    assert left == sorted(c for c, g in kind.items() if g == "mutant")
+    page.evaluate("c => void openWorm(c)", left[0])
+    at(page, left[0])
+    assert "with an answer the criteria no longer have" in page.locator("#saveMsg").inner_text()
+    page.evaluate("showList(true)")
+    boxes = page.locator("button.im.again")
+    assert boxes.count() == len(left) and "with an answer the criteria no longer have" in boxes.first.get_attribute("aria-label")
+    page.locator("[name=n1_call][value=absent]").check()
+    page.locator("#scoreForm button[type=submit]").click()
+    page.wait_for_function("c => !st.worms.find(w => w.code === c).left", arg=left[0])
+    page.close()

@@ -82,7 +82,7 @@ const wsForm = (() => {
       for (const kind of ["input", "change"]) (none || r).dispatchEvent(new Event(kind, { bubbles: true }));
     };
     form.addEventListener("pointerdown", e => { was = chosen(e); }, true);
-    form.addEventListener("click", e => { if (was && e.target === was) back(was); was = null; });
+    form.addEventListener("click", e => { if (was && e.target === was && e.detail < 2) back(was); was = null; });      // a double click chooses it
     form.addEventListener("keydown", e => {
       const r = e.key === " " && !e.repeat && chosen(e);
       if (r) { e.preventDefault(); back(r); }
