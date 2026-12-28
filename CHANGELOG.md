@@ -7,6 +7,49 @@ version can be downloaded from the [Releases page](https://github.com/arjunkai/w
 
 ## Unreleased
 
+### A new look
+
+The pages look different. Files, numbers and saved scores are the same, and so is how an image is drawn.
+
+- **Scoring:** the image has the whole height of the window, with its controls in one line under it. One line above the answers names
+  the image and says how many are scored. It opens a box for each image: full when scored, half full when begun. With 200 images it shows
+  six rows and starts where you are. The scoring rules and the keys open from the same place. A reference picture opens in the list of what
+  each answer means. Nothing opens in front of the image. In a window of the same size the image is about a tenth larger than before.
+- **Answers are buttons,** in rows, with the question beside them. Pressing one again takes it back. The side of a neuron is asked the same
+  way, and is saved as "unknown" while neither is pressed, as before. The line beside Save says how many answers are missing.
+- **The project's page** is five rows, each with one button. What is optional stands below them. When a project is finished its steps are one
+  line, and the page shows the results: the penetrance with its interval, how often each call was given, and the Methods draft to copy.
+  These are the numbers of the files in `outputs/unblinded`.
+- **When images were added after Unblind,** the page shows what is left to score, and the results again after the next Unblind: until then the
+  project is scored blind.
+- **Project settings** count how many images each genotype rule catches while you type, also before the first scan. While a project is
+  scored blind they still give no number by genotype.
+- **A note to read before saving** has one sign, in the note. The list of images no longer repeats it.
+- **Next image** goes to the next image that is not scored. Once all are, the page says so and the button leads back to the project. The arrows beside
+  the code still go one by one.
+- **An image in the wrong group** can be moved from the image itself: Browse images has "Change" beside the genotype. The results name
+  the images whose genotype was changed after scoring began.
+- **Browse images** shows after Unblind what each neuron was called, and its search finds it.
+- **In Planes the wheel goes from plane to plane,** and at 2x and 3x the image can be dragged and the scale stays in view. The names of outlined
+  cells that touch no longer lie on each other.
+- An image that is marked not usable is not asked for a confidence, and none is saved for it.
+- **Calls, levels and genotype rules stand in columns, one line each,** with six dots to drag instead of arrows. Clicked, the dots offer Move up and
+  Move down. A long description opens while it is written. A reference image stands small in its line; clicked, it opens in the middle of the window,
+  where it can be exchanged or removed. A new call starts without the tick for a defect: "unsure" was counted as one unless somebody took it away.
+- **The brightness of outlined cells stands with the results:** one dot for each cell, in the colour of its call, and the median. It was in `per_neuron.csv`,
+  `summary.txt` and Browse images only. No test is made of it, because the cells of one animal are not independent.
+- **A new project asks for no cell count, and cites nobody.** The count is in no percentage and cost a press for every image; the line "Categories after
+  Reilly et al. 2022" stayed when other calls were used. The template Fate reporter still has
+  that line; no template asks for the count any more. Projects made before are unchanged.
+- **A new question is skipped for a neuron that is not there** (missing, off, not seen and the like). It was skipped for the last call, whatever that
+  said. A new call goes to the end of the list.
+- "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
+- Text is never smaller than 13 px.
+
+## 1.30.2
+
+Updating alone changes no finished number. A few change when you Unblind again: **Who is affected**, at the end of this list, says which.
+
 What two checks of whole projects, each carried through to Unblind, found after 1.30.1: results that could mislead without
 a word, ways a project could tell a genotype too early, and work that was lost.
 
@@ -227,45 +270,8 @@ Small repairs to the pages. They change no saved value and no result, nor how a 
 - **Locked criteria** have one button, Close. Save said "Saved." with nothing to save. Unlocked and not changed, Cancel no longer says
   that you changed them; the same for folders, markers and analysis settings.
 - **Browse images:** the images in the list stand further apart, and long file names break between their parts.
-- A suggested spot you used is drawn once, under its neuron's name. The first screen says what wormscore does.
-
-### A new look
-
-The pages look different. Files, numbers and saved scores are the same, and so is how an image is drawn.
-
-- **Scoring:** the image has the whole height of the window, with its controls in one line under it. One line above the answers names
-  the image and says how many are scored. It opens a box for each image: full when scored, half full when begun. With 200 images it shows
-  six rows and starts where you are. The scoring rules and the keys open from the same place. A reference picture opens in the list of what
-  each answer means. Nothing opens in front of the image. In a window of the same size the image is about a tenth larger than before.
-- **Answers are buttons,** in rows, with the question beside them. Pressing one again takes it back. The side of a neuron is asked the same
-  way, and is saved as "unknown" while neither is pressed, as before. The line beside Save says how many answers are missing.
-- **The project's page** is five rows, each with one button. What is optional stands below them. When a project is finished its steps are one
-  line, and the page shows the results: the penetrance with its interval, how often each call was given, and the Methods draft to copy.
-  These are the numbers of the files in `outputs/unblinded`.
-- **When images were added after Unblind,** the page shows what is left to score, and the results again after the next Unblind: until then the
-  project is scored blind.
-- **Project settings** count how many images each genotype rule catches while you type, also before the first scan. While a project is
-  scored blind they still give no number by genotype.
-- **A note to read before saving** has one sign, in the note. The list of images no longer repeats it.
-- **Next image** goes to the next image that is not scored. Once all are, the page says so and the button leads back to the project. The arrows beside
-  the code still go one by one.
-- **An image in the wrong group** can be moved from the image itself: Browse images has "Change" beside the genotype. The results name
-  the images whose genotype was changed after scoring began.
-- **Browse images** shows after Unblind what each neuron was called, and its search finds it.
-- **In Planes the wheel goes from plane to plane,** and at 2x and 3x the image can be dragged and the scale stays in view. The names of outlined
-  cells that touch no longer lie on each other.
-- An image that is marked not usable is not asked for a confidence, and none is saved for it.
-- **Calls, levels and genotype rules stand in columns, one line each,** with six dots to drag instead of arrows. Clicked, the dots offer Move up and
-  Move down. A long description opens while it is written. A reference image stands small in its line; clicked, it opens in the middle of the window,
-  where it can be exchanged or removed. A new call starts without the tick for a defect: "unsure" was counted as one unless somebody took it away.
-- **The brightness of outlined cells stands with the results:** one dot for each cell, in the colour of its call, and the median. It was in `per_neuron.csv`,
-  `summary.txt` and Browse images only. No test is made of it, because the cells of one animal are not independent.
-- **A new project asks for no cell count, and cites nobody.** The count is in no percentage and cost a press for every image; the line "Categories after
-  Reilly et al. 2022" stayed when other calls were used. The template Fate reporter still has
-  that line; no template asks for the count any more. Projects made before are unchanged.
-- **A new question is skipped for a neuron that is not there** (missing, off, not seen and the like). It was skipped for the last call, whatever that
-  said. A new call goes to the end of the list.
-- "Settings" at the bottom left is now "Preferences", and "Open results" is "Open results folder".
+- A suggested spot you used is drawn once, under its neuron's name. No text is smaller than 13 px. The first screen says what
+  wormscore does.
 
 ## 1.30.1
 

@@ -1253,7 +1253,8 @@ Unblinding marks those images in merged.csv (`calls_given_on`, `outlines_measure
 them, until they are scored again, or their outlines saved, or a rebuild gives them that channel back. They stay in every table and
 test. A version up to 1.30.1 kept no note at a rebuild. The next one that changes the reporter goes by the times and the reporters of
 the builds in `log.md`, for outlines by whether they give the saved numbers on the new channel; where more than one channel is left, both
-are named. The rebuild lists them in `key/made_on_another_reporter.csv`, not in `scoring/`: a newer reading changes the images of one
+are named. The rebuild lists them in `key/made_on_another_reporter.csv` (also
+those that have their channel back, as `back`, for the next rebuild), not in `scoring/`: a newer reading changes the images of one
 microscope only, and which of the scored codes are among them can stand for a genotype. For the same reason a rebuild while the project is scored
 blind says only that what was scored or outlined stays on the reporter it was made on, whatever that was and however many they are.
 
