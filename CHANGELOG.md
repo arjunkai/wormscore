@@ -5,7 +5,10 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
-## Unreleased
+## 1.32.0
+
+Updating changes no number, and neither does unblinding again. The next time you Unblind, the Methods draft says "Extra bright"
+where it said "Faint".
 
 - **Save works while the last image is still being saved.** On a slow disk or a network drive, Save on the next image did nothing until the save
   before it was through, and Next image then left those answers without a word. Each image is now saved by itself, and a save that takes longer
