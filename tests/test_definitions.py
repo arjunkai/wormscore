@@ -175,6 +175,7 @@ def test_form_js_lists_only_answers_with_a_definition():
     js = """
 const h = (tag, attrs, ...kids) => ({ tag, attrs: attrs || {}, kids: kids.flat().filter(k => k != null) });
 const text = n => typeof n === "string" ? n : (n.kids || []).map(text).join("|");
+const wsGeno = { nodes: (h, words) => [words] };        // the page puts gene names in italics here; tests/test_nomenclature.py looks at that
 """ + (STATIC / "form.js").read_text(encoding="utf-8") + f"""
 const out = wsForm.meanings(h, {json.dumps(sc)});
 const none = wsForm.meanings(h, {{ calls: ["a", "b"], neuron_questions: [] }});
