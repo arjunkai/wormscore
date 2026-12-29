@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import dialog, looks_right, move, open_from_list, press, Pretend, toast, walk_desk  # noqa: E402, F401
+from pagewalk import copied, dialog, looks_right, may_copy, move, open_from_list, press, Pretend, toast, walk_desk  # noqa: E402, F401
 from test_every_control_home import JOB, RESULTS, opened  # noqa: E402, F401
 from test_every_control_scoring import DARK, browsing, fill, message  # noqa: E402
 from test_every_control_settings import cfg, save, settings  # noqa: E402, F401
@@ -503,7 +503,7 @@ def test_images_built_long_ago_and_quick_changes(chromium, fresh_project):  # no
     with serving(p) as (_, url):
         page = scoring(chromium, url)
         assert "built with wormscore 0.14.0 or later" in page.evaluate("why3dOff()")
-        assert "A flag of a later version.\n\nI have read this" == page.locator("#flags").inner_text() and page.locator("#flags input").count() == 1
+        assert ["A", "flag", "of", "a", "later", "version.", "I", "have", "read", "this"] == page.locator("#flags").inner_text().split() and page.locator("#flags input").count() == 1
         page.evaluate("st.range = 'faint'; syncButtons()")               # an image that has no Extra bright
         assert page.evaluate("st.range") == "enhanced"
         page.locator("body").press("p")
@@ -587,14 +587,14 @@ def test_every_control_of_browse(chromium, fresh_project):  # noqa: F811
         with page.expect_popup() as pop:
             page.locator(".b-link").first.click()
         m = pop.value
-        m.context.grant_permissions(["clipboard-read", "clipboard-write"])
         m.wait_for_url("**/metadata/*")                                  # a new window starts on an empty page
         m.wait_for_load_state()
+        may_copy(m)
         assert m.locator("#copyFields").count() == 1, (m.url, m.locator("body").inner_text()[:400])
         m.evaluate("() => { window.print = () => { window.__printed = 1; }; }")
         for b in ("copyFields", "copySummary", "print"):
             m.locator(f"#{b}").click()
-        assert m.evaluate("window.__printed") == 1 and len(m.evaluate("navigator.clipboard.readText()")) > 20
+        assert m.evaluate("window.__printed") == 1 and len(copied(m)) > 20
         with m.expect_download() as d:
             m.get_by_role("link", name="Download .txt").click()
         assert d.value.suggested_filename.endswith(".txt")
@@ -779,8 +779,8 @@ def test_the_rest_of_browse_and_the_fields_page(chromium, fresh_project):  # noq
         page.locator("#listFind").fill("")
         page.locator("#rangeHelp .tip-btn").click()
         page.wait_for_selector(".tip-bubble.on")
-        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
         page.goto(url.rstrip("/") + page.locator(".b-link").first.get_attribute("href"))
+        may_copy(page)
         page.evaluate("() => { window.print = () => { window.__printed = 1; }; }")
         for b in ("copyFields", "copySummary", "print"):
             page.locator(f"#{b}").click()

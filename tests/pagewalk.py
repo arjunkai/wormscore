@@ -208,6 +208,21 @@ class Pretend:
         return [b for w, b in self.sent if w == what][-1]
 
 
+def may_copy(page):
+    """The page may copy, as it may in the app. Chromium asks for that right first; Safari's engine takes the click itself for it and
+    lets no page read the clipboard, so there what was really copied is also kept on the page. Call it when the page is open."""
+    if page.context.browser.browser_type.name == "chromium":
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.evaluate("""() => { const c = navigator.clipboard, write = c.writeText.bind(c);
+                             c.writeText = t => write(t).then(() => { window.__copied = t; }); }""")
+
+
+def copied(page):
+    """The text on the clipboard."""
+    read = page.context.browser.browser_type.name == "chromium"
+    return page.evaluate("navigator.clipboard.readText()" if read else "window.__copied || ''")
+
+
 def dialog(page):
     """The open window of the home page."""
     page.wait_for_selector("#modal:not([hidden])")

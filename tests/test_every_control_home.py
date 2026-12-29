@@ -11,7 +11,7 @@ from wormscore import home, update
 from wormscore.files import read_csv
 
 pytest.importorskip("playwright.sync_api")
-from pagewalk import Pretend, dialog, done, looks_right, press, toast, walk_desk  # noqa: E402, F401
+from pagewalk import Pretend, copied, dialog, done, looks_right, may_copy, press, toast, walk_desk  # noqa: E402, F401
 from test_production_pass import score  # noqa: E402
 from test_review_part3_page import chromium  # noqa: E402, F401
 from test_scoring_page import playwright  # noqa: E402, F401
@@ -159,7 +159,7 @@ def test_the_demo_the_guide_and_open_image(bare, tmp_path, monkeypatch):
 
 def test_app_preferences(opened, monkeypatch):
     desk, page = opened
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    may_copy(page)
     monkeypatch.setattr(update.Updater if hasattr(update, "Updater") else update, "check", quiet, raising=False)
     page.locator("#settingsBtn").click()
     looks_right(page, "preferences")
@@ -173,7 +173,7 @@ def test_app_preferences(opened, monkeypatch):
     assert page.locator(".cite-text").inner_text().startswith("@software{")
     page.locator("[aria-label='Copy citation']").click()
     page.wait_for_selector("[aria-label=Copied]")
-    assert page.evaluate("navigator.clipboard.readText()").startswith("@software{")
+    assert copied(page).startswith("@software{")
     page.wait_for_selector("[aria-label='Copy citation']")
     page.locator("#cite-tab-BibTeX").focus()
     for key, now in (("ArrowRight", "APA"), ("ArrowLeft", "BibTeX"), ("Home", "APA"), ("End", "BibTeX"), ("x", "BibTeX")):
@@ -198,7 +198,7 @@ def new_version(**k):
 
 def test_every_update_window(opened):
     desk, page = opened
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    may_copy(page)
     fake = Pretend(page, page.evaluate("st.data"))
     base = fake.state["update"]
     put = lambda **k: fake.show(top={"update": {**base, **k}})
@@ -301,7 +301,7 @@ def test_the_five_steps_from_scan_to_results(opened, tmp_path):
     desk.picks.append(str(sorted((p / "data").glob("*.tif"))[0]))
     page.locator("[data-k=checkReading]").click()
     dialog(page)
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    may_copy(page)
     looks_right(page, "check the reading")
     press(page, "Copy")
     toast(page, "Copied.")

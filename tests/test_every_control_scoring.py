@@ -124,13 +124,13 @@ def test_images_that_do_not_load_say_so_and_can_be_tried_again(two):
     page.locator("#loadErrRetry").click()
     page.wait_for_function("st.code === 'W0002' && !st.loading && st.drawn")
     page.route("**/mip.png*", lambda r: r.abort())
-    page.evaluate("void openWorm('W0001')")
+    page.evaluate("void openWorm('W0004')")                          # never opened: Safari's engine keeps the others and asks for nothing
     page.wait_for_selector("#loadErr:not(.hidden)")
     page.unroute("**/mip.png*")
     # one plane that fails: said on the image, and read again when 3D is opened
     page.route("**/planes/z01.png*", lambda r: r.abort())
     page.locator("#loadErrRetry").click()
-    page.wait_for_function("st.code === 'W0001' && st.planeFailed && st.planeFailed.size")
+    page.wait_for_function("st.code === 'W0004' && st.planesDone && st.planeFailed.size")
     page.locator("[data-view=plane]").click()
     page.locator("#zSlider").fill("1")
     page.wait_for_timeout(150)
