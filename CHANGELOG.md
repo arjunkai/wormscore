@@ -22,7 +22,7 @@ where it said "Faint".
 - Two builds within the same second no longer stop the second one.
 - **The small numbers on the answers** (1, 2, 3: the keys that give them) come only while you score with the keyboard, and stand clear of the
   word. They came with every click before.
-- On a Mac, Add genotype rule puts the cursor in the new rule.
+- On a Mac, Add genotype rule puts the cursor in the new rule, and Tab stays in an open window: it went on to the page behind.
 - **Questions that are tested show their result on the project's page,** under the penetrance: a question with "Test this question at unblinding"
   ticked had its table and its tests in the results folder only. A yes or no question shows its share, a scale or a count its median, each with
   its tests. Unblind again is not needed: the page reads the files that are there.

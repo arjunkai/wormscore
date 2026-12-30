@@ -2837,11 +2837,13 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Tab") return;
   const m = $$(".modal").reverse().find(x => !x.hidden);
   if (!m) return;
-  const els = [...m.querySelectorAll("button, input, a[href], [tabindex]")].filter(x => !x.disabled && x.offsetParent !== null);
+  const els = [...m.querySelectorAll("button, input, select, textarea, a[href], [tabindex]")].filter(x => !x.disabled && x.offsetParent !== null);
   const i = els.indexOf(document.activeElement);
   if (!els.length) e.preventDefault();
   else if (e.shiftKey && i <= 0) { els.at(-1).focus(); e.preventDefault(); }
   else if (!e.shiftKey && (i === -1 || i === els.length - 1)) { els[0].focus(); e.preventDefault(); }
+  // A Mac passes over buttons, so its last stop is not the last of these, and Tab went on to the page behind the dialog.
+  else setTimeout(() => { if (!m.hidden && !m.contains(document.activeElement)) els.at(e.shiftKey ? -1 : 0).focus(); });
 });
 
 $$("[data-act]").forEach(b => (b.onclick = () => sideAction(b.dataset.act)));

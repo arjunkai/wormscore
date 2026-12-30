@@ -186,9 +186,25 @@ def test_app_preferences(opened, monkeypatch):
     for key in ("Shift+Tab", "Tab", "Tab"):
         for _ in range(14):
             page.keyboard.press(key)
-            assert page.evaluate("!!document.activeElement.closest('#modal')")
+            page.wait_for_function("document.activeElement.closest('#modal')", timeout=2000)
     page.locator("#mCancel").click()
     assert page.evaluate("document.activeElement.id") == "settingsBtn"
+
+
+def test_tab_stays_in_an_open_window_where_it_passes_over_buttons(opened):
+    """On a Mac, Tab goes to text boxes and lists only, unless its owner says otherwise: from the last of them it went to the page
+    behind the window. Here the buttons are taken out of the way of Tab, so every engine does what the Mac does."""
+    _, page = opened
+    page.locator("#settingsBtn").click()
+    page.wait_for_selector("#themeSel")
+    page.evaluate("document.querySelectorAll('#modal button, #modal a, #modal input').forEach(e => { e.tabIndex = -1; })")
+    for key in ("Tab", "Shift+Tab"):
+        seen = set()
+        for _ in range(8):
+            page.keyboard.press(key)
+            page.wait_for_function("document.activeElement.closest('#modal')", timeout=2000)
+            seen.add(page.evaluate("document.activeElement.id || document.activeElement.tagName"))
+        assert "themeSel" in seen, (key, seen)
 
 
 def new_version(**k):

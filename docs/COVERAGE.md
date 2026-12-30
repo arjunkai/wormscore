@@ -5,12 +5,12 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-28, on top of commit 04ba0a9.
+Last run: 2026-12-30, on top of commit af5fa81.
 
 | | Done |
 |---|---|
 | Controls used by a test, or checked another way | 436 of 436 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 1058 of 1067 (99.2%) |
+| Functions and branches of the page scripts that ran, or are explained | 1059 of 1068 (99.2%) |
 
 ## Still to do
 
@@ -358,7 +358,7 @@ Last run: 2026-12-28, on top of commit 04ba0a9.
 | x | act=open-project (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 2 more |
 | x | guideBtn (button) | `test_every_control_home.py::test_the_demo_the_guide_and_open_image` |
 | x | pick:* (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 1 more |
-| x | settingsBtn (button) | `test_every_control_home.py::test_app_preferences` and 2 more |
+| x | settingsBtn (button) | `test_every_control_home.py::test_app_preferences` and 3 more |
 | x | updPill (button) | `test_every_control_home.py::test_every_update_window` |
 | x | x:* (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 1 more |
 
@@ -537,7 +537,6 @@ Last run: 2026-12-28, on top of commit 04ba0a9.
 | | Control | Checked by |
 |---|---|---|
 | x | Check now (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 2 more |
-| - | Checking... (button) | only ever shown switched off |
 | x | Citation (pre) | `test_every_control_rest.py::test_small_things_of_the_home_page` |
 | x | Copy citation (button) | `test_every_control_home.py::test_app_preferences` |
 | x | Go back to #.#.# (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 1 more |
