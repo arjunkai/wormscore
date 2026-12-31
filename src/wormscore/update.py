@@ -201,13 +201,48 @@ def last_result():
 
 # ------------------------------------------------------------------ check
 
+def windows_context():
+    """Windows' own certificates, without those that have run out (1.32.1).
+
+    Python hands OpenSSL every certificate Windows keeps, and OpenSSL prefers one of those over the one
+    the site sends. GitHub changed its certificates in December 2026. Where Windows still kept an old copy
+    of "ISRG Root X2" that ran out in September 2025, the update check ended with "certificate has
+    expired", while browsers were fine. A certificate that has run out never makes a site trusted, so
+    leaving it out allows nothing that was refused for a good reason; all checks stay as they were."""
+    import ssl
+    import time
+    now, good = time.time(), []
+    for store in ("CA", "ROOT"):
+        for cert, encoding, trust in ssl.enum_certificates(store):
+            # the same choice as Python's own: certificates that Windows trusts for websites
+            if encoding != "x509_asn" or not (trust is True or ssl.Purpose.SERVER_AUTH.oid in trust):
+                continue
+            one = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            try:
+                one.load_verify_locations(cadata=cert)
+            except ssl.SSLError:        # it cannot be read: Python leaves it out too
+                continue
+            if any(ssl.cert_time_to_seconds(c["notAfter"]) < now for c in one.get_ca_certs()):
+                continue
+            good.append(cert)
+    ctx = ssl.create_default_context(cadata=b"".join(good))
+    ctx.set_default_verify_paths()      # SSL_CERT_FILE and SSL_CERT_DIR count, as in Python's own
+    return ctx
+
+
 def https_context():
-    """Certificates for HTTPS in the packaged Mac app (1.26.5), or None (Python's own, everywhere else).
+    """Certificates for HTTPS on Windows (windows_context) and in the packaged Mac app (1.26.5), or None
+    (Python's own, everywhere else).
 
     Python on macOS does not use the system's certificates. The app's OpenSSL looks for a certificate
     file at the path of the Python it was built with, which exists on the build machine and not on a
     user's Mac, so the update check and the real-worm demo failed there with CERTIFICATE_VERIFY_FAILED.
     The Mac app therefore carries certifi's certificate list and uses it."""
+    if sys.platform == "win32":
+        try:
+            return windows_context()
+        except Exception:       # Windows' list cannot be read: as before
+            return None
     if sys.platform != "darwin" or not getattr(sys, "frozen", False):
         return None
     try:
@@ -219,7 +254,7 @@ def https_context():
 
 
 def https_kwargs():
-    """Extra arguments for urlopen: the Mac app's certificates, or nothing (the call is then as before)."""
+    """Extra arguments for urlopen: the certificates of https_context, or nothing (the call is then as before)."""
     ctx = https_context()
     return {"context": ctx} if ctx is not None else {}
 

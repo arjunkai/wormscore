@@ -50,7 +50,7 @@ def test_a_download_that_stalls_is_tried_again_then_reported_plainly(tmp_path, m
     import io as _io
     body, calls = b"real worms" * 10, []
 
-    def flaky(url, timeout):
+    def flaky(url, timeout, context=None):
         calls.append(url)
         if len(calls) < 3:
             raise TimeoutError("The read operation timed out")
@@ -61,7 +61,7 @@ def test_a_download_that_stalls_is_tried_again_then_reported_plainly(tmp_path, m
     path = realdemo.download("a.czi", hashlib.md5(body).hexdigest(), len(body), tmp_path, said.append)
     assert path.read_bytes() == body and len(calls) == 3 and sum("trying again" in x for x in said) == 2
 
-    def down(url, timeout):
+    def down(url, timeout, context=None):
         raise TimeoutError("The read operation timed out")
 
     monkeypatch.setattr(realdemo.urllib.request, "urlopen", down)
@@ -75,7 +75,7 @@ def test_download_checks_md5_and_reuses_the_cache(tmp_path, monkeypatch):
     good = hashlib.md5(body).hexdigest()
     calls = []
 
-    def fake_urlopen(url, timeout):
+    def fake_urlopen(url, timeout, context=None):
         calls.append(url)
         return io.BytesIO(body)
 
@@ -94,7 +94,7 @@ def test_a_download_that_ends_early_is_tried_again(tmp_path, monkeypatch):
     """Found by review: a connection that closed early without an error was not tried again."""
     body, calls = b"real worms" * 10, []
 
-    def short_once(url, timeout):
+    def short_once(url, timeout, context=None):
         calls.append(url)
         return io.BytesIO(body[:20] if len(calls) == 1 else body)
 

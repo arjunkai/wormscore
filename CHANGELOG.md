@@ -5,6 +5,17 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## Unreleased
+
+Updating changes no number, and neither does unblinding again.
+
+- **Check for updates works again on Windows computers where it said "certificate has expired".** GitHub changed its certificates in December
+  2026, and Windows can still hold an old copy of one that has run out. The app took that copy; it now leaves out what has run out, and checks
+  GitHub as strictly as before. The real-worm demo downloads its images the same way.
+
+  **Who is affected:** on Windows, 1.32.0 and earlier can show this message, and cannot update themselves then. Download this version once from
+  the [Releases page](https://github.com/arjunkai/wormscore/releases/latest); after that, updating works from the app.
+
 ## 1.32.0
 
 Updating changes no number, and neither does unblinding again. The next time you Unblind, the Methods draft says "Extra bright"

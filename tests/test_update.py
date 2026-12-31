@@ -1,5 +1,7 @@
+import base64
 import hashlib
 import json
+import ssl
 import subprocess
 import sys
 import threading
@@ -120,6 +122,48 @@ def test_check_without_internet_raises_update_error(monkeypatch):
     monkeypatch.setenv("WORMSCORE_UPDATE_URL", "http://127.0.0.1:9/latest")
     with pytest.raises(U.UpdateError):
         U.check(timeout=2)
+
+
+# Two certificates made for this test, without their keys: one is good until 2120, one ran out in September 2025.
+IN_DATE = """
+MIIBWTCCAQCgAwIBAgIUTd+vWzaRWhdD7mJosUvwrQu5tpswCgYIKoZIzj0EAwIwEjEQMA4GA1UEAwwHaW4gZGF0ZTAgFw0yMDAxMDEwMDAwMDBaGA8y
+MTIwMDEwMTAwMDAwMFowEjEQMA4GA1UEAwwHaW4gZGF0ZTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABATHaL8NImMiaMHU5qDrpr/DsOm1Hmss+Pdj
+bDgqI4P8HknoCQ6aWZz1ybjsf/1B79fqRkkco8t6V8Oh1UwNw4OjMjAwMB0GA1UdDgQWBBTv84xx1SGjarLgYagBxjQ9LnWVLzAPBgNVHRMBAf8EBTAD
+AQH/MAoGCCqGSM49BAMCA0cAMEQCIHF5XVWW3dqHKPxq2ewUP3tpe7H2MCb679JliVKuUfXqAiBw4C8+kFLc0VXxciYDwPgVRwX4hCVe0XEYI8jggw6x
+5g=="""
+RUN_OUT = """
+MIIBVzCB/qADAgECAhQfFfcM11mr0skWxKD9EBIzQUjyGjAKBggqhkjOPQQDAjASMRAwDgYDVQQDDAdydW4gb3V0MB4XDTIwMDEwMTAwMDAwMFoXDTI1
+MDkxNTE2MDAwMFowEjEQMA4GA1UEAwwHcnVuIG91dDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABA7Hux06LFlSMqkI6Ee5bCkC1VpHbqhV8/llCs3F
+FHJCOOcOIDCnA2xG3QZY9/QQk44nCQ8qJUBJIhZPbXRoENKjMjAwMB0GA1UdDgQWBBQGKeTdSj0QroKtgL1GT01vR+8HezAPBgNVHRMBAf8EBTADAQH/
+MAoGCCqGSM49BAMCA0gAMEUCIQCRt5wbhXbDptDRLcQQE0LM1kdt9+aisiQKGLNNU4GD4gIgbsH13rHyYY1uDGGiQ4Nw9iEU7mHIdRz5+B1HKt+E414=
+"""
+
+
+def test_a_certificate_in_windows_that_has_run_out_does_not_stop_the_check(monkeypatch):
+    """1.32.1: Windows still kept a copy of "ISRG Root X2" that had run out. OpenSSL took it before the good one
+    GitHub sends, and the update check said "certificate has expired" on a computer whose browser was fine."""
+    good, old = base64.b64decode(IN_DATE), base64.b64decode(RUN_OUT)
+    lists = {"CA": [(old, "x509_asn", True), (b"not a certificate", "x509_asn", True), (old, "pkcs_7_asn", True)],
+             "ROOT": [(good, "x509_asn", {ssl.Purpose.SERVER_AUTH.oid}), (old, "x509_asn", True)]}
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ssl, "enum_certificates", lists.__getitem__, raising=False)
+    monkeypatch.setattr(ssl.SSLContext, "set_default_verify_paths", lambda self: None)   # only the lists above
+    ctx = U.https_kwargs()["context"]
+    assert ctx.get_ca_certs(binary_form=True) == [good]
+    # every check of a site is as strict as in Python's own
+    own = ssl.create_default_context(cadata=good)
+    assert ctx.verify_mode == own.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+    assert ctx.verify_flags == own.verify_flags
+
+
+def test_a_certificate_that_windows_does_not_trust_for_websites_stays_out(monkeypatch):
+    good = base64.b64decode(IN_DATE)
+    not_for_sites = {ssl.Purpose.CLIENT_AUTH.oid}
+    seen = []
+    monkeypatch.setattr(ssl, "enum_certificates", lambda store: [(good, "x509_asn", not_for_sites)], raising=False)
+    monkeypatch.setattr(ssl, "create_default_context", lambda cadata: seen.append(cadata) or ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT))
+    U.windows_context()
+    assert seen == [b""]
 
 
 def test_download_must_match_githubs_checksum(github, tmp_path):
