@@ -135,7 +135,7 @@ def test_leaving_changed_answers_says_what_counts_and_can_be_left_alone(chromium
         here.click()
         assert ask.is_hidden() and page.evaluate("st.code") == "W0001" and srv.project.load("scores.json", {}) == {}
         page.locator("#nextBtn").click()
-        page.get_by_role("button", name="Save and go on").click()
+        page.get_by_role("button", name="Save and continue").click()
         at(page, "W0002")
         page.evaluate("void openWorm('W0001')")
         at(page, "W0001")
@@ -146,14 +146,14 @@ def test_leaving_changed_answers_says_what_counts_and_can_be_left_alone(chromium
         here.click()
         assert ask.is_hidden() and page.evaluate("st.code") == "W0001"
         page.evaluate("void openWorm('W0003')")
-        page.get_by_role("button", name="Go on without saving").click()
+        page.get_by_role("button", name="Continue without saving").click()
         at(page, "W0003")
         assert srv.project.load("scores.json", {})["W0001"]["n1_call"] == "normal"          # as it was saved
         page.evaluate("void openWorm('W0001')")                  # the changed answer came back, and is saved now
         at(page, "W0001")
         page.locator("[name=n2_call][value=missing]").check()
         page.evaluate("void openWorm('W0003')")
-        page.get_by_role("button", name="Save and go on").click()
+        page.get_by_role("button", name="Save and continue").click()
         at(page, "W0003")
         assert srv.project.load("scores.json", {})["W0001"]["n1_call"] == "missing"
         # outlines: the question is the one it was, with two buttons

@@ -156,7 +156,7 @@ After a crash or a restart, open the image again and click Save. If the criteria
 new ones and asks whether to keep what you had not saved.
 
 **Interim totals**, beside the number of images scored, shows your answers so far, pooled over all images: images
-scored and not usable (and why), the calls, the share of animals with a defect call, confidence, time
+scored and not usable (and why), the calls, the share of images with a defect call (hidden repeats are images too), confidence, time
 per image and time left. It also compares the first and second half of the images you scored. Codes
 are in random order, so a large difference suggests the criteria are being applied differently over
 time. Nothing is shown by genotype or about hidden repeats, not even counts, since a count that
@@ -349,7 +349,7 @@ After Unblind, every question that was tested stands under the penetrance on the
 **Export criteria** saves the criteria, with their definitions and reference images, as one
 `.wormscore-criteria.json` file with a name, an optional version and an optional citation.
 
-**Import criteria** in another project reads the file. Nothing is saved until you press Save. It
+**Import criteria** in another project reads the file. Nothing is saved until you click Save. It
 says so if the file was changed after it was exported or has no checksum.
 
 `log.md` records a SHA-256 checksum of the criteria in use, the same in every project for the same
@@ -485,7 +485,7 @@ codes, which is possible only before scoring; after that it stays as it is.
 
 Inter-rater reliability: agreement between two people.
 
-1. After building the blind set, click **Make a package** beside **Second scorer** on the
+1. After building the blind set, click **Create package** beside **Second scorer** on the
    home page (`wormscore export-scorer my_project D:\for_sam --scorer "Sam K" --percent 30`). Choose a name and
    a share of each genotype's images: 1 to 100%, at least one image per genotype, picked at random.
 2. Zip the package folder and send it. It holds those coded images in a new random order (plus their
@@ -510,7 +510,7 @@ your answers.
 Training against an answer key. Before scoring for real, a new scorer can practise on images someone
 has already scored.
 
-1. In a finished (unblinded) project, click **Make a practice set** beside **Practice set**
+1. In a finished (unblinded) project, click **Create practice set** beside **Practice set**
    (`wormscore make-practice my_project D:\practice --n 20`). It copies that many coded images, taken
    in turn from each genotype, with your saved answers as the answer key. Only images you marked sure
    are used, unless you untick that or add `--any-confidence`. The set has no genotypes, file names
@@ -603,7 +603,7 @@ version it used. What changed in each version is in the [changelog](../CHANGELOG
 
 The app checks for a new version when it starts. If there is one, a window shows what is new, with
 **Update and restart**, **Not now** and **Skip this version**. Turn the check off in Preferences (at
-the bottom of the menu).
+the bottom of the menu). If the check fails, Preferences says so and has a link to the download page; `app.log` has the reason.
 
 Update does four things:
 

@@ -56,11 +56,12 @@ function wsHelp(h, key, name, more) {
           tip.style.left = tip.style.top = "0px";          // measured at the window's edge: near the right one it was squeezed into eight short lines
           tip.classList.add("on");
           // fixed to the window, so a scrolling panel never clips it; kept inside the window
-          const b = btn.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
+          // in the row of controls under the image the buttons are taller than the "?": the text keeps clear of the row, not of the "?" alone
+          const b = btn.getBoundingClientRect(), row = btn.closest(".toolbar .pair")?.getBoundingClientRect() || b, w = tip.offsetWidth, ht = tip.offsetHeight;
           const left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, document.documentElement.clientWidth - w - 14));
           const below = b.bottom + 6 + ht < innerHeight - 8;
           tip.style.left = `${left}px`;
-          tip.style.top = `${below ? b.bottom + 6 : Math.max(8, b.top - 6 - ht)}px`;
+          tip.style.top = `${below ? b.bottom + 6 : Math.max(8, row.top - 10 - ht)}px`;
         }, 30);
       }
     },
@@ -142,6 +143,19 @@ const wsGeno = (() => {
     return out;
   }
   // the name as page nodes for h(): text, with the genetic parts in <i>
-  const nodes = (h, text) => parts(text).map(p => p.italic ? h("i", {}, p.text) : p.text);
+  // A bracket, comma or semicolon that touches such a name stays with it (.g): a line ended in "L1 larvae (" and another began with ";".
+  function nodes(h, text) {
+    const P = parts(text).map(p => ({ ...p })), out = [];
+    P.forEach((p, k) => {
+      if (!p.italic) return p.text && out.push(p.text);
+      const open = (P[k - 1]?.text.match(/[(\[\u201c"']+$/) || [""])[0], shut = (P[k + 1]?.text.match(/^[)\]\u201d"',;.:]+/) || [""])[0];
+      const name = h("i", {}, p.text);
+      if (!open && !shut) return out.push(name);
+      if (open) { const before = out.pop().slice(0, -open.length); if (before) out.push(before); }
+      if (shut) P[k + 1].text = P[k + 1].text.slice(shut.length);
+      out.push(h("span", { class: "g" }, open, name, shut));
+    });
+    return out;
+  }
   return { parts, nodes };
 })();

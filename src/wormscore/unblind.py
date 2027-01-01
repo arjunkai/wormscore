@@ -868,7 +868,7 @@ def _unblind(project, out, finished, anyway, log):
         lines.append(f"Scorer consistency: {len(pairs)} hidden repeats, {len(scored)} scored with their original "
                      "(outputs/unblinded/reliability.csv; repeats are not counted in any other table):")
         for x in rel:
-            lines.append(f"  {x['measure']}: {x['same_answer']}/{x['pairs']} same ({x['percent_agreement']}%), "
+            lines.append(f"  {stats.measure_said(x['measure'], cfg)}: {x['same_answer']}/{x['pairs']} same ({x['percent_agreement']}%), "
                          f"kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} ({x['kappa_type']})")
         rel_left = left_pairs(scored, cfg)
         lines += left_pairs_line(*rel_left)
@@ -887,7 +887,7 @@ def _unblind(project, out, finished, anyway, log):
                          f"{round(100 * s['fraction'])}% of each genotype"
                          + (f" when it was made; now {s['n_package']} of {s['of']} included images" if s["of"] else "") + ")")
         for x in between:
-            lines.append(f"  {which[x['package']]} | {x['measure']}: {x['same_answer']}/{x['pairs']} same "
+            lines.append(f"  {which[x['package']]} | {stats.measure_said(x['measure'], cfg)}: {x['same_answer']}/{x['pairs']} same "
                          f"({x['percent_agreement']}%), kappa {x['kappa'] if x['kappa'] != '' else 'undefined'} "
                          f"({x['kappa_type']})")
         lines += [x for s in second for x in left_pairs_line(*s["left"])]
@@ -940,7 +940,7 @@ def _unblind(project, out, finished, anyway, log):
                     and (a["system"], a["genotype"]) == (system, geno)]
             parts = []
             for target in dict.fromkeys(a["asked_for"] for a in mine):
-                said = ", ".join(f"{a['answer']} {a['images']}" for a in mine if a["asked_for"] == target)
+                said = counts_said({a["answer"]: a["images"] for a in mine if a["asked_for"] == target})     # "2: 5", not "2 5"
                 parts.append(said if kind in ("image", "animal") else f"{target}: {said}")
             lines.append(f"    {system} | {geno}: " + "; ".join(parts))
     if not answers:

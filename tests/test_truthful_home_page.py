@@ -209,7 +209,7 @@ def test_project_settings_tell_no_count_by_genotype_while_blind(opened):
     page.evaluate("openProjectSettings()")
     page.wait_for_function("document.querySelector('.ps .pv').textContent.includes('hidden while you score blind')")
     said = page.locator(".ps .pv").inner_text()
-    assert " ".join(said.split()) == "What the rules make of the images How many images this folder holds and how the rules sort them is hidden while you score blind."
+    assert " ".join(said.split()) == "Images per genotype How many images this folder holds and how the rules sort them is hidden while you score blind."
     with page.expect_response(lambda r: r.url.endswith("/api/project-settings")):          # a rule that fits nothing is asked about, and says nothing
         page.locator("[aria-label='Pattern, e.g. *ctrl*, rule 1']").fill("*ctrl*")
     page.wait_for_timeout(200)

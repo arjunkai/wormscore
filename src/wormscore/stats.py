@@ -505,6 +505,15 @@ def agreement_row(measure, pairs, categories, weighted=False, extra=False, group
     return row
 
 
+def measure_said(measure, cfg):
+    """The name of an agreement measure as a sentence has it (reliability.csv and between_scorers.csv keep theirs). There "(primary)"
+    is the first definition of affected. Beside a primary outcome that is a question it said, in the same text, that both are primary."""
+    if cfg["unblinding"].get("primary_outcome") in (None, "", "calls"):
+        return measure
+    first, second = (" (first definition)", " (second definition)") if cfg["unblinding"]["secondary_defect_calls"] else ("", "")
+    return measure.replace(" (primary)", first).replace(" (secondary)", second) if measure.startswith("animal affected") else measure
+
+
 def matched_neurons(a, b, cfg):
     """Neuron numbers in b matching neurons 1..n of a: by the recorded side when both images name
     every neuron's side with no side twice, otherwise by number."""

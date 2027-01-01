@@ -621,7 +621,7 @@ def test_the_flat_field_card(opened):
     press(page, "Add slide images")
     assert sent() == {"action": "add"}
     page.locator("[data-k=ff-sessions]").click()
-    press(page, "Start again")
+    press(page, "Start over")
     press(page, "Cancel")
     page.locator("[data-k=ff-sessions]").click()
     press(page, "Turn off")
@@ -648,7 +648,7 @@ def test_interim_totals_with_everything_in_them(opened):
     fake.answers["interim"] = {"report": r}
     page.locator("[data-k=interim]").click()
     said = dialog(page).inner_text()
-    for x in ("damaged animal: 1; wrong stage: 1", "normal 50, dim 26", "20 of 38 animals (53%)", "40% and 65%", "about 9 hours left", "differ by 20 points or more"):
+    for x in ("damaged animal: 1; wrong stage: 1", "normal 50, dim 26", "20 of 38 images (53%)", "40% and 65%", "about 9 hours left", "differ by 20 points or more"):
         assert x in said, x
     looks_right(page, "interim totals in full")
     press(page, "Close")

@@ -17,8 +17,10 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -33,7 +35,23 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 class UpdateError(Exception):
-    pass
+    """str() has the whole reason, for the command line and app.log. plain is what a window shows: a sentence without the
+    computer's own words ("HTTP Error 429", "IncompleteRead"), which said nothing to the person who read them."""
+
+    def __init__(self, message, plain=None):
+        super().__init__(message)
+        self.plain = plain or message
+
+
+CHECK_FAILED = "Could not check for updates."
+TRY_AGAIN = "Try again, or download the new version yourself."
+
+
+def no_connection(exc):
+    """Whether a request failed because this computer did not reach the internet. Not an answer from GitHub (429, 503), and not a
+    certificate that was refused: there the connection works, and looking at it would lead nowhere."""
+    why = getattr(exc, "reason", None) or exc
+    return not isinstance(exc, urllib.error.HTTPError) and isinstance(why, (socket.gaierror, ConnectionError, TimeoutError))
 
 
 def latest_url():
@@ -269,14 +287,19 @@ def check(timeout=5):
             rel = json.loads(r.read().decode("utf-8"))
     # review of 1.26.31: an answer cut short raises IncompleteRead (an HTTPException, not an OSError)
     except (OSError, ValueError, http.client.HTTPException) as exc:
-        raise UpdateError(f"Could not reach GitHub: {exc}")
+        raise UpdateError(f"Could not reach GitHub: {exc}",
+                          CHECK_FAILED + (" Check your internet connection." if no_connection(exc) else ""))
+    # an answer that is no release (a login page of the network, a changed form) is a check that failed. It ended the check with
+    # a Python error, and Preferences went on saying "You have the latest version."
+    rel = rel if isinstance(rel, dict) else {}
     version = str(rel.get("tag_name", "")).lstrip("v")
     if not parse_version(version):
-        raise UpdateError("GitHub's latest release has no version number.")
-    name = ASSETS.get(install_kind())
+        raise UpdateError("GitHub's latest release has no version number.", CHECK_FAILED)
+    name, assets = ASSETS.get(install_kind()), rel.get("assets")
     asset = next(({"name": a["name"], "url": a["browser_download_url"], "size": a.get("size") or 0,
-                   "digest": a.get("digest") or ""} for a in rel.get("assets", []) if a.get("name") == name), None)
-    return {"version": version, "notes": clean_notes(rel.get("body") or ""),
+                   "digest": a.get("digest") or ""} for a in (assets if isinstance(assets, list) else [])
+                  if isinstance(a, dict) and a.get("name") == name and a.get("browser_download_url")), None)
+    return {"version": version, "notes": clean_notes(str(rel.get("body") or "")),
             "page": rel.get("html_url") or RELEASES_PAGE, "asset": asset}
 
 
@@ -333,7 +356,9 @@ def download(asset, dest, progress=lambda done, total: None):
     # review of 1.26.31: a download cut short inside a chunk raises IncompleteRead, not an OSError
     except (OSError, http.client.HTTPException) as exc:
         part.unlink(missing_ok=True)
-        raise UpdateError(f"Download failed: {exc}")
+        raise UpdateError(f"Download failed: {exc}", "Download failed. " + (
+            "The disk is full." if getattr(exc, "errno", None) == errno.ENOSPC else
+            "Check your internet connection, then try again." if no_connection(exc) else TRY_AGAIN))
     if h.hexdigest() != want.split(":", 1)[1].lower():
         part.unlink(missing_ok=True)
         raise UpdateError("The download does not match GitHub's checksum. Nothing was changed.")
@@ -350,7 +375,7 @@ def unpack(zip_path, stage, kind):
         # ditto keeps the app bundle's symlinks and permissions; zipfile would drop them.
         r = subprocess.run(["ditto", "-x", "-k", str(zip_path), str(stage)], capture_output=True, text=True)
         if r.returncode:
-            raise UpdateError(f"Could not unpack the download: {r.stderr.strip()}")
+            raise UpdateError(f"Could not unpack the download: {r.stderr.strip()}", f"Could not unpack the download. {TRY_AGAIN}")
     else:
         root = stage.resolve()
         with zipfile.ZipFile(zip_path) as z:
@@ -373,7 +398,7 @@ def new_version(app, kind):
         r = subprocess.run([str(exe), "--version"], capture_output=True, text=True, timeout=120,
                            creationflags=NO_WINDOW, cwd=str(Path.home()))
     except (OSError, subprocess.SubprocessError) as exc:
-        raise UpdateError(f"The new version does not start: {exc}")
+        raise UpdateError(f"The new version does not start: {exc}", "The new version does not start on this computer. Nothing was changed.")
     m = re.search(r"wormscore (\S+)", r.stdout)
     return m.group(1) if m else None
 

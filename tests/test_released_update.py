@@ -74,7 +74,7 @@ def run_powershell(tmp_path, answers, attempts=5):
     cmd = (f"$ErrorActionPreference = 'Stop'; . '{ROOT / 'packaging' / 'github_retry.ps1'}'; "     # as GitHub runs a step
            f"Invoke-GitHubRetry '{sys.executable}' '{fake_app(tmp_path)}' '{count}' {quoted}; exit $LASTEXITCODE")
     env = {**os.environ, "GITHUB_RETRY_WAIT": "0", "GITHUB_RETRY_ATTEMPTS": str(attempts)}
-    res = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, text=True,
+    res = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd], capture_output=True, text=True,
                          env=env, timeout=120)
     return res.returncode, res.stdout + res.stderr, int(count.read_text())
 

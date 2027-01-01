@@ -173,6 +173,8 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 .tabs > button[aria-disabled="true"] { color: #7c7c7c; cursor: default; }
 .flagmark { color: var(--text); font-size: var(--text-xs); }
 .tab-mark { margin-left: 6px; }
+/* with "unsaved" beside a tab, "Keys" stood outside the window, and "General rules" too in a narrow one */
+.tabs:has(.tab-mark:not(.hidden)) .wide-only { display: none; }
 .more { display: flex; gap: 14px; margin-left: auto; height: 36px; align-items: center; }
 .defs { position: static; }
 .defs summary { list-style: none; cursor: pointer; color: #a4a4a4; font-size: 12.5px; text-decoration: underline; text-decoration-color: #4a4a4a; text-underline-offset: 3px; white-space: nowrap; border-radius: 4px; }

@@ -74,7 +74,7 @@ const h = (tag, attrs, ...kids) => ({{ tag, kids }});
 console.log(JSON.stringify(wsGeno.nodes(h, "L1 (flp-17::GFP)")));"""
     out = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout.splitlines()
     assert json.loads(out[0]) == list(CASES.values())
-    assert json.loads(out[1]) == ["L1 (", {"tag": "i", "kids": ["flp-17::GFP"]}, ")"]
+    assert json.loads(out[1]) == ["L1 ", {"tag": "span", "kids": ["(", {"tag": "i", "kids": ["flp-17::GFP"]}, ")"]}]        # the brackets stay with the name
 
 
 def test_html_and_markdown_forms():
@@ -134,7 +134,7 @@ def test_the_home_screen_lists_genotypes_with_italics(tmp_path, monkeypatch):
                   const sc = { rules: [], neurons: ["AVA"], calls: ["on", "off"], call_definitions: { on: { text: "flp-18 is there" } }, neuron_order: "" };
                   const said = wsForm.meanings(h, sc, { open: true })[0].querySelector(".m-text").innerHTML;
                   st.log = ["Unblinded unc-86(e1416) against control."]; st.data = null;
-                  const last = activity({ running: false, outcome: "done", title: "Unblind", warnings: [] }).querySelector(".a-last");
+                  const last = activity({ running: false, outcome: "done", title: "Scan data", warnings: [] }).querySelector(".a-last");
                   return [d.innerHTML, card.querySelector(".pk-meta").innerHTML, said, last.innerHTML]; }""")
             finally:
                 b.close()
@@ -142,6 +142,6 @@ def test_the_home_screen_lists_genotypes_with_italics(tmp_path, monkeypatch):
         srv.shutdown()
         srv.server_close()
     assert "5 scanned images" in preview and "[object" not in preview
-    assert "<dt>L1 larvae (<i>flp-17::GFP</i>)</dt> <dd>2</dd>" in preview and "<dt><i>unc-86(e1416)</i></dt> <dd>3</dd>" in preview
+    assert '<dt>L1 larvae <span class="g">(<i>flp-17::GFP</i>)</span></dt> <dd>2</dd>' in preview and "<dt><i>unc-86(e1416)</i></dt> <dd>3</dd>" in preview
     assert gut == "<i>unc-86(e1416)</i> 1 of 4 · 2026-12-02"
     assert said == "<i>flp-18</i> is there" and "<i>unc-86(e1416)</i>" in last          # the criteria's own words, and the line of the last step

@@ -5,12 +5,12 @@ button, box, list and link that was on a page, with a test that used it, and wha
 Answers a lab writes itself count as one kind of control; a fallback that shows and does nothing is not listed.
 `python tools/page_coverage.py --check` says what changed since, so only that needs checking again.
 
-Last run: 2026-12-30, on top of commit af5fa81.
+Last run: 2026-12-31, on top of commit e18f685.
 
 | | Done |
 |---|---|
-| Controls used by a test, or checked another way | 436 of 436 (100.0%) |
-| Functions and branches of the page scripts that ran, or are explained | 1059 of 1068 (99.2%) |
+| Controls used by a test, or checked another way | 438 of 438 (100.0%) |
+| Functions and branches of the page scripts that ran, or are explained | 1056 of 1078 (98.0%) |
 
 ## Still to do
 
@@ -18,11 +18,24 @@ Last run: 2026-12-30, on top of commit af5fa81.
 - [ ] `home.js:600` in or: : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`
 - [ ] `home.js:609` in "n" }, t)))), h("tbody", {}, q.rows.map( =>: ? h("small", {}, x.system)
 - [ ] `home.js:611` in "n" }, t)))), h("tbody", {}, q.rows.map( =>: ? "not counted"
-- [ ] `app.js:209` in outOfDate: catch (err) { if (!err.message.startsWith("404")) return later(2000); }
-- [ ] `app.js:196`  Promise.all([...st.saves.values()].map( =>
+- [ ] `home.js:621` in callsPart: : "The share of all neurons that were scored"
+- [ ] `home.js:626` in  }), n)))), h("tbody", {}, rows.flatMap( =>: : "sqs share"
+- [ ] `home.js:628` in  }), n)))), h("tbody", {}, rows.flatMap( =>: : x.counts.map((n, k) => n ? h("i", { class: kind(k), style: `flex-grow:${n}` }) : null)
+- [ ] `home.js:761` in renderMain: ? "a hidden repeat"
+- [ ] `home.js:762` in renderMain: ? "Add or rebuild"
+- [ ] `home.js:786` in renderMain: : "btn"
+- [ ] `home.js:819` in renderMain: ? "a hidden repeat"
+- [ ] `home.js:829` ontoggle
+- [ ] `home.js:2156` in st => { const cards = model.sources.map( =>: ? lockOf(false)
+- [ ] `home.js:2674` in build: ? h("p", { class: "m-warn" }, "The markers changed. Scan again to find their channels.")
+- [ ] `home.js:2822` in refresh: return location.reload();
+- [ ] `app.js:131` in setConnected: : "Open wormscore again; this window reconnects by itself."
+- [ ] `app.js:154` in checkIn: return outOfDate();
+- [ ] `app.js:187` outOfDate
+- [ ] `app.js:241` loadAgain
 - [ ] `app.js:366` n loadList(); }).catch(() => setTimeout( =>
 - [ ] `app.js:1981` ode) return void await loadList().catch( =>
-- [ ] `app.js:1998` Available(true); await loadList().catch( =>
+- [ ] `app.js:2000` Available(true); await loadList().catch( =>
 
 ## Every control
 
@@ -112,12 +125,12 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x |  (input:file) | `test_every_control_rest.py::test_the_last_error_of_a_file_that_cannot_be_read` and 4 more |
 | x | Cancel (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 12 more |
 | x | Close (button) | `test_polish.py::test_locked_criteria_have_one_button_and_it_closes` |
-| x | Close message (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 2 more |
+| x | Close message (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 3 more |
 | x | Move down (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
 | x | Move up (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 4 more |
-| x | Save (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 30 more |
+| x | Save (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 32 more |
 | x | Scan dataSet scoring criteriaBuild blind setScoreUnblindSteps (summary) | `test_shares.py::test_after_unblind_the_score_step_does_not_say_genotypes_stay_hidden` |
-| x | interim (button) | `test_every_control_home.py::test_interim_totals_with_everything_in_them` and 1 more |
+| x | interim (button) | `test_every_control_home.py::test_interim_totals_with_everything_in_them` and 3 more |
 | x | log (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 3 more |
 | x | results-top (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 2 more |
 | x | step# (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 2 more |
@@ -141,7 +154,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | | Control | Checked by |
 |---|---|---|
 | x | What is a blind set? (button) | `test_every_control_rest.py::test_every_question_mark_says_something` |
-| x | step# (button) | `test_after_1_30_2.py::test_images_found_later_are_said_without_a_number` and 4 more |
+| x | step# (button) | `test_after_1_30_2.py::test_images_found_later_are_said_without_a_number` and 5 more |
 
 ### Home: Flat-field correction
 
@@ -163,8 +176,8 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | | Control | Checked by |
 |---|---|---|
 | x | What is brightness? (button) | `test_brightness_on_the_page.py::test_every_outlined_cell_is_a_dot_and_the_median_is_right` |
-| x | methods-copy (button) | `test_new_look.py::test_the_calls_and_the_methods_draft_on_the_page_are_the_files` |
-| x | methods-more (button) | `test_new_look_rest.py::test_the_results_on_the_page_to_their_last_button` |
+| x | methods-copy (button) | `test_full_pass.py::test_the_results_page_speaks_plainly` and 1 more |
+| x | methods-more (button) | `test_full_pass.py::test_the_results_page_speaks_plainly` and 1 more |
 
 ### Home: Practice set
 
@@ -180,7 +193,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 |---|---|---|
 | x | browse (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` |
 | x | folder (button) | `test_every_control_home.py::test_a_practice_set` and 4 more |
-| x | settings (button) | `test_every_control_rest.py::test_every_question_mark_says_something` and 3 more |
+| x | settings (button) | `test_every_control_rest.py::test_every_question_mark_says_something` and 5 more |
 
 ### Home: Project settings
 
@@ -194,7 +207,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | Comparison #: first genotype (select) | `test_every_control_settings.py::test_the_analysis_plan` |
 | x | Comparison #: second genotype (select) | `test_every_control_settings.py::test_the_analysis_plan` |
 | x | Defect if (each answer) (input:checkbox) | `test_every_control_rest.py::test_the_last_corners` and 4 more |
-| x | Genotype, rule # (input:text) | `test_every_control_settings.py::test_name_folders_and_rules` and 2 more |
+| x | Genotype, rule # (input:text) | `test_every_control_settings.py::test_name_folders_and_rules` and 3 more |
 | x | Leave out images (summary) | `test_every_control_rest.py::test_the_last_of_the_home_page` and 1 more |
 | x | Leave out images (#) (summary) | `test_every_control_rest.py::test_the_last_corners` |
 | x | More planned tests (summary) | `test_every_control_rest.py::test_the_last_corners` and 4 more |
@@ -292,7 +305,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | Show the reference image for (each answer) (button) | `test_every_control_settings.py::test_every_part_of_the_criteria` and 1 more |
 | x | Skip when call is (each call) (input:checkbox) | `test_every_control_settings.py::test_every_part_of_the_criteria` |
 | x | Start from a template (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 2 more |
-| x | Test this question at unblinding (input:checkbox) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
+| x | Test this question at unblinding (input:checkbox) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 3 more |
 | x | The last answer means that many or more (#+) (input:checkbox) | `test_every_control_rest.py::test_answers_in_the_preview_of_the_criteria` and 2 more |
 | x | The last answer means that many or more (#.#+) (input:checkbox) | `test_every_control_rest.py::test_the_last_corners` |
 | x | The last answer means that many or more (+) (input:checkbox) | `test_every_control_rest.py::test_the_last_corners` |
@@ -337,7 +350,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | | Control | Checked by |
 |---|---|---|
 | x | What is scoring criteria? (button) | `test_every_control_rest.py::test_every_question_mark_says_something` |
-| x | form (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 6 more |
+| x | form (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` and 8 more |
 
 ### Home: Unblind
 
@@ -358,7 +371,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | act=open-project (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 2 more |
 | x | guideBtn (button) | `test_every_control_home.py::test_the_demo_the_guide_and_open_image` |
 | x | pick:* (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 1 more |
-| x | settingsBtn (button) | `test_every_control_home.py::test_app_preferences` and 3 more |
+| x | settingsBtn (button) | `test_every_control_home.py::test_app_preferences` and 4 more |
 | x | updPill (button) | `test_every_control_home.py::test_every_update_window` |
 | x | x:* (button) | `test_every_control_home.py::test_the_first_screen_and_the_project_list` and 1 more |
 
@@ -448,11 +461,29 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | Copy (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` |
 | x | mCancel (button) | `test_every_control_home.py::test_the_five_steps_from_scan_to_results` |
 
+### Home: window: Create a package for a second scorer
+
+| | Control | Checked by |
+|---|---|---|
+| x | Choose folder (button) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
+| x | mCancel (button) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
+| x | pkName (input:text) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
+| x | pkPct (input:range) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
+
+### Home: window: Create a practice set
+
+| | Control | Checked by |
+|---|---|---|
+| x | Choose folder (button) | `test_every_control_home.py::test_every_card_after_unblind` |
+| x | mCancel (button) | `test_every_control_home.py::test_every_card_after_unblind` |
+| x | prN (input:number) | `test_every_control_home.py::test_every_card_after_unblind` |
+| x | prSure (input:checkbox) | `test_every_control_home.py::test_every_card_after_unblind` |
+
 ### Home: window: Export the scoring criteria
 
 | | Control | Checked by |
 |---|---|---|
-| x | Choose a folder (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
+| x | Choose folder (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` and 1 more |
 | x | mCancel (button) | `test_every_control_rest.py::test_the_rest_of_the_criteria` |
 | x | sfExCite (input:text) | `test_every_control_settings.py::test_templates_export_and_import` |
 | x | sfExName (input:text) | `test_every_control_settings.py::test_templates_export_and_import` |
@@ -481,7 +512,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 |---|---|---|
 | x | Add slide imagesFor days imaged since. Sessions already in use do not  (button) | `test_every_control_home.py::test_the_flat_field_card` |
 | x | Add slide imagesFor images you add later. Coded images stay as they we (button) | `test_every_control_rest.py::test_the_last_of_the_home_page` |
-| x | Start again with new slide imagesReplaces every session. The blind set (button) | `test_every_control_home.py::test_the_flat_field_card` |
+| x | Start over with new slide imagesReplaces every session. The blind set  (button) | `test_every_control_home.py::test_the_flat_field_card` |
 | x | Turn offImages are used as recorded. (button) | `test_every_control_home.py::test_the_flat_field_card` |
 | x | mCancel (button) | `test_every_control_home.py::test_the_flat_field_card` |
 
@@ -489,7 +520,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 
 | | Control | Checked by |
 |---|---|---|
-| x | Go on (button) | `test_first_day_later.py::test_it_is_said_that_a_file_moves_with_all_its_images` and 1 more |
+| x | Continue (button) | `test_first_day_later.py::test_it_is_said_that_a_file_moves_with_all_its_images` and 1 more |
 | x | mCancel (button) | `test_first_day_later.py::test_one_image_is_moved_to_the_other_group_from_the_image` |
 | x | srcReason (textarea) | `test_first_day_later.py::test_it_is_said_that_a_file_moves_with_all_its_images` and 1 more |
 
@@ -514,36 +545,20 @@ Last run: 2026-12-30, on top of commit af5fa81.
 |---|---|---|
 | x | mCancel (button) | `test_every_control_home.py::test_interim_totals_with_everything_in_them` and 1 more |
 
-### Home: window: Make a package for a second scorer
-
-| | Control | Checked by |
-|---|---|---|
-| x | Choose folder (button) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
-| x | mCancel (button) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
-| x | pkName (input:text) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
-| x | pkPct (input:range) | `test_every_control_home.py::test_every_card_between_build_and_unblind` |
-
-### Home: window: Make a practice set
-
-| | Control | Checked by |
-|---|---|---|
-| x | Choose folder (button) | `test_every_control_home.py::test_every_card_after_unblind` |
-| x | mCancel (button) | `test_every_control_home.py::test_every_card_after_unblind` |
-| x | prN (input:number) | `test_every_control_home.py::test_every_card_after_unblind` |
-| x | prSure (input:checkbox) | `test_every_control_home.py::test_every_card_after_unblind` |
-
 ### Home: window: Preferences
 
 | | Control | Checked by |
 |---|---|---|
-| x | Check now (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 2 more |
+| x | Check now (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 3 more |
+| - | Checking... (button) | only ever shown switched off |
 | x | Citation (pre) | `test_every_control_rest.py::test_small_things_of_the_home_page` |
 | x | Copy citation (button) | `test_every_control_home.py::test_app_preferences` |
 | x | Go back to #.#.# (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` and 1 more |
+| x | Open download page (button) | `test_full_pass.py::test_preferences_link_to_the_download_page` |
 | x | See update (button) | `test_every_control_home.py::test_preferences_with_a_new_and_an_older_version` |
 | x | cite-tab-APA (button) | `test_every_control_rest.py::test_small_things_of_the_home_page` |
 | x | cite-tab-BibTeX (button) | `test_every_control_home.py::test_app_preferences` and 1 more |
-| x | mCancel (button) | `test_every_control_home.py::test_app_preferences` and 2 more |
+| x | mCancel (button) | `test_every_control_home.py::test_app_preferences` and 3 more |
 | x | themeSel (select) | `test_every_control_home.py::test_app_preferences` |
 | x | updSwitch (input:checkbox) | `test_every_control_home.py::test_app_preferences` |
 
@@ -610,12 +625,6 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | NeurodegenerationEach neuron seen or not seen, then its dendrite score (button) | `test_every_control_settings.py::test_templates_export_and_import` |
 | x | mCancel (button) | `test_every_control_settings.py::test_templates_export_and_import` |
 
-### Home: window: The update did not finish
-
-| | Control | Checked by |
-|---|---|---|
-| x | OK (button) | `test_every_control_home.py::test_every_update_window` |
-
 ### Home: window: Try a demo
 
 | | Control | Checked by |
@@ -657,6 +666,13 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | Skip this version (button) | `test_every_control_home.py::test_every_update_window` |
 | x | Update and restart (button) | `test_every_control_home.py::test_every_update_window` |
 | x | Update anyway (button) | `test_every_control_home.py::test_every_update_window` |
+
+### Home: window: Update failed
+
+| | Control | Checked by |
+|---|---|---|
+| x | OK (button) | `test_every_control_home.py::test_every_update_window` |
+| x | Open download page (button) | `test_full_pass.py::test_preferences_link_to_the_download_page` |
 
 ### Home: window: Use (name) version (version)?
 
@@ -703,8 +719,8 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | connStart (button) | `test_every_control_rest.py::test_the_connection_while_scoring` |
 | x | cv (canvas) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 24 more |
 | x | loadErrRetry (button) | `test_every_control_scoring.py::test_images_that_do_not_load_say_so_and_can_be_tried_again` |
-| x | markTab (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 26 more |
-| x | tab=score (button) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 15 more |
+| x | markTab (button) | `test_click_a_cell_page.py::test_a_double_click_finds_one_cell_and_leaves_the_view` and 27 more |
+| x | tab=score (button) | `test_answers_given_on_faint.py::test_an_image_answered_on_faint_opens_on_it_again` and 16 more |
 
 ### Scoring: Outline cells
 
@@ -728,9 +744,9 @@ Last run: 2026-12-30, on top of commit af5fa81.
 
 | | Control | Checked by |
 |---|---|---|
-| x | Reference image: dim. Make it small again (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 1 more |
-| x | Reference image: normal. Make it small again (button) | `test_new_look_rest.py::test_small_things_beside_the_image` |
-| x | Save score (button) | `test_after_1_30_2.py::test_the_list_says_which_images_to_score_again` and 58 more |
+| x | Reference image: dim. Zoom out (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 1 more |
+| x | Reference image: normal. Zoom out (button) | `test_new_look_rest.py::test_small_things_beside_the_image` |
+| x | Save score (button) | `test_after_1_30_2.py::test_the_list_says_which_images_to_score_again` and 59 more |
 | x | Show the reference image for (each answer) (button) | `test_every_control_scoring.py::test_the_criteria_with_every_kind_of_question` and 2 more |
 | x | What each answer means (#) (summary) | `test_every_control_rest.py::test_the_last_corners` and 3 more |
 | x | What is a cell body seen? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` and 1 more |
@@ -739,14 +755,14 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | x | cells_seen (its answers) (input:radio) | `test_after_1_30_2.py::test_leaving_changed_answers_says_what_counts_and_can_be_left_alone` and 58 more |
 | x | confidence=fairly sure (input:radio) | `test_new_look.py::test_any_answer_is_taken_back_by_pressing_it_again` and 1 more |
 | x | confidence=sure (input:radio) | `test_after_1_30_2.py::test_leaving_changed_answers_says_what_counts_and_can_be_left_alone` and 57 more |
-| x | confidence=unsure (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 6 more |
+| x | confidence=unsure (input:radio) | `test_every_control_rest.py::test_saving_while_something_else_happens` and 7 more |
 | x | flag_edge (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_new (its answers) (input:checkbox) | A made-up flag of a later version; the flags that exist are pressed in test_every_control_scoring.py. |
 | x | flag_odd (its answers) (input:checkbox) | `test_new_look_rest.py::test_a_button_whose_answer_does_not_come_breaks_nothing` |
 | x | flag_repeat (its answers) (input:radio) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
 | x | flag_saturation (its answers) (input:checkbox) | `test_first_day.py::test_a_note_to_confirm_counts_among_the_answers` and 4 more |
 | x | flag_streak (its answers) (input:checkbox) | `test_review_part3_page.py::test_a_drawn_circle_and_outline_are_posted_and_saved_in_image_pixels` and 2 more |
-| x | n#_call (its answers) (input:radio) | `test_after_1_30_2.py::test_a_double_click_chooses_an_answer_and_a_second_press_takes_it_back` and 72 more |
+| x | n#_call (its answers) (input:radio) | `test_after_1_30_2.py::test_a_double_click_chooses_an_answer_and_a_second_press_takes_it_back` and 73 more |
 | x | n#_side=left (input:radio) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 1 more |
 | x | n#_side=right (input:radio) | `test_every_control_scoring.py::test_every_answer_every_refusal_and_the_last_image` and 2 more |
 | x | n#_side=unknown (input:radio) | `test_new_look.py::test_a_side_is_taken_back_by_pressing_it_again_and_is_saved_as_before` |
@@ -784,7 +800,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | | Control | Checked by |
 |---|---|---|
 | x | What is Standard and Enhanced? (button) | `test_production_pass_2.py::test_browse_says_what_it_records_and_how_enhanced_is_set` and 3 more |
-| x | What is Standard, Enhanced and Extra bright? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` and 2 more |
+| x | What is Standard, Enhanced and Extra bright? (button) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` and 3 more |
 | x | aSlider (input:range) | `test_every_control_rest.py::test_neuropals_four_channels_are_drawn_and_turned` and 2 more |
 | x | bfToggle (input:checkbox) | `test_every_control_scoring.py::test_brightfield_and_every_help_button` |
 | x | chan=both (button) | `test_click_a_cell_page.py::test_planes_and_the_identity_channel_are_what_is_asked_for` and 2 more |
@@ -866,11 +882,7 @@ Last run: 2026-12-30, on top of commit af5fa81.
 | `home.js:293` | in keepPlace: : { name: null } | A guard for a keyboard focus on something without a name; every control has one (tests/pagewalk.py). Read, not run. |
 | `home.js:315` | in , had.selectionDirection] : null; return =>: catch { /* not a text box */ } | A guard for a kind of box the page does not have. Read, not run. |
 | `home.js:320` | in , had.selectionDirection] : null; return =>: ? { top: 0, bottom: innerHeight } | For a layout where the whole window scrolls; the page's middle part always does. Read, not run. |
-| `home.js:1396` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
-| `home.js:2348` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
-| `home.js:2492` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
-| `app.js:9` | in (the script itself): ? "Cmd" | The Mac's name of the Ctrl key: the Mac app's own run on GitHub (mac-ui.yml). |
-| `app.js:2271` | in (the script itself): else { window.addEventListener("resize", refit); } | Only a browser without ResizeObserver (before 2020). Read, not run. |
-| `app.js:445` | in checkReadback: catch { return; // the test image did not load: nothing is known, and the worm images repo | The built-in test picture cannot fail to load: it is inside the script. Read, not run. |
-| `terms.js:128` | in add: prev.text += t; | Joins two parts of one kind; a gene name always has another character before it, so two never meet. Read, not run. |
+| `home.js:1407` | .append(pick); pick.click(); setTimeout( => | Takes an unused file box off the page after a minute; no test waits that long. Read, not run. |
+| `home.js:2362` | i/update", { action: "dismiss" }).catch( => | The program goes away in the moment an update is confirmed; nothing is shown. Read, not run. |
+| `home.js:2508` | nst now = await api("/api/state").catch( => | The program goes away between two requests; the lost-connection window follows, which is tested. Read, not run. |
 

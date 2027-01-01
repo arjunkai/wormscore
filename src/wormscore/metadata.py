@@ -422,6 +422,8 @@ CSS = """
 #summary td:nth-child(2) { font-weight: 500; overflow-wrap: anywhere; }
 #summary td.none { color: var(--muted); font-weight: 400; }
 #summary td:nth-child(3) { color: var(--muted); width: 42%; }
+/* in a narrow window "Read as" was a few letters wide */
+@media (max-width: 720px) { #summary { table-layout: fixed; } #summary th:first-child { width: 28%; } #summary th:nth-child(3) { width: 34%; } }
 .how { margin: var(--space-sm) 0 0; color: var(--muted); font-size: var(--text-sm); }
 .find { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap;
   padding: var(--space-sm) 0; background: var(--bg); border-bottom: 1px solid var(--line); }

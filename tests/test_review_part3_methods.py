@@ -286,8 +286,9 @@ def test_the_measurement_sentence_gives_the_filter_and_ring_the_build_used(fresh
     score_every_image(fresh_project)
     outline_one_cell(fresh_project)
     text = draft(unblind(fresh_project, finished=True, **QUIET))
-    assert (f"Each plane was median-filtered ({px} x {px} pixels). For each scored region, background was the median "
+    assert (f"For each scored region, background was the median "
             f"of a ring starting {gap} um outside the region and {width} um wide, excluding other regions.") in text
+    assert f"highest mean after a median filter ({px} x {px} pixels)." in text
 
 
 def test_a_filter_size_changed_by_hand_after_scoring_is_not_reported_as_used(fresh_project):
@@ -297,8 +298,8 @@ def test_a_filter_size_changed_by_hand_after_scoring_is_not_reported_as_used(fre
     edit_config(fresh_project, lambda c: c.setdefault("measurement", {}).update(
         median_filter_px=5, background_ring_gap_um=1.5, background_ring_width_um=3.0))
     text = draft(unblind(fresh_project, finished=True, **QUIET))
-    assert ("Each plane was median-filtered (3 x 3 pixels). For each scored region, background was the median of a "
-            "ring starting 2.0 um outside the region and 4.0 um wide") in text
+    assert ("For each scored region, background was the median of a "
+            "ring starting 2.0 um outside the region and 4.0 um wide") in text and "after a median filter (3 x 3 pixels)." in text
     assert ("[The measurement settings in config.json were changed after the last Build (median_filter_px 3 -> 5, "
             "background_ring_gap_um 2.0 -> 1.5, background_ring_width_um 4.0 -> 3.0): the values above are the "
             "Build's;") in text

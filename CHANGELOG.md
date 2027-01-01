@@ -5,6 +5,43 @@ project shows after its next Scan data, build or unblinding, the entry has a **W
 Updating alone never changes a project's results. What is planned is in [ROADMAP.md](ROADMAP.md); every
 version can be downloaded from the [Releases page](https://github.com/arjunkai/wormscore/releases).
 
+## 1.32.2
+
+Updating changes no number, and neither does unblinding again. The Methods draft and `summary.txt` say some things differently the next time you
+Unblind: see **Who is affected**.
+
+What a full check found that took real and simulated worms from New project to the Methods draft, measured the outlined cells again from the raw
+files with other code (every number was the same), and let two AI testers who knew nothing about the app use it.
+
+- **The build no longer tells which codes are hidden repeats.** "Show log" named each code as it was made, except the repeats: the codes missing from
+  that list were the images shown twice. It now counts the images without their codes.
+- **The Methods draft describes the brightness measurement as it is done.** It said that each plane was median-filtered. Only the choice of the sharpest plane
+  uses the filter; the values are of the unfiltered image, as [METHODS.md](docs/METHODS.md) says. Somebody who measured again as the draft had it got
+  up to 8% less for a small cell.
+- **"Marked as not blind" stays** beside a score saved after Unblind. "Every image is scored." took its place at once.
+- **The draft names one primary outcome.** With a question as the primary outcome it also had "animal affected (primary)".
+- **A question that was left empty** for some neurons is said to be: the draft had "For each neuron the scorer also answered" it.
+- **When the update check fails, Preferences says so in a sentence** and links to the download page. It showed the computer's own message ("HTTP Error 429:
+  Too Many Requests"), and after an answer in an unexpected form it went on saying "You have the latest version." A failed update has the same link.
+- **Build blind set is no longer offered as the next step while the image folders or rules have changed since the last scan**, and its question says so. The set
+  was built, and the page then asked for a scan and another build. Nor is Start scoring, before the criteria have been looked at.
+- **The results page:** gene names and *p* in the Methods draft are in italics, and copied without `_` signs. Beside "Last step: Unblind" stood a line of
+  `summary.txt`. "6 of 6 images were scored" says how many of them are hidden repeats. Score has no tick while images are left to score.
+- **Interim totals count images,** not animals: a hidden repeat is an image more, and no animal more. A pace under a minute is in seconds.
+- Counts of answers that are numbers read "2: 5" in `summary.txt` in the one place that still had "2 5".
+- A question that may stay empty says "(optional)", as the side and the notes do. The star on the others is gone.
+- With something unsaved, General rules and Keys stay inside the scoring window. The help beside Extra bright no longer lies on the buttons.
+- The box beside the genotype rules is there when Project settings open. A message that something was saved no longer covers an error.
+- **A message with a long folder path can be closed.** The path ran out of its box, and the X with it out of the window.
+- A bracket or a semicolon stays on the line of its gene. Very long genotype names, and All fields in a narrow window, can be read.
+- Check the reading names the project by its name, not by its folder.
+- **Words:** "Show more" (Show all of it), "Update failed", "Check for updates on startup", "Continue without saving" and "Save and continue" (Go on ...), "Create
+  package" and "Create practice set" (Make a ...), "Description" (What it looks like), "Images per genotype" (What the rules make of the images), "Files that match no
+  rule", "Name in the results", "Rotate" (Turn), "Zoom out", "Methods draft", and "Extra bright is on" under a neuron (looks too bright).
+
+**Who is affected:** if you outlined cells and copied the Methods draft of 1.32.1 or earlier, change the sentence about the median filter. If you used hidden repeats and
+the scorer had opened Show log after Build, they could have known which images were repeats; the results are not affected, the scorer consistency may be.
+
 ## 1.32.1
 
 Updating changes no number, and neither does unblinding again.

@@ -471,7 +471,7 @@ def reliability_sentences(cfg, n_repeats, reliability, project=None, shown=0, of
              "these repeats were not counted in any result. "
              + (f"{shown - n_repeats} of them {'was' if shown - n_repeats == 1 else 'were'} left out by the later exclusion rule, so "
                 f"the agreement rests on {n_repeats}. " if shown > n_repeats else ""))
-    parts = [f"{r['measure']} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
+    parts = [f"{stats.measure_said(r['measure'], cfg)} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
              + (f", {'weighted ' if r['kappa_type'] != 'unweighted' else ''}kappa {r['kappa']}" if r["kappa"] != "" else "")
              + ")" for r in reliability if r["pairs"]]
     stat = [("Agreement between each repeat and its original (same scorer), as percent agreement and Cohen's "
@@ -491,7 +491,7 @@ def reliability_sentences(cfg, n_repeats, reliability, project=None, shown=0, of
     return [blind], stat
 
 
-def second_scorer_sentences(second, between):
+def second_scorer_sentences(second, between, cfg):
     """Agreement with second scorers, who scored a package of the blind set (no key) on their own."""
     out, met = [], set()
     for s in second:
@@ -501,7 +501,7 @@ def second_scorer_sentences(second, between):
         met.add(s["scorer"])
         when = ("[dates]" if not s["first"] else f"on {s['first']}" if s["first"] == s["last"]
                 else f"between {s['first']} and {s['last']}")
-        parts = "; ".join(f"{r['measure']} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
+        parts = "; ".join(f"{stats.measure_said(r['measure'], cfg)} {r['same_answer']}/{r['pairs']} ({r['percent_agreement']}%"
                           + (f", {'weighted ' if r['kappa_type'] != 'unweighted' else ''}kappa {r['kappa']}"
                              if r["kappa"] != "" else "") + ")" for r in rows)
         # review of 1.26.31: the package's size was given as the number scored
@@ -689,15 +689,18 @@ def region_sentences(cfg, rows, used_mc, mc_note, centre=None):
     cells, images = cells_outlined(cfg, rows) if rows is not None else (None, None)
     if cells == 0:
         return "No cell was outlined in the images the results rest on, so no brightness of a cell is reported."
-    return (f"Each plane was median-filtered ({used_mc['median_filter_px']} x {used_mc['median_filter_px']} pixels). For each "
-            "scored region, background was the median of a ring starting "
+    px = used_mc["median_filter_px"]
+    return ("For each scored region, background was the median of a ring starting "
             f"{used_mc['background_ring_gap_um']} um outside the region and {used_mc['background_ring_width_um']} um wide, "
             "excluding other regions. "
             + ("" if centre is None else "A pixel belonged to a drawn region if its centre was inside the line. " if centre else
                "Pixels under the line of a drawn region were counted as part of it. ")
             + click_sentence(cfg, rows, cfg["measurement"])       # a click comes after the build, so the ring is the config's
+            # until 1.32.1 the draft said that each plane was median-filtered, and nothing of the values being from the unfiltered
+            # image: who measured again as it was written got up to 8% less for a small cell (measure.measure_region)
             + "Reported values are the background-subtracted mean in the sharpest plane "
-            "and the background-subtracted sum over all planes; saturated pixels were counted."
+            "and the background-subtracted sum over all planes, both from the unfiltered image; saturated pixels were counted. "
+            f"The sharpest plane was the one with the region's highest mean after a median filter ({px} x {px} pixels)."
             + ("" if outlined_genotypes(cfg, rows) == 1 else
                " Brightness was compared only between images taken on the same microscope with the same settings.") + mc_note
             + (f" Regions were outlined for {cells} neuron{'s' if cells != 1 else ''} in {images} of the {len(rows)} images "
@@ -732,7 +735,31 @@ def questions_sentence(cfg, rows=None):
     said.append("All of these answers were counted by genotype (question_answers.csv)"
                 + (f"; only {_and(map(name, tested))} {'was' if len(tested) == 1 else 'were'} also tested (see Statistics)."
                    if tested else " and not tested."))
+    # "For each neuron the scorer also answered" was also said of a question that may be skipped and was
+    for q in every:
+        blank, asked_of, kind = left_empty(cfg, q["id"], rows or [])
+        if blank:
+            said.append(f"{name(q)} was left unanswered for {blank} of {asked_of} {kind}s.")
     return " ".join(said) + " "
+
+
+def left_empty(cfg, qid, rows):
+    """(how many neurons, sides or animals have no answer to this question, how many it was asked for, "neuron", "side" or "animal").
+    A neuron whose call skips the question was not asked."""
+    blank = asked = 0
+    what = ""
+    for q, kind, _, col in stats.answered_questions(cfg):
+        if q["id"] != qid or kind == "image":
+            continue
+        what = kind
+        skip = set(q.get("skip_when_calls") or []) if kind == "neuron" else set()
+        call = col.replace("score_n", "").split("_")[0] if skip else ""
+        for r in rows:
+            if skip and r.get(f"score_n{call}_call") in skip:
+                continue
+            asked += 1
+            blank += not (r.get(col) or "").strip()
+    return blank, asked, what
 
 
 def _saturation_sentence(rows):
@@ -1022,7 +1049,7 @@ def statement(project, cfg, n_included, n_excluded, history, n_scored, tests, ou
                       if plan_status == "changed" else [])
                    + outcome_sentences(cfg, outcome_tests, tests_run, outcome_tables) + ranks.methods_sentences(cfg, rank_tests, tests_run, rank_tables)
                    + interaction_sentence(cfg, interaction_tests, tests_run, wild_type)
-                   + rel_stat + second_scorer_sentences(second_scorers, between) if x)
+                   + rel_stat + second_scorer_sentences(second_scorers, between, cfg) if x)
         + (" The analysis plan (definitions, comparisons, test direction, cross-microscope measures and "
            "interaction model) was recorded in the project log before scoring began."
            if C.analysis_plan(cfg) and all(t.get("set_before_scoring") == "yes"

@@ -34,12 +34,15 @@ const wsForm = (() => {
     return Math.max(...options.map(px)) <= room / options.length ? "" : options.reduce((n, o) => n + px(o) + 6, 0) <= room ? " auto" : " long";
   }
 
+  // One rule for the whole form: what may stay empty says so, as the side and the notes do; everything else has to be answered. A question
+  // that has to be had a star nobody explained, one that may be skipped had nothing, and looked as if it had to be answered.
+  const mayBeEmpty = q => q.required ? null : " (optional)";
+
   // One extra question: its text, then its answers as buttons, like the call (wormscore 1.11.0), so
   // it is answered with one click or one number key. A long list (a count to 20, a long scale)
   // stays a list, where "choose" stays until it is answered.
   const question = (h, name, q) => {
-    const text = h("span", { class: "nq-text", id: `${name}_t` }, wsGeno.nodes(h, q.label),
-      q.required ? h("span", { class: "nq-req", title: "Required" }, " *") : null);
+    const text = h("span", { class: "nq-text", id: `${name}_t` }, wsGeno.nodes(h, q.label), mayBeEmpty(q));
     if (q.options.length <= MAX_BUTTONS)
       return h("div", { class: `nq${fits(q.options)}`, "data-q": q.id, role: "radiogroup", "aria-labelledby": `${name}_t` },
         text, h("div", { class: "nq-opts opts" }, radios(h, name, q.options, q.definitions)));
@@ -95,7 +98,7 @@ const wsForm = (() => {
   const sideQuestion = (h, q) => {
     const tid = `side_${q.id}_t`;
     return h("div", { class: "nq nq-side", "data-q": q.id },
-      h("span", { class: "nq-text", id: tid }, q.label, q.required ? h("span", { class: "nq-req", title: "Required" }, " *") : null),
+      h("span", { class: "nq-text", id: tid }, q.label, mayBeEmpty(q)),
       SIDES.map(([s, label]) => {
         const name = `${s}_${q.id}`, sid = `${name}_s`;
         const tag = h("span", { class: "nq-sidek", id: sid }, label);
@@ -154,7 +157,7 @@ const wsForm = (() => {
     const row = () => small.closest(".m-row");
     const small = h("button", { type: "button", class: "m-thumb", title: `Reference image: ${answer}`, "aria-label": `Show the reference image for ${answer}`,
       onclick: () => show(true) }, h("img", { src: "/" + image, alt: "", loading: "lazy" }));
-    const big = h("button", { type: "button", class: "m-big", title: "Make it small again", "aria-label": `Reference image: ${answer}. Make it small again`,
+    const big = h("button", { type: "button", class: "m-big", title: "Zoom out", "aria-label": `Reference image: ${answer}. Zoom out`,
       onclick: () => show(false), onkeydown: e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); show(false); } } }, h("img", { src: "/" + image, alt: "", loading: "lazy" }),
       h("span", {}, "Compare shape and position. Its brightness depends on how it was saved, not on this project's display range."));
     return [small, big];

@@ -69,7 +69,7 @@ def test_one_green_button_at_a_time_and_faint_says_so_by_the_calls(chromium, fre
         assert says() == "none" and page.locator("[data-range=faint]").is_visible()
         at = where()
         page.locator("[data-range=faint]").click()
-        assert says() == "looks too bright" and where() == at          # and nothing moved under the mouse
+        assert says() == "Extra bright is on" and where() == at          # and nothing moved under the mouse
         page.locator("[data-range=enhanced]").click()
         assert says() == "none"
         fill(page)

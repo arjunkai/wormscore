@@ -863,7 +863,7 @@ def _clean_question(q, i, calls, taken, ids):
         raise ValueError(f"{where}: a defect answer is not one of its answers.")
     outcome = _text(q.get("outcome") or "", f"{where}: the outcome name", required=False, limit=60)
     if outcome and not ranked and not dfx:
-        raise ValueError(f"{where}: tick the answers that count as a defect, or set it to not analysed.")
+        raise ValueError(f"{where}: tick the answers that count as a defect, or untick \"Test this question at unblinding\".")
     if outcome.lower() == "calls":
         raise ValueError(f"{where}: the outcome cannot be called \"calls\".")
     skip = (q.get("skip_when") or []) if ask == "neuron" else []

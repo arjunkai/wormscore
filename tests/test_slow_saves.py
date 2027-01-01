@@ -125,7 +125,7 @@ def test_an_answer_changed_during_its_save_is_asked_about_when_another_image_ope
         first.continue_()
         page.wait_for_selector("#leaveDlg:not(.hidden)")
         assert page.locator("#leaveTitle").inner_text() == "Save your changes first?"
-        page.locator("#leaveStay").click()                       # "Save and go on"
+        page.locator("#leaveStay").click()                       # "Save and continue"
         came(page, held, "W0001").continue_()
         at(page, "W0003")
         assert srv.project.load("scores.json", {})["W0001"]["confidence"] == "unsure" and page.evaluate("st.dialogOpen") is False

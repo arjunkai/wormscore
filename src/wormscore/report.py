@@ -25,6 +25,7 @@ from . import checkreading as CR
 from . import config as C
 from . import readers as R
 from .files import read_csv
+from .nomenclature import as_html as gene
 from .pages import app_theme, esc, logo_svg, page
 
 CSV_FIELDS = ["settings_group", "microscope", "code", "genotype", "file", "location_in_file", "relative_path",
@@ -508,7 +509,7 @@ def _group_name(label):
 
 
 def _genotype_counts(g):
-    return ", ".join(f"{k} {esc(geno or 'no genotype')}" for geno, k in g["genotypes"])
+    return ", ".join(f"{k} {gene(geno or 'no genotype')}" for geno, k in g["genotypes"])
 
 
 def _group_html(g, rep, first):
@@ -516,7 +517,7 @@ def _group_html(g, rep, first):
     shared = "".join(f"<dt>{esc(k)}</dt><dd{_none(v)}>{esc(v)}</dd>" for k, v in g["shared"]) or "<dt></dt><dd>nothing</dd>"
     if g["differs"]:
         differs = "<dl>" + "".join(
-            f"<dt>{esc(k)}</dt><dd>{esc(v)}" + "".join(f'<span class="by">{esc(geno)}: {esc(s)}</span>' for geno, s in by)
+            f"<dt>{esc(k)}</dt><dd>{esc(v)}" + "".join(f'<span class="by">{gene(geno)}: {esc(s)}</span>' for geno, s in by)
             + "</dd>" for k, v, by in g["differs"]) + "</dl>"
     else:
         differs = "<p>Nothing: every value above is the same in all images.</p>"
@@ -538,7 +539,7 @@ def _group_html(g, rep, first):
     rows = []
     for i in g["images"]:
         cells = ([f"<td>{esc(i['code'])}</td>"] if after else []) + [
-            f'<td class="wrap geno">{esc(i["genotype"])}</td>', f'<td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>']
+            f'<td class="wrap geno">{gene(i["genotype"])}</td>', f'<td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>']
         if g["show_acquired"]:
             cells.append(f"<td>{esc(i['acquired'][:10])}</td>" if i["acquired"][:10] else f'<td class="none">{NOT_RECORDED}</td>')
         for c in g["columns"]:
@@ -581,7 +582,7 @@ def _days_html(g):
     if not g.get("separate_days"):
         return ""
     from . import confounds
-    each = "".join(f"<li><span>{esc(geno)}</span> {esc(confounds._days(d))}</li>" for geno, d in g["days"].items())
+    each = "".join(f"<li><span>{gene(geno)}</span> {esc(confounds._days(d))}</li>" for geno, d in g["days"].items())
     why = confounds.DAYS_WHY.replace("in that group", "in this group")
     return (f'<div class="notice sat"><h3>Imaging days</h3><ul>{each}</ul>'
             f'<p>The genotypes were imaged on different days, so {esc(why)}.</p></div>')
@@ -599,7 +600,7 @@ def _saturation_html(g):
     if not rows:
         return ""
     # one genotype a line: genotype names hold semicolons, so a list run together could not be read
-    each = "".join(f"<li><span>{esc(r['genotype'])}</span> {_bold_counts(saturation.line(r))}</li>" for r in rows)
+    each = "".join(f"<li><span>{gene(r['genotype'])}</span> {_bold_counts(saturation.line(r))}</li>" for r in rows)
     if saturation.affected(rows):
         caveat = saturation.UNDERESTIMATED.format(where="this group").removeprefix("so ")
         return (f'<div class="notice sat"><h3>Detector maximum (counted images)</h3><ul>{each}</ul>'
@@ -611,7 +612,7 @@ def _left_html(rep):
     if not rep["left"]:
         return ""
     title = "Not in the blind set" if rep["state"] == "after" else "Left out at Build"
-    rows = "".join(f'<tr><td class="wrap">{esc(i["genotype"])}</td><td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>'
+    rows = "".join(f'<tr><td class="wrap">{gene(i["genotype"])}</td><td class="file">{esc(i["file"])}<span>{esc(i["location"])}</span></td>'
                    f'<td class="wrap">{esc(i["microscope"])}</td><td class="wrap">{esc(i["note"])}</td></tr>' for i in rep["left"])
     return (f'<section class="group"><h2>{title} <span class="what">{len(rep["left"])} image'
             f'{"s" if len(rep["left"]) != 1 else ""}</span></h2><div class="wide"><table class="imgs"><thead><tr>'

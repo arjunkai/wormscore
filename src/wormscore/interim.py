@@ -94,6 +94,7 @@ def report(project):
         "confidence": {c: sum(1 for s in usable if s.get("confidence") == c) for c in ("sure", "fairly sure", "unsure")},
         "drift": drift,
         "minutes_per_image": round(per_image, 1) if per_image is not None else None,
+        "seconds_per_image": round(per_image * 60) if per_image is not None else None,
         "minutes_left": round(per_image * left) if per_image is not None else None,
     }
 
@@ -105,7 +106,7 @@ def lines(rep):
     if rep["neurons"]:
         out.append("Calls: " + counts_said(rep["calls"]) + f" ({rep['neurons']} neurons).")
     if rep["judged"]:
-        out.append(f"Animals with a defect call: {rep['affected']} of {rep['judged']} ({rep['affected_pct']}%), "
+        out.append(f"Images with a defect call: {rep['affected']} of {rep['judged']} ({rep['affected_pct']}%), "
                    "all genotypes together.")
     if rep["drift"]:
         d = rep["drift"]

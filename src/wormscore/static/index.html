@@ -24,12 +24,12 @@
       <div class="seg" role="group" aria-label="View">
         <button data-view="mip" class="on">Projection</button>
         <button data-view="plane">Planes</button>
-        <button data-view="3d" id="view3d" title="Turn the stack to see depth">3D</button>
+        <button data-view="3d" id="view3d" title="Rotate the stack to see depth">3D</button>
       </div>
       <!-- one place for what belongs to the view: the plane, the turn and tilt, or the plane under the cursor -->
       <div class="dial">
         <label class="plane" id="planeCtl"><span class="sr">Plane</span><input id="zSlider" type="range" min="0" max="0" value="0" disabled><span id="zText">-</span></label>
-        <span class="plane off" id="turnCtl"><label>Turn <input id="aSlider" type="range" min="-60" max="60" step="5" value="0" aria-label="Turn in degrees"> <span id="aText">0°</span></label>
+        <span class="plane off" id="turnCtl"><label>Rotate <input id="aSlider" type="range" min="-60" max="60" step="5" value="0" aria-label="Rotation in degrees"> <span id="aText">0°</span></label>
           <label>Tilt <input id="tSlider" type="range" min="-60" max="60" step="5" value="0" aria-label="Tilt in degrees"> <span id="tText">0°</span></label></span>
         <span id="depthTip" hidden></span>
       </div>
@@ -53,9 +53,9 @@
       <h1><button type="button" id="backBtn" class="back"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5 5.3 8l4.5 4.5"/></svg><span id="projectName"></span></button></h1>
       <!-- the image that is open and how far along the scoring is; it opens the list of all images -->
       <div class="code-row">
-        <button type="button" id="prevBtn" class="go" title="The image before" aria-label="The image before"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5 5.3 8l4.5 4.5"/></svg></button>
+        <button type="button" id="prevBtn" class="go" title="Previous image in the list" aria-label="Previous image in the list"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5 5.3 8l4.5 4.5"/></svg></button>
         <button type="button" id="allBtn" class="big" disabled aria-expanded="false" aria-controls="list" title="Show all images"><b class="code" id="codeTitle">-</b><span id="progText"></span><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></button>
-        <button type="button" id="aheadBtn" class="go" title="The next image" aria-label="The next image"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.2 3.5 4.5 4.5-4.5 4.5"/></svg></button>
+        <button type="button" id="aheadBtn" class="go" title="Next image in the list" aria-label="Next image in the list"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.2 3.5 4.5 4.5-4.5 4.5"/></svg></button>
       </div>
       <nav id="list" class="hidden" aria-label="Images"></nav>
     </header>

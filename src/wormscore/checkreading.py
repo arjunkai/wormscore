@@ -173,7 +173,7 @@ def _settings_and_source(path, project):
             continue
         source = src
         break
-    return cfg, source, f"project {Path(project).name}"
+    return cfg, source, f"project {cfg.get('project_name') or Path(project).name}"
 
 
 def _images(path, cfg, source):

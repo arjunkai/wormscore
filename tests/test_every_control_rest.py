@@ -307,7 +307,7 @@ def test_the_rest_of_the_criteria(settings, tmp_path):  # noqa: F811
     toast(page, "It could not be read.")
     page.locator(".t-x").click()
     page.get_by_role("button", name="Export criteria").click()
-    press(page, "Choose a folder")
+    press(page, "Choose folder")
     toast(page, "It could not be read.")
     page.unroute("**/api/project-settings")
     # the number of questions asked for each neuron is full: the next is asked for each side

@@ -209,12 +209,14 @@ def project_status(path):
     blind = p / "blind"
     st["coded"] = (len([d for d in blind.iterdir() if d.is_dir() and CODE.match(d.name)])
                    if blind.is_dir() and (info or (p / "key" / "key.csv").is_file()) else None)
+    st["repeats"] = 0
     st["uncoded"], st["answers_left"] = False, []        # images found and not coded yet; saved answers the criteria no longer have
     if st["coded"] is not None and not info and not st["config_error"]:
         from .rescan import uncoded
         from .scoreform import saved_answers_left
         try:
             st["uncoded"], st["answers_left"] = uncoded(p, cfg), saved_answers_left(p, cfg)
+            st["repeats"] = sum(bool(r.get("repeat_of")) for r in _csv_rows(p / "key" / "key.csv"))       # how many, as log.md says; never which
         except (Exception, SystemExit):
             pass
     st["second_scorers"] = [] if info else packages(p)
@@ -456,6 +458,7 @@ def results_summary(p, scored, coded):
         merged = _csv_rows(out / "merged.csv")
     except OSError:
         merged = []
+    repeats = sum(bool(r.get("repeat_of")) for r in merged)       # "6 of 6 images were scored" of a study with 4 images
     merged = [r for r in merged if not r.get("repeat_of")]        # a hidden repeat is no image more, and in no result
     late = sum(r.get("score_saved_after_unblinding") == "yes" for r in merged)
     moved = sum(r.get("file_holds_another_image_now") == "yes" for r in merged)
@@ -469,7 +472,7 @@ def results_summary(p, scored, coded):
     except (Exception, SystemExit):
         otherwise, left = [], set()
     on = [r["calls_given_on"] for r in merged if r.get("calls_given_on")]        # the reporter before the last rebuild
-    return {"penetrance": pen, "tests": tests, "questions": asked, "scored": scored, "coded": coded, "not_blind": late,
+    return {"penetrance": pen, "tests": tests, "questions": asked, "scored": scored, "coded": coded, "repeats": repeats, "not_blind": late,
             "not_blind_codes": sorted(r["code"] for r in merged if r.get("score_saved_after_unblinding") == "yes"), "regrouped": regrouped(merged),
             "files_changed": moved, "outlined_late": outlined, "scored_on": [[x, on.count(x)] for x in sorted(set(on))], "outlines_left": len(named),
             "outlines_named": sorted({x for names in named for x in names}), "outlines_renamed": any(left & {*names} for names in named),
@@ -934,8 +937,9 @@ class HomeApp:
         def run():
             try:
                 self.upd.update(info=U.check(), error=None)
-            except U.UpdateError as exc:
-                self.upd["error"] = str(exc)
+            except Exception as exc:        # the page says it in a sentence, app.log has the reason
+                self.upd["error"] = getattr(exc, "plain", U.CHECK_FAILED)
+                log_event(f"update check failed: {type(exc).__name__}: {exc}")
             finally:
                 self.upd["checking"] = False
         self.upd["checking"] = True
@@ -1038,7 +1042,8 @@ class HomeApp:
                 say(f"Going back to wormscore {back}.")
         # review of 1.26.31: only UpdateError and OSError were caught; any other error left "downloading" for good
         except Exception as exc:
-            self.upd.update(phase="error", message=str(exc) or type(exc).__name__)
+            log_event(f"{action} failed: {type(exc).__name__}: {exc}")
+            self.upd.update(phase="error", message=getattr(exc, "plain", U.TRY_AGAIN))
             return
         self.upd["phase"] = "restarting"
         time.sleep(2)            # lets the page show "Restarting" before the app closes
@@ -1114,7 +1119,7 @@ class HomeApp:
             if not d:
                 return {"ok": False}
             fn = lambda: scorers.export_package(p, name.strip(), d, fraction=pct / 100, log=self.job.say)
-            title = "Make second-scorer package"
+            title = "Create second-scorer package"
         elif body.get("action") == "import":
             d = self.pick("Choose the package folder the second scorer sent back")
             if not d:
@@ -1216,7 +1221,7 @@ class HomeApp:
             if not d:
                 return {"ok": False}
             fn = lambda: PR.make_practice_set(p, d, n=n, sure_only=sure is not False, log=self.job.say)
-            if not self.job.start("Make practice set", p, fn):
+            if not self.job.start("Create practice set", p, fn):
                 raise ValueError("Another step is still running.")
             return {"ok": True}
         if body.get("action") == "add":
@@ -1427,7 +1432,7 @@ class HomeApp:
             else:
                 from .demo import make_demo
                 fn = lambda: make_demo(d, log=self.job.say)
-            if not self.job.start("Make demo", d, fn):
+            if not self.job.start("Create demo", d, fn):
                 raise ValueError("Another step is still running.")
         elif route == "project-settings":
             from . import editconfig

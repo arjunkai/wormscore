@@ -93,7 +93,7 @@ def test_any_error_during_an_update_is_shown_as_failed(desk_upd, monkeypatch):
     assert call(port, "POST", "/api/update", {"action": "install", "confirmed": True})[0] == 200
     wait_until(lambda: state(port)["update"]["phase"] != "downloading", timeout=5)
     u = state(port)["update"]
-    assert u["phase"] == "error" and "assets" in u["message"] and desk_upd["exits"] == []
+    assert u["phase"] == "error" and u["message"] == U.TRY_AGAIN and desk_upd["exits"] == []
 
 
 # ------------------------------------------------------------------ steps and updates at the same time

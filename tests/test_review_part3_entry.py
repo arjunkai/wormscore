@@ -124,7 +124,7 @@ def test_the_interim_look_from_the_home_screen_is_recorded_and_counted(desk):
     assert last_section(project, "interim look (no results by genotype)") == [
         "- Scored 3 of 6 images (2 usable, 1 not usable).",
         "- Calls: normal 3, dim 1, missing 0 (4 neurons).",
-        "- Animals with a defect call: 1 of 2 (50%), all genotypes together.",
+        "- Images with a defect call: 1 of 2 (50%), all genotypes together.",
         "- No result by genotype and nothing about hidden repeats was shown."]
     assert I.looks(project) == 1
     assert call(port, "POST", "/api/interim", {})[0] == 200

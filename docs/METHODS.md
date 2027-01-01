@@ -648,7 +648,8 @@ Morton and Meyer 2021, JoVE 62894).
 - Only images that are counted by default and have no other image of the same field are chosen, so a
   repeat shows no "same stage position" note or different default. Its blind files are byte-identical
   copies of the original's apart from the code in `meta.json`.
-- Which codes are repeats is recorded only in the key (`repeat_of`); the log gives only their number.
+- Which codes are repeats is recorded only in the key (`repeat_of`); the log gives only their number. Until 1.32.1 the lines shown
+  while the blind set was built named each code except the repeats.
 - Display ranges are computed from originals only.
 - Re-running `prepare` keeps the same repeats; adding images adds none. The draft then says that their share is of the set
   as it was first built, and gives the number of images included now.
@@ -657,7 +658,7 @@ Morton and Meyer 2021, JoVE 62894).
   repeat with its original (see section 8).
 
 Limit: someone who opens `blind/` and compares files can find the repeats, as they can find any other
-information there; score only through the app.
+information there, and `outputs/auto_measurements.csv` has no row for a repeat; score only through the app.
 
 ### Second scorer
 
@@ -1005,8 +1006,10 @@ the setting as it now is and writes a warning with the number of images to the B
 
 ## 6. Measurements
 
-Before measuring, each plane is median-filtered (3 x 3 pixels by default), so a single hot pixel or a
-one-pixel scan streak cannot become a peak. The Methods draft gives the filter size and ring that the last
+Each plane is also kept median-filtered (3 x 3 pixels by default), so a single hot pixel or a one-pixel scan streak cannot become a
+peak. Only the peak and the choice of the sharpest plane use the filtered planes; every mean, background and sum is of the unfiltered
+image. Until 1.32.1 the Methods draft said that each plane was median-filtered and did not say that the values were not: on a real cell
+of 5 um^2 the mean of the filtered plane is 8% lower. The Methods draft gives the filter size and ring that the last
 Build wrote to `log.md`; if `config.json` says otherwise at Unblind, it adds a note, since outlines saved
 after the change were measured with the new values (before the review of 1.26.31 it gave config.json's
 values). For each region:
@@ -1608,7 +1611,8 @@ its original were scored, percent agreement and Cohen's kappa (Cohen 1960, Educ 
 (1 - pc)) for:
 
 - usable or not;
-- animal affected (primary, and secondary if set);
+- animal affected (primary, and secondary if set; the summary and the draft leave "primary" out when a question is named as the
+  primary outcome);
 - each neuron's call (linear-weighted kappa over the ordered calls);
 - cells seen (linear-weighted);
 - each `question_outcomes` measure;

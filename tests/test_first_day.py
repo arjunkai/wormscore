@@ -45,13 +45,13 @@ def test_an_answered_image_is_not_left_unsaved_without_a_word(chromium, fresh_pr
         page.keyboard.press("Escape")                         # stays, with the answers
         assert ask.is_hidden() and page.evaluate("st.code") == "W0002" and saved() == []
         page.locator("#nextBtn").click()
-        page.get_by_role("button", name="Go on without saving").click()
+        page.get_by_role("button", name="Continue without saving").click()
         at(page, "W0003")
         assert saved() == [] and never_saved(fresh_project) == ["W0001", "W0002"]
         page.evaluate("void openWorm('W0002')")                    # they came back
         at(page, "W0002")
         page.evaluate("void openWorm('W0005')")                    # the same from the list of images
-        page.get_by_role("button", name="Save and go on").click()
+        page.get_by_role("button", name="Save and continue").click()
         at(page, "W0005")
         assert saved() == ["W0002"] and never_saved(fresh_project) == ["W0001"]
         # an image that is not usable is answered with its reason
@@ -331,8 +331,8 @@ def test_a_project_that_is_being_made_is_not_called_broken(chromium, walk_desk):
     fake = Pretend(page, page.evaluate("st.data"))
     text = lambda: page.locator("#main").inner_text()
     here = page.evaluate("st.data.project.path")
-    fake.show(has_config=False, top={"job": {**JOB, "title": "Make demo", "project": here}})
-    assert "This folder has no config.json" not in text() and "Make demo" in text()
+    fake.show(has_config=False, top={"job": {**JOB, "title": "Create demo", "project": here}})
+    assert "This folder has no config.json" not in text() and "Create demo" in text()
     fake.show(has_config=False, top={"job": {**JOB, "running": False}})
     assert "This folder has no config.json. Open another project or make a new one." in text()
     # nothing is scored: there is nothing to have finished

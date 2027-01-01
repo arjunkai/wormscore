@@ -100,7 +100,7 @@ def test_one_image_is_moved_to_the_other_group_from_the_image(chromium, walk_des
     page.evaluate("refresh(true)")
     page.get_by_text("Give a file another genotype after scoring began?").wait_for()
     page.locator("#srcReason").fill("it was in the wrong tube")
-    page.get_by_role("button", name="Go on").click()
+    page.get_by_role("button", name="Continue").click()
     rule = page.locator("[aria-label='Genotype, rule 1']")
     rule.wait_for()
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Genotype, rule 1"
@@ -146,7 +146,7 @@ def test_it_is_said_that_a_file_moves_with_all_its_images(chromium, walk_desk): 
     page.locator("#srcReason").wait_for()
     assert page.locator("#srcReason").get_attribute("placeholder") == "For example: day [1].lif was in the wrong tube."
     page.locator("#srcReason").fill("it was in the wrong tube")
-    page.get_by_role("button", name="Go on").click()
+    page.get_by_role("button", name="Continue").click()
     toast(page, "day [1].lif holds 12 images. The rule is for all of them.")
     assert page.locator("[aria-label^='Pattern'][aria-label$='rule 1']").input_value() == "day [[]1].lif"
     looks_right(page, "a rule for a file with several images")

@@ -1234,7 +1234,9 @@ def _build(project, reassign, add, log, run):
             **(corr.key_columns(s, code=code) if corr is not None else {}),
             **({"added_on": s["added_on"]} if add else {"added_on": kept.get(code, "")} if kept else {}), **extra,
         })
-        log(f"{code} ({n}/{len(todo)})")
+        # without its code: the hidden repeats are copied afterwards, so the codes missing from this list were the repeats, one press
+        # on "Show log" away from the scorer
+        log(f"Image coded ({n}/{len(todo)})")
         # Free this image's stacks before the next one is read, so two never sit in memory at once.
         del raw, filt, mip, cands, exclude, bf_disp
 

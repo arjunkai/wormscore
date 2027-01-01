@@ -768,7 +768,7 @@ function renderList() {
 const LEAVE_OUTLINES = { title: "Leave without saving the outlines?", go: "Leave without saving", stay: "Stay",
   text: "The outlines you drew on this image are not saved. Your score is not affected." };
 // Every question is answered and Save was not pressed: the next image opened without a word, and in the results the animal was missing.
-const SAVE_FIRST = { title: "Save this score first?", save: "Save and go on", go: "Go on without saving",
+const SAVE_FIRST = { title: "Save this score first?", save: "Save and continue", go: "Continue without saving",
   here: true, text: "Every question is answered, but not saved. Only saved images count in the results." };
 const SAVE_AGAIN = { ...SAVE_FIRST, title: "Save your changes first?",
   text: "This image was saved before. Until you save again, the results use the earlier answers." };
@@ -1930,7 +1930,7 @@ async function saveAllAndNext() {
 
 $("#scoreForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const goOnTo = st.goOnTo, next = st.saveAndNext;     // "Save and go on": the image to open once this one is saved. Ctrl+Enter: the next one
+  const goOnTo = st.goOnTo, next = st.saveAndNext;     // "Save and continue": the image to open once this one is saved. Ctrl+Enter: the next one
   st.goOnTo = null;
   st.saveAndNext = false;
   // One save at a time for each image, and only for the one on screen. Ctrl+Enter pressed while it is saved: the next image opens after that.
@@ -1980,6 +1980,8 @@ $("#scoreForm").addEventListener("submit", async e => {
     // review of 1.26.31: another image opened while this one saved; its score, version, message and tab stay its own
     if (st.code !== code) return void await loadList().catch(() => {});
     st.score = { ...body, saved: r.saved };
+    // after Unblind every image is scored, and "Every image is scored." took the place of "marked as not blind" at once
+    const saved = `Saved ${r.saved}${r.not_blind ? ", marked as not blind" : ""}`;
     if (r.version) Object.assign(st, { scoreV: r.version, scoreElsewhere: null });
     if (st.formRev === rev) {
       clearTimeout(st.draftTimer);
@@ -1987,7 +1989,7 @@ $("#scoreForm").addEventListener("submit", async e => {
       // the later save wins; it replaced a score another window saved after this window opened the image.
       // The window stays on this image, so the warning is read.
       if (r.replaced) saveMessage("Score saved, replacing one from another window. Use one scoring window at a time.", "warn");
-      else saveMessage(`Saved ${r.saved}${r.not_blind ? ", marked as not blind" : ""}`);
+      else saveMessage(saved);
     } else {
       // an answer was changed while saving: that change is not in the saved score yet. A save that
       // replaced another window's score says that first; the unsaved change still shows as a draft.
@@ -2003,13 +2005,13 @@ $("#scoreForm").addEventListener("submit", async e => {
       if (!nextUnscored() && st.saving) await Promise.all([...st.saves.values()].map(s => s.done));
       const then = stays() && nextUnscored();
       if (then) return void openWorm(then.code);
-      if (stays()) saveMessage(`Saved ${r.saved}. Every image is scored.`);
+      if (stays()) saveMessage(`${saved}. Every image is scored.`);
       return;
     }
     if (allScored() && stays()) {          // said on both tabs: the other one opens now
-      saveMessage(`Saved ${r.saved}. Every image is scored.`);
-      roiMessage("Every image is scored.");
-    }
+      saveMessage(`${saved}. Every image is scored.`);
+      roiMessage(r.not_blind ? "Saved, marked as not blind. Every image is scored." : "Every image is scored.");
+    } else if (r.not_blind && stays()) roiMessage("Saved, marked as not blind");
     // nothing to outline on an unusable image; after a warning the Score tab stays, so it is read
     if (v.usable === "yes" && stays()) {
       setTab("mark");
@@ -2089,7 +2091,7 @@ function syncButtons() {
   $("#zText").textContent = st.meta ? (st.view === "plane" ? `plane ${st.z + 1} of ${st.meta.n_z}` : `all ${st.meta.n_z}`) : "-";
   const in3d = st.view === "3d", off3d = st.meta ? why3dOff() : "No image";
   $("#view3d").disabled = !!off3d;
-  $("#view3d").title = off3d || "Turn and tilt the stack to see depth (drag the image, or use the arrow keys)";
+  $("#view3d").title = off3d || "Rotate and tilt the stack to see depth (drag the image, or use the arrow keys)";
   $("#planeCtl").classList.toggle("off", in3d);
   $("#turnCtl").classList.toggle("off", !in3d);
   $("#aSlider").value = st.angle;

@@ -37,7 +37,7 @@ def test_the_results_on_the_page_to_their_last_button(chromium, walk_desk):  # n
     page.wait_for_timeout(150)
     assert more.inner_text() == "Show less"
     more.click()
-    assert more.inner_text() == "Show all of it" and text.bounding_box()["height"] == low
+    assert more.inner_text() == "Show more" and text.bounding_box()["height"] == low
     # images that were moved to another group, more than the line has room for
     codes = [f"W{i:04d}" for i in range(1, 8)]
     assert "The genotype of 7 images was changed after scoring began: W0001, W0002, W0003, W0004, W0005 and 2 more. summary.txt says when and why." \
